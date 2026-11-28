@@ -1,5 +1,6 @@
 package com.makd.afinity.data.repository.impl
 
+import android.graphics.Color
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.makd.afinity.data.models.HeroContentMode
 import com.makd.afinity.data.models.HeroContentSource
@@ -9,6 +10,7 @@ import com.makd.afinity.data.models.media.AfinitySegmentType
 import com.makd.afinity.data.models.player.AssRenderMode
 import com.makd.afinity.data.models.player.SkipMode
 import com.makd.afinity.data.models.player.SubtitleOutlineStyle
+import com.makd.afinity.data.models.player.SubtitlePreferences
 import java.io.File
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
@@ -59,6 +61,12 @@ class PreferencesRepositoryImplTest {
                 assertEquals(HeroContentSource(), repo.getHeroContentSource("srv-1", "usr-1"))
                 assertNull(repo.getNavFavoritesCount("srv-1", "usr-1"))
                 assertNull(repo.getNavHasLiveTv("srv-1", "usr-1"))
+
+                val defaultSubtitles = repo.getSubtitlePreferences()
+                assertEquals(SubtitlePreferences.DEFAULT, defaultSubtitles)
+                assertEquals(SubtitlePreferences.DEFAULT, repo.getSubtitlePreferencesFlow().first())
+                assertEquals(SubtitleOutlineStyle.DROP_SHADOW, defaultSubtitles.outlineStyle)
+                assertEquals(Color.BLACK, defaultSubtitles.outlineColor)
             } finally {
                 scope.cancel()
             }
@@ -119,6 +127,14 @@ class PreferencesRepositoryImplTest {
                 assertEquals(
                     SubtitleOutlineStyle.OUTLINE,
                     repo.getSubtitlePreferences().outlineStyle,
+                )
+
+                repo.setSubtitlePreferences(
+                    updatedSubs.copy(outlineStyle = SubtitleOutlineStyle.NONE),
+                )
+                assertEquals(
+                    SubtitleOutlineStyle.NONE,
+                    repo.getSubtitlePreferencesFlow().first().outlineStyle,
                 )
 
                 repo.setDownloadOverWifiOnly(false)

@@ -10,7 +10,7 @@ data class SubtitlePreferences(
     val textColor: Int = Color.WHITE,
     val textSize: Float = 1.0f,
     val bold: Boolean = false,
-    val outlineStyle: SubtitleOutlineStyle = SubtitleOutlineStyle.NONE,
+    val outlineStyle: SubtitleOutlineStyle = SubtitleOutlineStyle.DROP_SHADOW,
     val outlineColor: Int = Color.BLACK,
     val windowColor: Int = Color.TRANSPARENT,
 ) {
@@ -40,7 +40,7 @@ enum class SubtitleOutlineStyle(val displayName: String) {
 
     companion object {
         fun fromString(value: String): SubtitleOutlineStyle {
-            return entries.find { it.name == value } ?: NONE
+            return entries.find { it.name == value } ?: DROP_SHADOW
         }
     }
 

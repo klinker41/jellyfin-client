@@ -1004,7 +1004,7 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
             bold = prefs[Keys.SUBTITLE_BOLD] ?: false,
             outlineStyle =
                 prefs[Keys.SUBTITLE_OUTLINE_STYLE]?.let { SubtitleOutlineStyle.fromString(it) }
-                    ?: SubtitleOutlineStyle.NONE,
+                    ?: SubtitlePreferences.DEFAULT.outlineStyle,
             outlineColor = prefs[Keys.SUBTITLE_OUTLINE_COLOR] ?: Color.BLACK,
             windowColor = prefs[Keys.SUBTITLE_WINDOW_COLOR] ?: Color.TRANSPARENT,
         )
@@ -1018,7 +1018,7 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
                 bold = prefs[Keys.SUBTITLE_BOLD] ?: false,
                 outlineStyle =
                     prefs[Keys.SUBTITLE_OUTLINE_STYLE]?.let { SubtitleOutlineStyle.fromString(it) }
-                        ?: SubtitleOutlineStyle.NONE,
+                        ?: SubtitlePreferences.DEFAULT.outlineStyle,
                 outlineColor = prefs[Keys.SUBTITLE_OUTLINE_COLOR] ?: Color.BLACK,
                 windowColor = prefs[Keys.SUBTITLE_WINDOW_COLOR] ?: Color.TRANSPARENT,
             )
