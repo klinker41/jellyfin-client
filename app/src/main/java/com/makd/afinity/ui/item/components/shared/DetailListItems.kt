@@ -22,7 +22,7 @@ import com.makd.afinity.ui.utils.gapIfNotEmpty
 
 val DetailSectionGap = 16.dp
 
-val LocalDetailLayout = staticCompositionLocalOf { DetailLayout.CLASSIC }
+val LocalDetailLayout = staticCompositionLocalOf { DetailLayout.MODERN }
 
 fun LazyListScope.detailItem(
     key: Any,

@@ -23,7 +23,7 @@ import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import kotlin.math.roundToInt
 
-val LocalCardSize = staticCompositionLocalOf { CardSize.DEFAULT }
+val LocalCardSize = staticCompositionLocalOf { CardSize.SMALL }
 
 private fun Density.steppedCellSizes(
     availableSize: Int,

@@ -82,7 +82,8 @@ class MainNavigationViewModelTest {
         val absAuthFlow = MutableStateFlow(false)
         val unsupportedServerVersionFlow = MutableStateFlow<String?>(null)
         val pendingRouteFlow = MutableStateFlow<String?>("downloads")
-        val detailLayoutFlow = MutableStateFlow(DetailLayout.CLASSIC)
+        val cardSizeFlow = MutableStateFlow(CardSize.SMALL)
+        val detailLayoutFlow = MutableStateFlow(DetailLayout.MODERN)
         val episodeLayoutFlow = MutableStateFlow(EpisodeLayout.HORIZONTAL)
         val absPlaybackStateFlow = MutableStateFlow(AudiobookshelfPlaybackState())
         val musicPlaybackStateFlow = MutableStateFlow(MusicPlaybackState())
@@ -130,7 +131,7 @@ class MainNavigationViewModelTest {
             every { getBlurUnwatchedEpisodesFlow() } returns MutableStateFlow(false)
             every { getShowAwardsFlow() } returns MutableStateFlow(true)
             every { getOriginalImagesFlow() } returns MutableStateFlow(false)
-            every { getCardSizeFlow() } returns MutableStateFlow(CardSize.DEFAULT)
+            every { getCardSizeFlow() } returns cardSizeFlow
             every { getHeroStyleFlow() } returns MutableStateFlow(HeroStyle.FULL_BLEED)
             every { getSideSheetEnabledFlow() } returns MutableStateFlow(true)
             every { getNavigationDrawerEnabledFlow() } returns MutableStateFlow(false)
@@ -285,10 +286,20 @@ class MainNavigationViewModelTest {
             val h = Harness()
             val vm = h.createViewModel()
 
+            assertEquals(CardSize.SMALL, vm.cardSize.value)
+            assertEquals(DetailLayout.MODERN, vm.detailLayout.value)
+
+            vm.cardSize.test {
+                assertEquals(CardSize.SMALL, awaitItem())
+                h.cardSizeFlow.value = CardSize.DEFAULT
+                assertEquals(CardSize.DEFAULT, awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
+
             vm.detailLayout.test {
-                assertEquals(DetailLayout.CLASSIC, awaitItem())
-                h.detailLayoutFlow.value = DetailLayout.MODERN
                 assertEquals(DetailLayout.MODERN, awaitItem())
+                h.detailLayoutFlow.value = DetailLayout.CLASSIC
+                assertEquals(DetailLayout.CLASSIC, awaitItem())
                 cancelAndIgnoreRemainingEvents()
             }
 

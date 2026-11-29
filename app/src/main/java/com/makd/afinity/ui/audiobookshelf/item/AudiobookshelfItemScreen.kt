@@ -247,7 +247,7 @@ fun AudiobookshelfItemScreen(
         upNext.first?.let { playEpisode(it, 0.0, episodeSort.ascendingOrder(), true) }
     }
 
-    CompositionLocalProvider(LocalDetailLayout provides (detailLayout ?: DetailLayout.CLASSIC)) {
+    CompositionLocalProvider(LocalDetailLayout provides (detailLayout ?: DetailLayout.MODERN)) {
         AfinityScreen(
             topBar = { backgroundOpacity ->
                 AfinityTopAppBar(

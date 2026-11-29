@@ -1205,7 +1205,7 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
         return dataStore.data
             .map { preferences ->
                 preferences[Keys.DETAIL_LAYOUT]?.let { DetailLayout.fromValue(it) }
-                    ?: DetailLayout.CLASSIC
+                    ?: DetailLayout.MODERN
             }
             .distinctUntilChanged()
     }
@@ -1217,7 +1217,7 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
     override fun getCardSizeFlow(): Flow<CardSize> {
         return dataStore.data
             .map { preferences ->
-                preferences[Keys.CARD_SIZE]?.let { CardSize.fromValue(it) } ?: CardSize.DEFAULT
+                preferences[Keys.CARD_SIZE]?.let { CardSize.fromValue(it) } ?: CardSize.SMALL
             }
             .distinctUntilChanged()
     }

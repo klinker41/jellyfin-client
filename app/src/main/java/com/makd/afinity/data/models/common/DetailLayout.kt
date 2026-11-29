@@ -6,7 +6,7 @@ enum class DetailLayout(val value: String) {
 
     companion object {
         fun fromValue(value: String): DetailLayout {
-            return entries.find { it.value == value } ?: CLASSIC
+            return entries.find { it.value == value } ?: MODERN
         }
     }
 }

@@ -5,6 +5,8 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.makd.afinity.data.models.HeroContentMode
 import com.makd.afinity.data.models.HeroContentSource
 import com.makd.afinity.data.models.HeroIndicator
+import com.makd.afinity.data.models.common.CardSize
+import com.makd.afinity.data.models.common.DetailLayout
 import com.makd.afinity.data.models.common.SortBy
 import com.makd.afinity.data.models.media.AfinitySegmentType
 import com.makd.afinity.data.models.player.AssRenderMode
@@ -61,6 +63,8 @@ class PreferencesRepositoryImplTest {
                 assertEquals(HeroContentSource(), repo.getHeroContentSource("srv-1", "usr-1"))
                 assertNull(repo.getNavFavoritesCount("srv-1", "usr-1"))
                 assertNull(repo.getNavHasLiveTv("srv-1", "usr-1"))
+                assertEquals(CardSize.SMALL, repo.getCardSizeFlow().first())
+                assertEquals(DetailLayout.MODERN, repo.getDetailLayoutFlow().first())
 
                 val defaultSubtitles = repo.getSubtitlePreferences()
                 assertEquals(SubtitlePreferences.DEFAULT, defaultSubtitles)
@@ -142,6 +146,16 @@ class PreferencesRepositoryImplTest {
                 assertFalse(repo.getDownloadOverWifiOnly())
                 assertEquals(5, repo.getMaxDownloads())
 
+                repo.setCardSize(CardSize.DEFAULT)
+                assertEquals(CardSize.DEFAULT, repo.getCardSizeFlow().first())
+                repo.setCardSize(CardSize.LARGE)
+                assertEquals(CardSize.LARGE, repo.getCardSizeFlow().first())
+
+                repo.setDetailLayout(DetailLayout.CLASSIC)
+                assertEquals(DetailLayout.CLASSIC, repo.getDetailLayoutFlow().first())
+                repo.setDetailLayout(DetailLayout.MODERN)
+                assertEquals(DetailLayout.MODERN, repo.getDetailLayoutFlow().first())
+
                 // Scoped per serverId & userId keys remain isolated between accounts
                 val heroA =
                     HeroContentSource(
@@ -167,6 +181,8 @@ class PreferencesRepositoryImplTest {
                 repo.clearAllPreferences()
                 assertNull(repo.getCurrentServerId())
                 assertTrue(repo.getAutoPlay())
+                assertEquals(CardSize.SMALL, repo.getCardSizeFlow().first())
+                assertEquals(DetailLayout.MODERN, repo.getDetailLayoutFlow().first())
             } finally {
                 scope.cancel()
             }

@@ -129,7 +129,7 @@ constructor(
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5000),
-                initialValue = CardSize.DEFAULT,
+                initialValue = CardSize.SMALL,
             )
 
     val heroStyle =
@@ -174,7 +174,7 @@ constructor(
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5000),
-                initialValue = DetailLayout.CLASSIC,
+                initialValue = DetailLayout.MODERN,
             )
 
     val episodeLayout =

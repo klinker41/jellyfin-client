@@ -8,7 +8,7 @@ enum class CardSize(val value: String, val scale: Float) {
 
     companion object {
         fun fromValue(value: String): CardSize {
-            return entries.find { it.value == value } ?: DEFAULT
+            return entries.find { it.value == value } ?: SMALL
         }
     }
 }

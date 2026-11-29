@@ -124,8 +124,8 @@ class SettingsViewModelTest {
                 every { getDrawerLibrariesModeFlow() } returns
                     MutableStateFlow(DrawerLibrariesMode.OFF)
                 every { getEpisodeLayoutFlow() } returns MutableStateFlow(EpisodeLayout.HORIZONTAL)
-                every { getDetailLayoutFlow() } returns MutableStateFlow(DetailLayout.CLASSIC)
-                every { getCardSizeFlow() } returns MutableStateFlow(CardSize.DEFAULT)
+                every { getDetailLayoutFlow() } returns MutableStateFlow(DetailLayout.MODERN)
+                every { getCardSizeFlow() } returns MutableStateFlow(CardSize.SMALL)
                 every { getHeroStyleFlow() } returns MutableStateFlow(HeroStyle.FULL_BLEED)
                 every { getThemeModeFlow() } returns MutableStateFlow("DARK")
                 every { getDynamicColorsFlow() } returns MutableStateFlow(true)
@@ -337,6 +337,8 @@ class SettingsViewModelTest {
         harness.viewModel.authorizeQuickConnect("123456")
         harness.viewModel.setSkipIntroMode(SkipMode.AUTO_SKIP)
         harness.viewModel.setSegmentSkipMode(AfinitySegmentType.COMMERCIAL, SkipMode.BUTTON)
+        harness.viewModel.setDetailLayout(DetailLayout.CLASSIC)
+        harness.viewModel.setCardSize(CardSize.LARGE)
         advanceUntilIdle()
 
         assertTrue(harness.viewModel.uiState.value.quickConnectAuthSuccess)
@@ -347,16 +349,20 @@ class SettingsViewModelTest {
                 SkipMode.BUTTON,
             )
         }
+        coVerify { harness.preferencesRepository.setDetailLayout(DetailLayout.CLASSIC) }
+        coVerify { harness.preferencesRepository.setCardSize(CardSize.LARGE) }
     }
 
     @Test
-    fun `initial navigation state defaults match drawer, each library, and side sheet enabled`() =
+    fun `initial navigation state defaults match drawer, each library, side sheet, card size, and detail layout`() =
         runTest {
             val harness = Harness()
             every { harness.preferencesRepository.getNavigationDrawerEnabledFlow() } returns
                 emptyFlow()
             every { harness.preferencesRepository.getDrawerLibrariesModeFlow() } returns emptyFlow()
             every { harness.preferencesRepository.getSideSheetEnabledFlow() } returns emptyFlow()
+            every { harness.preferencesRepository.getCardSizeFlow() } returns emptyFlow()
+            every { harness.preferencesRepository.getDetailLayoutFlow() } returns emptyFlow()
 
             val vm =
                 SettingsViewModel(
@@ -387,5 +393,7 @@ class SettingsViewModelTest {
             assertTrue(vm.navigationDrawerEnabled.value)
             assertEquals(DrawerLibrariesMode.EACH, vm.drawerLibrariesMode.value)
             assertTrue(vm.sideSheetEnabled.value)
+            assertEquals(CardSize.SMALL, vm.cardSize.value)
+            assertEquals(DetailLayout.MODERN, vm.detailLayout.value)
         }
 }
