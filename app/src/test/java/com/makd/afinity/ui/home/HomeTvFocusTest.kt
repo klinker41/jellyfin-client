@@ -510,4 +510,125 @@ class HomeTvFocusTest {
             )
         }
     }
+
+    @Test
+    fun `isHomeTvAtInitialPosition detects initial target item and rejects scrolled or unfocused states`() {
+        val target = HomeTvFocusTarget("continue_watching", itemIndex = 1)
+        val visible = listOf<Pair<Any, Int>>("hero_carousel" to 0, "continue_watching" to 420)
+
+        assertTrue(
+            isHomeTvAtInitialPosition(
+                target = target,
+                focusedRowKey = "continue_watching",
+                hasTargetRowHandle = true,
+                isTargetFirstItemFocused = true,
+                firstVisibleItemIndex = 0,
+                firstVisibleItemScrollOffset = 0,
+                viewportStartOffset = 0,
+                visibleRows = visible,
+                topmostRowKey = HERO_CAROUSEL_ROW_KEY,
+            ),
+        )
+
+        // Focused on target row, but horizontally on a later card
+        assertFalse(
+            isHomeTvAtInitialPosition(
+                target = target,
+                focusedRowKey = "continue_watching",
+                hasTargetRowHandle = true,
+                isTargetFirstItemFocused = false,
+                firstVisibleItemIndex = 0,
+                firstVisibleItemScrollOffset = 0,
+                viewportStartOffset = 0,
+                visibleRows = visible,
+                topmostRowKey = HERO_CAROUSEL_ROW_KEY,
+            ),
+        )
+
+        // Focused outside list (e.g. top bar or navigation drawer)
+        assertFalse(
+            isHomeTvAtInitialPosition(
+                target = target,
+                focusedRowKey = null,
+                hasTargetRowHandle = true,
+                isTargetFirstItemFocused = false,
+                firstVisibleItemIndex = 0,
+                firstVisibleItemScrollOffset = 0,
+                viewportStartOffset = 0,
+                visibleRows = visible,
+                topmostRowKey = HERO_CAROUSEL_ROW_KEY,
+            ),
+        )
+
+        // Focused on another row (e.g. hero_carousel or latest_movies)
+        assertFalse(
+            isHomeTvAtInitialPosition(
+                target = target,
+                focusedRowKey = HERO_CAROUSEL_ROW_KEY,
+                hasTargetRowHandle = true,
+                isTargetFirstItemFocused = false,
+                firstVisibleItemIndex = 0,
+                firstVisibleItemScrollOffset = 0,
+                viewportStartOffset = 0,
+                visibleRows = visible,
+                topmostRowKey = HERO_CAROUSEL_ROW_KEY,
+            ),
+        )
+        assertFalse(
+            isHomeTvAtInitialPosition(
+                target = target,
+                focusedRowKey = "latest_movies",
+                hasTargetRowHandle = true,
+                isTargetFirstItemFocused = false,
+                firstVisibleItemIndex = 1,
+                firstVisibleItemScrollOffset = 120,
+                viewportStartOffset = 0,
+                visibleRows = visible,
+                topmostRowKey = HERO_CAROUSEL_ROW_KEY,
+            ),
+        )
+
+        // Target row partially scrolled above viewportStartOffset
+        assertFalse(
+            isHomeTvAtInitialPosition(
+                target = target,
+                focusedRowKey = "continue_watching",
+                hasTargetRowHandle = true,
+                isTargetFirstItemFocused = true,
+                firstVisibleItemIndex = 1,
+                firstVisibleItemScrollOffset = 40,
+                viewportStartOffset = 0,
+                visibleRows = listOf("continue_watching" to -40),
+                topmostRowKey = HERO_CAROUSEL_ROW_KEY,
+            ),
+        )
+
+        // Fallback when target is null
+        assertTrue(
+            isHomeTvAtInitialPosition(
+                target = null,
+                focusedRowKey = HERO_CAROUSEL_ROW_KEY,
+                hasTargetRowHandle = false,
+                isTargetFirstItemFocused = false,
+                firstVisibleItemIndex = 0,
+                firstVisibleItemScrollOffset = 0,
+                viewportStartOffset = 0,
+                visibleRows = listOf(HERO_CAROUSEL_ROW_KEY to 0),
+                topmostRowKey = HERO_CAROUSEL_ROW_KEY,
+            ),
+        )
+        assertFalse(
+            isHomeTvAtInitialPosition(
+                target = null,
+                focusedRowKey = HERO_CAROUSEL_ROW_KEY,
+                hasTargetRowHandle = false,
+                isTargetFirstItemFocused = false,
+                firstVisibleItemIndex = 1,
+                firstVisibleItemScrollOffset = 0,
+                viewportStartOffset = 0,
+                visibleRows = emptyList(),
+                topmostRowKey = HERO_CAROUSEL_ROW_KEY,
+            ),
+        )
+    }
 }

@@ -3,6 +3,7 @@ package com.makd.afinity.ui.utils
 import androidx.compose.foundation.focusGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,10 +23,41 @@ import kotlinx.coroutines.launch
 val LocalCardRowInitialFocusRequester = staticCompositionLocalOf<FocusRequester?> { null }
 
 @Suppress("ComposeCompositionLocalUsage")
+val LocalCardRowInitialTargetHandle = staticCompositionLocalOf<CardRowInitialTargetHandle?> { null }
+
+@Suppress("ComposeCompositionLocalUsage")
 val LocalCardRowFocusFirstOnEnter = staticCompositionLocalOf { false }
 
 @Suppress("ComposeCompositionLocalUsage")
 val LocalTopBarButtonsFocusable = compositionLocalOf { true }
+
+@Stable
+class CardRowInitialTargetHandle {
+    var isFirstItemFocused by mutableStateOf(false)
+        private set
+
+    private var focusFirstItemAction: (suspend () -> Boolean)? = null
+
+    val isRegistered: Boolean
+        get() = focusFirstItemAction != null
+
+    fun onFirstItemFocusChanged(hasFocus: Boolean) {
+        isFirstItemFocused = hasFocus
+    }
+
+    fun register(focusFirstItem: suspend () -> Boolean) {
+        focusFirstItemAction = focusFirstItem
+    }
+
+    fun unregister(focusFirstItem: suspend () -> Boolean) {
+        if (focusFirstItemAction === focusFirstItem) {
+            focusFirstItemAction = null
+            isFirstItemFocused = false
+        }
+    }
+
+    suspend fun focusFirstItem(): Boolean = focusFirstItemAction?.invoke() ?: false
+}
 
 fun Modifier.tvFocusFirstOnEnter(
     firstItemFocusRequester: FocusRequester,

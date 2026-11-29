@@ -304,7 +304,7 @@ fun MainNavigation(
     val context = LocalContext.current
     val effectiveNavigationDrawerEnabled = navigationDrawerEnabled || isTelevision
     val shouldPinDrawer = shouldPinNavigationDrawer(effectiveNavigationDrawerEnabled)
-    var homeScrollToTopTrigger by remember { mutableLongStateOf(0L) }
+    var homeScrollToTopTrigger by rememberSaveable { mutableLongStateOf(0L) }
     val latestIsPreAuth by rememberUpdatedState(isPreAuth)
     val latestDrawerEnabled by rememberUpdatedState(effectiveNavigationDrawerEnabled)
     val latestShouldPinDrawer by rememberUpdatedState(shouldPinDrawer)
@@ -315,7 +315,9 @@ fun MainNavigation(
                 railState.collapse()
             }
             if (!latestIsPreAuth) {
-                navController.navigateHome()
+                if (navController.currentDestination?.route != Destination.HOME.route) {
+                    navController.navigateHome()
+                }
                 homeScrollToTopTrigger++
             }
         }

@@ -35,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -95,6 +96,7 @@ import com.makd.afinity.ui.home.HERO_CAROUSEL_ROW_KEY
 import com.makd.afinity.ui.home.HomeTvFocusTarget
 import com.makd.afinity.ui.home.HomeTvHeroFocusScrollEffect
 import com.makd.afinity.ui.home.HomeTvInitialFocusEffect
+import com.makd.afinity.ui.home.HomeTvResetToInitialEffect
 import com.makd.afinity.ui.home.HomeTvReturnFocusEffect
 import com.makd.afinity.ui.home.HomeTvRowBox
 import com.makd.afinity.ui.home.rememberHomeTvFocusState
@@ -2348,6 +2350,190 @@ class TvFocusNavigationRobolectricTest {
         composeTestRule.runOnIdle { scope.launch { lazyListState.scrollToItem(4) } }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("scroll_to_top_fab").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp")
+    fun `HomeTvResetToInitialEffect returns to initial target item or no-ops when already there`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val watchNowDesc = context.getString(R.string.hero_btn_watch_now)
+        val moreInfoDesc = context.getString(R.string.hero_btn_more_info)
+        val playTrailerDesc = context.getString(R.string.hero_btn_play_trailer)
+        val prevSlideDesc = context.getString(R.string.hero_btn_previous_slide)
+        val nextSlideDesc = context.getString(R.string.hero_btn_next_slide)
+        val cwItems = PreviewData.landscapeRow.take(3)
+        val movieItems = PreviewData.posterRow.take(2)
+        var homeResetTrigger by mutableLongStateOf(0L)
+        lateinit var lazyListState: LazyListState
+        val scrollSamples = mutableListOf<Pair<Int, Int>>()
+
+        composeTestRule.setContent {
+            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+                val inputModeManager = LocalInputModeManager.current
+                var ready by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) {
+                    inputModeManager.requestInputMode(InputMode.Keyboard)
+                    ready = true
+                }
+
+                if (ready) {
+                    CompositionLocalProvider(
+                        LocalIsTelevision provides true,
+                        LocalHeroStyle provides HeroStyle.FULL_BLEED,
+                    ) {
+                        lazyListState = rememberLazyListState()
+                        val topBarFocusState = rememberHomeTvTopBarFocusState()
+                        LaunchedEffect(lazyListState) {
+                            snapshotFlow {
+                                lazyListState.firstVisibleItemIndex to
+                                    lazyListState.firstVisibleItemScrollOffset
+                            }
+                                .collect { scrollSamples.add(it) }
+                        }
+                        val target = HomeTvFocusTarget("continue_watching", itemIndex = 1)
+                        val tvFocus =
+                            rememberHomeTvFocusState(
+                                target = target,
+                                topBarFocusState = topBarFocusState,
+                            )
+                        SideEffect {
+                            topBarFocusState.syncListState(
+                                isShowingHomeList = true,
+                                topmostRowKey = HERO_CAROUSEL_ROW_KEY,
+                                isListLoading = false,
+                            )
+                        }
+
+                        HomeTvInitialFocusEffect(lazyListState = lazyListState, tvFocus = tvFocus)
+                        HomeTvResetToInitialEffect(
+                            homeResetTrigger = homeResetTrigger,
+                            lazyListState = lazyListState,
+                            tvFocus = tvFocus,
+                            topmostRowKey = HERO_CAROUSEL_ROW_KEY,
+                        )
+                        HomeTvReturnFocusEffect(tvFocus = tvFocus)
+
+                        LazyColumn(
+                            state = lazyListState,
+                            modifier =
+                                Modifier.fillMaxSize()
+                                    .focusRequester(tvFocus.listFocusRequester)
+                                    .focusGroup(),
+                        ) {
+                            item(key = HERO_CAROUSEL_ROW_KEY) {
+                                HomeTvRowBox(rowKey = HERO_CAROUSEL_ROW_KEY, tvFocus = tvFocus) {
+                                    HeroCarousel(
+                                        items = PreviewData.posterRow.take(2),
+                                        onWatchNowClick = {},
+                                        onPlayTrailerClick = {},
+                                        onMoreInformationClick = {},
+                                    )
+                                }
+                            }
+                            item(key = "continue_watching") {
+                                HomeTvRowBox(rowKey = "continue_watching", tvFocus = tvFocus) {
+                                    CardRow(modifier = Modifier.fillMaxWidth().height(220.dp)) {
+                                        items(cwItems, key = { it.id }) { item ->
+                                            ContinueWatchingCard(
+                                                item = item,
+                                                onClick = {},
+                                                cardWidth = 200.dp,
+                                                modifier = Modifier.testTag("cw_${item.name}"),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            items(4, key = { "spacer_$it" }) { idx ->
+                                HomeTvRowBox(rowKey = "spacer_$idx", tvFocus = tvFocus) {
+                                    CardRow(modifier = Modifier.fillMaxWidth().height(220.dp)) {
+                                        items(movieItems, key = { "${idx}_${it.id}" }) { item ->
+                                            MediaItemCard(
+                                                item = item,
+                                                onClick = {},
+                                                cardWidth = 140.dp,
+                                                modifier =
+                                                    Modifier.testTag("spacer_${idx}_${item.name}"),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        fun cwCard(index: Int) =
+            composeTestRule.onNode(
+                hasAnyAncestor(hasTestTag("cw_${cwItems[index].name}")) and hasClickAction(),
+            )
+
+        composeTestRule.waitForIdle()
+        cwCard(0).assertIsFocused()
+
+        // 1. Already at initial position -> Home reset performs zero scroll movement and stays put.
+        val initialScrollIndex = lazyListState.firstVisibleItemIndex
+        val initialScrollOffset = lazyListState.firstVisibleItemScrollOffset
+        scrollSamples.clear()
+        homeResetTrigger++
+        composeTestRule.waitForIdle()
+
+        assertTrue(
+            "Expected zero scroll changes when already at initial position",
+            scrollSamples.isEmpty(),
+        )
+        assertEquals(initialScrollIndex, lazyListState.firstVisibleItemIndex)
+        assertEquals(initialScrollOffset, lazyListState.firstVisibleItemScrollOffset)
+        cwCard(0).assertIsFocused()
+
+        // 2. Move horizontally to second card -> Home reset returns focus to first card without
+        // jumping to 0.
+        cwCard(0).performKeyInput { pressKey(Key.DirectionRight) }
+        composeTestRule.waitForIdle()
+        cwCard(1).assertIsFocused()
+
+        scrollSamples.clear()
+        homeResetTrigger++
+        composeTestRule.waitForIdle()
+        assertFalse(
+            "Expected LazyColumn not to jump to index 0, samples=$scrollSamples",
+            scrollSamples.any { (idx, off) ->
+                idx == 0 && off == 0 && (initialScrollIndex > 0 || initialScrollOffset > 0)
+            },
+        )
+        cwCard(0).assertIsFocused()
+
+        // 3. Move up to hero carousel -> Home reset returns focus back to continue_watching[0].
+        cwCard(0).performKeyInput { pressKey(Key.DirectionUp) }
+        composeTestRule.waitForIdle()
+        composeTestRule
+            .onNode(
+                (hasContentDescription(watchNowDesc) or
+                    hasContentDescription(moreInfoDesc) or
+                    hasContentDescription(playTrailerDesc) or
+                    hasContentDescription(prevSlideDesc) or
+                    hasContentDescription(nextSlideDesc)) and isFocused(),
+            )
+            .assertExists()
+
+        homeResetTrigger++
+        composeTestRule.waitForIdle()
+        cwCard(0).assertIsFocused()
+
+        // 4. Scroll down to a lower row (off-screen from continue_watching) -> Home reset returns
+        // cleanly to continue_watching[0].
+        repeat(3) {
+            composeTestRule.onNode(isFocused()).performKeyInput { pressKey(Key.DirectionDown) }
+            composeTestRule.waitForIdle()
+        }
+        assertTrue(lazyListState.firstVisibleItemIndex > 1)
+        cwCard(0).assertDoesNotExist()
+
+        homeResetTrigger++
+        composeTestRule.waitForIdle()
+        cwCard(0).assertIsFocused()
     }
 }
 

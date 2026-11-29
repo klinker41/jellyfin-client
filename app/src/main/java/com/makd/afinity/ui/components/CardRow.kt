@@ -10,18 +10,22 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.LocalCardRowFocusFirstOnEnter
 import com.makd.afinity.ui.utils.LocalCardRowInitialFocusRequester
+import com.makd.afinity.ui.utils.LocalCardRowInitialTargetHandle
 import com.makd.afinity.ui.utils.LocalIsTelevision
+import com.makd.afinity.ui.utils.requestFocusSafely
 import com.makd.afinity.ui.utils.tvFocusFirstOnEnter
 
 @Composable
@@ -32,10 +36,23 @@ fun CardRow(
     content: LazyListScope.() -> Unit,
 ) {
     val initialFocusRequester = LocalCardRowInitialFocusRequester.current
+    val targetHandle = LocalCardRowInitialTargetHandle.current
     val focusFirstOnEnter = LocalCardRowFocusFirstOnEnter.current
     val firstItemFocusRequester = remember { FocusRequester() }
     val coroutineScope = rememberCoroutineScope()
     val layoutDirection = LocalLayoutDirection.current
+    if (focusFirstOnEnter && targetHandle != null) {
+        DisposableEffect(targetHandle, state, firstItemFocusRequester) {
+            val focusAction: suspend () -> Boolean = {
+                if (state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 0) {
+                    state.scrollToItem(0)
+                }
+                requestFocusSafely(firstItemFocusRequester)
+            }
+            targetHandle.register(focusAction)
+            onDispose { targetHandle.unregister(focusAction) }
+        }
+    }
     val effectiveContentPadding =
         if (LocalIsTelevision.current) {
             PaddingValues(
@@ -81,7 +98,17 @@ fun CardRow(
         horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
         content =
             if (focusFirstOnEnter) {
-                { FirstItemFocusLazyListScope(this, firstItemFocusRequester).content() }
+                {
+                    FirstItemFocusLazyListScope(
+                            delegate = this,
+                            firstItemFocusRequester = firstItemFocusRequester,
+                            onFirstItemFocusChanged =
+                                targetHandle?.let { handle ->
+                                    { handle.onFirstItemFocusChanged(it) }
+                                },
+                        )
+                        .content()
+                }
             } else {
                 content
             },
@@ -91,8 +118,19 @@ fun CardRow(
 private class FirstItemFocusLazyListScope(
     private val delegate: LazyListScope,
     private val firstItemFocusRequester: FocusRequester,
+    private val onFirstItemFocusChanged: ((Boolean) -> Unit)?,
 ) : LazyListScope by delegate {
     private var hasMarkedFirst = false
+
+    private fun Modifier.firstItemModifier(): Modifier =
+        focusRequester(firstItemFocusRequester)
+            .then(
+                if (onFirstItemFocusChanged != null) {
+                    Modifier.onFocusChanged { onFirstItemFocusChanged(it.hasFocus) }
+                } else {
+                    Modifier
+                },
+            )
 
     override fun item(
         key: Any?,
@@ -101,9 +139,9 @@ private class FirstItemFocusLazyListScope(
     ) {
         if (!hasMarkedFirst) {
             hasMarkedFirst = true
-            val requester = firstItemFocusRequester
+            val itemModifier = Modifier.firstItemModifier()
             delegate.item(key = key, contentType = contentType) {
-                Box(modifier = Modifier.focusRequester(requester)) { content() }
+                Box(modifier = itemModifier) { content() }
             }
         } else {
             delegate.item(key = key, contentType = contentType, content = content)
@@ -123,10 +161,10 @@ private class FirstItemFocusLazyListScope(
     ) {
         if (!hasMarkedFirst && count > 0) {
             hasMarkedFirst = true
-            val requester = firstItemFocusRequester
+            val itemModifier = Modifier.firstItemModifier()
             delegate.items(count = count, key = key, contentType = contentType) { index ->
                 if (index == 0) {
-                    Box(modifier = Modifier.focusRequester(requester)) { itemContent(index) }
+                    Box(modifier = itemModifier) { itemContent(index) }
                 } else {
                     itemContent(index)
                 }

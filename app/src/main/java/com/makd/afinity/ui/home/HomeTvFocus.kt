@@ -11,8 +11,10 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -30,8 +32,10 @@ import androidx.compose.ui.relocation.bringIntoView
 import com.makd.afinity.data.models.CustomSectionCardStyle
 import com.makd.afinity.data.models.GenreType
 import com.makd.afinity.data.models.HomeRow
+import com.makd.afinity.ui.utils.CardRowInitialTargetHandle
 import com.makd.afinity.ui.utils.LocalCardRowFocusFirstOnEnter
 import com.makd.afinity.ui.utils.LocalCardRowInitialFocusRequester
+import com.makd.afinity.ui.utils.LocalCardRowInitialTargetHandle
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.requestFocusSafely
 
@@ -107,6 +111,28 @@ fun rememberHomeTvTopBarFocusState(): HomeTvTopBarFocusState {
     return remember(isTelevision) { HomeTvTopBarFocusState(isTelevision) }
 }
 
+internal fun isHomeTvAtInitialPosition(
+    target: HomeTvFocusTarget?,
+    focusedRowKey: String?,
+    hasTargetRowHandle: Boolean,
+    isTargetFirstItemFocused: Boolean,
+    firstVisibleItemIndex: Int,
+    firstVisibleItemScrollOffset: Int,
+    viewportStartOffset: Int,
+    visibleRows: List<Pair<Any, Int>>,
+    topmostRowKey: String?,
+): Boolean {
+    if (target == null) {
+        return firstVisibleItemIndex == 0 &&
+            firstVisibleItemScrollOffset == 0 &&
+            (topmostRowKey == null || focusedRowKey == topmostRowKey)
+    }
+    if (focusedRowKey != target.rowKey) return false
+    if (hasTargetRowHandle && !isTargetFirstItemFocused) return false
+    val targetOffset = visibleRows.firstOrNull { (key, _) -> key == target.rowKey }?.second
+    return targetOffset != null && targetOffset >= viewportStartOffset
+}
+
 @Stable
 class HomeTvFocusState(
     val isTelevision: Boolean,
@@ -115,15 +141,17 @@ class HomeTvFocusState(
     private val hasAppliedInitialFocusState: MutableState<Boolean>,
     val returnFocusRequester: FocusRequester = FocusRequester(),
     val listFocusRequester: FocusRequester = FocusRequester(),
+    val targetRowHandle: CardRowInitialTargetHandle = CardRowInitialTargetHandle(),
     private val lastFocusedRowKeyState: MutableState<String?> = mutableStateOf(null),
     private val hasRestoredEntryFocusState: MutableState<Boolean> = mutableStateOf(false),
+    private val currentFocusedRowKeyState: MutableState<String?> = mutableStateOf(null),
     private val topBarFocusState: HomeTvTopBarFocusState? = null,
 ) {
     val hasAppliedInitialFocus: Boolean
         get() = hasAppliedInitialFocusState.value
 
     val focusedRowKey: String?
-        get() = topBarFocusState?.focusedRowKey
+        get() = topBarFocusState?.focusedRowKey ?: currentFocusedRowKeyState.value
 
     val hasRestoredEntryFocus: Boolean
         get() = hasRestoredEntryFocusState.value
@@ -144,17 +172,66 @@ class HomeTvFocusState(
 
     fun onRowFocused(rowKey: String) {
         topBarFocusState?.onRowFocused(rowKey)
+        currentFocusedRowKeyState.value = rowKey
         lastFocusedRowKeyState.value = rowKey
         hasRestoredEntryFocusState.value = true
     }
 
     fun onRowUnfocused(rowKey: String) {
         topBarFocusState?.onRowUnfocused(rowKey)
+        if (currentFocusedRowKeyState.value == rowKey) {
+            currentFocusedRowKeyState.value = null
+        }
     }
 
-    suspend fun focusHomeListTop(): Boolean {
+    suspend fun focusTargetFirstItem(): Boolean {
+        if (targetRowHandle.focusFirstItem()) return true
         if (requestFocusSafely(initialFocusRequester)) return true
         return requestFocusSafely(listFocusRequester)
+    }
+
+    suspend fun resetToInitialPosition(
+        lazyListState: LazyListState,
+        topmostRowKey: String?,
+    ): Boolean {
+        val layoutInfo = lazyListState.layoutInfo
+        val visibleRows = layoutInfo.visibleItemsInfo.map { it.key to it.offset }
+        if (
+            isHomeTvAtInitialPosition(
+                target = target,
+                focusedRowKey = focusedRowKey,
+                hasTargetRowHandle = targetRowHandle.isRegistered,
+                isTargetFirstItemFocused = targetRowHandle.isFirstItemFocused,
+                firstVisibleItemIndex = lazyListState.firstVisibleItemIndex,
+                firstVisibleItemScrollOffset = lazyListState.firstVisibleItemScrollOffset,
+                viewportStartOffset = layoutInfo.viewportStartOffset,
+                visibleRows = visibleRows,
+                topmostRowKey = topmostRowKey,
+            )
+        ) {
+            return false
+        }
+
+        if (target == null) {
+            if (
+                lazyListState.firstVisibleItemIndex > 0 ||
+                    lazyListState.firstVisibleItemScrollOffset > 0
+            ) {
+                lazyListState.scrollToItem(0, 0)
+                withFrameNanos {}
+            }
+            return requestFocusSafely(listFocusRequester)
+        }
+
+        val targetOffset = visibleRows.firstOrNull { (key, _) -> key == target.rowKey }?.second
+        val needsVerticalScroll =
+            targetOffset == null ||
+                targetOffset < layoutInfo.viewportStartOffset ||
+                (target.itemIndex > 0 && lazyListState.firstVisibleItemIndex >= target.itemIndex)
+        if (needsVerticalScroll) {
+            scrollToHomeTvTarget(lazyListState = lazyListState, target = target)
+        }
+        return focusTargetFirstItem()
     }
 }
 
@@ -715,18 +792,22 @@ fun rememberHomeTvFocusState(
     val initialFocusRequester = remember { FocusRequester() }
     val returnFocusRequester = remember { FocusRequester() }
     val listFocusRequester = remember { FocusRequester() }
+    val targetRowHandle = remember { CardRowInitialTargetHandle() }
     val hasAppliedInitialFocusState = rememberSaveable { mutableStateOf(false) }
     val lastFocusedRowKeyState = rememberSaveable { mutableStateOf<String?>(null) }
     val hasRestoredEntryFocusState = remember { mutableStateOf(false) }
+    val currentFocusedRowKeyState = remember { mutableStateOf<String?>(null) }
     return remember(
         isTelevision,
         target,
         initialFocusRequester,
         returnFocusRequester,
         listFocusRequester,
+        targetRowHandle,
         hasAppliedInitialFocusState,
         lastFocusedRowKeyState,
         hasRestoredEntryFocusState,
+        currentFocusedRowKeyState,
         topBarFocusState,
     ) {
         HomeTvFocusState(
@@ -736,9 +817,53 @@ fun rememberHomeTvFocusState(
             hasAppliedInitialFocusState = hasAppliedInitialFocusState,
             returnFocusRequester = returnFocusRequester,
             listFocusRequester = listFocusRequester,
+            targetRowHandle = targetRowHandle,
             lastFocusedRowKeyState = lastFocusedRowKeyState,
             hasRestoredEntryFocusState = hasRestoredEntryFocusState,
+            currentFocusedRowKeyState = currentFocusedRowKeyState,
             topBarFocusState = topBarFocusState,
+        )
+    }
+}
+
+private suspend fun scrollToHomeTvTarget(
+    lazyListState: LazyListState,
+    target: HomeTvFocusTarget,
+    shouldContinueFallback: () -> Boolean = { true },
+) {
+    lazyListState.scrollToItem((target.itemIndex - 1).coerceAtLeast(0))
+    withFrameNanos {}
+    if (
+        shouldContinueFallback() &&
+            lazyListState.layoutInfo.visibleItemsInfo.none { it.key == target.rowKey }
+    ) {
+        lazyListState.scrollToItem(target.itemIndex)
+        withFrameNanos {}
+    }
+}
+
+@Composable
+fun HomeTvResetToInitialEffect(
+    homeResetTrigger: Long,
+    lazyListState: LazyListState,
+    tvFocus: HomeTvFocusState,
+    topmostRowKey: String?,
+) {
+    var lastHandledTrigger by rememberSaveable { mutableLongStateOf(homeResetTrigger) }
+    val latestTvFocus by rememberUpdatedState(tvFocus)
+    val latestTopmostRowKey by rememberUpdatedState(topmostRowKey)
+    LaunchedEffect(homeResetTrigger, tvFocus.isTelevision) {
+        if (!latestTvFocus.isTelevision || homeResetTrigger == lastHandledTrigger) {
+            return@LaunchedEffect
+        }
+        lastHandledTrigger = homeResetTrigger
+        if (latestTvFocus.target != null && !latestTvFocus.hasAppliedInitialFocus) {
+            return@LaunchedEffect
+        }
+        latestTvFocus.markEntryFocusRestored()
+        latestTvFocus.resetToInitialPosition(
+            lazyListState = lazyListState,
+            topmostRowKey = latestTopmostRowKey,
         )
     }
 }
@@ -775,14 +900,11 @@ fun HomeTvInitialFocusEffect(lazyListState: LazyListState, tvFocus: HomeTvFocusS
         val targetVisible =
             lazyListState.layoutInfo.visibleItemsInfo.any { it.key == target.rowKey }
         if (!targetVisible) {
-            lazyListState.scrollToItem((target.itemIndex - 1).coerceAtLeast(0))
-            withFrameNanos {}
-            if (
-                !tvFocus.hasAppliedInitialFocus &&
-                    lazyListState.layoutInfo.visibleItemsInfo.none { it.key == target.rowKey }
-            ) {
-                lazyListState.scrollToItem(target.itemIndex)
-            }
+            scrollToHomeTvTarget(
+                lazyListState = lazyListState,
+                target = target,
+                shouldContinueFallback = { !tvFocus.hasAppliedInitialFocus },
+            )
         }
     }
 }
@@ -887,6 +1009,7 @@ fun HomeTvRowBox(
 
     CompositionLocalProvider(
         LocalCardRowInitialFocusRequester provides rowFocusRequester,
+        LocalCardRowInitialTargetHandle provides (if (isTarget) tvFocus.targetRowHandle else null),
         LocalCardRowFocusFirstOnEnter provides tvFocus.isTelevision,
     ) {
         Box(modifier = modifier.then(focusTrackingModifier), content = content)

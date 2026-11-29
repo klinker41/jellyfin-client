@@ -43,10 +43,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -198,9 +199,20 @@ fun HomeScreen(
     val lazyListState = rememberLazyListState()
     val scrollToTopScope = rememberCoroutineScope()
     val topBarFocusState = rememberHomeTvTopBarFocusState()
+    var lastHandledNonTvHomeTrigger by rememberSaveable {
+        mutableLongStateOf(homeScrollToTopTrigger)
+    }
     LaunchedEffect(homeScrollToTopTrigger, topBarFocusState.isTelevision) {
-        if (homeScrollToTopTrigger > 0L && !topBarFocusState.isTelevision) {
-            lazyListState.animateScrollToItem(0)
+        if (
+            !topBarFocusState.isTelevision && homeScrollToTopTrigger != lastHandledNonTvHomeTrigger
+        ) {
+            lastHandledNonTvHomeTrigger = homeScrollToTopTrigger
+            if (
+                lazyListState.firstVisibleItemIndex > 0 ||
+                    lazyListState.firstVisibleItemScrollOffset > 0
+            ) {
+                lazyListState.animateScrollToItem(0)
+            }
         }
     }
     val showScrollToTop by
@@ -592,18 +604,17 @@ fun HomeScreen(
                     var isHeroFocused by remember { mutableStateOf(false) }
 
                     HomeTvInitialFocusEffect(lazyListState = lazyListState, tvFocus = tvFocus)
+                    HomeTvResetToInitialEffect(
+                        homeResetTrigger = homeScrollToTopTrigger,
+                        lazyListState = lazyListState,
+                        tvFocus = tvFocus,
+                        topmostRowKey = focusPlan.topmostRowKey,
+                    )
                     HomeTvReturnFocusEffect(tvFocus = tvFocus)
                     HomeTvHeroFocusScrollEffect(
                         isHeroFocused = isHeroFocused,
                         lazyListState = lazyListState,
                     )
-                    val latestTvFocus by rememberUpdatedState(tvFocus)
-                    LaunchedEffect(homeScrollToTopTrigger, tvFocus.isTelevision) {
-                        if (homeScrollToTopTrigger > 0L && latestTvFocus.isTelevision) {
-                            lazyListState.animateScrollToItem(0)
-                            latestTvFocus.focusHomeListTop()
-                        }
-                    }
 
                     LazyColumn(
                         state = lazyListState,
