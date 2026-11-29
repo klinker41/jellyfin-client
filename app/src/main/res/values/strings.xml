@@ -4006,7 +4006,7 @@
     <string name="pref_tv_launcher_subtitle_active">Active as the default Android TV launcher</string>
     <string name="tv_launcher_adb_title">Set default launcher via ADB</string>
     <string name="tv_launcher_adb_description">Google TV does not expose a Home app picker in Settings. Run this command from a computer with ADB connected to your TV:</string>
-    <string name="tv_launcher_adb_fallback_note">If your TV still opens the stock launcher after running that command, disable the stock launcher instead (re-enable it before turning this off):</string>
+    <string name="tv_launcher_adb_fallback_note">If your TV still opens the stock launcher after running that command, disable the stock launcher via ADB instead (re-enable everything below before turning this off):</string>
     <string name="tv_launcher_refresh_status">Refresh launcher status</string>
     <string name="tv_launcher_refresh_status_subtitle">Re-check whether this app is the active Home screen</string>
     <string name="tv_launcher_system_settings">Android Settings</string>

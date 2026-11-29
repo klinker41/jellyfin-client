@@ -32,7 +32,7 @@ import com.makd.afinity.tvlauncher.DisableLauncherResult
 import com.makd.afinity.tvlauncher.TvLauncherManager
 import com.makd.afinity.tvlauncher.TvLauncherStatus
 import com.makd.afinity.tvlauncher.TvLauncherViewModel
-import com.makd.afinity.tvlauncher.buildDisableStockLauncherCommand
+import com.makd.afinity.tvlauncher.buildDisableStockLauncherCommands
 import com.makd.afinity.ui.components.SETTINGS_TEXT_START_PADDING
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
@@ -138,7 +138,7 @@ fun TvLauncherSettingsContent(
             SettingsDivider()
             AdbSetupInstructionsBlock(
                 setHomeCommand = status.setHomeCommand,
-                stockLauncherPackage = status.stockLauncherPackage,
+                stockLauncherPackages = status.stockLauncherPackages,
             )
 
             SettingsDivider()
@@ -163,7 +163,7 @@ fun TvLauncherSettingsContent(
 @Composable
 private fun AdbSetupInstructionsBlock(
     setHomeCommand: String,
-    stockLauncherPackage: String?,
+    stockLauncherPackages: List<String>,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -190,13 +190,15 @@ private fun AdbSetupInstructionsBlock(
         )
         AdbCommandBox(command = setHomeCommand)
 
-        val stockPkg = stockLauncherPackage ?: TvLauncherManager.DEFAULT_GOOGLE_TV_LAUNCHER
+        val stockPkgs = stockLauncherPackages.ifEmpty {
+            listOf(TvLauncherManager.DEFAULT_GOOGLE_TV_LAUNCHER)
+        }
         Text(
             text = stringResource(R.string.tv_launcher_adb_fallback_note),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        AdbCommandBox(command = buildDisableStockLauncherCommand(stockPkg))
+        AdbCommandBox(command = buildDisableStockLauncherCommands(stockPkgs))
     }
 }
 

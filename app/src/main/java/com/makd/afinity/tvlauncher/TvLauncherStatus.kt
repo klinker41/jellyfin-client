@@ -9,7 +9,7 @@ data class TvLauncherStatus(
     val isDefaultLauncher: Boolean = false,
     val otherEnabledHomePackages: List<String> = emptyList(),
     val setHomeCommand: String = "",
-    val stockLauncherPackage: String? = null,
+    val stockLauncherPackages: List<String> = emptyList(),
 ) {
     val isLauncherUiActive: Boolean
         get() = aliasEnabled || isDefaultLauncher
@@ -22,7 +22,7 @@ sealed interface DisableLauncherResult {
     data object Disabled : DisableLauncherResult
 
     data class BlockedNoOtherLauncher(
-        val stockLauncherPackage: String,
+        val stockLauncherPackages: List<String>,
         val restoreCommand: String,
     ) : DisableLauncherResult
 }

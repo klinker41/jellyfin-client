@@ -119,6 +119,9 @@ class TvLauncherUiRobolectricTest {
         var openedSettings = false
         val setHomeCmd =
             "adb shell cmd package set-home-activity xyz.klinker.jellyfin/com.makd.afinity.TvLauncherAlias"
+        val disableCmds =
+            "adb shell pm disable-user --user 0 com.google.android.apps.tv.launcherx\n" +
+                "adb shell pm disable-user --user 0 com.google.android.tungsten.setupwraith"
 
         composeRule.setContent {
             PreviewHost {
@@ -128,7 +131,11 @@ class TvLauncherUiRobolectricTest {
                             aliasEnabled = true,
                             isDefaultLauncher = false,
                             setHomeCommand = setHomeCmd,
-                            stockLauncherPackage = "com.google.android.apps.tv.launcherx",
+                            stockLauncherPackages =
+                                listOf(
+                                    "com.google.android.apps.tv.launcherx",
+                                    "com.google.android.tungsten.setupwraith",
+                                ),
                         ),
                     disableBlocked = null,
                     endPadding = 16.dp,
@@ -146,12 +153,7 @@ class TvLauncherUiRobolectricTest {
             .onNodeWithText(context.getString(R.string.pref_tv_launcher_subtitle_pending))
             .assertIsDisplayed()
         composeRule.onNodeWithText(setHomeCmd).assertIsDisplayed()
-        composeRule
-            .onNodeWithText(
-                "adb shell pm disable-user --user 0 com.google.android.apps.tv.launcherx",
-            )
-            .performScrollTo()
-            .assertIsDisplayed()
+        composeRule.onNodeWithText(disableCmds).performScrollTo().assertIsDisplayed()
 
         composeRule
             .onNodeWithText(context.getString(R.string.tv_launcher_refresh_status))
@@ -170,7 +172,9 @@ class TvLauncherUiRobolectricTest {
     fun `TvLauncherSettingsContent shows active subtitle and disable-blocked dialog actions`() {
         var retried = false
         var dismissed = false
-        val restoreCmd = "adb shell pm enable com.google.android.apps.tv.launcherx"
+        val restoreCmd =
+            "adb shell pm enable com.google.android.apps.tv.launcherx\n" +
+                "adb shell pm enable com.google.android.tungsten.setupwraith"
 
         composeRule.setContent {
             PreviewHost {
@@ -183,7 +187,11 @@ class TvLauncherUiRobolectricTest {
                         ),
                     disableBlocked =
                         DisableLauncherResult.BlockedNoOtherLauncher(
-                            stockLauncherPackage = "com.google.android.apps.tv.launcherx",
+                            stockLauncherPackages =
+                                listOf(
+                                    "com.google.android.apps.tv.launcherx",
+                                    "com.google.android.tungsten.setupwraith",
+                                ),
                             restoreCommand = restoreCmd,
                         ),
                     endPadding = 16.dp,

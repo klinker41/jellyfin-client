@@ -68,6 +68,28 @@ class TvLauncherManagerTest {
             "adb shell pm enable com.google.android.apps.tv.launcherx",
             buildEnableStockLauncherCommand("com.google.android.apps.tv.launcherx"),
         )
+        assertEquals(
+            "adb shell pm disable-user --user 0 com.google.android.apps.tv.launcherx\n" +
+                "adb shell pm disable-user --user 0 com.google.android.tungsten.setupwraith",
+            buildDisableStockLauncherCommands(
+                listOf(
+                    "com.google.android.apps.tv.launcherx",
+                    "com.google.android.tungsten.setupwraith",
+                    "com.google.android.apps.tv.launcherx",
+                ),
+            ),
+        )
+        assertEquals(
+            "adb shell pm enable com.google.android.apps.tv.launcherx\n" +
+                "adb shell pm enable com.google.android.tungsten.setupwraith",
+            buildEnableStockLauncherCommands(
+                listOf(
+                    "com.google.android.apps.tv.launcherx",
+                    "com.google.android.tungsten.setupwraith",
+                    "com.google.android.apps.tv.launcherx",
+                ),
+            ),
+        )
     }
 
     @Test
@@ -114,12 +136,15 @@ class TvLauncherManagerTest {
     }
 
     @Test
-    fun `queryOtherEnabledHomePackages excludes self and android and deduplicates`() {
+    fun `queryOtherEnabledHomePackages excludes self, system fallbacks, and deduplicates`() {
         val pm = mockk<PackageManager>()
         every { pm.queryIntentActivities(any(), any<PackageManager.ResolveInfoFlags>()) } returns
             listOf(
                 resolveInfo(releasePkg, TvLauncherManager.ALIAS_CLASS_NAME),
                 resolveInfo("android", "ResolverActivity"),
+                resolveInfo("com.android.tv.settings", ".system.FallbackHome"),
+                resolveInfo("com.android.settings", "FallbackHome"),
+                resolveInfo(TvLauncherManager.GOOGLE_TV_SETUP_WRAITH, ".RecoveryActivity"),
                 resolveInfo("com.google.android.apps.tv.launcherx", "HomeA"),
                 resolveInfo("com.google.android.apps.tv.launcherx", "HomeB"),
                 resolveInfo("com.example.otherlauncher", "Main"),
@@ -168,6 +193,33 @@ class TvLauncherManagerTest {
         assertEquals(
             "com.google.android.tvlauncher",
             detectStockLauncherPackage(pm, emptyList()),
+        )
+    }
+
+    @Test
+    fun `detectStockLauncherPackages includes setupwraith when installed`() {
+        val pm = mockk<PackageManager>()
+        every { pm.getPackageInfo(any<String>(), any<PackageManager.PackageInfoFlags>()) } throws
+            PackageManager.NameNotFoundException()
+
+        assertEquals(
+            listOf(TvLauncherManager.DEFAULT_GOOGLE_TV_LAUNCHER),
+            detectStockLauncherPackages(pm, emptyList()),
+        )
+
+        every {
+            pm.getPackageInfo(
+                TvLauncherManager.GOOGLE_TV_SETUP_WRAITH,
+                any<PackageManager.PackageInfoFlags>(),
+            )
+        } returns PackageInfo()
+
+        assertEquals(
+            listOf(
+                TvLauncherManager.DEFAULT_GOOGLE_TV_LAUNCHER,
+                TvLauncherManager.GOOGLE_TV_SETUP_WRAITH,
+            ),
+            detectStockLauncherPackages(pm, emptyList()),
         )
     }
 
@@ -252,12 +304,21 @@ class TvLauncherManagerTest {
         every { pm.resolveActivity(any(), any<PackageManager.ResolveInfoFlags>()) } returns
             resolveInfo(releasePkg, TvLauncherManager.ALIAS_CLASS_NAME)
         every { pm.queryIntentActivities(any(), any<PackageManager.ResolveInfoFlags>()) } returns
-            listOf(resolveInfo(releasePkg, TvLauncherManager.ALIAS_CLASS_NAME))
+            listOf(
+                resolveInfo(releasePkg, TvLauncherManager.ALIAS_CLASS_NAME),
+                resolveInfo("com.android.tv.settings", ".system.FallbackHome"),
+            )
         every { pm.getPackageInfo(any<String>(), any<PackageManager.PackageInfoFlags>()) } throws
             PackageManager.NameNotFoundException()
         every {
             pm.getPackageInfo(
                 TvLauncherManager.DEFAULT_GOOGLE_TV_LAUNCHER,
+                any<PackageManager.PackageInfoFlags>(),
+            )
+        } returns PackageInfo()
+        every {
+            pm.getPackageInfo(
+                TvLauncherManager.GOOGLE_TV_SETUP_WRAITH,
                 any<PackageManager.PackageInfoFlags>(),
             )
         } returns PackageInfo()
@@ -273,9 +334,16 @@ class TvLauncherManagerTest {
         val blockedResult = manager.disableAlias()
         assertTrue(blockedResult is DisableLauncherResult.BlockedNoOtherLauncher)
         val blocked = blockedResult as DisableLauncherResult.BlockedNoOtherLauncher
-        assertEquals(TvLauncherManager.DEFAULT_GOOGLE_TV_LAUNCHER, blocked.stockLauncherPackage)
         assertEquals(
-            "adb shell pm enable com.google.android.apps.tv.launcherx",
+            listOf(
+                TvLauncherManager.DEFAULT_GOOGLE_TV_LAUNCHER,
+                TvLauncherManager.GOOGLE_TV_SETUP_WRAITH,
+            ),
+            blocked.stockLauncherPackages,
+        )
+        assertEquals(
+            "adb shell pm enable com.google.android.apps.tv.launcherx\n" +
+                "adb shell pm enable com.google.android.tungsten.setupwraith",
             blocked.restoreCommand,
         )
         verify(exactly = 0) { pm.setComponentEnabledSetting(any(), any(), any()) }

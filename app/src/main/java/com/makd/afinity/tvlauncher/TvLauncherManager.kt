@@ -42,10 +42,11 @@ constructor(
     fun disableAlias(force: Boolean = false): DisableLauncherResult {
         val current = refresh()
         if (!force && !current.canSafelyDisableAlias) {
-            val stockPkg = current.stockLauncherPackage ?: DEFAULT_GOOGLE_TV_LAUNCHER
+            val stockPkgs =
+                current.stockLauncherPackages.ifEmpty { listOf(DEFAULT_GOOGLE_TV_LAUNCHER) }
             return DisableLauncherResult.BlockedNoOtherLauncher(
-                stockLauncherPackage = stockPkg,
-                restoreCommand = buildEnableStockLauncherCommand(stockPkg),
+                stockLauncherPackages = stockPkgs,
+                restoreCommand = buildEnableStockLauncherCommands(stockPkgs),
             )
         }
         val component = ComponentName(context.packageName, ALIAS_CLASS_NAME)
@@ -64,23 +65,31 @@ constructor(
         val aliasEnabled = queryIsAliasEnabled(pm, pkg)
         val isDefault = queryIsDefaultHomeLauncher(pm, pkg)
         val otherHomes = queryOtherEnabledHomePackages(pm, pkg)
-        val stockLauncher = detectStockLauncherPackage(pm, otherHomes)
+        val stockLaunchers = detectStockLauncherPackages(pm, otherHomes)
         return TvLauncherStatus(
             aliasEnabled = aliasEnabled,
             isDefaultLauncher = isDefault,
             otherEnabledHomePackages = otherHomes,
             setHomeCommand = buildSetHomeActivityCommand(pkg),
-            stockLauncherPackage = stockLauncher,
+            stockLauncherPackages = stockLaunchers,
         )
     }
 
     companion object {
         const val ALIAS_CLASS_NAME = "com.makd.afinity.TvLauncherAlias"
         const val DEFAULT_GOOGLE_TV_LAUNCHER = "com.google.android.apps.tv.launcherx"
+        const val GOOGLE_TV_SETUP_WRAITH = "com.google.android.tungsten.setupwraith"
         val KNOWN_STOCK_TV_LAUNCHERS =
             listOf(
                 DEFAULT_GOOGLE_TV_LAUNCHER,
                 "com.google.android.tvlauncher",
+            )
+        val NON_LAUNCHER_HOME_PACKAGES =
+            setOf(
+                "android",
+                "com.android.tv.settings",
+                "com.android.settings",
+                GOOGLE_TV_SETUP_WRAITH,
             )
 
         fun openSystemSettings(context: Context): Boolean = runCatching {
@@ -123,8 +132,14 @@ internal fun buildSetHomeActivityCommand(packageName: String): String =
 internal fun buildDisableStockLauncherCommand(stockPackage: String): String =
     "adb shell pm disable-user --user 0 $stockPackage"
 
+internal fun buildDisableStockLauncherCommands(stockPackages: List<String>): String =
+    stockPackages.distinct().joinToString("\n") { buildDisableStockLauncherCommand(it) }
+
 internal fun buildEnableStockLauncherCommand(stockPackage: String): String =
     "adb shell pm enable $stockPackage"
+
+internal fun buildEnableStockLauncherCommands(stockPackages: List<String>): String =
+    stockPackages.distinct().joinToString("\n") { buildEnableStockLauncherCommand(it) }
 
 internal fun queryIsAliasEnabled(packageManager: PackageManager, packageName: String): Boolean {
     val state =
@@ -158,10 +173,23 @@ internal fun queryOtherEnabledHomePackages(
             PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong()),
         )
         .mapNotNull { it.activityInfo?.packageName?.takeIf { pkg -> pkg.isNotBlank() } }
-        .filter { pkg -> pkg != packageName && pkg != "android" }
+        .filter { pkg ->
+            pkg != packageName && pkg !in TvLauncherManager.NON_LAUNCHER_HOME_PACKAGES
+        }
         .distinct()
         .sorted()
 }
+
+private fun isPackageInstalled(packageManager: PackageManager, packageName: String): Boolean =
+    runCatching {
+        packageManager.getPackageInfo(
+            packageName,
+            PackageManager.PackageInfoFlags.of(
+                PackageManager.MATCH_DISABLED_COMPONENTS.toLong(),
+            ),
+        )
+    }
+    .isSuccess
 
 internal fun detectStockLauncherPackage(
     packageManager: PackageManager,
@@ -174,15 +202,22 @@ internal fun detectStockLauncherPackage(
 
     val installedKnown =
         TvLauncherManager.KNOWN_STOCK_TV_LAUNCHERS.firstOrNull { pkg ->
-            runCatching {
-                packageManager.getPackageInfo(
-                    pkg,
-                    PackageManager.PackageInfoFlags.of(
-                        PackageManager.MATCH_DISABLED_COMPONENTS.toLong(),
-                    ),
-                )
-            }
-                .isSuccess
+            isPackageInstalled(packageManager, pkg)
         }
     return installedKnown ?: TvLauncherManager.DEFAULT_GOOGLE_TV_LAUNCHER
+}
+
+internal fun detectStockLauncherPackages(
+    packageManager: PackageManager,
+    otherEnabledHomes: List<String>,
+): List<String> {
+    val primary = detectStockLauncherPackage(packageManager, otherEnabledHomes)
+    val packages = mutableListOf(primary)
+    if (
+        primary != TvLauncherManager.GOOGLE_TV_SETUP_WRAITH &&
+            isPackageInstalled(packageManager, TvLauncherManager.GOOGLE_TV_SETUP_WRAITH)
+    ) {
+        packages.add(TvLauncherManager.GOOGLE_TV_SETUP_WRAITH)
+    }
+    return packages
 }

@@ -54,7 +54,7 @@ class TvLauncherViewModelTest {
         val harness = Harness()
         val blocked =
             DisableLauncherResult.BlockedNoOtherLauncher(
-                stockLauncherPackage = "com.google.android.apps.tv.launcherx",
+                stockLauncherPackages = listOf("com.google.android.apps.tv.launcherx"),
                 restoreCommand = "adb shell pm enable com.google.android.apps.tv.launcherx",
             )
         every { harness.tvLauncherManager.disableAlias(any()) } returns blocked
@@ -74,7 +74,7 @@ class TvLauncherViewModelTest {
         val harness = Harness()
         val blocked =
             DisableLauncherResult.BlockedNoOtherLauncher(
-                stockLauncherPackage = "com.google.android.apps.tv.launcherx",
+                stockLauncherPackages = listOf("com.google.android.apps.tv.launcherx"),
                 restoreCommand = "adb shell pm enable com.google.android.apps.tv.launcherx",
             )
         every { harness.tvLauncherManager.disableAlias(any()) } returnsMany
@@ -93,7 +93,7 @@ class TvLauncherViewModelTest {
         val harness = Harness()
         val blocked =
             DisableLauncherResult.BlockedNoOtherLauncher(
-                stockLauncherPackage = "com.google.android.apps.tv.launcherx",
+                stockLauncherPackages = listOf("com.google.android.apps.tv.launcherx"),
                 restoreCommand = "adb shell pm enable com.google.android.apps.tv.launcherx",
             )
         every { harness.tvLauncherManager.disableAlias(any()) } returns blocked
