@@ -57,6 +57,9 @@ constructor(
     private val _isOnWifi = MutableStateFlow(isOnWifi())
     val isOnWifiFlow: StateFlow<Boolean> = _isOnWifi.asStateFlow()
 
+    private val _networkTransport = MutableStateFlow(currentNetworkTransport())
+    val networkTransport: StateFlow<NetworkTransport> = _networkTransport.asStateFlow()
+
     init {
         val networkRequest =
             NetworkRequest.Builder()
@@ -76,6 +79,7 @@ constructor(
                     if (!_isOnWifi.value) {
                         _isOnWifi.value = isOnWifi()
                     }
+                    _networkTransport.value = currentNetworkTransport()
                     _networkSwitchEvents.tryEmit(Unit)
                     Timber.d("Network available: $network, Total networks: $total")
                 }
@@ -87,6 +91,7 @@ constructor(
                             networks.size
                         }
                     _isNetworkAvailable.value = remaining > 0
+                    _networkTransport.value = currentNetworkTransport()
                     _networkDropEvents.tryEmit(Unit)
                     Timber.d("Network lost: $network, Remaining networks: $remaining")
                 }
@@ -100,10 +105,12 @@ constructor(
                     networkCapabilities: NetworkCapabilities,
                 ) {
                     _isOnWifi.value = networkCapabilities.isWifiLike()
+                    _networkTransport.value = resolveNetworkTransport(networkCapabilities)
                 }
 
                 override fun onAvailable(network: Network) {
                     Timber.d("Default network available: $network")
+                    _networkTransport.value = currentNetworkTransport()
                     _networkSwitchEvents.tryEmit(Unit)
                 }
 
@@ -117,10 +124,50 @@ constructor(
 
                 override fun onLost(network: Network) {
                     _isOnWifi.value = false
+                    val active = connectivityManager.activeNetwork
+                    _networkTransport.value =
+                        if (active == null || active == network) NetworkTransport.NONE
+                        else currentNetworkTransport()
                     _networkSwitchEvents.tryEmit(Unit)
                 }
             },
         )
+    }
+
+    private fun anyTrackedNetworkHasTransport(transport: Int): Boolean {
+        val tracked = synchronized(networks) { networks.toList() }
+        return tracked.any { network ->
+            connectivityManager.getNetworkCapabilities(network)?.hasTransport(transport) == true
+        }
+    }
+
+    private fun resolveNetworkTransport(capabilities: NetworkCapabilities): NetworkTransport {
+        val hasEthernet = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+        val hasWifi = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+        val hasVpn = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+        val needsVpnFallback = hasVpn && !hasEthernet && !hasWifi
+        val hasOtherConnection =
+            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) ||
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+        return resolveNetworkTransport(
+            hasEthernet = hasEthernet,
+            hasWifi = hasWifi,
+            hasVpn = hasVpn,
+            hasOtherConnection = hasOtherConnection,
+            trackedHasEthernet =
+                needsVpnFallback &&
+                    anyTrackedNetworkHasTransport(NetworkCapabilities.TRANSPORT_ETHERNET),
+            trackedHasWifi =
+                needsVpnFallback &&
+                    anyTrackedNetworkHasTransport(NetworkCapabilities.TRANSPORT_WIFI),
+        )
+    }
+
+    fun currentNetworkTransport(): NetworkTransport {
+        val network = connectivityManager.activeNetwork ?: return NetworkTransport.NONE
+        val capabilities =
+            connectivityManager.getNetworkCapabilities(network) ?: return NetworkTransport.NONE
+        return resolveNetworkTransport(capabilities)
     }
 
     private fun NetworkCapabilities.isWifiLike(): Boolean =

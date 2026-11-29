@@ -100,6 +100,7 @@ import com.makd.afinity.navigation.LocalHeroStyle
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.focusOutline
+import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.bottomOverlap
 import com.makd.afinity.util.formatOneDecimal
 import com.makd.afinity.util.perfTraceAsync
@@ -301,17 +302,29 @@ private fun heroTextTone(
 }
 
 @Composable
-private fun heroPeekMetrics(screenHeightDp: Dp, isLandscape: Boolean): HeroPeekMetrics {
+private fun heroPeekMetrics(
+    screenHeightDp: Dp,
+    isLandscape: Boolean,
+    isTelevision: Boolean = false,
+): HeroPeekMetrics {
     val top =
         WindowInsets.statusBars.asPaddingValues().calculateTopPadding() +
             afinityTopAppBarHeight() +
             HeroPeekTopGap
     return if (isLandscape) {
+        val heightFraction =
+            resolveHeroHeightFraction(
+                isLandscape = true,
+                isTelevision = isTelevision,
+                portraitFraction = HeroPortraitFraction,
+                landscapeFraction = HeroLandscapeFraction,
+            )
         HeroPeekMetrics(
             top = top,
             cardHeight =
-                ((screenHeightDp * HeroLandscapeFraction).coerceAtMost(HeroMaxHeight) - top)
-                    .coerceAtLeast(HeroPeekMinCardHeight),
+                ((screenHeightDp * heightFraction).coerceAtMost(HeroMaxHeight) - top).coerceAtLeast(
+                    HeroPeekMinCardHeight,
+                ),
             indicatorHeight = 0.dp,
         )
     } else {
@@ -331,8 +344,18 @@ private fun heroCardSidePadding(isLandscape: Boolean, peek: Boolean): Dp =
         else -> HeroPeekPortraitPadding
     }
 
-private fun heroFullBleedHeight(screenHeightDp: Dp, isLandscape: Boolean): Dp =
-    (screenHeightDp * (if (isLandscape) HeroLandscapeFraction else HeroPortraitFraction))
+private fun heroFullBleedHeight(
+    screenHeightDp: Dp,
+    isLandscape: Boolean,
+    isTelevision: Boolean = false,
+): Dp =
+    (screenHeightDp *
+            resolveHeroHeightFraction(
+                isLandscape = isLandscape,
+                isTelevision = isTelevision,
+                portraitFraction = HeroPortraitFraction,
+                landscapeFraction = HeroLandscapeFraction,
+            ))
         .coerceAtMost(HeroMaxHeight)
 
 private fun heroLandscapeLogoHeight(containerHeight: Dp, maxHeight: Dp): Dp =
@@ -353,12 +376,15 @@ private fun heroPeekLogoSize(cardWidth: Dp, cardHeight: Dp, isLandscape: Boolean
 fun heroCarouselLayoutHeight(): Dp {
     val screenHeightDp = windowHeightDp()
     val isLandscape = isLandscapeWindow()
+    val isTelevision = LocalIsTelevision.current
     return when {
         LocalHeroStyle.current != HeroStyle.FULL_BLEED ->
-            heroPeekMetrics(screenHeightDp, isLandscape).total
+            heroPeekMetrics(screenHeightDp, isLandscape, isTelevision).total
         isLandscape ->
-            (screenHeightDp * HeroLandscapeFraction).coerceAtMost(HeroMaxHeight) - HeroBottomOverlap
-        else -> (screenHeightDp * HeroPortraitFraction).coerceAtMost(HeroMaxHeight)
+            heroFullBleedHeight(screenHeightDp, isLandscape = true, isTelevision = isTelevision) -
+                HeroBottomOverlap
+        else ->
+            heroFullBleedHeight(screenHeightDp, isLandscape = false, isTelevision = isTelevision)
     }
 }
 
@@ -377,6 +403,7 @@ fun HeroCarousel(
     if (items.isEmpty()) return
 
     val isLandscape = isLandscapeWindow()
+    val isTelevision = LocalIsTelevision.current
     val heroStyle = LocalHeroStyle.current
     val isCard = heroStyle != HeroStyle.FULL_BLEED
     val peek = heroStyle == HeroStyle.PEEK
@@ -396,12 +423,13 @@ fun HeroCarousel(
     val cardWidth =
         (screenWidthDp - pinnedDrawerInset - heroCardSidePadding(isLandscape, peek) * 2)
             .coerceAtLeast(1.dp)
-    val peekMetrics = if (isCard) heroPeekMetrics(screenHeightDp, isLandscape) else null
+    val peekMetrics =
+        if (isCard) heroPeekMetrics(screenHeightDp, isLandscape, isTelevision) else null
     val logoSize =
         if (peekMetrics != null) {
             heroPeekLogoSize(cardWidth, peekMetrics.cardHeight, isLandscape)
         } else {
-            val fullBleedHeight = heroFullBleedHeight(screenHeightDp, isLandscape)
+            val fullBleedHeight = heroFullBleedHeight(screenHeightDp, isLandscape, isTelevision)
             DpSize(
                 screenWidthDp *
                     (if (isLandscape) HeroLogoLandscapeWidthFraction
@@ -444,6 +472,7 @@ fun HeroCarousel(
                 pagerState = pagerState,
                 items = items,
                 isLandscape = isLandscape,
+                isTelevision = isTelevision,
                 screenWidthDp = screenWidthDp,
                 screenHeightDp = screenHeightDp,
                 logoHeight = logoSize.height,
@@ -461,6 +490,7 @@ private fun HeroFullBleed(
     pagerState: PagerState,
     items: List<AfinityItem>,
     isLandscape: Boolean,
+    isTelevision: Boolean,
     screenWidthDp: Dp,
     screenHeightDp: Dp,
     logoHeight: Dp,
@@ -469,7 +499,7 @@ private fun HeroFullBleed(
     onMoreInformationClick: (AfinityItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val heroHeight = heroFullBleedHeight(screenHeightDp, isLandscape)
+    val heroHeight = heroFullBleedHeight(screenHeightDp, isLandscape, isTelevision)
 
     val currentItem by
         remember(items) { derivedStateOf { items[pagerState.currentPage % items.size] } }
@@ -894,7 +924,16 @@ private fun HeroCardCarousel(
                                 .height(HeroPeekLandscapeButtonSize),
                         contentAlignment = Alignment.Center,
                     ) {
-                        HeroPagerIndicator(pagerState = pagerState, size = items.size)
+                        HeroTvPagerControls(
+                            pagerState = pagerState,
+                            itemCount = items.size,
+                            buttonSize = HeroPeekLandscapeButtonSize,
+                            iconSize = 22.dp,
+                            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
+                            iconTint = MaterialTheme.colorScheme.onSurface,
+                        ) {
+                            HeroPagerIndicator(pagerState = pagerState, size = items.size)
+                        }
                     }
                 }
             }
@@ -1357,6 +1396,7 @@ private fun HeroContentRich(
     val buttonScale = heroButtonScale(HeroRichButtonSize)
     val (buttonContainer, buttonContent) = heroButtonColors()
     val textShadow = LocalHeroTextShadow.current
+    val isTelevision = LocalIsTelevision.current
 
     BoxWithConstraints(
         modifier =
@@ -1367,6 +1407,7 @@ private fun HeroContentRich(
         val availableHeight = maxHeight
         val isCompactHeight = availableHeight < 380.dp
         val verticalPad = if (isCompactHeight) 24.dp else 48.dp
+        val bottomPad = if (isTelevision) maxOf(verticalPad, HeroBottomOverlap) else verticalPad
         val contentSpacing = if (isCompactHeight) 8.dp else 16.dp
         val clampedLogoHeight = if (isCompactHeight) minOf(logoHeight, 80.dp) else logoHeight
 
@@ -1374,7 +1415,7 @@ private fun HeroContentRich(
             modifier =
                 Modifier.align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    .padding(top = verticalPad, bottom = verticalPad),
+                    .padding(top = verticalPad, bottom = bottomPad),
             verticalArrangement = Arrangement.spacedBy(contentSpacing),
         ) {
             Column(
@@ -1508,7 +1549,16 @@ private fun HeroContentRich(
                 }
 
                 if (items.size > 1) {
-                    HeroPagerIndicator(pagerState = pagerState, size = items.size)
+                    HeroTvPagerControls(
+                        pagerState = pagerState,
+                        itemCount = items.size,
+                        buttonSize = HeroRichButtonSize * buttonScale,
+                        iconSize = HeroButtonPlayIconSize * buttonScale,
+                        containerColor = buttonContainer.copy(alpha = 0.8f),
+                        iconTint = buttonContent,
+                    ) {
+                        HeroPagerIndicator(pagerState = pagerState, size = items.size)
+                    }
                 }
             }
         }

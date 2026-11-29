@@ -1,5 +1,7 @@
 package com.makd.afinity.ui.theme
 
+import android.animation.ValueAnimator
+import android.view.animation.AccelerateDecelerateInterpolator
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
@@ -58,8 +60,58 @@ private val DefaultFocusHaloExtra = 2.dp
 private val DefaultFocusShape = RoundedCornerShape(12.dp)
 private val DefaultFocusBorderColor = Color.White
 private val DefaultFocusHaloColor = Color.Black.copy(alpha = 0.65f)
-private const val FocusSheenTopAlpha = 0.24f
-private const val FocusSheenBottomAlpha = 0.08f
+private const val FocusSheenTopAlpha = 0.14f
+private const val FocusSheenBottomAlpha = 0.04f
+private const val FocusPulseHalfCycleMs = 1100L
+private const val FocusPulseMinBorderAlpha = 0.55f
+private const val FocusPulseMaxGlowAlpha = 0.32f
+
+internal data class FocusPulseVisuals(val borderAlpha: Float, val glowAlpha: Float)
+
+internal fun resolveFocusPulseVisuals(pulse: Float): FocusPulseVisuals {
+    val clamped = pulse.coerceIn(0f, 1f)
+    return FocusPulseVisuals(
+        borderAlpha = FocusPulseMinBorderAlpha + (1f - FocusPulseMinBorderAlpha) * clamped,
+        glowAlpha = FocusPulseMaxGlowAlpha * clamped,
+    )
+}
+
+internal class FocusOutlinePulseController(private val onPulseChanged: () -> Unit = {}) {
+    var pulse: Float = 1f
+        private set
+
+    private var animator: ValueAnimator? = null
+
+    fun setActive(active: Boolean) {
+        if (!active) {
+            stop()
+            return
+        }
+        if (animator != null || !ValueAnimator.areAnimatorsEnabled()) return
+        pulse = 1f
+        animator =
+            ValueAnimator.ofFloat(1f, 0f).apply {
+                duration = FocusPulseHalfCycleMs
+                repeatCount = ValueAnimator.INFINITE
+                repeatMode = ValueAnimator.REVERSE
+                interpolator = AccelerateDecelerateInterpolator()
+                addUpdateListener { anim ->
+                    val next = anim.animatedValue as Float
+                    if (next != pulse) {
+                        pulse = next
+                        onPulseChanged()
+                    }
+                }
+                start()
+            }
+    }
+
+    fun stop() {
+        animator?.cancel()
+        animator = null
+        pulse = 1f
+    }
+}
 
 private val FocusScaleAnimationSpec =
     spring<Float>(
@@ -85,11 +137,12 @@ internal fun resolveFocusScale(
     }
 }
 
-private fun DrawScope.drawFocusHighlight(
+internal fun DrawScope.drawFocusHighlight(
     shape: Shape,
     strokeWidth: Dp,
     borderColor: Color,
     alpha: Float,
+    pulse: Float = 1f,
 ) {
     val clampedAlpha = alpha.coerceIn(0f, 1f)
     if (clampedAlpha <= 0f || size.width <= 0f || size.height <= 0f) return
@@ -111,6 +164,7 @@ private fun DrawScope.drawFocusHighlight(
     val haloPx = DefaultFocusHaloExtra.toPx()
     if (strokePx <= 0f) return
 
+    val pulseVisuals = resolveFocusPulseVisuals(pulse)
     val insetPx = strokePx / 2f
     inset(insetPx, insetPx) {
         if (size.width <= 0f || size.height <= 0f) return@inset
@@ -120,9 +174,22 @@ private fun DrawScope.drawFocusHighlight(
             color = DefaultFocusHaloColor.copy(alpha = DefaultFocusHaloColor.alpha * clampedAlpha),
             style = Stroke(width = strokePx + haloPx),
         )
+        if (pulseVisuals.glowAlpha > 0f) {
+            drawOutline(
+                outline = strokeOutline,
+                color =
+                    borderColor.copy(
+                        alpha = borderColor.alpha * pulseVisuals.glowAlpha * clampedAlpha,
+                    ),
+                style = Stroke(width = strokePx + haloPx),
+            )
+        }
         drawOutline(
             outline = strokeOutline,
-            color = borderColor.copy(alpha = borderColor.alpha * clampedAlpha),
+            color =
+                borderColor.copy(
+                    alpha = borderColor.alpha * pulseVisuals.borderAlpha * clampedAlpha,
+                ),
             style = Stroke(width = strokePx),
         )
     }
@@ -167,6 +234,7 @@ private class FocusScaleIndicationNode(
     private var isFocused = false
     private var focusProgress: Animatable<Float, AnimationVector1D> = Animatable(0f)
     private var animationJob: Job? = null
+    private val pulseController = FocusOutlinePulseController { if (isAttached) invalidateDraw() }
 
     init {
         delegate(delegateNode)
@@ -185,6 +253,9 @@ private class FocusScaleIndicationNode(
                     isFocused = focused
                     val hasExplicitScaleAncestor = focused && hasActiveFocusScaleAncestor()
                     val target = if (focused && !hasExplicitScaleAncestor) 1f else 0f
+                    pulseController.setActive(
+                        focused && !hasExplicitScaleAncestor && shouldShowFocusHighlight(),
+                    )
                     animateProgressTo(target)
                 }
             }
@@ -197,6 +268,7 @@ private class FocusScaleIndicationNode(
     override fun onDetach() {
         animationJob?.cancel()
         animationJob = null
+        pulseController.stop()
         isFocused = false
         focusProgress = Animatable(0f)
     }
@@ -212,7 +284,9 @@ private class FocusScaleIndicationNode(
 
     override fun ContentDrawScope.draw() {
         val progress = focusProgress.value.coerceIn(0f, 1f)
-        if (progress <= 0f || hasActiveFocusScaleAncestor() || !shouldShowFocusHighlight()) {
+        val showHighlight = !hasActiveFocusScaleAncestor() && shouldShowFocusHighlight()
+        pulseController.setActive(isFocused && showHighlight)
+        if (progress <= 0f || !showHighlight) {
             drawContent()
             return
         }
@@ -242,6 +316,7 @@ private class FocusScaleIndicationNode(
                     strokeWidth = DefaultFocusStrokeWidth,
                     borderColor = DefaultFocusBorderColor,
                     alpha = progress,
+                    pulse = pulseController.pulse,
                 )
             }
         } else {
@@ -251,6 +326,7 @@ private class FocusScaleIndicationNode(
                 strokeWidth = DefaultFocusStrokeWidth,
                 borderColor = DefaultFocusBorderColor,
                 alpha = progress,
+                pulse = pulseController.pulse,
             )
         }
     }
@@ -338,11 +414,13 @@ private class FocusScaleNode(
 
     private var focusProgress: Animatable<Float, AnimationVector1D> = Animatable(0f)
     private var animationJob: Job? = null
+    private val pulseController = FocusOutlinePulseController { if (isAttached) invalidateDraw() }
 
     override fun onFocusEvent(focusState: FocusState) {
         val focused = focusState.isFocused
         if (isFocused != focused) {
             isFocused = focused
+            pulseController.setActive(focused && shouldShowFocusHighlight())
             invalidatePlacement()
             invalidateDraw()
             refreshFocusProgress()
@@ -362,6 +440,7 @@ private class FocusScaleNode(
     override fun onDetach() {
         animationJob?.cancel()
         animationJob = null
+        pulseController.stop()
         isFocused = false
         focusProgress = Animatable(0f)
     }
@@ -381,7 +460,9 @@ private class FocusScaleNode(
 
     override fun ContentDrawScope.draw() {
         val progress = focusProgress.value.coerceIn(0f, 1f)
-        if (progress <= 0f || !shouldShowFocusHighlight()) {
+        val showHighlight = shouldShowFocusHighlight()
+        pulseController.setActive(isFocused && showHighlight)
+        if (progress <= 0f || !showHighlight) {
             drawContent()
             return
         }
@@ -400,6 +481,7 @@ private class FocusScaleNode(
                     strokeWidth = strokeWidth,
                     borderColor = borderColor,
                     alpha = progress,
+                    pulse = pulseController.pulse,
                 )
             }
         } else {
@@ -409,6 +491,7 @@ private class FocusScaleNode(
                 strokeWidth = strokeWidth,
                 borderColor = borderColor,
                 alpha = progress,
+                pulse = pulseController.pulse,
             )
         }
     }

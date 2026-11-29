@@ -40,6 +40,7 @@ import com.makd.afinity.tvlauncher.TvLauncherViewModel
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.focusOutline
 import com.makd.afinity.ui.utils.LocalTopBarButtonsFocusable
+import com.makd.afinity.util.NetworkTransport
 import java.util.Date
 import kotlinx.coroutines.delay
 
@@ -48,7 +49,7 @@ fun TvLauncherTopBarActions(
     modifier: Modifier = Modifier,
     viewModel: TvLauncherViewModel = hiltViewModel(),
 ) {
-    val isNetworkAvailable by viewModel.isNetworkAvailable.collectAsStateWithLifecycle()
+    val networkTransport by viewModel.networkTransport.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     var formattedTime by remember {
@@ -64,7 +65,7 @@ fun TvLauncherTopBarActions(
     }
 
     TvLauncherTopBarActionsContent(
-        isNetworkAvailable = isNetworkAvailable,
+        networkTransport = networkTransport,
         formattedTime = formattedTime,
         onOpenSystemSettings = { TvLauncherManager.openSystemSettings(context) },
         modifier = modifier,
@@ -73,7 +74,7 @@ fun TvLauncherTopBarActions(
 
 @Composable
 fun TvLauncherTopBarActionsContent(
-    isNetworkAvailable: Boolean,
+    networkTransport: NetworkTransport,
     formattedTime: String,
     onOpenSystemSettings: () -> Unit,
     modifier: Modifier = Modifier,
@@ -116,17 +117,20 @@ fun TvLauncherTopBarActionsContent(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            val (iconRes, contentDescRes) =
+                when (networkTransport) {
+                    NetworkTransport.ETHERNET ->
+                        R.drawable.ic_ethernet to R.string.tv_launcher_cd_ethernet_connected
+                    NetworkTransport.WIFI ->
+                        R.drawable.ic_wifi to R.string.tv_launcher_cd_wifi_connected
+                    NetworkTransport.OTHER ->
+                        R.drawable.ic_world to R.string.tv_launcher_cd_network_connected
+                    NetworkTransport.NONE ->
+                        R.drawable.ic_cloud_off to R.string.tv_launcher_cd_network_disconnected
+                }
             Icon(
-                painter =
-                    painterResource(
-                        id =
-                            if (isNetworkAvailable) R.drawable.ic_wifi else R.drawable.ic_cloud_off,
-                    ),
-                contentDescription =
-                    stringResource(
-                        if (isNetworkAvailable) R.string.tv_launcher_cd_network_connected
-                        else R.string.tv_launcher_cd_network_disconnected,
-                    ),
+                painter = painterResource(id = iconRes),
+                contentDescription = stringResource(contentDescRes),
                 tint = Color.White,
                 modifier = Modifier.size(16.dp),
             )

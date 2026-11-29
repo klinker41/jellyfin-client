@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -48,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.utils.LocalIsTelevision
+import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -60,6 +62,7 @@ import org.junit.rules.TestRule
 import org.junit.runner.RunWith
 import org.junit.runners.model.Statement
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -329,5 +332,202 @@ class FocusIndicationRobolectricTest {
             .performSemanticsAction(SemanticsActions.RequestFocus)
         composeTestRule.onNodeWithTag("forced_indication_btn").assertIsFocused()
         assertNotEquals(blackArgb, samplePixelOutsideTopEdge(iBounds))
+    }
+
+    @Test
+    fun `resolveFocusPulseVisuals interpolates border alpha and glow alpha within bounds`() {
+        val trough = resolveFocusPulseVisuals(0f)
+        assertEquals(0.55f, trough.borderAlpha, 0.001f)
+        assertEquals(0f, trough.glowAlpha, 0.001f)
+
+        val mid = resolveFocusPulseVisuals(0.5f)
+        assertEquals(0.775f, mid.borderAlpha, 0.001f)
+        assertEquals(0.16f, mid.glowAlpha, 0.001f)
+
+        val peak = resolveFocusPulseVisuals(1f)
+        assertEquals(1f, peak.borderAlpha, 0.001f)
+        assertEquals(0.32f, peak.glowAlpha, 0.001f)
+
+        assertEquals(trough, resolveFocusPulseVisuals(-0.5f))
+        assertEquals(peak, resolveFocusPulseVisuals(1.5f))
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `focused TV card renders subtle translucent sheen and pulsing white outline`() {
+        lateinit var hostView: View
+        var cardBounds: Rect? = null
+        var borderOffsetPx = 0
+
+        composeTestRule.setContent {
+            AFinityTheme(themeMode = ThemeMode.DARK.name, dynamicColor = false) {
+                hostView = LocalView.current
+                val inputModeManager = LocalInputModeManager.current
+                LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
+                borderOffsetPx = with(LocalDensity.current) { 1.5.dp.toPx().roundToInt() }
+
+                CompositionLocalProvider(LocalIsTelevision provides true) {
+                    Box(
+                        modifier = Modifier.fillMaxSize().background(Color.Black).padding(32.dp),
+                    ) {
+                        Box(
+                            modifier =
+                                Modifier.size(100.dp)
+                                    .testTag("tv_pulse_card")
+                                    .onGloballyPositioned { cardBounds = it.boundsInRoot() }
+                                    .background(Color.Black)
+                                    .focusOutline(RoundedCornerShape(12.dp))
+                                    .clickable(onClick = {}),
+                        )
+                    }
+                }
+            }
+        }
+
+        fun drawHostAndSample(x: Int, y: Int): Int {
+            var pixel = 0
+            composeTestRule.runOnIdle {
+                val bitmap =
+                    Bitmap.createBitmap(
+                        hostView.width.coerceAtLeast(1),
+                        hostView.height.coerceAtLeast(1),
+                        Bitmap.Config.ARGB_8888,
+                    )
+                try {
+                    hostView.draw(Canvas(bitmap))
+                    pixel = bitmap.getPixel(x, y)
+                } finally {
+                    bitmap.recycle()
+                }
+            }
+            return pixel
+        }
+
+        composeTestRule.waitForIdle()
+        val bounds = cardBounds
+        assertNotNull(bounds)
+
+        composeTestRule
+            .onNodeWithTag("tv_pulse_card")
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        composeTestRule.onNodeWithTag("tv_pulse_card").assertIsFocused()
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.advanceTimeBy(500)
+        composeTestRule.waitForIdle()
+
+        // Center sheen overlay should be subtly translucent (roughly 9% white over black, <
+        // 45/255).
+        val centerPixel =
+            drawHostAndSample(bounds!!.center.x.roundToInt(), bounds.center.y.roundToInt())
+        val centerRed = android.graphics.Color.red(centerPixel)
+        assertTrue("Expected subtle sheen > 0, got $centerRed", centerRed > 0)
+        assertTrue("Expected subtle sheen < 45, got $centerRed", centerRed < 45)
+
+        val borderX = bounds.center.x.roundToInt()
+        val borderY = (bounds.top - borderOffsetPx).roundToInt().coerceAtLeast(0)
+        val peakBorderPixel = drawHostAndSample(borderX, borderY)
+        val peakRed = android.graphics.Color.red(peakBorderPixel)
+        assertTrue("Expected bright focused border, got $peakRed", peakRed > 180)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `drawFocusHighlight dims white border smoothly between peak and trough pulse`() {
+        lateinit var hostView: View
+        var cardBounds: Rect? = null
+        var borderOffsetPx = 0
+        var pulseState by mutableStateOf(1f)
+
+        composeTestRule.setContent {
+            AFinityTheme(themeMode = ThemeMode.DARK.name, dynamicColor = false) {
+                hostView = LocalView.current
+                borderOffsetPx = with(LocalDensity.current) { 1.5.dp.toPx().roundToInt() }
+
+                Box(modifier = Modifier.fillMaxSize().background(Color.Black).padding(32.dp)) {
+                    Box(
+                        modifier =
+                            Modifier.size(100.dp)
+                                .onGloballyPositioned { cardBounds = it.boundsInRoot() }
+                                .background(Color.Black)
+                                .drawWithContent {
+                                    drawContent()
+                                    drawFocusHighlight(
+                                        shape = RoundedCornerShape(12.dp),
+                                        strokeWidth = 3.dp,
+                                        borderColor = Color.White,
+                                        alpha = 1f,
+                                        pulse = pulseState,
+                                    )
+                                },
+                    )
+                }
+            }
+        }
+
+        fun sampleBorderRed(bounds: Rect): Int {
+            composeTestRule.waitForIdle()
+            var pixel = 0
+            composeTestRule.runOnIdle {
+                val bitmap =
+                    Bitmap.createBitmap(
+                        hostView.width.coerceAtLeast(1),
+                        hostView.height.coerceAtLeast(1),
+                        Bitmap.Config.ARGB_8888,
+                    )
+                try {
+                    hostView.draw(Canvas(bitmap))
+                    val x = bounds.center.x.roundToInt()
+                    val y = (bounds.top + borderOffsetPx).roundToInt().coerceAtLeast(0)
+                    pixel = bitmap.getPixel(x, y)
+                } finally {
+                    bitmap.recycle()
+                }
+            }
+            return android.graphics.Color.red(pixel)
+        }
+
+        composeTestRule.waitForIdle()
+        val bounds = cardBounds
+        assertNotNull(bounds)
+
+        val peakRed = sampleBorderRed(bounds!!)
+        assertTrue("Expected peak border red > 240, got $peakRed", peakRed > 240)
+
+        pulseState = 0f
+        val troughRed = sampleBorderRed(bounds)
+        assertTrue("Expected trough border red > 100, got $troughRed", troughRed > 100)
+        assertTrue(
+            "Expected border luminance to drop between peak ($peakRed) and trough ($troughRed)",
+            troughRed < peakRed - 60,
+        )
+    }
+
+    @Test
+    fun `FocusOutlinePulseController advances pulse across native looper frames and resets on stop`() {
+        assertTrue(android.animation.ValueAnimator.areAnimatorsEnabled())
+        var notifications = 0
+        var minPulse = 1f
+        lateinit var controller: FocusOutlinePulseController
+        controller = FocusOutlinePulseController {
+            notifications++
+            if (controller.pulse < minPulse) {
+                minPulse = controller.pulse
+            }
+        }
+        val mainLooper = shadowOf(android.os.Looper.getMainLooper())
+
+        try {
+            controller.setActive(true)
+            repeat(12) { mainLooper.idleFor(100, TimeUnit.MILLISECONDS) }
+
+            assertTrue("Expected > 10 notifications, got $notifications", notifications > 10)
+            assertTrue(
+                "Expected minPulse < 0.1f across 12x100ms steps (minPulse=$minPulse, notifications=$notifications)",
+                minPulse < 0.1f,
+            )
+        } finally {
+            controller.stop()
+        }
+        assertEquals(1f, controller.pulse, 0.001f)
     }
 }

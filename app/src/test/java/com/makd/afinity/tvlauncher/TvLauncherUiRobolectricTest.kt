@@ -8,6 +8,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
@@ -50,6 +53,7 @@ import com.makd.afinity.ui.components.LocalPinnedDrawerStartInset
 import com.makd.afinity.ui.preview.PreviewHost
 import com.makd.afinity.ui.settings.SessionSwitcherState
 import com.makd.afinity.ui.utils.LocalIsTelevision
+import com.makd.afinity.util.NetworkTransport
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -607,11 +611,12 @@ class TvLauncherUiRobolectricTest {
     @Test
     fun `TvLauncherTopBarActionsContent displays clock, network state, and settings button`() {
         var openedSettings = false
+        var transport by mutableStateOf(NetworkTransport.NONE)
 
         composeRule.setContent {
             PreviewHost {
                 TvLauncherTopBarActionsContent(
-                    isNetworkAvailable = false,
+                    networkTransport = transport,
                     formattedTime = "9:41 PM",
                     onOpenSystemSettings = { openedSettings = true },
                 )
@@ -624,6 +629,28 @@ class TvLauncherUiRobolectricTest {
                 context.getString(R.string.tv_launcher_cd_network_disconnected),
             )
             .assertIsDisplayed()
+
+        transport = NetworkTransport.ETHERNET
+        composeRule
+            .onNodeWithContentDescription(
+                context.getString(R.string.tv_launcher_cd_ethernet_connected),
+            )
+            .assertIsDisplayed()
+
+        transport = NetworkTransport.WIFI
+        composeRule
+            .onNodeWithContentDescription(
+                context.getString(R.string.tv_launcher_cd_wifi_connected),
+            )
+            .assertIsDisplayed()
+
+        transport = NetworkTransport.OTHER
+        composeRule
+            .onNodeWithContentDescription(
+                context.getString(R.string.tv_launcher_cd_network_connected),
+            )
+            .assertIsDisplayed()
+
         composeRule
             .onNodeWithContentDescription(
                 context.getString(R.string.tv_launcher_cd_system_settings),

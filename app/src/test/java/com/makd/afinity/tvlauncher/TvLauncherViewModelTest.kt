@@ -3,6 +3,7 @@ package com.makd.afinity.tvlauncher
 import android.content.Context
 import com.makd.afinity.testutil.MainDispatcherRule
 import com.makd.afinity.util.NetworkConnectivityMonitor
+import com.makd.afinity.util.NetworkTransport
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -27,7 +28,7 @@ class TvLauncherViewModelTest {
         val statusFlow = MutableStateFlow(TvLauncherStatus())
         val appsFlow = MutableStateFlow<List<TvInstalledApp>>(emptyList())
         val pinnedPackagesFlow = MutableStateFlow<List<String>>(emptyList())
-        val networkFlow = MutableStateFlow(true)
+        val networkTransportFlow = MutableStateFlow(NetworkTransport.WIFI)
 
         val tvLauncherManager: TvLauncherManager =
             mockk(relaxed = true) { every { status } returns statusFlow }
@@ -36,7 +37,7 @@ class TvLauncherViewModelTest {
         val pinnedAppsStore: TvPinnedAppsStore =
             mockk(relaxed = true) { every { pinnedPackages } returns pinnedPackagesFlow }
         val networkConnectivityMonitor: NetworkConnectivityMonitor = mockk {
-            every { isNetworkAvailable } returns networkFlow
+            every { networkTransport } returns networkTransportFlow
         }
 
         fun createViewModel(): TvLauncherViewModel =
@@ -146,11 +147,17 @@ class TvLauncherViewModelTest {
 
         harness.statusFlow.value = TvLauncherStatus(aliasEnabled = true, isDefaultLauncher = true)
         harness.appsFlow.value = listOf(expectedApp)
-        harness.networkFlow.value = false
+        harness.networkTransportFlow.value = NetworkTransport.ETHERNET
 
         assertTrue(viewModel.status.value.isDefaultLauncher)
         assertEquals(listOf(expectedApp), viewModel.apps.value)
-        assertEquals(false, viewModel.isNetworkAvailable.value)
+        assertEquals(NetworkTransport.ETHERNET, viewModel.networkTransport.value)
+
+        harness.networkTransportFlow.value = NetworkTransport.NONE
+        assertEquals(NetworkTransport.NONE, viewModel.networkTransport.value)
+
+        harness.networkTransportFlow.value = NetworkTransport.OTHER
+        assertEquals(NetworkTransport.OTHER, viewModel.networkTransport.value)
     }
 
     @Test

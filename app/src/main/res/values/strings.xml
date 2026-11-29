@@ -299,6 +299,8 @@
     <string name="hero_btn_play_trailer">Play Trailer</string>
     <string name="hero_btn_play_media">Play Media</string>
     <string name="hero_btn_watch_now">Watch Now</string>
+    <string name="hero_btn_previous_slide">Previous slide</string>
+    <string name="hero_btn_next_slide">Next slide</string>
     <plurals name="hero_season_plural">
         <item quantity="one">%1$d Season</item>
         <item quantity="other">%1$d Seasons</item>
@@ -4024,6 +4026,8 @@
     <string name="tv_launcher_app_action_uninstall">Uninstall</string>
     <string name="tv_launcher_cd_pinned_app">Pinned to Home</string>
     <string name="tv_launcher_cd_system_settings">Open Android Settings</string>
+    <string name="tv_launcher_cd_ethernet_connected">Ethernet connected</string>
+    <string name="tv_launcher_cd_wifi_connected">Wi-Fi connected</string>
     <string name="tv_launcher_cd_network_connected">Network connected</string>
     <string name="tv_launcher_cd_network_disconnected">Network disconnected</string>
     <string name="tv_launcher_offline_apps_hint">Your installed apps and Android Settings remain available below.</string>

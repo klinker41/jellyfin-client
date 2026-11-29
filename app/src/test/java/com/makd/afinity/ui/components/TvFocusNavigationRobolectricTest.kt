@@ -113,6 +113,7 @@ import com.makd.afinity.ui.theme.ThemeMode
 import com.makd.afinity.ui.theme.focusOutline
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.LocalTopBarButtonsFocusable
+import com.makd.afinity.util.NetworkTransport
 import io.mockk.every
 import io.mockk.mockk
 import kotlin.math.roundToInt
@@ -797,6 +798,8 @@ class TvFocusNavigationRobolectricTest {
         val watchNowDesc = context.getString(R.string.hero_btn_watch_now)
         val moreInfoDesc = context.getString(R.string.hero_btn_more_info)
         val playTrailerDesc = context.getString(R.string.hero_btn_play_trailer)
+        val prevSlideDesc = context.getString(R.string.hero_btn_previous_slide)
+        val nextSlideDesc = context.getString(R.string.hero_btn_next_slide)
         lateinit var listState: LazyListState
 
         composeTestRule.setContent {
@@ -867,7 +870,9 @@ class TvFocusNavigationRobolectricTest {
             .onNode(
                 (hasContentDescription(watchNowDesc) or
                     hasContentDescription(moreInfoDesc) or
-                    hasContentDescription(playTrailerDesc)) and isFocused(),
+                    hasContentDescription(playTrailerDesc) or
+                    hasContentDescription(prevSlideDesc) or
+                    hasContentDescription(nextSlideDesc)) and isFocused(),
             )
             .assertExists()
         assertEquals(0, listState.firstVisibleItemIndex)
@@ -1101,6 +1106,8 @@ class TvFocusNavigationRobolectricTest {
         val watchNowDesc = context.getString(R.string.hero_btn_watch_now)
         val playTrailerDesc = context.getString(R.string.hero_btn_play_trailer)
         val moreInfoDesc = context.getString(R.string.hero_btn_more_info)
+        val prevSlideDesc = context.getString(R.string.hero_btn_previous_slide)
+        val nextSlideDesc = context.getString(R.string.hero_btn_next_slide)
         lateinit var listState: LazyListState
 
         composeTestRule.setContent {
@@ -1177,7 +1184,9 @@ class TvFocusNavigationRobolectricTest {
             .onNode(
                 (hasContentDescription(watchNowDesc) or
                     hasContentDescription(moreInfoDesc) or
-                    hasContentDescription(playTrailerDesc)) and isFocused(),
+                    hasContentDescription(playTrailerDesc) or
+                    hasContentDescription(prevSlideDesc) or
+                    hasContentDescription(nextSlideDesc)) and isFocused(),
             )
             .assertExists()
         assertEquals(0, listState.firstVisibleItemIndex)
@@ -1559,7 +1568,7 @@ class TvFocusNavigationRobolectricTest {
                             viewModel = topAppBarViewModel,
                             actions = {
                                 TvLauncherTopBarActionsContent(
-                                    isNetworkAvailable = true,
+                                    networkTransport = NetworkTransport.WIFI,
                                     formattedTime = "9:41",
                                     onOpenSystemSettings = {},
                                 )
@@ -1652,6 +1661,8 @@ class TvFocusNavigationRobolectricTest {
         val watchNowDesc = context.getString(R.string.hero_btn_watch_now)
         val playTrailerDesc = context.getString(R.string.hero_btn_play_trailer)
         val moreInfoDesc = context.getString(R.string.hero_btn_more_info)
+        val prevSlideDesc = context.getString(R.string.hero_btn_previous_slide)
+        val nextSlideDesc = context.getString(R.string.hero_btn_next_slide)
         val row1Items = List(6) { index -> PreviewData.movie(name = "Row1Movie$index") }
         val row2Items = List(6) { index -> PreviewData.movie(name = "Row2Movie$index") }
 
@@ -1825,7 +1836,9 @@ class TvFocusNavigationRobolectricTest {
             composeTestRule.onNode(
                 (hasContentDescription(watchNowDesc) or
                     hasContentDescription(moreInfoDesc) or
-                    hasContentDescription(playTrailerDesc)) and isFocused(),
+                    hasContentDescription(playTrailerDesc) or
+                    hasContentDescription(prevSlideDesc) or
+                    hasContentDescription(nextSlideDesc)) and isFocused(),
             )
         heroFocusedNode.assertExists()
         composeTestRule.onNodeWithTag("top_menu_btn").assertIsNotFocused()

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.util.NetworkConnectivityMonitor
+import com.makd.afinity.util.NetworkTransport
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,7 +45,7 @@ constructor(
                 started = SharingStarted.WhileSubscribed(5_000),
                 initialValue = emptyList(),
             )
-    val isNetworkAvailable: StateFlow<Boolean> = networkConnectivityMonitor.isNetworkAvailable
+    val networkTransport: StateFlow<NetworkTransport> = networkConnectivityMonitor.networkTransport
 
     private val _disableBlocked =
         MutableStateFlow<DisableLauncherResult.BlockedNoOtherLauncher?>(null)
