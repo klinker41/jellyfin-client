@@ -2535,6 +2535,190 @@ class TvFocusNavigationRobolectricTest {
         composeTestRule.waitForIdle()
         cwCard(0).assertIsFocused()
     }
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp")
+    fun `HomeTvResetToInitialEffect scrolls monotonically without downward reversal under pivot spec`() {
+        val cwItems = PreviewData.landscapeRow.take(2)
+        val movieItems = PreviewData.posterRow.take(2)
+        var homeResetTrigger by mutableLongStateOf(0L)
+        lateinit var lazyListState: LazyListState
+        val scrollSamples = mutableListOf<Pair<Int, Int>>()
+
+        composeTestRule.setContent {
+            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+                val inputModeManager = LocalInputModeManager.current
+                var ready by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) {
+                    inputModeManager.requestInputMode(InputMode.Keyboard)
+                    ready = true
+                }
+
+                if (ready) {
+                    CompositionLocalProvider(
+                        LocalIsTelevision provides true,
+                        LocalHeroStyle provides HeroStyle.FULL_BLEED,
+                        LocalBringIntoViewSpec provides TestPivotBringIntoViewSpec,
+                    ) {
+                        lazyListState = rememberLazyListState()
+                        val topBarFocusState = rememberHomeTvTopBarFocusState()
+                        LaunchedEffect(lazyListState) {
+                            snapshotFlow {
+                                lazyListState.firstVisibleItemIndex to
+                                    lazyListState.firstVisibleItemScrollOffset
+                            }
+                                .collect { scrollSamples.add(it) }
+                        }
+                        val target = HomeTvFocusTarget("continue_watching", itemIndex = 1)
+                        val tvFocus =
+                            rememberHomeTvFocusState(
+                                target = target,
+                                topBarFocusState = topBarFocusState,
+                            )
+                        SideEffect {
+                            topBarFocusState.syncListState(
+                                isShowingHomeList = true,
+                                topmostRowKey = HERO_CAROUSEL_ROW_KEY,
+                                isListLoading = false,
+                            )
+                        }
+
+                        HomeTvInitialFocusEffect(lazyListState = lazyListState, tvFocus = tvFocus)
+                        HomeTvResetToInitialEffect(
+                            homeResetTrigger = homeResetTrigger,
+                            lazyListState = lazyListState,
+                            tvFocus = tvFocus,
+                            topmostRowKey = HERO_CAROUSEL_ROW_KEY,
+                        )
+                        HomeTvReturnFocusEffect(tvFocus = tvFocus)
+
+                        LazyColumn(
+                            state = lazyListState,
+                            modifier =
+                                Modifier.fillMaxSize()
+                                    .focusRequester(tvFocus.listFocusRequester)
+                                    .focusGroup(),
+                        ) {
+                            item(key = HERO_CAROUSEL_ROW_KEY) {
+                                HomeTvRowBox(rowKey = HERO_CAROUSEL_ROW_KEY, tvFocus = tvFocus) {
+                                    HeroCarousel(
+                                        items = PreviewData.posterRow.take(2),
+                                        onWatchNowClick = {},
+                                        onPlayTrailerClick = {},
+                                        onMoreInformationClick = {},
+                                    )
+                                }
+                            }
+                            item(key = "continue_watching") {
+                                HomeTvRowBox(rowKey = "continue_watching", tvFocus = tvFocus) {
+                                    CardRow(modifier = Modifier.fillMaxWidth().height(220.dp)) {
+                                        items(cwItems, key = { it.id }) { item ->
+                                            ContinueWatchingCard(
+                                                item = item,
+                                                onClick = {},
+                                                cardWidth = 200.dp,
+                                                modifier =
+                                                    Modifier.testTag("pivot_cw_${item.name}"),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            items(5, key = { "pivot_spacer_$it" }) { idx ->
+                                HomeTvRowBox(rowKey = "pivot_spacer_$idx", tvFocus = tvFocus) {
+                                    CardRow(modifier = Modifier.fillMaxWidth().height(220.dp)) {
+                                        items(movieItems, key = { "${idx}_${it.id}" }) { item ->
+                                            MediaItemCard(
+                                                item = item,
+                                                onClick = {},
+                                                cardWidth = 140.dp,
+                                                modifier =
+                                                    Modifier.testTag(
+                                                        "pivot_spacer_${idx}_${item.name}",
+                                                    ),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        fun cwCard(index: Int) =
+            composeTestRule.onNode(
+                hasAnyAncestor(hasTestTag("pivot_cw_${cwItems[index].name}")) and hasClickAction(),
+            )
+
+        fun assertMonotonicallyScrolledUp(
+            startPos: Pair<Int, Int>,
+            samples: List<Pair<Int, Int>>,
+        ) {
+            val sequence = listOf(startPos) + samples
+            for (i in 1 until sequence.size) {
+                val prev = sequence[i - 1]
+                val curr = sequence[i]
+                assertTrue(
+                    "Expected monotonic upward scroll without downward reversal: " +
+                        "prev=$prev curr=$curr all=$sequence",
+                    curr.first < prev.first ||
+                        (curr.first == prev.first && curr.second <= prev.second),
+                )
+            }
+        }
+
+        composeTestRule.waitForIdle()
+        cwCard(0).assertIsFocused()
+        val settledInitialPos =
+            lazyListState.firstVisibleItemIndex to lazyListState.firstVisibleItemScrollOffset
+
+        // 1. Already settled -> Home reset produces zero scroll samples.
+        scrollSamples.clear()
+        homeResetTrigger++
+        composeTestRule.waitForIdle()
+        assertTrue("Expected zero scroll samples when already settled", scrollSamples.isEmpty())
+        cwCard(0).assertIsFocused()
+
+        // 2. Scroll down 1 row (continue_watching still visible) -> monotonic upward scroll back.
+        cwCard(0).performKeyInput { pressKey(Key.DirectionDown) }
+        composeTestRule.waitForIdle()
+        val oneRowDownPos =
+            lazyListState.firstVisibleItemIndex to lazyListState.firstVisibleItemScrollOffset
+        scrollSamples.clear()
+        homeResetTrigger++
+        composeTestRule.waitForIdle()
+
+        assertMonotonicallyScrolledUp(oneRowDownPos, scrollSamples)
+        assertEquals(
+            settledInitialPos,
+            lazyListState.firstVisibleItemIndex to lazyListState.firstVisibleItemScrollOffset,
+        )
+        cwCard(0).assertIsFocused()
+
+        // 3. Scroll far down (continue_watching recycled off-screen) -> monotonic upward scroll
+        // back.
+        repeat(4) {
+            composeTestRule.onNode(isFocused()).performKeyInput { pressKey(Key.DirectionDown) }
+            composeTestRule.waitForIdle()
+        }
+        assertTrue(lazyListState.firstVisibleItemIndex > 1)
+        cwCard(0).assertDoesNotExist()
+
+        val farDownPos =
+            lazyListState.firstVisibleItemIndex to lazyListState.firstVisibleItemScrollOffset
+        scrollSamples.clear()
+        homeResetTrigger++
+        composeTestRule.waitForIdle()
+
+        assertMonotonicallyScrolledUp(farDownPos, scrollSamples)
+        assertEquals(
+            settledInitialPos,
+            lazyListState.firstVisibleItemIndex to lazyListState.firstVisibleItemScrollOffset,
+        )
+        cwCard(0).assertIsFocused()
+    }
 }
 
 private val TestPivotBringIntoViewSpec =

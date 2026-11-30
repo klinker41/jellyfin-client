@@ -631,4 +631,48 @@ class HomeTvFocusTest {
             ),
         )
     }
+
+    @Test
+    fun `resolveHomeTvResetScrollTarget prefers settled position and avoids overshoot from below`() {
+        val target = HomeTvFocusTarget("continue_watching", itemIndex = 1)
+
+        assertEquals(
+            0 to 240,
+            resolveHomeTvResetScrollTarget(
+                target = target,
+                currentFirstVisibleItemIndex = 5,
+                settledInitialScrollPosition = 0 to 240,
+            ),
+        )
+
+        // Scrolling up from below (or already at target.itemIndex) without a recorded settled
+        // position uses target.itemIndex instead of target.itemIndex - 1 so BringIntoView doesn't
+        // reverse downward.
+        assertEquals(
+            1 to 0,
+            resolveHomeTvResetScrollTarget(
+                target = target,
+                currentFirstVisibleItemIndex = 4,
+                settledInitialScrollPosition = null,
+            ),
+        )
+        assertEquals(
+            1 to 0,
+            resolveHomeTvResetScrollTarget(
+                target = target,
+                currentFirstVisibleItemIndex = 1,
+                settledInitialScrollPosition = null,
+            ),
+        )
+
+        // Scrolling down from above without a recorded settled position uses target.itemIndex - 1.
+        assertEquals(
+            0 to 0,
+            resolveHomeTvResetScrollTarget(
+                target = target,
+                currentFirstVisibleItemIndex = 0,
+                settledInitialScrollPosition = null,
+            ),
+        )
+    }
 }
