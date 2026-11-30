@@ -130,7 +130,7 @@ class PlayerActivity : AppCompatActivity() {
                             viewModel.handlePlayerEvent(PlayerEvent.Play)
                         }
                         if (isInPictureInPictureMode) {
-                            setPictureInPictureParams(buildPipParams())
+                            safeSetPictureInPictureParams(buildPipParams())
                         }
                     }
 
@@ -223,14 +223,14 @@ class PlayerActivity : AppCompatActivity() {
                 viewModel.enterPictureInPicture = { enterPictureInPicture() }
                 viewModel.updatePipParams = {
                     if (isPipSupported) {
-                        setPictureInPictureParams(buildPipParams())
+                        safeSetPictureInPictureParams(buildPipParams())
                     }
                 }
             }
 
             LaunchedEffect(uiState.isPlayerReady, uiState.isPlayingIntro, uiState.isLiveChannel) {
                 if (uiState.isPlayerReady && isPipSupported) {
-                    setPictureInPictureParams(buildPipParams())
+                    safeSetPictureInPictureParams(buildPipParams())
                 }
             }
 
@@ -634,11 +634,7 @@ class PlayerActivity : AppCompatActivity() {
             return
         }
 
-        try {
-            enterPictureInPictureMode(buildPipParams())
-        } catch (e: IllegalArgumentException) {
-            Timber.e(e, "Failed to enter PiP mode")
-        }
+        safeEnterPictureInPictureMode(buildPipParams())
     }
 
     private fun buildPipParams(): PictureInPictureParams {
@@ -728,7 +724,7 @@ class PlayerActivity : AppCompatActivity() {
         super.onUserLeaveHint()
 
         if (isPipSupported) {
-            setPictureInPictureParams(buildPipParams())
+            safeSetPictureInPictureParams(buildPipParams())
         }
     }
 
