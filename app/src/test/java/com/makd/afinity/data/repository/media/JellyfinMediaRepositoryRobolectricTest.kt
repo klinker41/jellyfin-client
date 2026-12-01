@@ -256,14 +256,12 @@ class JellyfinMediaRepositoryRobolectricTest {
                 val ep2Id = testUuid(34)
                 val studioId = testUuid(35)
 
-                h.apiClient.onMatch(
-                    { req ->
-                        req.pathTemplate == "/Items" &&
-                            (req.queryParameters["ids"] as? Collection<*>)?.any {
-                                it.toString() == movieId.toString()
-                            } == true
-                    },
-                ) {
+                h.apiClient.onMatch({ req ->
+                    req.pathTemplate == "/Items" &&
+                        (req.queryParameters["ids"] as? Collection<*>)?.any {
+                            it.toString() == movieId.toString()
+                        } == true
+                }) {
                     FakeApiClient.rawJsonResponse(
                         """{"Items":[],"TotalRecordCount":0,"StartIndex":0}""",
                     )
@@ -328,14 +326,12 @@ class JellyfinMediaRepositoryRobolectricTest {
 
                 // Next episode / episode to play picks ep2 (first unplayed) and enriches sources
                 // via /Items?ids=...
-                h.apiClient.onMatch(
-                    { req ->
-                        req.pathTemplate == "/Items" &&
-                            (req.queryParameters["ids"] as? Collection<*>)?.any {
-                                it.toString() == ep2Id.toString()
-                            } == true
-                    },
-                ) {
+                h.apiClient.onMatch({ req ->
+                    req.pathTemplate == "/Items" &&
+                        (req.queryParameters["ids"] as? Collection<*>)?.any {
+                            it.toString() == ep2Id.toString()
+                        } == true
+                }) {
                     FakeApiClient.rawJsonResponse(
                         """{"Items":[${episodeJson(ep2Id, "Ep 2", seriesId, season1Id, epNum = 2, played = false, hasSource = true)}],"TotalRecordCount":1,"StartIndex":0}""",
                     )
