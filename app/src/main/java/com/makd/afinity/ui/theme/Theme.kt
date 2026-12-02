@@ -16,6 +16,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import com.makd.afinity.ui.components.LocalCardRatingPainters
+import com.makd.afinity.ui.components.rememberCardRatingPainters
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.isTelevision
 
@@ -104,7 +106,12 @@ fun AFinityTheme(
                         FocusScaleIndication(delegate = factory)
                     } ?: baseIndication
                 }
-            CompositionLocalProvider(LocalIndication provides focusIndication, content = content)
+            val cardRatingPainters = rememberCardRatingPainters()
+            CompositionLocalProvider(
+                LocalIndication provides focusIndication,
+                LocalCardRatingPainters provides cardRatingPainters,
+                content = content,
+            )
         }
     }
 }

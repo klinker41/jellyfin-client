@@ -1,6 +1,7 @@
 package com.makd.afinity.ui.theme
 
 import android.animation.ValueAnimator
+import android.os.SystemClock
 import android.view.animation.AccelerateDecelerateInterpolator
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
@@ -14,8 +15,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusEventModifierNode
 import androidx.compose.ui.focus.FocusState
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
@@ -41,7 +44,9 @@ import androidx.compose.ui.node.invalidatePlacement
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import kotlin.math.abs
@@ -63,6 +68,7 @@ private val DefaultFocusHaloColor = Color.Black.copy(alpha = 0.65f)
 private const val FocusSheenTopAlpha = 0.14f
 private const val FocusSheenBottomAlpha = 0.04f
 private const val FocusPulseHalfCycleMs = 1100L
+internal const val FocusPulseMinFrameIntervalMs = 48L
 private const val FocusPulseMinBorderAlpha = 0.55f
 private const val FocusPulseMaxGlowAlpha = 0.32f
 
@@ -81,6 +87,7 @@ internal class FocusOutlinePulseController(private val onPulseChanged: () -> Uni
         private set
 
     private var animator: ValueAnimator? = null
+    private var lastNotifiedUptimeMs: Long = Long.MIN_VALUE
 
     fun setActive(active: Boolean) {
         if (!active) {
@@ -89,6 +96,7 @@ internal class FocusOutlinePulseController(private val onPulseChanged: () -> Uni
         }
         if (animator != null || !ValueAnimator.areAnimatorsEnabled()) return
         pulse = 1f
+        lastNotifiedUptimeMs = Long.MIN_VALUE
         animator =
             ValueAnimator.ofFloat(1f, 0f).apply {
                 duration = FocusPulseHalfCycleMs
@@ -97,8 +105,16 @@ internal class FocusOutlinePulseController(private val onPulseChanged: () -> Uni
                 interpolator = AccelerateDecelerateInterpolator()
                 addUpdateListener { anim ->
                     val next = anim.animatedValue as Float
-                    if (next != pulse) {
+                    val nowMs = SystemClock.uptimeMillis()
+                    if (
+                        next != pulse &&
+                            (lastNotifiedUptimeMs == Long.MIN_VALUE ||
+                                nowMs - lastNotifiedUptimeMs >= FocusPulseMinFrameIntervalMs ||
+                                next == 0f ||
+                                next == 1f)
+                    ) {
                         pulse = next
+                        lastNotifiedUptimeMs = nowMs
                         onPulseChanged()
                     }
                 }
@@ -109,7 +125,123 @@ internal class FocusOutlinePulseController(private val onPulseChanged: () -> Uni
     fun stop() {
         animator?.cancel()
         animator = null
+        lastNotifiedUptimeMs = Long.MIN_VALUE
         pulse = 1f
+    }
+}
+
+internal class FocusHighlightCache {
+    var cachedFillOutline: Outline? = null
+        private set
+
+    private var fillSize: Size = Size.Unspecified
+    private var fillLayoutDirection: LayoutDirection? = null
+    private var fillDensity: Float = Float.NaN
+    private var fillShape: Shape? = null
+
+    var cachedStrokeOutline: Outline? = null
+        private set
+
+    private var strokeSize: Size = Size.Unspecified
+    private var strokeLayoutDirection: LayoutDirection? = null
+    private var strokeDensity: Float = Float.NaN
+    private var strokeShape: Shape? = null
+
+    var cachedSheenBrush: Brush? = null
+        private set
+
+    private var sheenAlpha: Float = Float.NaN
+
+    var cachedHaloStroke: Stroke? = null
+        private set
+
+    var cachedBorderStroke: Stroke? = null
+        private set
+
+    private var cachedStrokePx: Float = Float.NaN
+    private var cachedHaloPx: Float = Float.NaN
+
+    fun getOrCreateFillOutline(
+        shape: Shape,
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline {
+        val existing = cachedFillOutline
+        if (
+            existing != null &&
+                fillSize == size &&
+                fillLayoutDirection == layoutDirection &&
+                fillDensity == density.density &&
+                fillShape == shape
+        ) {
+            return existing
+        }
+        return shape.createOutline(size, layoutDirection, density).also {
+            cachedFillOutline = it
+            fillSize = size
+            fillLayoutDirection = layoutDirection
+            fillDensity = density.density
+            fillShape = shape
+        }
+    }
+
+    fun getOrCreateStrokeOutline(
+        shape: Shape,
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline {
+        val existing = cachedStrokeOutline
+        if (
+            existing != null &&
+                strokeSize == size &&
+                strokeLayoutDirection == layoutDirection &&
+                strokeDensity == density.density &&
+                strokeShape == shape
+        ) {
+            return existing
+        }
+        return shape.createOutline(size, layoutDirection, density).also {
+            cachedStrokeOutline = it
+            strokeSize = size
+            strokeLayoutDirection = layoutDirection
+            strokeDensity = density.density
+            strokeShape = shape
+        }
+    }
+
+    fun getOrCreateSheenBrush(alpha: Float): Brush {
+        val existing = cachedSheenBrush
+        if (existing != null && sheenAlpha == alpha) {
+            return existing
+        }
+        return Brush.verticalGradient(
+                colors =
+                    listOf(
+                        Color.White.copy(alpha = FocusSheenTopAlpha * alpha),
+                        Color.White.copy(alpha = FocusSheenBottomAlpha * alpha),
+                    ),
+            )
+            .also {
+                cachedSheenBrush = it
+                sheenAlpha = alpha
+            }
+    }
+
+    fun ensureStrokes(strokePx: Float, haloPx: Float) {
+        if (
+            cachedHaloStroke != null &&
+                cachedBorderStroke != null &&
+                cachedStrokePx == strokePx &&
+                cachedHaloPx == haloPx
+        ) {
+            return
+        }
+        cachedHaloStroke = Stroke(width = strokePx + haloPx)
+        cachedBorderStroke = Stroke(width = strokePx)
+        cachedStrokePx = strokePx
+        cachedHaloPx = haloPx
     }
 }
 
@@ -143,22 +275,24 @@ internal fun DrawScope.drawFocusHighlight(
     borderColor: Color,
     alpha: Float,
     pulse: Float = 1f,
+    cache: FocusHighlightCache? = null,
 ) {
     val clampedAlpha = alpha.coerceIn(0f, 1f)
     if (clampedAlpha <= 0f || size.width <= 0f || size.height <= 0f) return
 
-    val fillOutline = shape.createOutline(size, layoutDirection, this)
-    drawOutline(
-        outline = fillOutline,
-        brush =
-            Brush.verticalGradient(
+    val fillOutline =
+        cache?.getOrCreateFillOutline(shape, size, layoutDirection, this)
+            ?: shape.createOutline(size, layoutDirection, this)
+    val sheenBrush =
+        cache?.getOrCreateSheenBrush(clampedAlpha)
+            ?: Brush.verticalGradient(
                 colors =
                     listOf(
                         Color.White.copy(alpha = FocusSheenTopAlpha * clampedAlpha),
                         Color.White.copy(alpha = FocusSheenBottomAlpha * clampedAlpha),
                     ),
-            ),
-    )
+            )
+    drawOutline(outline = fillOutline, brush = sheenBrush)
 
     val strokePx = strokeWidth.toPx()
     val haloPx = DefaultFocusHaloExtra.toPx()
@@ -168,11 +302,23 @@ internal fun DrawScope.drawFocusHighlight(
     val insetPx = strokePx / 2f
     inset(insetPx, insetPx) {
         if (size.width <= 0f || size.height <= 0f) return@inset
-        val strokeOutline = shape.createOutline(size, layoutDirection, this)
+        val strokeOutline =
+            cache?.getOrCreateStrokeOutline(shape, size, layoutDirection, this)
+                ?: shape.createOutline(size, layoutDirection, this)
+        val haloStroke: Stroke
+        val borderStroke: Stroke
+        if (cache != null) {
+            cache.ensureStrokes(strokePx, haloPx)
+            haloStroke = cache.cachedHaloStroke!!
+            borderStroke = cache.cachedBorderStroke!!
+        } else {
+            haloStroke = Stroke(width = strokePx + haloPx)
+            borderStroke = Stroke(width = strokePx)
+        }
         drawOutline(
             outline = strokeOutline,
             color = DefaultFocusHaloColor.copy(alpha = DefaultFocusHaloColor.alpha * clampedAlpha),
-            style = Stroke(width = strokePx + haloPx),
+            style = haloStroke,
         )
         if (pulseVisuals.glowAlpha > 0f) {
             drawOutline(
@@ -181,7 +327,7 @@ internal fun DrawScope.drawFocusHighlight(
                     borderColor.copy(
                         alpha = borderColor.alpha * pulseVisuals.glowAlpha * clampedAlpha,
                     ),
-                style = Stroke(width = strokePx + haloPx),
+                style = haloStroke,
             )
         }
         drawOutline(
@@ -190,7 +336,7 @@ internal fun DrawScope.drawFocusHighlight(
                 borderColor.copy(
                     alpha = borderColor.alpha * pulseVisuals.borderAlpha * clampedAlpha,
                 ),
-            style = Stroke(width = strokePx),
+            style = borderStroke,
         )
     }
 }
@@ -232,13 +378,25 @@ private class FocusScaleIndicationNode(
 ) : DelegatingNode(), CompositionLocalConsumerModifierNode, DrawModifierNode {
 
     private var isFocused = false
-    private var focusProgress: Animatable<Float, AnimationVector1D> = Animatable(0f)
+    private var focusProgress: Animatable<Float, AnimationVector1D>? = null
     private var animationJob: Job? = null
-    private val pulseController = FocusOutlinePulseController { if (isAttached) invalidateDraw() }
+    private var pulseController: FocusOutlinePulseController? = null
+    private var highlightCache: FocusHighlightCache? = null
 
     init {
         delegate(delegateNode)
     }
+
+    private fun getOrCreateFocusProgress(): Animatable<Float, AnimationVector1D> =
+        focusProgress ?: Animatable(0f).also { focusProgress = it }
+
+    private fun getOrCreatePulseController(): FocusOutlinePulseController =
+        pulseController
+            ?: FocusOutlinePulseController { if (isAttached) invalidateDraw() }
+                .also { pulseController = it }
+
+    private fun getOrCreateHighlightCache(): FocusHighlightCache =
+        highlightCache ?: FocusHighlightCache().also { highlightCache = it }
 
     override fun onAttach() {
         coroutineScope.launch {
@@ -253,10 +411,11 @@ private class FocusScaleIndicationNode(
                     isFocused = focused
                     val hasExplicitScaleAncestor = focused && hasActiveFocusScaleAncestor()
                     val target = if (focused && !hasExplicitScaleAncestor) 1f else 0f
-                    pulseController.setActive(
-                        focused && !hasExplicitScaleAncestor && shouldShowFocusHighlight(),
-                    )
+                    if (target == 0f) {
+                        pulseController?.stop()
+                    }
                     animateProgressTo(target)
+                    invalidateDraw()
                 }
             }
         }
@@ -268,24 +427,46 @@ private class FocusScaleIndicationNode(
     override fun onDetach() {
         animationJob?.cancel()
         animationJob = null
-        pulseController.stop()
+        pulseController?.stop()
+        pulseController = null
+        highlightCache = null
         isFocused = false
-        focusProgress = Animatable(0f)
+        focusProgress = null
     }
 
     private fun animateProgressTo(target: Float) {
         if (!isAttached) return
-        if (focusProgress.targetValue == target) return
+        val existing = focusProgress
+        if (target == 0f && existing == null) return
+        val animatable = getOrCreateFocusProgress()
+        if (animatable.targetValue == target) return
         animationJob?.cancel()
         animationJob = coroutineScope.launch {
-            focusProgress.animateTo(target, FocusScaleAnimationSpec)
+            animatable.animateTo(target, FocusScaleAnimationSpec)
+            if (
+                target >= 1f &&
+                    isAttached &&
+                    isFocused &&
+                    !hasActiveFocusScaleAncestor() &&
+                    shouldShowFocusHighlight()
+            ) {
+                getOrCreatePulseController().setActive(true)
+            }
         }
     }
 
     override fun ContentDrawScope.draw() {
-        val progress = focusProgress.value.coerceIn(0f, 1f)
+        val progress = focusProgress?.value?.coerceIn(0f, 1f) ?: 0f
+        if (!isFocused && progress <= 0f) {
+            drawContent()
+            return
+        }
         val showHighlight = !hasActiveFocusScaleAncestor() && shouldShowFocusHighlight()
-        pulseController.setActive(isFocused && showHighlight)
+        if (!showHighlight) {
+            pulseController?.stop()
+        } else if (isFocused && progress >= 1f) {
+            getOrCreatePulseController().setActive(true)
+        }
         if (progress <= 0f || !showHighlight) {
             drawContent()
             return
@@ -307,6 +488,8 @@ private class FocusScaleIndicationNode(
             } else {
                 DefaultFocusShape
             }
+        val cache = getOrCreateHighlightCache()
+        val pulse = pulseController?.pulse ?: 1f
 
         if (currentScale != 1f) {
             scale(currentScale, currentScale) {
@@ -316,7 +499,8 @@ private class FocusScaleIndicationNode(
                     strokeWidth = DefaultFocusStrokeWidth,
                     borderColor = DefaultFocusBorderColor,
                     alpha = progress,
-                    pulse = pulseController.pulse,
+                    pulse = pulse,
+                    cache = cache,
                 )
             }
         } else {
@@ -326,7 +510,8 @@ private class FocusScaleIndicationNode(
                 strokeWidth = DefaultFocusStrokeWidth,
                 borderColor = DefaultFocusBorderColor,
                 alpha = progress,
-                pulse = pulseController.pulse,
+                pulse = pulse,
+                cache = cache,
             )
         }
     }
@@ -412,15 +597,29 @@ private class FocusScaleNode(
     var isFocused: Boolean = false
         private set
 
-    private var focusProgress: Animatable<Float, AnimationVector1D> = Animatable(0f)
+    private var focusProgress: Animatable<Float, AnimationVector1D>? = null
     private var animationJob: Job? = null
-    private val pulseController = FocusOutlinePulseController { if (isAttached) invalidateDraw() }
+    private var pulseController: FocusOutlinePulseController? = null
+    private var highlightCache: FocusHighlightCache? = null
+
+    private fun getOrCreateFocusProgress(): Animatable<Float, AnimationVector1D> =
+        focusProgress ?: Animatable(0f).also { focusProgress = it }
+
+    private fun getOrCreatePulseController(): FocusOutlinePulseController =
+        pulseController
+            ?: FocusOutlinePulseController { if (isAttached) invalidateDraw() }
+                .also { pulseController = it }
+
+    private fun getOrCreateHighlightCache(): FocusHighlightCache =
+        highlightCache ?: FocusHighlightCache().also { highlightCache = it }
 
     override fun onFocusEvent(focusState: FocusState) {
         val focused = focusState.isFocused
         if (isFocused != focused) {
             isFocused = focused
-            pulseController.setActive(focused && shouldShowFocusHighlight())
+            if (!focused) {
+                pulseController?.stop()
+            }
             invalidatePlacement()
             invalidateDraw()
             refreshFocusProgress()
@@ -430,19 +629,27 @@ private class FocusScaleNode(
     private fun refreshFocusProgress() {
         val target = if (isFocused) 1f else 0f
         if (!isAttached) return
-        if (focusProgress.targetValue == target) return
+        val existing = focusProgress
+        if (target == 0f && existing == null) return
+        val animatable = getOrCreateFocusProgress()
+        if (animatable.targetValue == target) return
         animationJob?.cancel()
         animationJob = coroutineScope.launch {
-            focusProgress.animateTo(target, FocusScaleAnimationSpec)
+            animatable.animateTo(target, FocusScaleAnimationSpec)
+            if (target >= 1f && isAttached && isFocused && shouldShowFocusHighlight()) {
+                getOrCreatePulseController().setActive(true)
+            }
         }
     }
 
     override fun onDetach() {
         animationJob?.cancel()
         animationJob = null
-        pulseController.stop()
+        pulseController?.stop()
+        pulseController = null
+        highlightCache = null
         isFocused = false
-        focusProgress = Animatable(0f)
+        focusProgress = null
     }
 
     override fun MeasureScope.measure(
@@ -459,9 +666,17 @@ private class FocusScaleNode(
     }
 
     override fun ContentDrawScope.draw() {
-        val progress = focusProgress.value.coerceIn(0f, 1f)
+        val progress = focusProgress?.value?.coerceIn(0f, 1f) ?: 0f
+        if (!isFocused && progress <= 0f) {
+            drawContent()
+            return
+        }
         val showHighlight = shouldShowFocusHighlight()
-        pulseController.setActive(isFocused && showHighlight)
+        if (!showHighlight) {
+            pulseController?.stop()
+        } else if (isFocused && progress >= 1f) {
+            getOrCreatePulseController().setActive(true)
+        }
         if (progress <= 0f || !showHighlight) {
             drawContent()
             return
@@ -472,6 +687,8 @@ private class FocusScaleNode(
         val targetScale = resolveFocusScale(widthDp, heightDp, focusedScale)
         val currentScale = 1f + (targetScale - 1f) * progress
         val borderColor = if (color == Color.Unspecified) DefaultFocusBorderColor else color
+        val cache = getOrCreateHighlightCache()
+        val pulse = pulseController?.pulse ?: 1f
 
         if (currentScale != 1f) {
             scale(currentScale, currentScale) {
@@ -481,7 +698,8 @@ private class FocusScaleNode(
                     strokeWidth = strokeWidth,
                     borderColor = borderColor,
                     alpha = progress,
-                    pulse = pulseController.pulse,
+                    pulse = pulse,
+                    cache = cache,
                 )
             }
         } else {
@@ -491,7 +709,8 @@ private class FocusScaleNode(
                 strokeWidth = strokeWidth,
                 borderColor = borderColor,
                 alpha = progress,
-                pulse = pulseController.pulse,
+                pulse = pulse,
+                cache = cache,
             )
         }
     }

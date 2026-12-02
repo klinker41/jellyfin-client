@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -88,6 +87,7 @@ import com.makd.afinity.ui.components.RadioOptionRow
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.bottomClearance
 import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
+import com.makd.afinity.ui.components.rememberMediaGridState
 import com.makd.afinity.ui.components.windowHeightDp
 import com.makd.afinity.ui.player.PlayerLauncher
 import com.makd.afinity.ui.theme.CardDimensions
@@ -109,7 +109,7 @@ fun LibraryContentScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val pagingDataFlow by viewModel.pagingData.collectAsStateWithLifecycle()
     val lazyPagingItems = pagingDataFlow.collectAsLazyPagingItems()
-    val gridState = rememberLazyGridState()
+    val gridState = rememberMediaGridState()
     val galleryState = rememberLazyStaggeredGridState()
     val scrollToIndex by viewModel.scrollToIndex.collectAsStateWithLifecycle()
     var showSortDialog by remember { mutableStateOf(false) }
@@ -125,16 +125,30 @@ fun LibraryContentScreen(
     val bottomClearance = bottomClearance()
     val toolbarScroll = rememberFilterSortToolbarScrollBehavior()
     val context = LocalContext.current
-    val playVideo: (AfinityVideo) -> Unit = { video ->
-        viewModel.resolveVideoPlayback(video) { mediaSourceId, startPositionMs ->
-            PlayerLauncher.launch(
-                context = context,
-                itemId = video.id,
-                mediaSourceId = mediaSourceId,
-                startPositionMs = startPositionMs,
-            )
+    val playVideo: (AfinityVideo) -> Unit =
+        remember(viewModel, context) {
+            { video ->
+                viewModel.resolveVideoPlayback(video) { mediaSourceId, startPositionMs ->
+                    PlayerLauncher.launch(
+                        context = context,
+                        itemId = video.id,
+                        mediaSourceId = mediaSourceId,
+                        startPositionMs = startPositionMs,
+                    )
+                }
+            }
         }
-    }
+    val onGridItemClick: (AfinityItem) -> Unit =
+        remember(viewModel, onItemClick, onFolderClick, playVideo) {
+            { item ->
+                when (item) {
+                    is AfinityEpisode -> viewModel.selectEpisode(item)
+                    is AfinityVideo -> playVideo(item)
+                    is AfinityFolder -> onFolderClick(item, false)
+                    else -> onItemClick(item)
+                }
+            }
+        }
 
     LaunchedEffect(scrollToIndex) {
         if (scrollToIndex >= 0) {
@@ -316,15 +330,7 @@ fun LibraryContentScreen(
                                         if (uiState.bookComposition == BookLibraryComposition.MIXED)
                                             AudiobookCardFrame.LETTERBOX
                                         else AudiobookCardFrame.SQUARE,
-                                    onClick = {
-                                        when (item) {
-                                            is AfinityEpisode -> viewModel.selectEpisode(item)
-                                            is AfinityVideo -> playVideo(item)
-                                            is AfinityFolder -> onFolderClick(item, false)
-
-                                            else -> onItemClick(item)
-                                        }
-                                    },
+                                    onClick = { onGridItemClick(item) },
                                 )
                             }
                             Box(

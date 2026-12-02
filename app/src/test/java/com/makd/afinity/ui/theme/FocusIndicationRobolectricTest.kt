@@ -54,6 +54,8 @@ import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -529,5 +531,208 @@ class FocusIndicationRobolectricTest {
             controller.stop()
         }
         assertEquals(1f, controller.pulse, 0.001f)
+    }
+
+    @Test
+    fun `FocusOutlinePulseController paces high-frequency 16ms frames while reaching trough`() {
+        assertTrue(android.animation.ValueAnimator.areAnimatorsEnabled())
+        var notifications = 0
+        var minPulse = 1f
+        lateinit var controller: FocusOutlinePulseController
+        controller = FocusOutlinePulseController {
+            notifications++
+            if (controller.pulse < minPulse) {
+                minPulse = controller.pulse
+            }
+        }
+        val mainLooper = shadowOf(android.os.Looper.getMainLooper())
+
+        val startUptime = android.os.SystemClock.uptimeMillis()
+        try {
+            controller.setActive(true)
+            // 75 x 16ms steps (>= 1100ms half-cycle)
+            repeat(75) { mainLooper.idleFor(16, TimeUnit.MILLISECONDS) }
+            val elapsedMs = (android.os.SystemClock.uptimeMillis() - startUptime).coerceAtLeast(1L)
+            val maxAllowedByInterval = (elapsedMs / FocusPulseMinFrameIntervalMs).toInt() + 2
+
+            assertTrue(
+                "Expected paced notifications <= $maxAllowedByInterval across ${elapsedMs}ms, got $notifications",
+                notifications <= maxAllowedByInterval,
+            )
+            assertTrue(
+                "Expected fewer notifications than 75 unpaced steps, got $notifications",
+                notifications <= 45,
+            )
+            assertTrue(
+                "Expected at least 15 notifications across ${elapsedMs}ms, got $notifications",
+                notifications >= 15,
+            )
+            assertTrue(
+                "Expected minPulse < 0.05f across half-cycle (minPulse=$minPulse)",
+                minPulse < 0.05f,
+            )
+        } finally {
+            controller.stop()
+        }
+        assertEquals(1f, controller.pulse, 0.001f)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `FocusHighlightCache reuses cached objects across pulse updates and invalidates on size or alpha change`() {
+        lateinit var hostView: View
+        var boxSizeDp by mutableStateOf(100.dp)
+        var alphaState by mutableStateOf(1f)
+        var pulseState by mutableStateOf(1f)
+        val cache = FocusHighlightCache()
+
+        composeTestRule.setContent {
+            AFinityTheme(themeMode = ThemeMode.DARK.name, dynamicColor = false) {
+                hostView = LocalView.current
+                Box(modifier = Modifier.fillMaxSize().background(Color.Black).padding(16.dp)) {
+                    Box(
+                        modifier =
+                            Modifier.size(boxSizeDp).background(Color.Black).drawWithContent {
+                                drawContent()
+                                drawFocusHighlight(
+                                    shape = RoundedCornerShape(12.dp),
+                                    strokeWidth = 3.dp,
+                                    borderColor = Color.White,
+                                    alpha = alphaState,
+                                    pulse = pulseState,
+                                    cache = cache,
+                                )
+                            },
+                    )
+                }
+            }
+        }
+
+        fun renderOnce() {
+            composeTestRule.waitForIdle()
+            composeTestRule.runOnIdle {
+                val bitmap =
+                    Bitmap.createBitmap(
+                        hostView.width.coerceAtLeast(1),
+                        hostView.height.coerceAtLeast(1),
+                        Bitmap.Config.ARGB_8888,
+                    )
+                try {
+                    hostView.draw(Canvas(bitmap))
+                } finally {
+                    bitmap.recycle()
+                }
+            }
+        }
+
+        renderOnce()
+        val fillOutline1 = cache.cachedFillOutline
+        val strokeOutline1 = cache.cachedStrokeOutline
+        val sheenBrush1 = cache.cachedSheenBrush
+        val haloStroke1 = cache.cachedHaloStroke
+        val borderStroke1 = cache.cachedBorderStroke
+        assertNotNull(fillOutline1)
+        assertNotNull(strokeOutline1)
+        assertNotNull(sheenBrush1)
+        assertNotNull(haloStroke1)
+        assertNotNull(borderStroke1)
+
+        // Pulse changes should reuse every cached object.
+        pulseState = 0.4f
+        renderOnce()
+        assertSame(fillOutline1, cache.cachedFillOutline)
+        assertSame(strokeOutline1, cache.cachedStrokeOutline)
+        assertSame(sheenBrush1, cache.cachedSheenBrush)
+        assertSame(haloStroke1, cache.cachedHaloStroke)
+        assertSame(borderStroke1, cache.cachedBorderStroke)
+
+        // Alpha change should invalidate sheen brush but reuse outlines & strokes.
+        alphaState = 0.6f
+        renderOnce()
+        assertSame(fillOutline1, cache.cachedFillOutline)
+        assertSame(strokeOutline1, cache.cachedStrokeOutline)
+        assertNotSame(sheenBrush1, cache.cachedSheenBrush)
+        assertSame(haloStroke1, cache.cachedHaloStroke)
+        assertSame(borderStroke1, cache.cachedBorderStroke)
+
+        // Size change should invalidate outlines while keeping strokes.
+        boxSizeDp = 140.dp
+        renderOnce()
+        assertNotSame(fillOutline1, cache.cachedFillOutline)
+        assertNotSame(strokeOutline1, cache.cachedStrokeOutline)
+        assertSame(haloStroke1, cache.cachedHaloStroke)
+        assertSame(borderStroke1, cache.cachedBorderStroke)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `FocusScaleIndication draws highlight when focused after initial unfocused draw`() {
+        var drawCalls = 0
+        lateinit var inputModeManager: InputModeManager
+        lateinit var hostView: View
+
+        composeTestRule.setContent {
+            AFinityTheme(themeMode = ThemeMode.DARK.name, dynamicColor = false) {
+                inputModeManager = LocalInputModeManager.current
+                hostView = LocalView.current
+                LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
+                Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+                    Box(
+                        modifier =
+                            Modifier.size(80.dp)
+                                .testTag("lazy_focus_target")
+                                .clickable(onClick = {})
+                                .drawWithContent {
+                                    drawCalls++
+                                    drawContent()
+                                },
+                    ) {
+                        Text("Focus Me")
+                    }
+                }
+            }
+        }
+
+        fun renderOnce(): Bitmap {
+            composeTestRule.waitForIdle()
+            lateinit var bitmap: Bitmap
+            composeTestRule.runOnIdle {
+                bitmap =
+                    Bitmap.createBitmap(
+                        hostView.width.coerceAtLeast(1),
+                        hostView.height.coerceAtLeast(1),
+                        Bitmap.Config.ARGB_8888,
+                    )
+                hostView.draw(Canvas(bitmap))
+            }
+            return bitmap
+        }
+
+        val initialBitmap = renderOnce()
+        initialBitmap.recycle()
+        val drawCallsBeforeFocus = drawCalls
+
+        composeTestRule
+            .onNodeWithTag("lazy_focus_target")
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        composeTestRule.onNodeWithTag("lazy_focus_target").assertIsFocused()
+
+        composeTestRule.mainClock.autoAdvance = false
+        try {
+            composeTestRule.mainClock.advanceTimeBy(120)
+        } finally {
+            composeTestRule.mainClock.autoAdvance = true
+        }
+        val focusedBitmap = renderOnce()
+        try {
+            assertTrue(
+                "Expected draw invalidation after focus transition, calls=$drawCalls before=$drawCallsBeforeFocus",
+                drawCalls > drawCallsBeforeFocus,
+            )
+            val outlinePixel = focusedBitmap.getPixel(40, 1)
+            assertNotEquals(Color.Black.toArgb(), outlinePixel)
+        } finally {
+            focusedBitmap.recycle()
+        }
     }
 }

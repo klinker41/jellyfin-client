@@ -11,7 +11,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
@@ -22,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
 import com.makd.afinity.R
 import com.makd.afinity.data.models.media.AfinityItem
@@ -31,7 +31,7 @@ import com.makd.afinity.ui.theme.CardDimensions
 fun PaginatedMediaGrid(
     items: LazyPagingItems<AfinityItem>,
     modifier: Modifier = Modifier,
-    state: LazyGridState = rememberLazyGridState(),
+    state: LazyGridState = rememberMediaGridState(),
     contentPadding: PaddingValues = PaddingValues(0.dp),
     columns: GridCells = CardDimensions.gridCells(),
     itemContent: @Composable (AfinityItem) -> Unit,
@@ -44,14 +44,22 @@ fun PaginatedMediaGrid(
         verticalArrangement = Arrangement.spacedBy(CardDimensions.GridRowGap),
         modifier = modifier,
     ) {
-        items(count = items.itemCount, key = items.itemKey { it.id }) { index ->
+        items(
+            count = items.itemCount,
+            key = items.itemKey { it.id },
+            contentType = items.itemContentType { it::class },
+        ) { index ->
             items[index]?.let { item -> itemContent(item) }
         }
 
         items.apply {
             when {
                 loadState.append is LoadState.Loading -> {
-                    item(span = { GridItemSpan(maxLineSpan) }) {
+                    item(
+                        key = "append_loading",
+                        span = { GridItemSpan(maxLineSpan) },
+                        contentType = "append_loading",
+                    ) {
                         Box(
                             modifier = Modifier.fillMaxWidth().height(80.dp).padding(16.dp),
                             contentAlignment = Alignment.Center,
@@ -61,7 +69,11 @@ fun PaginatedMediaGrid(
                     }
                 }
                 loadState.append is LoadState.Error -> {
-                    item(span = { GridItemSpan(maxLineSpan) }) {
+                    item(
+                        key = "append_error",
+                        span = { GridItemSpan(maxLineSpan) },
+                        contentType = "append_error",
+                    ) {
                         Box(
                             modifier = Modifier.fillMaxWidth().height(80.dp).padding(16.dp),
                             contentAlignment = Alignment.Center,

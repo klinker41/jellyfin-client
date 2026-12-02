@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -44,7 +43,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -100,6 +98,7 @@ import com.makd.afinity.ui.components.HeroCarousel
 import com.makd.afinity.ui.components.afinityTopAppBarHeight
 import com.makd.afinity.ui.components.heroCarouselLayoutHeight
 import com.makd.afinity.ui.components.rememberCardRowListState
+import com.makd.afinity.ui.components.rememberHomeListState
 import com.makd.afinity.ui.components.rememberTopBarBlurState
 import com.makd.afinity.ui.components.topBarBlurBackdrop
 import com.makd.afinity.ui.components.topBarBlurSource
@@ -196,7 +195,7 @@ fun HomeScreen(
                 uiState.error != null)
     }
 
-    val lazyListState = rememberLazyListState()
+    val lazyListState = rememberHomeListState()
     val scrollToTopScope = rememberCoroutineScope()
     val topBarFocusState = rememberHomeTvTopBarFocusState()
     var lastHandledNonTvHomeTrigger by rememberSaveable {
@@ -601,7 +600,6 @@ fun HomeScreen(
                             target = focusPlan.target,
                             topBarFocusState = topBarFocusState,
                         )
-                    var isHeroFocused by remember { mutableStateOf(false) }
 
                     HomeTvInitialFocusEffect(lazyListState = lazyListState, tvFocus = tvFocus)
                     HomeTvResetToInitialEffect(
@@ -611,8 +609,8 @@ fun HomeScreen(
                         topmostRowKey = focusPlan.topmostRowKey,
                     )
                     HomeTvReturnFocusEffect(tvFocus = tvFocus)
-                    HomeTvHeroFocusScrollEffect(
-                        isHeroFocused = isHeroFocused,
+                    HomeTvHeroFocusScrollBridge(
+                        tvFocus = tvFocus,
                         lazyListState = lazyListState,
                     )
 
@@ -658,7 +656,6 @@ fun HomeScreen(
                                                 },
                                             )
                                             .onFocusChanged {
-                                                isHeroFocused = it.hasFocus
                                                 if (tvFocus.isTelevision) {
                                                     if (it.hasFocus) {
                                                         tvFocus.onRowFocused(HERO_CAROUSEL_ROW_KEY)

@@ -10,7 +10,6 @@ import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -618,6 +617,7 @@ private fun HeroFullBleed(
                         toneTracker = toneTracker,
                         screenWidthDp = screenWidthDp,
                         logoHeight = logoHeight,
+                        heroHeight = heroHeight,
                         onWatchNowClick = onWatchNowClick,
                         onPlayTrailerClick = onPlayTrailerClick,
                         onMoreInformationClick = onMoreInformationClick,
@@ -773,7 +773,7 @@ private fun HeroBackdrop(
     HorizontalPager(
         state = pagerState,
         modifier = Modifier.fillMaxSize(),
-        beyondViewportPageCount = 0,
+        beyondViewportPageCount = 1,
         key = { page -> "hero_page_$page" },
     ) { page ->
         val actualIndex = page % items.size
@@ -1389,6 +1389,7 @@ private fun HeroContentRich(
     toneTracker: HeroTextRegionTracker,
     screenWidthDp: Dp,
     logoHeight: Dp,
+    heroHeight: Dp,
     onWatchNowClick: (AfinityItem) -> Unit,
     onPlayTrailerClick: (AfinityItem) -> Unit,
     onMoreInformationClick: (AfinityItem) -> Unit,
@@ -1397,15 +1398,14 @@ private fun HeroContentRich(
     val (buttonContainer, buttonContent) = heroButtonColors()
     val textShadow = LocalHeroTextShadow.current
     val isTelevision = LocalIsTelevision.current
+    val isCompactHeight = heroHeight < 380.dp
 
-    BoxWithConstraints(
+    Box(
         modifier =
             Modifier.fillMaxSize()
                 .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
                 .padding(start = 14.dp, end = 48.dp),
     ) {
-        val availableHeight = maxHeight
-        val isCompactHeight = availableHeight < 380.dp
         val verticalPad = if (isCompactHeight) 24.dp else 48.dp
         val bottomPad = if (isTelevision) maxOf(verticalPad, HeroBottomOverlap) else verticalPad
         val contentSpacing = if (isCompactHeight) 8.dp else 16.dp

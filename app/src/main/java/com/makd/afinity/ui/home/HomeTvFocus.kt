@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -17,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -39,6 +39,7 @@ import com.makd.afinity.ui.utils.LocalCardRowInitialFocusRequester
 import com.makd.afinity.ui.utils.LocalCardRowInitialTargetHandle
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.requestFocusSafely
+import kotlinx.coroutines.flow.collectLatest
 
 internal const val HERO_CAROUSEL_ROW_KEY = "hero_carousel"
 
@@ -717,7 +718,6 @@ private fun buildFallbackOnlineRows(
     }
 
 @Composable
-@ReadOnlyComposable
 internal fun rememberHomeTvFocusPlan(
     showCarousel: Boolean,
     heroPending: Boolean,
@@ -738,96 +738,119 @@ internal fun rememberHomeTvFocusPlan(
     nextUpMerged: Boolean,
     latestLibraryRowKeys: List<String>,
 ): HomeTvFocusPlan {
-    if (!LocalIsTelevision.current) {
-        return HomeTvFocusPlan(target = null, topmostRowKey = null, isListLoading = false)
+    val isTelevision = LocalIsTelevision.current
+    return remember(
+        isTelevision,
+        showCarousel,
+        heroPending,
+        uiState,
+        isTvLauncherUiActive,
+        showLibrariesSection,
+        showContinueWatching,
+        hasContinueWatchingItems,
+        showContinueReadingSlot,
+        showContinueListeningSlot,
+        hasContinueListeningItems,
+        showNextUpSlot,
+        showUpcomingSlot,
+        showHighestRatedSlot,
+        showFranchisesSlot,
+        showWatchAgainSlot,
+        showPopularStudiosSlot,
+        nextUpMerged,
+        latestLibraryRowKeys,
+    ) {
+        if (!isTelevision) {
+            HomeTvFocusPlan(target = null, topmostRowKey = null, isListLoading = false)
+        } else {
+            val downloadedRowKeys = buildDownloadedRowKeys(uiState)
+            val fallbackOnlineRows =
+                buildFallbackOnlineRows(
+                    uiState = uiState,
+                    showUpcomingSlot = showUpcomingSlot,
+                    showHighestRatedSlot = showHighestRatedSlot,
+                    showFranchisesSlot = showFranchisesSlot,
+                    showWatchAgainSlot = showWatchAgainSlot,
+                    showPopularStudiosSlot = showPopularStudiosSlot,
+                )
+            val hasContinueReadingItems = uiState.continueReading.isNotEmpty()
+            val offlineNextUpNonEmpty = uiState.offlineNextUp.isNotEmpty()
+            val offlineContinueReadingNonEmpty = uiState.offlineContinueReading.isNotEmpty()
+            val offlineContinueListeningNonEmpty = uiState.offlineContinueListening.isNotEmpty()
+            val hasNextUpItems = uiState.nextUp.isNotEmpty()
+            val latestMoviesNonEmpty = uiState.latestMovies.isNotEmpty()
+            val latestTvNonEmpty = uiState.latestTvSeries.isNotEmpty()
+
+            val target =
+                resolveInitialTvFocusTarget(
+                    isOffline = uiState.isOffline,
+                    hiddenRows = uiState.hiddenRows,
+                    loadedPlaybackRows = uiState.loadedPlaybackRows,
+                    nextUpMerged = nextUpMerged,
+                    combineLibrarySections = uiState.combineLibrarySections,
+                    showTvLauncherApps = isTvLauncherUiActive,
+                    showLibrariesSection = showLibrariesSection,
+                    showContinueWatchingSlot = showContinueWatching,
+                    hasContinueWatchingItems = hasContinueWatchingItems,
+                    showContinueReadingSlot = showContinueReadingSlot,
+                    hasContinueReadingItems = hasContinueReadingItems,
+                    showContinueListeningSlot = showContinueListeningSlot,
+                    hasContinueListeningItems = hasContinueListeningItems,
+                    offlineNextUpNonEmpty = offlineNextUpNonEmpty,
+                    offlineContinueReadingNonEmpty = offlineContinueReadingNonEmpty,
+                    offlineContinueListeningNonEmpty = offlineContinueListeningNonEmpty,
+                    downloadedRowKeys = downloadedRowKeys,
+                    showNextUpSlot = showNextUpSlot,
+                    hasNextUpItems = hasNextUpItems,
+                    latestMoviesNonEmpty = latestMoviesNonEmpty,
+                    latestTvNonEmpty = latestTvNonEmpty,
+                    latestLibraryRowKeys = latestLibraryRowKeys,
+                    fallbackOnlineRows = fallbackOnlineRows.map { it.key to it.focusableInitial },
+                )
+
+            val topmostRowKey =
+                resolveTopmostTvFocusRowKey(
+                    showCarousel = showCarousel,
+                    isOffline = uiState.isOffline,
+                    hiddenRows = uiState.hiddenRows,
+                    combineLibrarySections = uiState.combineLibrarySections,
+                    showTvLauncherApps = isTvLauncherUiActive,
+                    showLibrariesSection = showLibrariesSection,
+                    showContinueWatchingSlot = showContinueWatching,
+                    hasContinueWatchingItems = hasContinueWatchingItems,
+                    showContinueReadingSlot = showContinueReadingSlot,
+                    hasContinueReadingItems = hasContinueReadingItems,
+                    showContinueListeningSlot = showContinueListeningSlot,
+                    hasContinueListeningItems = hasContinueListeningItems,
+                    offlineNextUpNonEmpty = offlineNextUpNonEmpty,
+                    offlineContinueReadingNonEmpty = offlineContinueReadingNonEmpty,
+                    offlineContinueListeningNonEmpty = offlineContinueListeningNonEmpty,
+                    downloadedRowKeys = downloadedRowKeys,
+                    showNextUpSlot = showNextUpSlot,
+                    hasNextUpItems = hasNextUpItems,
+                    latestMoviesNonEmpty = latestMoviesNonEmpty,
+                    latestTvNonEmpty = latestTvNonEmpty,
+                    latestLibraryRowKeys = latestLibraryRowKeys,
+                    fallbackOnlineRows = fallbackOnlineRows.map { it.key to it.focusableTopmost },
+                )
+
+            val isListLoading =
+                uiState.isLoading ||
+                    heroPending ||
+                    (!uiState.isOffline &&
+                        ((HomeRow.CONTINUE_WATCHING !in uiState.hiddenRows &&
+                            HomeRow.CONTINUE_WATCHING !in uiState.loadedPlaybackRows) ||
+                            (!nextUpMerged &&
+                                HomeRow.NEXT_UP !in uiState.hiddenRows &&
+                                HomeRow.NEXT_UP !in uiState.loadedPlaybackRows)))
+
+            HomeTvFocusPlan(
+                target = target,
+                topmostRowKey = topmostRowKey,
+                isListLoading = isListLoading,
+            )
+        }
     }
-
-    val downloadedRowKeys = buildDownloadedRowKeys(uiState)
-    val fallbackOnlineRows =
-        buildFallbackOnlineRows(
-            uiState = uiState,
-            showUpcomingSlot = showUpcomingSlot,
-            showHighestRatedSlot = showHighestRatedSlot,
-            showFranchisesSlot = showFranchisesSlot,
-            showWatchAgainSlot = showWatchAgainSlot,
-            showPopularStudiosSlot = showPopularStudiosSlot,
-        )
-    val hasContinueReadingItems = uiState.continueReading.isNotEmpty()
-    val offlineNextUpNonEmpty = uiState.offlineNextUp.isNotEmpty()
-    val offlineContinueReadingNonEmpty = uiState.offlineContinueReading.isNotEmpty()
-    val offlineContinueListeningNonEmpty = uiState.offlineContinueListening.isNotEmpty()
-    val hasNextUpItems = uiState.nextUp.isNotEmpty()
-    val latestMoviesNonEmpty = uiState.latestMovies.isNotEmpty()
-    val latestTvNonEmpty = uiState.latestTvSeries.isNotEmpty()
-
-    val target =
-        resolveInitialTvFocusTarget(
-            isOffline = uiState.isOffline,
-            hiddenRows = uiState.hiddenRows,
-            loadedPlaybackRows = uiState.loadedPlaybackRows,
-            nextUpMerged = nextUpMerged,
-            combineLibrarySections = uiState.combineLibrarySections,
-            showTvLauncherApps = isTvLauncherUiActive,
-            showLibrariesSection = showLibrariesSection,
-            showContinueWatchingSlot = showContinueWatching,
-            hasContinueWatchingItems = hasContinueWatchingItems,
-            showContinueReadingSlot = showContinueReadingSlot,
-            hasContinueReadingItems = hasContinueReadingItems,
-            showContinueListeningSlot = showContinueListeningSlot,
-            hasContinueListeningItems = hasContinueListeningItems,
-            offlineNextUpNonEmpty = offlineNextUpNonEmpty,
-            offlineContinueReadingNonEmpty = offlineContinueReadingNonEmpty,
-            offlineContinueListeningNonEmpty = offlineContinueListeningNonEmpty,
-            downloadedRowKeys = downloadedRowKeys,
-            showNextUpSlot = showNextUpSlot,
-            hasNextUpItems = hasNextUpItems,
-            latestMoviesNonEmpty = latestMoviesNonEmpty,
-            latestTvNonEmpty = latestTvNonEmpty,
-            latestLibraryRowKeys = latestLibraryRowKeys,
-            fallbackOnlineRows = fallbackOnlineRows.map { it.key to it.focusableInitial },
-        )
-
-    val topmostRowKey =
-        resolveTopmostTvFocusRowKey(
-            showCarousel = showCarousel,
-            isOffline = uiState.isOffline,
-            hiddenRows = uiState.hiddenRows,
-            combineLibrarySections = uiState.combineLibrarySections,
-            showTvLauncherApps = isTvLauncherUiActive,
-            showLibrariesSection = showLibrariesSection,
-            showContinueWatchingSlot = showContinueWatching,
-            hasContinueWatchingItems = hasContinueWatchingItems,
-            showContinueReadingSlot = showContinueReadingSlot,
-            hasContinueReadingItems = hasContinueReadingItems,
-            showContinueListeningSlot = showContinueListeningSlot,
-            hasContinueListeningItems = hasContinueListeningItems,
-            offlineNextUpNonEmpty = offlineNextUpNonEmpty,
-            offlineContinueReadingNonEmpty = offlineContinueReadingNonEmpty,
-            offlineContinueListeningNonEmpty = offlineContinueListeningNonEmpty,
-            downloadedRowKeys = downloadedRowKeys,
-            showNextUpSlot = showNextUpSlot,
-            hasNextUpItems = hasNextUpItems,
-            latestMoviesNonEmpty = latestMoviesNonEmpty,
-            latestTvNonEmpty = latestTvNonEmpty,
-            latestLibraryRowKeys = latestLibraryRowKeys,
-            fallbackOnlineRows = fallbackOnlineRows.map { it.key to it.focusableTopmost },
-        )
-
-    val isListLoading =
-        uiState.isLoading ||
-            heroPending ||
-            (!uiState.isOffline &&
-                ((HomeRow.CONTINUE_WATCHING !in uiState.hiddenRows &&
-                    HomeRow.CONTINUE_WATCHING !in uiState.loadedPlaybackRows) ||
-                    (!nextUpMerged &&
-                        HomeRow.NEXT_UP !in uiState.hiddenRows &&
-                        HomeRow.NEXT_UP !in uiState.loadedPlaybackRows)))
-
-    return HomeTvFocusPlan(
-        target = target,
-        topmostRowKey = topmostRowKey,
-        isListLoading = isListLoading,
-    )
 }
 
 @Composable
@@ -894,6 +917,14 @@ private suspend fun scrollToHomeTvTarget(
     }
 }
 
+private data class SettledInitialObservation(
+    val target: HomeTvFocusTarget?,
+    val hasAppliedInitialFocus: Boolean,
+    val focusedRowKey: String?,
+    val isFirstItemFocused: Boolean,
+    val isScrollInProgress: Boolean,
+)
+
 @Composable
 fun HomeTvResetToInitialEffect(
     homeResetTrigger: Long,
@@ -906,23 +937,28 @@ fun HomeTvResetToInitialEffect(
     val latestTopmostRowKey by rememberUpdatedState(topmostRowKey)
     val focusManager = LocalFocusManager.current
     if (tvFocus.isTelevision) {
-        LaunchedEffect(
-            tvFocus.target,
-            tvFocus.hasAppliedInitialFocus,
-            tvFocus.focusedRowKey,
-            tvFocus.targetRowHandle.isFirstItemFocused,
-            lazyListState.isScrollInProgress,
-        ) {
-            if (!latestTvFocus.hasAppliedInitialFocus || lazyListState.isScrollInProgress) {
-                return@LaunchedEffect
+        LaunchedEffect(lazyListState, tvFocus) {
+            snapshotFlow {
+                SettledInitialObservation(
+                    target = latestTvFocus.target,
+                    hasAppliedInitialFocus = latestTvFocus.hasAppliedInitialFocus,
+                    focusedRowKey = latestTvFocus.focusedRowKey,
+                    isFirstItemFocused = latestTvFocus.targetRowHandle.isFirstItemFocused,
+                    isScrollInProgress = lazyListState.isScrollInProgress,
+                )
             }
-            withFrameNanos {}
-            withFrameNanos {}
-            if (lazyListState.isScrollInProgress) return@LaunchedEffect
-            latestTvFocus.recordSettledInitialScrollPositionIfAtInitial(
-                lazyListState = lazyListState,
-                topmostRowKey = latestTopmostRowKey,
-            )
+                .collectLatest { state ->
+                    if (!state.hasAppliedInitialFocus || state.isScrollInProgress) {
+                        return@collectLatest
+                    }
+                    withFrameNanos {}
+                    withFrameNanos {}
+                    if (lazyListState.isScrollInProgress) return@collectLatest
+                    latestTvFocus.recordSettledInitialScrollPositionIfAtInitial(
+                        lazyListState = lazyListState,
+                        topmostRowKey = latestTopmostRowKey,
+                    )
+                }
         }
     }
     LaunchedEffect(homeResetTrigger, tvFocus.isTelevision) {
@@ -994,6 +1030,24 @@ fun HomeTvHeroFocusScrollEffect(isHeroFocused: Boolean, lazyListState: LazyListS
         ) {
             lazyListState.animateScrollToItem(0, 0)
         }
+    }
+}
+
+@Composable
+fun HomeTvHeroFocusScrollBridge(tvFocus: HomeTvFocusState, lazyListState: LazyListState) {
+    if (!tvFocus.isTelevision) return
+    LaunchedEffect(tvFocus, lazyListState) {
+        snapshotFlow { tvFocus.focusedRowKey == HERO_CAROUSEL_ROW_KEY }
+            .collectLatest { isHeroFocused ->
+                if (!isHeroFocused) return@collectLatest
+                withFrameNanos {}
+                if (
+                    lazyListState.firstVisibleItemIndex > 0 ||
+                        lazyListState.firstVisibleItemScrollOffset > 0
+                ) {
+                    lazyListState.animateScrollToItem(0, 0)
+                }
+            }
     }
 }
 

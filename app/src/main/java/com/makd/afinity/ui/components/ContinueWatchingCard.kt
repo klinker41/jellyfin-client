@@ -161,12 +161,14 @@ fun ContinueWatchingCard(
                         text = stringResource(R.string.episode_missing),
                         containerColor = Color.Red.copy(alpha = 0.8f),
                         modifier = Modifier.align(Alignment.TopEnd),
+                        cardWidth = cardWidth,
                     )
                 } else if (isUpcoming) {
                     MediaStatusBadge(
                         text = stringResource(R.string.episode_upcoming),
                         containerColor = Color(0xFF2E7D32).copy(alpha = 0.9f),
                         modifier = Modifier.align(Alignment.TopEnd),
+                        cardWidth = cardWidth,
                     )
                 } else if (item.played) {
                     PlayedBadge(modifier = Modifier.align(Alignment.TopEnd))
@@ -181,11 +183,23 @@ fun ContinueWatchingCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            val bodyMedium = MaterialTheme.typography.bodyMedium
+            val titleStyle =
+                remember(bodyMedium) { bodyMedium.copy(fontWeight = FontWeight.SemiBold) }
+            val bodySmall = MaterialTheme.typography.bodySmall
+            val scaledBodySmall =
+                if (ratingScale.textScale == 1f) {
+                    bodySmall
+                } else {
+                    remember(bodySmall, ratingScale.textScale) {
+                        bodySmall.copy(fontSize = bodySmall.fontSize * ratingScale.textScale)
+                    }
+                }
+            val ratingPainters = rememberCardRatingPainters()
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = item.name,
-                    style =
-                        MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    style = titleStyle,
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -194,89 +208,15 @@ fun ContinueWatchingCard(
 
                 when (item) {
                     is AfinityMovie -> {
-                        val metadataItems = mutableListOf<@Composable () -> Unit>()
                         val showRatings = LocalShowRatings.current
-
-                        item.productionYear?.let { year ->
-                            metadataItems.add {
-                                Text(
-                                    text = year.toString(),
-                                    style =
-                                        MaterialTheme.typography.bodySmall.copy(
-                                            fontSize =
-                                                MaterialTheme.typography.bodySmall.fontSize *
-                                                    ratingScale.textScale,
-                                        ),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-
-                        if (showRatings) {
-                            item.communityRating?.let { imdbRating ->
-                                metadataItems.add {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                    ) {
-                                        Icon(
-                                            painter =
-                                                painterResource(
-                                                    id = R.drawable.ic_community_rating,
-                                                ),
-                                            contentDescription = stringResource(R.string.cd_imdb),
-                                            tint = Color.Unspecified,
-                                            modifier = Modifier.size(ratingScale.rtIconSize),
-                                        )
-                                        Text(
-                                            text = formatOneDecimal(imdbRating),
-                                            style =
-                                                MaterialTheme.typography.bodySmall.copy(
-                                                    fontSize =
-                                                        MaterialTheme.typography.bodySmall
-                                                            .fontSize * ratingScale.textScale,
-                                                ),
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                            }
-
-                            item.criticRating?.let { rtRating ->
-                                metadataItems.add {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            painter =
-                                                painterResource(
-                                                    id =
-                                                        if (rtRating > 60) {
-                                                            R.drawable.ic_rotten_tomato_fresh
-                                                        } else {
-                                                            R.drawable.ic_rotten_tomato_rotten
-                                                        },
-                                                ),
-                                            contentDescription =
-                                                stringResource(R.string.cd_rotten_tomatoes_rating),
-                                            modifier = Modifier.size(ratingScale.rtIconSize),
-                                            tint = Color.Unspecified,
-                                        )
-                                        Spacer(modifier = Modifier.width(2.dp))
-                                        Text(
-                                            text = "${rtRating.toInt()}%",
-                                            style =
-                                                MaterialTheme.typography.bodySmall.copy(
-                                                    fontSize =
-                                                        MaterialTheme.typography.bodySmall
-                                                            .fontSize * ratingScale.textScale,
-                                                ),
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        MetadataOverflowRow(items = metadataItems, spacing = 6.dp)
+                        MediaMetadataRow(
+                            year = item.productionYear,
+                            communityRating = if (showRatings) item.communityRating else null,
+                            criticRating = if (showRatings) item.criticRating else null,
+                            spacing = 6.dp,
+                            showSeparators = true,
+                            rtContentDescriptionRes = R.string.cd_rotten_tomatoes_rating,
+                        )
                     }
 
                     is AfinityEpisode -> {
@@ -303,7 +243,7 @@ fun ContinueWatchingCard(
                                         episodeNumberStr,
                                         item.seriesName,
                                     ),
-                                style = MaterialTheme.typography.bodySmall,
+                                style = bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -314,7 +254,7 @@ fun ContinueWatchingCard(
                                 item.communityRating?.let { imdbRating ->
                                     Text(
                                         text = "•",
-                                        style = MaterialTheme.typography.bodySmall,
+                                        style = bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                     Row(
@@ -322,22 +262,14 @@ fun ContinueWatchingCard(
                                         horizontalArrangement = Arrangement.spacedBy(2.dp),
                                     ) {
                                         Icon(
-                                            painter =
-                                                painterResource(
-                                                    id = R.drawable.ic_community_rating,
-                                                ),
+                                            painter = ratingPainters.imdb,
                                             contentDescription = stringResource(R.string.cd_imdb),
                                             tint = Color.Unspecified,
                                             modifier = Modifier.size(ratingScale.rtIconSize),
                                         )
                                         Text(
                                             text = formatOneDecimal(imdbRating),
-                                            style =
-                                                MaterialTheme.typography.bodySmall.copy(
-                                                    fontSize =
-                                                        MaterialTheme.typography.bodySmall
-                                                            .fontSize * ratingScale.textScale,
-                                                ),
+                                            style = scaledBodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
@@ -353,7 +285,7 @@ fun ContinueWatchingCard(
                             ?.let { subtitle ->
                                 Text(
                                     text = subtitle,
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -369,20 +301,14 @@ fun ContinueWatchingCard(
                                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                                 ) {
                                     Icon(
-                                        painter =
-                                            painterResource(id = R.drawable.ic_community_rating),
+                                        painter = ratingPainters.imdb,
                                         contentDescription = stringResource(R.string.cd_imdb),
                                         tint = Color.Unspecified,
                                         modifier = Modifier.size(ratingScale.rtIconSize),
                                     )
                                     Text(
                                         text = formatOneDecimal(rating),
-                                        style =
-                                            MaterialTheme.typography.bodySmall.copy(
-                                                fontSize =
-                                                    MaterialTheme.typography.bodySmall.fontSize *
-                                                        ratingScale.textScale,
-                                            ),
+                                        style = scaledBodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }

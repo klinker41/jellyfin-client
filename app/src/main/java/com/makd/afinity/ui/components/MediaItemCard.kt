@@ -1,28 +1,23 @@
 package com.makd.afinity.ui.components
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,7 +46,6 @@ import com.makd.afinity.ui.preview.StressPreviews
 import com.makd.afinity.ui.preview.WidthPreviews
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.focusOutline
-import com.makd.afinity.util.formatOneDecimal
 
 fun AfinityItem.hasCardMetadata(showRatings: Boolean): Boolean {
     val year =
@@ -82,7 +76,6 @@ fun MediaItemCard(
     aspectRatio: Float = CardDimensions.ASPECT_RATIO_PORTRAIT,
     subtitle: String? = null,
 ) {
-    val ratingScale = rememberRatingMetadataScale()
     val effectiveAspectRatio =
         if (item is AfinityVideoPlaylist) CardDimensions.ASPECT_RATIO_SQUARE else aspectRatio
 
@@ -139,6 +132,7 @@ fun MediaItemCard(
                                             stringResource(R.string.home_episode_count_plus)
                                         else stringResource(R.string.home_episode_count_fmt, count),
                                     modifier = Modifier.align(Alignment.TopEnd),
+                                    cardWidth = cardWidth,
                                 )
                             }
                         }
@@ -151,6 +145,7 @@ fun MediaItemCard(
                                 MediaCountBadge(
                                     text = "$count",
                                     modifier = Modifier.align(Alignment.TopEnd),
+                                    cardWidth = cardWidth,
                                 )
                             }
                         }
@@ -163,6 +158,7 @@ fun MediaItemCard(
                                 MediaCountBadge(
                                     text = "$count",
                                     modifier = Modifier.align(Alignment.TopEnd),
+                                    cardWidth = cardWidth,
                                 )
                             }
                         }
@@ -173,9 +169,11 @@ fun MediaItemCard(
 
         Spacer(modifier = Modifier.height(8.dp))
 
+        val bodyMedium = MaterialTheme.typography.bodyMedium
+        val titleStyle = remember(bodyMedium) { bodyMedium.copy(fontWeight = FontWeight.SemiBold) }
         Text(
             text = item.name,
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            style = titleStyle,
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -192,96 +190,32 @@ fun MediaItemCard(
             return@Column
         }
 
-        val metadataItems = mutableListOf<@Composable () -> Unit>()
         val showRatings = LocalShowRatings.current
-
-        when (item) {
-            is AfinityMovie -> item.productionYear
-            is AfinityShow -> item.productionYear
-            else -> null
-        }?.let { year ->
-            metadataItems.add {
-                Text(
-                    text = year.toString(),
-                    style =
-                        MaterialTheme.typography.bodySmall.copy(
-                            fontSize =
-                                MaterialTheme.typography.bodySmall.fontSize * ratingScale.textScale,
-                        ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-
-        if (showRatings) {
+        val year =
             when (item) {
-                is AfinityMovie -> item.communityRating
-                is AfinityShow -> item.communityRating
+                is AfinityMovie -> item.productionYear
+                is AfinityShow -> item.productionYear
                 else -> null
-            }?.let { rating ->
-                metadataItems.add {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_community_rating),
-                            contentDescription = stringResource(R.string.cd_imdb),
-                            tint = Color.Unspecified,
-                            modifier = Modifier.size(ratingScale.rtIconSize),
-                        )
-                        Text(
-                            text = formatOneDecimal(rating),
-                            style =
-                                MaterialTheme.typography.bodySmall.copy(
-                                    fontSize =
-                                        MaterialTheme.typography.bodySmall.fontSize *
-                                            ratingScale.textScale,
-                                ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
             }
-
-            if (item is AfinityMovie) {
-                item.criticRating?.let { rtRating ->
-                    metadataItems.add {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            Icon(
-                                painter =
-                                    painterResource(
-                                        id =
-                                            if (rtRating > 60) {
-                                                R.drawable.ic_rotten_tomato_fresh
-                                            } else {
-                                                R.drawable.ic_rotten_tomato_rotten
-                                            },
-                                    ),
-                                contentDescription = stringResource(R.string.cd_rotten_tomatoes),
-                                tint = Color.Unspecified,
-                                modifier = Modifier.size(ratingScale.rtIconSize),
-                            )
-                            Text(
-                                text = "${rtRating.toInt()}%",
-                                style =
-                                    MaterialTheme.typography.bodySmall.copy(
-                                        fontSize =
-                                            MaterialTheme.typography.bodySmall.fontSize *
-                                                ratingScale.textScale,
-                                    ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+        val communityRating =
+            if (showRatings) {
+                when (item) {
+                    is AfinityMovie -> item.communityRating
+                    is AfinityShow -> item.communityRating
+                    else -> null
                 }
+            } else {
+                null
             }
-        }
+        val criticRating = if (showRatings && item is AfinityMovie) item.criticRating else null
 
-        MetadataOverflowRow(items = metadataItems)
+        MediaMetadataRow(
+            year = year,
+            communityRating = communityRating,
+            criticRating = criticRating,
+            spacing = 4.dp,
+            showSeparators = true,
+        )
     }
 }
 
