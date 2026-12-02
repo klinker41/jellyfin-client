@@ -12,7 +12,6 @@ import com.makd.afinity.data.models.jellyseerr.DiscoverSlider
 import com.makd.afinity.data.models.jellyseerr.JellyseerrRequest
 import com.makd.afinity.data.models.jellyseerr.JellyseerrUser
 import com.makd.afinity.data.models.jellyseerr.MediaInfo
-import com.makd.afinity.data.models.jellyseerr.MediaType
 import com.makd.afinity.data.models.jellyseerr.PublicSettings
 import com.makd.afinity.data.models.jellyseerr.RequestUser
 import com.makd.afinity.data.models.jellyseerr.SearchResultItem
@@ -90,7 +89,6 @@ class RequestsViewModelTest {
                             ),
                         ),
                     )
-                coEvery { findMediaByName(any(), any()) } returns Result.success(emptyList())
             }
         val adminChangeBroadcaster = AdminChangeBroadcaster()
         private val store = ViewModelStore()
@@ -202,44 +200,13 @@ class RequestsViewModelTest {
         }
 
     @Test
-    fun `searchForContent, createRequest, retryConnection, and session loss reset state`() =
+    fun `retryConnection and session loss reset state`() =
         runTest(timeout = 30.seconds) {
             val h = Harness()
             try {
                 val vm = h.createViewModel()
                 h.isAuthFlow.value = true
                 advanceUntilIdle()
-
-                val hit = SearchResultItem(id = 42, mediaType = "movie", title = "Dune: Part Two")
-                coEvery { h.jellyseerrRepository.findMediaByName("Dune", null) } returns
-                    Result.success(listOf(hit))
-
-                vm.searchForContent("Dune")
-                advanceUntilIdle()
-                assertEquals(listOf(hit), vm.uiState.value.searchResults)
-                assertTrue(vm.uiState.value.showSearchDialog)
-
-                coEvery {
-                    h.jellyseerrRepository.createRequest(
-                        mediaId = 42,
-                        mediaType = MediaType.MOVIE,
-                        seasons = null,
-                        is4k = any(),
-                        serverId = any(),
-                        profileId = any(),
-                        rootFolder = any(),
-                        tvdbId = any(),
-                        languageProfileId = any(),
-                        tags = any(),
-                        userId = any(),
-                    )
-                } returns Result.success(sampleRequest(99))
-
-                vm.createRequest(42, MediaType.MOVIE)
-                advanceUntilIdle()
-                assertFalse(vm.uiState.value.isCreatingRequest)
-                assertFalse(vm.uiState.value.showSearchDialog)
-                assertTrue(vm.uiState.value.searchResults.isEmpty())
 
                 vm.retryConnection()
                 advanceUntilIdle()

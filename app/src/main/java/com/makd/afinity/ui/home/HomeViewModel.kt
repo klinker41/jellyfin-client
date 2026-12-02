@@ -68,6 +68,7 @@ import com.makd.afinity.data.workers.HomeDataReloadWorker
 import com.makd.afinity.player.ContinueListeningQueue
 import com.makd.afinity.ui.components.EpisodeSelection
 import com.makd.afinity.ui.item.delegates.ItemUserDataDelegate
+import com.makd.afinity.ui.player.PlayerLauncher
 import com.makd.afinity.ui.utils.IntentUtils
 import com.makd.afinity.util.requireServerNetwork
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -137,6 +138,7 @@ constructor(
 
     private var libraryContentReloadJob: Job? = null
     private var secondaryLoadJob: Job? = null
+    private var trailerJob: Job? = null
 
     private var lastHomeRefreshedAt = 0L
 
@@ -911,6 +913,7 @@ constructor(
 
     fun onPlayTrailerClick(context: Context, item: AfinityItem) {
         Timber.d("Play trailer clicked: ${item.name}")
+        if (trailerJob?.isActive == true) return
         val trailerUrl =
             when (item) {
                 is AfinityMovie -> item.trailer
@@ -918,7 +921,20 @@ constructor(
                 is AfinityVideo -> item.trailer
                 else -> null
             }
-        IntentUtils.openYouTubeUrl(context, trailerUrl)
+        trailerJob = viewModelScope.launch {
+            val localTrailer =
+                if (offlineModeManager.isCurrentlyOffline()) {
+                    null
+                } else {
+                    withTimeoutOrNull(LOCAL_TRAILER_LOOKUP_TIMEOUT_MS.milliseconds) {
+                        mediaRepository.getLocalTrailers(item.id).firstOrNull()
+                    }
+                }
+            if (localTrailer != null && PlayerLauncher.launchTrailer(context, localTrailer)) {
+                return@launch
+            }
+            IntentUtils.openYouTubeUrl(context, trailerUrl)
+        }
     }
 
     private suspend fun loadCombinedGenres() {
@@ -987,6 +1003,7 @@ constructor(
     companion object {
         private const val WORK_HOME_RELOAD = "home_data_reload"
         private const val ESSENTIALS_WAIT_MS = 15_000L
+        private const val LOCAL_TRAILER_LOOKUP_TIMEOUT_MS = 3_000L
     }
 }
 

@@ -301,7 +301,9 @@ fun ItemDetailScreen(
                         missingCollectionParts = missingCollectionParts,
                         nextEpisode = nextEpisode,
                         baseUrl = viewModel.getBaseUrl(),
-                        specialFeatures = uiState.specialFeatures,
+                        specialFeatures = uiState.extras,
+                        localTrailers = uiState.localTrailers,
+                        versionPositions = uiState.versionPositions,
                         isInWatchlist = uiState.item?.liked == true,
                         episodesPagingData = uiState.episodesPagingData,
                         downloadInfo = uiState.downloadInfo,
@@ -564,6 +566,8 @@ private fun ItemDetailContent(
     nextEpisode: AfinityEpisode?,
     baseUrl: String,
     specialFeatures: List<AfinityItem>,
+    localTrailers: List<AfinityVideo>,
+    versionPositions: Map<String, Long>,
     isInWatchlist: Boolean,
     episodesPagingData: Flow<PagingData<AfinityEpisode>>?,
     downloadInfo: DownloadInfo?,
@@ -643,6 +647,8 @@ private fun ItemDetailContent(
                 nextEpisode = nextEpisode,
                 baseUrl = baseUrl,
                 specialFeatures = specialFeatures,
+                localTrailers = localTrailers,
+                versionPositions = versionPositions,
                 isInWatchlist = isInWatchlist,
                 episodesPagingData = episodesPagingData,
                 downloadInfo = downloadInfo,
@@ -706,6 +712,8 @@ private fun ItemDetailContent(
                 nextEpisode = nextEpisode,
                 baseUrl = baseUrl,
                 specialFeatures = specialFeatures,
+                localTrailers = localTrailers,
+                versionPositions = versionPositions,
                 isInWatchlist = isInWatchlist,
                 episodesPagingData = episodesPagingData,
                 downloadInfo = downloadInfo,
@@ -773,6 +781,8 @@ private fun LandscapeItemDetailContent(
     nextEpisode: AfinityEpisode?,
     baseUrl: String,
     specialFeatures: List<AfinityItem>,
+    localTrailers: List<AfinityVideo>,
+    versionPositions: Map<String, Long>,
     isInWatchlist: Boolean,
     episodesPagingData: Flow<PagingData<AfinityEpisode>>?,
     downloadInfo: DownloadInfo?,
@@ -866,6 +876,8 @@ private fun LandscapeItemDetailContent(
                         item = item,
                         boxSetItems = boxSetItems,
                         selectedSourceId = selectedMediaSource?.id,
+                        positionTicks =
+                            versionPositions[selectedMediaSource?.id] ?: item.playbackPositionTicks,
                     )
 
                     if (detailLayout == DetailLayout.MODERN && LocalShowRatings.current) {
@@ -907,6 +919,7 @@ private fun LandscapeItemDetailContent(
                                             onPlayClick,
                                         )
                                     },
+                                    versionPositions = versionPositions,
                                 )
                             }
                         }
@@ -914,11 +927,13 @@ private fun LandscapeItemDetailContent(
                         ActionButtonsRow(
                             item = item,
                             isInWatchlist = isInWatchlist,
-                            hasTrailer = hasTrailer(item),
+                            hasTrailer = hasTrailer(item, localTrailers),
                             downloadInfo = downloadInfo,
                             hasPlayableItems = hasPlayableItems,
                             canPlayCollection = canPlayCollection,
-                            onPlayTrailer = { playTrailer(item, context, viewModel) },
+                            onPlayTrailer = {
+                                playTrailer(item, localTrailers, context, viewModel)
+                            },
                             onToggleWatchlist = { viewModel.toggleWatchlist() },
                             onShufflePlay = {
                                 if (item is AfinityBoxSet) viewModel.playCollection(shuffle = true)
@@ -1094,6 +1109,8 @@ private fun PortraitItemDetailContent(
     nextEpisode: AfinityEpisode?,
     baseUrl: String,
     specialFeatures: List<AfinityItem>,
+    localTrailers: List<AfinityVideo>,
+    versionPositions: Map<String, Long>,
     isInWatchlist: Boolean,
     episodesPagingData: Flow<PagingData<AfinityEpisode>>?,
     downloadInfo: DownloadInfo?,
@@ -1186,6 +1203,8 @@ private fun PortraitItemDetailContent(
                 item = item,
                 boxSetItems = boxSetItems,
                 selectedSourceId = selectedMediaSource?.id,
+                positionTicks =
+                    versionPositions[selectedMediaSource?.id] ?: item.playbackPositionTicks,
             )
 
             if (detailLayout == DetailLayout.MODERN && LocalShowRatings.current) {
@@ -1213,17 +1232,20 @@ private fun PortraitItemDetailContent(
                     onPlayRequested = { targetPlayItem, selection ->
                         handlePlayRequest(item, targetPlayItem, selection, context, onPlayClick)
                     },
+                    versionPositions = versionPositions,
                 )
             }
 
             ActionButtonsRow(
                 item = item,
                 isInWatchlist = isInWatchlist,
-                hasTrailer = hasTrailer(item),
+                hasTrailer = hasTrailer(item, localTrailers),
                 downloadInfo = downloadInfo,
                 hasPlayableItems = hasPlayableItems,
                 canPlayCollection = canPlayCollection,
-                onPlayTrailer = { playTrailer(item, context, viewModel) },
+                onPlayTrailer = {
+                    playTrailer(item, localTrailers, context, viewModel)
+                },
                 onToggleWatchlist = { viewModel.toggleWatchlist() },
                 onShufflePlay = {
                     if (item is AfinityBoxSet) viewModel.playCollection(shuffle = true)
@@ -1696,12 +1718,20 @@ private fun identifyItemType(item: AfinityItem): String? =
 private fun refreshIncludesChildren(item: AfinityItem): Boolean =
     item is AfinityShow || item is AfinitySeason || item is AfinityBoxSet
 
-private fun hasTrailer(item: AfinityItem): Boolean =
-    (item as? AfinityMovie)?.trailer != null ||
+private fun hasTrailer(item: AfinityItem, localTrailers: List<AfinityVideo>): Boolean =
+    localTrailers.isNotEmpty() ||
+        (item as? AfinityMovie)?.trailer != null ||
         (item as? AfinityShow)?.trailer != null ||
         (item as? AfinityVideo)?.trailer != null
 
-private fun playTrailer(item: AfinityItem, context: Context, viewModel: ItemDetailViewModel) {
+private fun playTrailer(
+    item: AfinityItem,
+    localTrailers: List<AfinityVideo>,
+    context: Context,
+    viewModel: ItemDetailViewModel,
+) {
+    val localTrailer = localTrailers.firstOrNull()
+    if (localTrailer != null && PlayerLauncher.launchTrailer(context, localTrailer)) return
     viewModel.getTrailerUrl(item)?.let { IntentUtils.openYouTubeUrl(context, it) }
 }
 
@@ -1721,6 +1751,7 @@ private fun handlePlayRequest(
             subtitleStreamIndex = selection.subtitleStreamIndex,
             startPositionMs = selection.startPositionMs,
             seasonId = if (item is AfinitySeason) item.id else null,
+            explicitStart = selection.explicitStart,
         )
     } else {
         onPlayClick(targetPlayItem, selection)

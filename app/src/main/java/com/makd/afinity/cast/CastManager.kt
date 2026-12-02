@@ -25,6 +25,7 @@ import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinitySourceType
+import com.makd.afinity.data.models.media.toServerSourceId
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.models.music.RepeatMode
 import com.makd.afinity.data.repository.PreferencesRepository
@@ -204,7 +205,7 @@ constructor(
                             maxAudioChannels = 6,
                             audioStreamIndex = audioStreamIndex,
                             subtitleStreamIndex = subtitleStreamIndex,
-                            mediaSourceId = mediaSourceId,
+                            mediaSourceId = mediaSourceId.toServerSourceId(),
                             startTimeTicks = startPositionMs * 10_000L,
                         )
                     }
@@ -1103,6 +1104,7 @@ constructor(
                 audioStreamIndex = state.audioStreamIndex,
                 subtitleStreamIndex = state.subtitleStreamIndex,
                 playMethod = state.playMethod,
+                mediaSourceId = state.mediaSourceId,
             )
         }
     }

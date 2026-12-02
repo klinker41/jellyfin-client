@@ -100,7 +100,7 @@ fun SeerrMediaDetailScreen(
     widthSizeClass: WindowWidthSizeClass,
     modifier: Modifier = Modifier,
     viewModel: SeerrMediaDetailViewModel = hiltViewModel(),
-    requestsViewModel: RequestsViewModel = hiltViewModel(),
+    requestDialogViewModel: SeerrRequestDialogViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -126,13 +126,13 @@ fun SeerrMediaDetailScreen(
                     onNavigateToSeerrMedia = onNavigateToSeerrMedia,
                     onNavigateHome = onNavigateHome,
                     onToggleWatchlist = viewModel::toggleWatchlist,
-                    requestsViewModel = requestsViewModel,
+                    requestDialogViewModel = requestDialogViewModel,
                     widthSizeClass = widthSizeClass,
                 )
             }
         }
 
-        SeerrRequestDialogHost(requestsViewModel = requestsViewModel)
+        SeerrRequestDialogHost(requestDialogViewModel = requestDialogViewModel)
     }
 }
 
@@ -146,7 +146,7 @@ private fun SeerrDetailContent(
     onNavigateToSeerrMedia: (SearchResultItem) -> Unit,
     onNavigateHome: () -> Unit,
     onToggleWatchlist: () -> Unit,
-    requestsViewModel: RequestsViewModel,
+    requestDialogViewModel: SeerrRequestDialogViewModel,
     widthSizeClass: WindowWidthSizeClass,
 ) {
     val isLandscape = isLandscapeWindow()
@@ -175,7 +175,7 @@ private fun SeerrDetailContent(
                 onNavigateToFilteredMedia = onNavigateToFilteredMedia,
                 onNavigateToSeerrMedia = onNavigateToSeerrMedia,
                 onToggleWatchlist = onToggleWatchlist,
-                requestsViewModel = requestsViewModel,
+                requestDialogViewModel = requestDialogViewModel,
                 widthSizeClass = widthSizeClass,
                 lazyListState = lazyListState,
             )
@@ -188,7 +188,7 @@ private fun SeerrDetailContent(
                 onNavigateToFilteredMedia = onNavigateToFilteredMedia,
                 onNavigateToSeerrMedia = onNavigateToSeerrMedia,
                 onToggleWatchlist = onToggleWatchlist,
-                requestsViewModel = requestsViewModel,
+                requestDialogViewModel = requestDialogViewModel,
                 widthSizeClass = widthSizeClass,
                 lazyListState = lazyListState,
             )
@@ -202,12 +202,13 @@ private fun SeerrRequestActionButton(
     mediaType: MediaType,
     tmdbId: Int,
     onItemClick: (String, String?) -> Unit,
-    requestsViewModel: RequestsViewModel,
+    requestDialogViewModel: SeerrRequestDialogViewModel,
     isOnWatchlist: Boolean,
+    isRefreshing: Boolean,
     onToggleWatchlist: () -> Unit,
 ) {
-    val requestsUiState by requestsViewModel.uiState.collectAsStateWithLifecycle()
-    val currentUser by requestsViewModel.currentUser.collectAsStateWithLifecycle()
+    val requestDialogUiState by requestDialogViewModel.uiState.collectAsStateWithLifecycle()
+    val currentUser by requestDialogViewModel.currentUser.collectAsStateWithLifecycle()
     val mediaInfo = details.mediaInfo
     val status = MediaStatus.fromValue(mediaInfo?.status ?: MediaStatus.UNKNOWN.value)
     val status4k = MediaStatus.fromValue(mediaInfo?.status4k ?: MediaStatus.UNKNOWN.value)
@@ -235,7 +236,7 @@ private fun SeerrRequestActionButton(
                 )
         } ?: true
     val fourKEnabled =
-        requestsUiState.publicSettings?.let {
+        requestDialogUiState.publicSettings?.let {
             if (mediaType == MediaType.MOVIE) it.movie4kEnabled else it.series4kEnabled
         } ?: false
     val canRequest4kPermission =
@@ -256,7 +257,7 @@ private fun SeerrRequestActionButton(
             fourKLaneOpen
 
     val openRequestDialog: (Boolean) -> Unit = { is4k ->
-        requestsViewModel.showRequestDialog(
+        requestDialogViewModel.showRequestDialog(
             tmdbId = tmdbId,
             mediaType = mediaType,
             title = details.title ?: details.name ?: "",
@@ -284,7 +285,7 @@ private fun SeerrRequestActionButton(
                     mappedType = mappedType,
                     onItemClick = onItemClick,
                     onRequest = { openRequestDialog(false) },
-                    requestEnabled = canRequest,
+                    requestEnabled = canRequest && !isRefreshing,
                 )
             }
             if (showWatchlistToggle) {
@@ -312,6 +313,7 @@ private fun SeerrRequestActionButton(
         if (showRequest4k) {
             OutlinedButton(
                 onClick = { openRequestDialog(true) },
+                enabled = !isRefreshing,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
             ) {
                 Row(
@@ -536,9 +538,9 @@ private fun SeerrCastSection(
 }
 
 @Composable
-private fun SeerrRequestDialogHost(requestsViewModel: RequestsViewModel) {
-    val uiState by requestsViewModel.uiState.collectAsStateWithLifecycle()
-    val currentUser by requestsViewModel.currentUser.collectAsStateWithLifecycle()
+private fun SeerrRequestDialogHost(requestDialogViewModel: SeerrRequestDialogViewModel) {
+    val uiState by requestDialogViewModel.uiState.collectAsStateWithLifecycle()
+    val currentUser by requestDialogViewModel.currentUser.collectAsStateWithLifecycle()
 
     if (uiState.showRequestDialog && uiState.pendingRequest != null) {
         val pending = uiState.pendingRequest!!
@@ -549,7 +551,7 @@ private fun SeerrRequestDialogHost(requestsViewModel: RequestsViewModel) {
             availableSeasons = pending.availableSeasons,
             seasonNumbers = pending.seasonNumbers,
             selectedSeasons = uiState.selectedSeasons,
-            onSeasonsChange = { requestsViewModel.setSelectedSeasons(it) },
+            onSeasonsChange = { requestDialogViewModel.setSelectedSeasons(it) },
             disabledSeasons = uiState.disabledSeasons,
             canSelectSeasons = uiState.publicSettings?.partialRequestsEnabled ?: true,
             quota =
@@ -561,8 +563,8 @@ private fun SeerrRequestDialogHost(requestsViewModel: RequestsViewModel) {
             is4kLaneBlocked = uiState.is4kLaneBlocked,
             isLoading = uiState.isCreatingRequest,
             detailsLoading = uiState.isFetchingTvDetails,
-            onConfirm = { requestsViewModel.confirmRequest() },
-            onDismiss = { requestsViewModel.dismissRequestDialog() },
+            onConfirm = { requestDialogViewModel.confirmRequest() },
+            onDismiss = { requestDialogViewModel.dismissRequestDialog() },
             mediaBackdropUrl = pending.backdropUrl,
             mediaTagline = pending.tagline,
             mediaOverview = pending.overview,
@@ -587,33 +589,33 @@ private fun SeerrRequestDialogHost(requestsViewModel: RequestsViewModel) {
                                 user.hasPermission(Permissions.REQUEST_4K_TV))
                     } ?: false),
             is4k = uiState.is4kRequested,
-            onIs4kChange = { requestsViewModel.setIs4kRequested(it) },
+            onIs4kChange = { requestDialogViewModel.setIs4kRequested(it) },
             canAdvanced =
                 currentUser?.hasPermission(Permissions.REQUEST_ADVANCED) == true ||
                     currentUser?.hasPermission(Permissions.MANAGE_REQUESTS) == true,
             availableServers = uiState.availableServers,
             selectedServer = uiState.selectedServer,
-            onServerSelected = { requestsViewModel.selectServer(it) },
+            onServerSelected = { requestDialogViewModel.selectServer(it) },
             availableProfiles = uiState.availableProfiles,
             selectedProfile = uiState.selectedProfile,
-            onProfileSelected = { requestsViewModel.selectProfile(it) },
+            onProfileSelected = { requestDialogViewModel.selectProfile(it) },
             selectedRootFolder = uiState.selectedRootFolder,
             isLoadingServers = uiState.isLoadingServers,
             isLoadingProfiles = uiState.isLoadingProfiles,
             tvdbCandidates = uiState.tvdbCandidates,
             selectedTvdbId = uiState.selectedTvdbId,
-            onTvdbSelected = { requestsViewModel.selectTvdbCandidate(it) },
+            onTvdbSelected = { requestDialogViewModel.selectTvdbCandidate(it) },
             availableLanguageProfiles = uiState.availableLanguageProfiles,
             selectedLanguageProfile = uiState.selectedLanguageProfile,
-            onLanguageProfileSelected = { requestsViewModel.selectLanguageProfile(it) },
+            onLanguageProfileSelected = { requestDialogViewModel.selectLanguageProfile(it) },
             availableTags = uiState.availableTags,
             selectedTagIds = uiState.selectedTagIds,
-            onTagToggle = { requestsViewModel.toggleTag(it) },
+            onTagToggle = { requestDialogViewModel.toggleTag(it) },
             availableUsers = uiState.availableUsers,
             selectedRequestUser = uiState.selectedRequestUser,
-            onRequestUserSelected = { requestsViewModel.selectRequestUser(it) },
+            onRequestUserSelected = { requestDialogViewModel.selectRequestUser(it) },
             availableRootFolders = uiState.availableRootFolders,
-            onRootFolderSelected = { requestsViewModel.selectRootFolder(it) },
+            onRootFolderSelected = { requestDialogViewModel.selectRootFolder(it) },
             errorMessage = uiState.requestDialogError,
         )
     }
@@ -628,7 +630,7 @@ private fun SeerrPortraitContent(
     onNavigateToFilteredMedia: (FilterParams) -> Unit,
     onNavigateToSeerrMedia: (SearchResultItem) -> Unit,
     onToggleWatchlist: () -> Unit,
-    requestsViewModel: RequestsViewModel,
+    requestDialogViewModel: SeerrRequestDialogViewModel,
     widthSizeClass: WindowWidthSizeClass,
     lazyListState: LazyListState,
 ) {
@@ -655,8 +657,9 @@ private fun SeerrPortraitContent(
                 mediaType = mediaType,
                 tmdbId = tmdbId,
                 onItemClick = onItemClick,
-                requestsViewModel = requestsViewModel,
+                requestDialogViewModel = requestDialogViewModel,
                 isOnWatchlist = uiState.isOnWatchlist,
+                isRefreshing = uiState.isRefreshing,
                 onToggleWatchlist = onToggleWatchlist,
             )
 
@@ -683,7 +686,7 @@ private fun SeerrLandscapeContent(
     onNavigateToFilteredMedia: (FilterParams) -> Unit,
     onNavigateToSeerrMedia: (SearchResultItem) -> Unit,
     onToggleWatchlist: () -> Unit,
-    requestsViewModel: RequestsViewModel,
+    requestDialogViewModel: SeerrRequestDialogViewModel,
     widthSizeClass: WindowWidthSizeClass,
     lazyListState: LazyListState,
 ) {
@@ -711,8 +714,9 @@ private fun SeerrLandscapeContent(
                             mediaType = mediaType,
                             tmdbId = tmdbId,
                             onItemClick = onItemClick,
-                            requestsViewModel = requestsViewModel,
+                            requestDialogViewModel = requestDialogViewModel,
                             isOnWatchlist = uiState.isOnWatchlist,
+                            isRefreshing = uiState.isRefreshing,
                             onToggleWatchlist = onToggleWatchlist,
                         )
                     }

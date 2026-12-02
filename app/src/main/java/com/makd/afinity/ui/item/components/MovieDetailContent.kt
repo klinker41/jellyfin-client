@@ -138,6 +138,7 @@ fun LazyListScope.movieDetailItems(
                                         }
                                         ?.index ?: 0,
                                 startPositionMs = startPositionMs,
+                                explicitStart = true,
                             ),
                         )
                     },

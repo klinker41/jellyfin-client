@@ -47,6 +47,7 @@ import com.makd.afinity.data.repository.segments.SegmentsRepository
 import com.makd.afinity.data.repository.server.ServerRepository
 import com.makd.afinity.data.repository.subtitles.DeviceSubtitleStore
 import com.makd.afinity.data.repository.subtitles.SubtitleSearchRepository
+import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.websocket.JellyfinWebSocketManager
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
 import com.makd.afinity.player.music.MusicPlaybackManager
@@ -211,6 +212,7 @@ class PlayerViewModelRobolectricTest {
             mockk(relaxed = true) { every { currentScope() } returns null }
         val deviceSubtitleStore: DeviceSubtitleStore =
             mockk(relaxed = true) { coEvery { list(any(), any(), any()) } returns emptyList() }
+        val userDataRepository: UserDataRepository = mockk(relaxed = true)
 
         val store = ViewModelStore()
 
@@ -245,6 +247,7 @@ class PlayerViewModelRobolectricTest {
                             serverAdminRepository = serverAdminRepository,
                             subtitleSearchRepository = subtitleSearchRepository,
                             deviceSubtitleStore = deviceSubtitleStore,
+                            userDataRepository = userDataRepository,
                         )
                             as T
                 }

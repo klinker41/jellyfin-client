@@ -265,6 +265,7 @@ class PlayerActivity : AppCompatActivity() {
                             channelName = request.channelName,
                             liveStreamUrl = request.liveStreamUrl,
                             attachToCast = request.attachToCast,
+                            explicitStart = request.explicitStart,
                             onBackPressed = { finish() },
                             modifier =
                                 Modifier.fillMaxSize()
@@ -836,6 +837,7 @@ private data class PlaybackRequest(
     val channelName: String?,
     val liveStreamUrl: String?,
     val attachToCast: Boolean,
+    val explicitStart: Boolean,
 )
 
 private fun Intent.toPlaybackRequest(): PlaybackRequest? {
@@ -855,6 +857,7 @@ private fun Intent.toPlaybackRequest(): PlaybackRequest? {
             channelName = getStringExtra("channelName"),
             liveStreamUrl = getStringExtra("liveStreamUrl"),
             attachToCast = getBooleanExtra("attachToCast", false),
+            explicitStart = getBooleanExtra("explicitStart", false),
         )
     Timber.d(
         "PlayerActivity: Starting playback for item $itemId, seasonId=${request.seasonId}, shuffle=${request.shuffle}, isLive=${request.isLiveChannel}",

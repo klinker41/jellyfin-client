@@ -82,6 +82,7 @@ fun PlayerScreen(
     liveStreamUrl: String? = null,
     livePlaybackInfo: LiveTvPlaybackInfo? = null,
     attachToCast: Boolean = false,
+    explicitStart: Boolean = false,
     onBackPressed: () -> Unit,
     viewModel: PlayerViewModel = hiltViewModel(),
     syncPlayViewModel: SyncPlayViewModel = hiltViewModel(),
@@ -159,6 +160,7 @@ fun PlayerScreen(
                 playlistId = playlistId,
                 collectionId = collectionId,
                 attachToCast = attachToCast,
+                explicitStart = explicitStart,
             )
         }
     }

@@ -130,6 +130,7 @@ import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ItemFields
 import org.jellyfin.sdk.model.api.PersonKind
 import org.jellyfin.sdk.model.api.UserItemDataDto
+import org.jellyfin.sdk.model.serializer.toUUIDOrNull
 import timber.log.Timber
 
 @OptIn(FlowPreview::class)
@@ -213,6 +214,7 @@ constructor(
             val seasons = live(state.seasons)
             val parts = live(state.movieParts)
             val specials = live(state.specialFeatures)
+            val trailers = live(state.localTrailers)
             val containing = live(state.containingBoxSets)
             val related =
                 liveNested(
@@ -229,6 +231,7 @@ constructor(
                     seasons === state.seasons &&
                     parts === state.movieParts &&
                     specials === state.specialFeatures &&
+                    trailers === state.localTrailers &&
                     containing === state.containingBoxSets &&
                     related === state.relatedRows
             ) {
@@ -243,6 +246,7 @@ constructor(
                     seasons = seasons,
                     movieParts = parts,
                     specialFeatures = specials,
+                    localTrailers = trailers,
                     containingBoxSets = containing,
                     relatedRows = related,
                 )
@@ -275,6 +279,7 @@ constructor(
 
     private val _selectedMediaSource = MutableStateFlow<MediaSourceOption?>(null)
     val selectedMediaSource = _selectedMediaSource.asStateFlow()
+    private var versionPositionsJob: Job? = null
     private val backgroundSyncTrigger = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     private val _collectionPlaybackEvents = MutableSharedFlow<CollectionPlaybackEvent>()
@@ -395,6 +400,25 @@ constructor(
                 Timber.d("Resync after reconnect — refreshing item detail")
                 itemLastLoadedAt = System.currentTimeMillis()
                 refreshFromCacheImmediate(skipNetworkSync = false)
+                refreshVersionPositions()
+            }
+        }
+
+        viewModelScope.launch {
+            _uiState
+                .map { state -> state.item?.let { alternateVersionIds(it) }.orEmpty() }
+                .distinctUntilChanged()
+                .collect { refreshVersionPositions() }
+        }
+
+        viewModelScope.launch {
+            mediaChangeManager.mediaChanges.collect { event ->
+                val item = _uiState.value.item ?: return@collect
+                val versionIds = alternateVersionIds(item)
+                if (versionIds.isEmpty()) return@collect
+                if (event.itemId == item.id || event.itemId in versionIds.values) {
+                    refreshVersionPositions()
+                }
             }
         }
 
@@ -975,6 +999,7 @@ constructor(
                     }
 
                     var specialFeatureCount = 0
+                    var localTrailerCount = 0
                     var freshUserData: UserItemDataDto? = null
                     val item =
                         if (isOffline) {
@@ -983,6 +1008,7 @@ constructor(
                             itemLastServerFetchAt = System.currentTimeMillis()
                             mediaRepository.getItemDetail(itemId)?.let { baseItemDto ->
                                 specialFeatureCount = baseItemDto.specialFeatureCount ?: 0
+                                localTrailerCount = baseItemDto.localTrailerCount ?: 0
                                 freshUserData = baseItemDto.userData?.copy(itemId = baseItemDto.id)
                                 when (baseItemDto.type) {
                                     BaseItemKind.MOVIE ->
@@ -1109,6 +1135,12 @@ constructor(
                             specialFeatureCount = specialFeatureCount,
                             similarAlreadyLaunched = shouldFetchSimilarInParallel,
                         )
+                        if (localTrailerCount > 0) {
+                            launch {
+                                val trailers = mediaRepository.getLocalTrailers(itemId)
+                                _uiState.update { it.copy(localTrailers = trailers) }
+                            }
+                        }
                     }
 
                     if (!isOffline) {
@@ -1694,6 +1726,38 @@ constructor(
         if (appDataRepository.lastUserDataChangedAt.value > itemLastLoadedAt) {
             refreshFromCacheImmediate(skipNetworkSync = false)
             itemLastLoadedAt = System.currentTimeMillis()
+        }
+        refreshVersionPositions()
+    }
+
+    private fun alternateVersionIds(item: AfinityItem): Map<String, UUID> {
+        val remoteSources = item.sources.filter { it.type == AfinitySourceType.REMOTE }
+        if (remoteSources.size < 2) return emptyMap()
+        return remoteSources
+            .mapNotNull { source ->
+                source.id.toUUIDOrNull()?.takeIf { it != item.id }?.let { source.id to it }
+            }
+            .toMap()
+    }
+
+    private fun refreshVersionPositions() {
+        val versionIds = _uiState.value.item?.let { alternateVersionIds(it) }.orEmpty()
+        versionPositionsJob?.cancel()
+        if (versionIds.isEmpty() || offlineModeManager.isOffline.value) {
+            if (_uiState.value.versionPositions.isNotEmpty()) {
+                _uiState.update { it.copy(versionPositions = emptyMap()) }
+            }
+            return
+        }
+        versionPositionsJob = viewModelScope.launch {
+            val userData = userDataRepository.getUserDataBatch(versionIds.values.toList())
+            val positions =
+                versionIds
+                    .mapNotNull { (sourceId, versionId) ->
+                        userData[versionId]?.let { sourceId to it.playbackPositionTicks }
+                    }
+                    .toMap()
+            _uiState.update { it.copy(versionPositions = positions) }
         }
     }
 
@@ -2292,6 +2356,8 @@ data class ItemDetailUiState(
     val relatedRows: List<RelatedRow> = emptyList(),
     val collectionParts: ExternalTitles? = null,
     val specialFeatures: List<AfinityItem> = emptyList(),
+    val localTrailers: List<AfinityVideo> = emptyList(),
+    val versionPositions: Map<String, Long> = emptyMap(),
     val isLoading: Boolean = false,
     val error: String? = null,
     val hasInternet: Boolean = true,
@@ -2320,6 +2386,9 @@ data class ItemDetailUiState(
     val themeResolved: Boolean = false,
     val isDetailLoading: Boolean = false,
 ) {
+    val extras: List<AfinityItem> =
+        if (localTrailers.isEmpty()) specialFeatures else localTrailers + specialFeatures
+
     val hasPlayableItems: Boolean
         get() =
             when (item) {
