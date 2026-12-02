@@ -2,7 +2,7 @@ package com.makd.afinity.ui.components
 
 import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.makd.afinity.navigation.LocalSideSheetEnabled
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
