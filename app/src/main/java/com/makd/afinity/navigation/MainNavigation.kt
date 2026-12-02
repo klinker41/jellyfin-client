@@ -703,7 +703,9 @@ fun MainNavigation(
                                             },
                                         ),
                                 ) {
+                                    val up = rememberUpNavigation(navController, it)
                                     LibraryContentScreen(
+                                        onBackClick = up.onBack,
                                         onItemClick = { item ->
                                             navController.navigateToItem(item)
                                         },
@@ -739,7 +741,9 @@ fun MainNavigation(
                                             navArgument("sectionId") { type = NavType.StringType },
                                         ),
                                 ) {
+                                    val up = rememberUpNavigation(navController, it)
                                     LibraryContentScreen(
+                                        onBackClick = up.onBack,
                                         onItemClick = { item ->
                                             navController.navigateToItem(item)
                                         },
@@ -771,7 +775,9 @@ fun MainNavigation(
                                             navArgument("studioName") { type = NavType.StringType },
                                         ),
                                 ) {
+                                    val up = rememberUpNavigation(navController, it)
                                     LibraryContentScreen(
+                                        onBackClick = up.onBack,
                                         onItemClick = { item ->
                                             navController.navigateToItem(item)
                                         },
@@ -808,7 +814,10 @@ fun MainNavigation(
                                             },
                                         ),
                                 ) {
+                                    val up = rememberUpNavigation(navController, it)
                                     LibraryContentScreen(
+                                        onBackClick = up.onBack,
+                                        onHomeClick = up.onHome,
                                         onItemClick = { item ->
                                             navController.navigateToItem(item)
                                         },
@@ -874,6 +883,7 @@ fun MainNavigation(
                                             },
                                         ),
                                 ) { backStackEntry ->
+                                    val up = rememberUpNavigation(navController, backStackEntry)
                                     ItemDetailScreen(
                                         onMusicArtistClick = { artistId ->
                                             navController.navigateToMusicArtist(artistId)
@@ -939,7 +949,8 @@ fun MainNavigation(
                                                 }
                                             }
                                         },
-                                        onHomeClick = { navController.navigateHome() },
+                                        onBackClick = up.onBack,
+                                        onHomeClick = up.onHome,
                                         onPlayClick = { item, selection ->
                                             PlayerLauncher.launch(
                                                 context = navController.context,
@@ -969,6 +980,7 @@ fun MainNavigation(
                                             navArgument("seasonName") { type = NavType.StringType },
                                         ),
                                 ) { backStackEntry ->
+                                    val up = rememberUpNavigation(navController, backStackEntry)
                                     ItemDetailScreen(
                                         onMusicArtistClick = { artistId ->
                                             navController.navigateToMusicArtist(artistId)
@@ -1048,7 +1060,8 @@ fun MainNavigation(
                                                 }
                                             }
                                         },
-                                        onHomeClick = { navController.navigateHome() },
+                                        onBackClick = up.onBack,
+                                        onHomeClick = up.onHome,
                                         widthSizeClass = widthSizeClass,
                                         episodeLayout = episodeLayout,
                                     )
@@ -1061,6 +1074,7 @@ fun MainNavigation(
                                             navArgument("personId") { type = NavType.StringType },
                                         ),
                                 ) {
+                                    val up = rememberUpNavigation(navController, it)
                                     PersonScreen(
                                         onItemClick = { item ->
                                             navController.navigateToItem(item)
@@ -1071,7 +1085,8 @@ fun MainNavigation(
                                         onNavigateToFilteredMedia = { filterParams ->
                                             navController.navigateToFilteredMedia(filterParams)
                                         },
-                                        onHomeClick = { navController.navigateHome() },
+                                        onBackClick = up.onBack,
+                                        onHomeClick = up.onHome,
                                         onEditMetadataClick = { personId ->
                                             navController.navigateToEditMetadata(personId)
                                         },
@@ -1258,7 +1273,9 @@ fun MainNavigation(
                                 }
 
                                 composable(Destination.LIVE_TV_GUIDE_ROUTE) {
+                                    val up = rememberUpNavigation(navController, it)
                                     com.makd.afinity.ui.livetv.guide.LiveTvGuideScreen(
+                                        onBackClick = up.onBack,
                                         mainUiState = mainUiState,
                                         onSearchClick = { navController.navigateToSearch() },
                                         onProfileClick = { navController.navigateToSettings() },
@@ -1274,7 +1291,9 @@ fun MainNavigation(
                                 }
 
                                 composable(Destination.LIVE_TV_CHANNELS_ROUTE) {
+                                    val up = rememberUpNavigation(navController, it)
                                     com.makd.afinity.ui.livetv.channels.LiveTvChannelsScreen(
+                                        onBackClick = up.onBack,
                                         mainUiState = mainUiState,
                                         onSearchClick = { navController.navigateToSearch() },
                                         onProfileClick = { navController.navigateToSettings() },
@@ -1286,7 +1305,9 @@ fun MainNavigation(
                                 }
 
                                 composable(Destination.LIVE_TV_RECORDINGS_ROUTE) {
+                                    val up = rememberUpNavigation(navController, it)
                                     com.makd.afinity.ui.livetv.recordings.LiveTvRecordingsScreen(
+                                        onBackClick = up.onBack,
                                         mainUiState = mainUiState,
                                         onSearchClick = { navController.navigateToSearch() },
                                         onProfileClick = { navController.navigateToSettings() },
@@ -1313,6 +1334,7 @@ fun MainNavigation(
                                             navArgument("programId") { type = NavType.StringType },
                                         ),
                                 ) {
+                                    val up = rememberUpNavigation(navController, it)
                                     com.makd.afinity.ui.livetv.program.LiveTvProgramScreen(
                                         onChannelClick = { channelId ->
                                             navController.navigateToLiveTvChannel(channelId)
@@ -1323,7 +1345,8 @@ fun MainNavigation(
                                         onItemClick = { item ->
                                             navController.navigateToItem(item)
                                         },
-                                        onHomeClick = { navController.navigateHome() },
+                                        onBackClick = up.onBack,
+                                        onHomeClick = up.onHome,
                                         modifier = Modifier.fillMaxSize(),
                                         widthSizeClass = widthSizeClass,
                                     )
@@ -1336,11 +1359,13 @@ fun MainNavigation(
                                             navArgument("channelId") { type = NavType.StringType },
                                         ),
                                 ) {
+                                    val up = rememberUpNavigation(navController, it)
                                     com.makd.afinity.ui.livetv.channel.LiveTvChannelScreen(
                                         onProgramClick = { programId ->
                                             navController.navigateToLiveTvProgram(programId)
                                         },
-                                        onHomeClick = { navController.navigateHome() },
+                                        onBackClick = up.onBack,
+                                        onHomeClick = up.onHome,
                                         modifier = Modifier.fillMaxSize(),
                                     )
                                 }
@@ -1352,6 +1377,11 @@ fun MainNavigation(
                                             navArgument("filterType") { type = NavType.StringType },
                                             navArgument("filterId") { type = NavType.IntType },
                                             navArgument("filterName") { type = NavType.StringType },
+                                            navArgument("filterData") {
+                                                type = NavType.StringType
+                                                nullable = true
+                                                defaultValue = null
+                                            },
                                         ),
                                 ) { backStackEntry ->
                                     val filterTypeString =
@@ -1364,12 +1394,17 @@ fun MainNavigation(
                                         backStackEntry.arguments?.getString("filterName")
                                             ?: return@composable
 
+                                    val filterData =
+                                        backStackEntry.arguments?.getString("filterData")
+
                                     val filterType = FilterType.valueOf(filterTypeString)
                                     val filterParams =
-                                        FilterParams(filterType, filterId, filterName)
+                                        FilterParams(filterType, filterId, filterName, filterData)
 
+                                    val up = rememberUpNavigation(navController, backStackEntry)
                                     SeerrImages {
                                         FilteredMediaScreen(
+                                            onBackClick = up.onBack,
                                             filterParams = filterParams,
                                             onSearchClick = { navController.navigateToSearch() },
                                             onProfileClick = { navController.navigateToSettings() },
@@ -1403,7 +1438,9 @@ fun MainNavigation(
                                             ?: return@composable
                                     val category = FavoritesCategory.valueOf(categoryName)
 
+                                    val up = rememberUpNavigation(navController, backStackEntry)
                                     FavoritesCategoryScreen(
+                                        onBackClick = up.onBack,
                                         category = category,
                                         mainUiState = mainUiState,
                                         onItemClick = { item ->
@@ -1448,7 +1485,9 @@ fun MainNavigation(
                                         }
                                     val homeViewModel: HomeViewModel = hiltViewModel(homeEntry)
 
+                                    val up = rememberUpNavigation(navController, backStackEntry)
                                     DownloadedCategoryScreen(
+                                        onBackClick = up.onBack,
                                         category = category,
                                         mainUiState = mainUiState,
                                         homeViewModel = homeViewModel,
@@ -1481,7 +1520,9 @@ fun MainNavigation(
                                             },
                                         ),
                                 ) {
+                                    val up = rememberUpNavigation(navController, it)
                                     FranchiseScreen(
+                                        onBackClick = up.onBack,
                                         mainUiState = mainUiState,
                                         onItemClick = { item ->
                                             navController.navigateToItem(item)
@@ -1505,7 +1546,9 @@ fun MainNavigation(
                                             ?: return@composable
                                     val category = WatchlistCategory.valueOf(categoryName)
 
+                                    val up = rememberUpNavigation(navController, backStackEntry)
                                     WatchlistCategoryScreen(
+                                        onBackClick = up.onBack,
                                         category = category,
                                         mainUiState = mainUiState,
                                         onItemClick = { item ->
@@ -1546,6 +1589,7 @@ fun MainNavigation(
                                             },
                                         ),
                                 ) {
+                                    val up = rememberUpNavigation(navController, it)
                                     SeerrImages {
                                         com.makd.afinity.ui.requests.SeerrMediaDetailScreen(
                                             onItemClick = { jellyfinItemId, itemType ->
@@ -1562,7 +1606,8 @@ fun MainNavigation(
                                             onNavigateToSeerrMedia = { seerrItem ->
                                                 navController.navigateToSeerrMedia(seerrItem)
                                             },
-                                            onNavigateHome = { navController.navigateHome() },
+                                            onBackClick = up.onBack,
+                                            onNavigateHome = up.onHome,
                                             modifier = Modifier.fillMaxSize(),
                                             widthSizeClass = widthSizeClass,
                                         )
@@ -1863,7 +1908,9 @@ fun MainNavigation(
                                             },
                                         ),
                                 ) {
+                                    val up = rememberUpNavigation(navController, it)
                                     LoginScreen(
+                                        onBackClick = if (up.hasPrevious) up.onBack else null,
                                         onLoginSuccess = {
                                             coroutineScope.launch {
                                                 val target =
@@ -1932,7 +1979,9 @@ fun MainNavigation(
                                             },
                                         ),
                                 ) {
+                                    val up = rememberUpNavigation(navController, it)
                                     MusicLibraryScreen(
+                                        onBackClick = up.onBack,
                                         onProfileClick = { navController.navigateToSettings() },
                                         onSearchClick = { navController.navigateToSearch() },
                                         onMusicAlbumClick = { albumId ->
@@ -1973,7 +2022,9 @@ fun MainNavigation(
                                     val tab =
                                         LibraryFilter.entries.firstOrNull { it.name == tabName }
                                             ?: LibraryFilter.Albums
+                                    val up = rememberUpNavigation(navController, backStackEntry)
                                     MusicBrowseScreen(
+                                        onBackClick = up.onBack,
                                         tab = tab,
                                         onProfileClick = { navController.navigateToSettings() },
                                         onSearchClick = { navController.navigateToSearch() },
@@ -2016,8 +2067,10 @@ fun MainNavigation(
                                     arguments =
                                         listOf(navArgument("itemId") { type = NavType.StringType }),
                                 ) {
+                                    val up = rememberUpNavigation(navController, it)
                                     AudiobookDetailScreen(
-                                        onHomeClick = { navController.navigateHome() },
+                                        onBackClick = up.onBack,
+                                        onHomeClick = up.onHome,
                                         onPersonClick = { personId ->
                                             navController.navigateToPerson(personId.toString())
                                         },
@@ -2057,8 +2110,10 @@ fun MainNavigation(
                                         listOf(navArgument("itemId") { type = NavType.StringType }),
                                 ) {
                                     val bookContext = LocalContext.current
+                                    val up = rememberUpNavigation(navController, it)
                                     BookDetailScreen(
-                                        onHomeClick = { navController.navigateHome() },
+                                        onBackClick = up.onBack,
+                                        onHomeClick = up.onHome,
                                         onPersonClick = { personId ->
                                             navController.navigateToPerson(personId.toString())
                                         },
@@ -2121,6 +2176,7 @@ fun MainNavigation(
                                             navArgument("albumId") { type = NavType.StringType },
                                         ),
                                 ) { backStackEntry ->
+                                    val up = rememberUpNavigation(navController, backStackEntry)
                                     MusicAlbumScreen(
                                         onMusicAlbumClick = { albumId ->
                                             navController.navigateToMusicAlbum(albumId)
@@ -2140,7 +2196,8 @@ fun MainNavigation(
                                                 ),
                                             )
                                         },
-                                        onHomeClick = { navController.navigateHome() },
+                                        onBackClick = up.onBack,
+                                        onHomeClick = up.onHome,
                                         onEditMetadataClick = { itemId ->
                                             navController.navigateToEditMetadata(itemId)
                                         },
@@ -2171,6 +2228,7 @@ fun MainNavigation(
                                             navArgument("artistId") { type = NavType.StringType },
                                         ),
                                 ) { backStackEntry ->
+                                    val up = rememberUpNavigation(navController, backStackEntry)
                                     MusicArtistScreen(
                                         onMusicAlbumClick = { albumId ->
                                             navController.navigateToMusicAlbum(albumId)
@@ -2180,7 +2238,8 @@ fun MainNavigation(
                                                 Destination.createItemDetailRoute(videoId),
                                             )
                                         },
-                                        onHomeClick = { navController.navigateHome() },
+                                        onBackClick = up.onBack,
+                                        onHomeClick = up.onHome,
                                         onEditMetadataClick = { itemId ->
                                             navController.navigateToEditMetadata(itemId)
                                         },
@@ -2207,9 +2266,11 @@ fun MainNavigation(
                                             },
                                         ),
                                 ) {
+                                    val up = rememberUpNavigation(navController, it)
                                     PlaylistScreen(
                                         onPlaylistDeleted = { navController.popBackStack() },
-                                        onHomeClick = { navController.navigateHome() },
+                                        onBackClick = up.onBack,
+                                        onHomeClick = up.onHome,
                                         onEditMetadataClick = { itemId ->
                                             navController.navigateToEditMetadata(itemId)
                                         },
@@ -2244,6 +2305,7 @@ fun MainNavigation(
                                             },
                                         ),
                                 ) {
+                                    val up = rememberUpNavigation(navController, it)
                                     MusicGenreScreen(
                                         onMusicAlbumClick = { albumId ->
                                             navController.navigateToMusicAlbum(albumId)
@@ -2251,7 +2313,8 @@ fun MainNavigation(
                                         onMusicArtistClick = { artistId ->
                                             navController.navigateToMusicArtist(artistId)
                                         },
-                                        onHomeClick = { navController.navigateHome() },
+                                        onBackClick = up.onBack,
+                                        onHomeClick = up.onHome,
                                         onEditMetadataClick = { itemId ->
                                             navController.navigateToEditMetadata(itemId)
                                         },
@@ -2311,7 +2374,9 @@ fun MainNavigation(
                                 }
 
                                 composable(Destination.AUDIOBOOKSHELF_SERIES_LIST_ROUTE) {
+                                    val up = rememberUpNavigation(navController, it)
                                     AudiobookshelfSeriesListScreen(
+                                        onBackClick = up.onBack,
                                         onNavigateToItem = { itemId ->
                                             navController.navigate(
                                                 Destination.createAudiobookshelfItemRoute(itemId),
@@ -2334,7 +2399,9 @@ fun MainNavigation(
                                             },
                                         ),
                                 ) {
+                                    val up = rememberUpNavigation(navController, it)
                                     AudiobookshelfLibraryScreen(
+                                        onBackClick = up.onBack,
                                         onNavigateToItem = { itemId ->
                                             navController.navigate(
                                                 Destination.createAudiobookshelfItemRoute(itemId),
@@ -2351,8 +2418,10 @@ fun MainNavigation(
                                     arguments =
                                         listOf(navArgument("itemId") { type = NavType.StringType }),
                                 ) {
+                                    val up = rememberUpNavigation(navController, it)
                                     AudiobookshelfItemScreen(
-                                        onNavigateHome = { navController.navigateHome() },
+                                        onBackClick = up.onBack,
+                                        onNavigateHome = up.onHome,
                                         onNavigateToPlayer = {
                                             itemId,
                                             episodeId,
@@ -2396,8 +2465,10 @@ fun MainNavigation(
                                             navArgument("seriesName") { type = NavType.StringType },
                                         ),
                                 ) {
+                                    val up = rememberUpNavigation(navController, it)
                                     AudiobookshelfSeriesScreen(
-                                        onNavigateHome = { navController.navigateHome() },
+                                        onBackClick = up.onBack,
+                                        onNavigateHome = up.onHome,
                                         onNavigateToPlayer = { itemId, episodeId, startPosition ->
                                             navController.navigate(
                                                 Destination.createAudiobookshelfPlayerRoute(
@@ -2813,6 +2884,7 @@ private fun NavController.navigateToFilteredMedia(params: FilterParams) {
             filterType = params.type.name,
             filterId = params.id,
             filterName = params.name,
+            filterData = params.data,
         ),
     )
 }

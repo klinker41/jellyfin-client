@@ -30,14 +30,17 @@ import com.makd.afinity.R
 import com.makd.afinity.R.drawable
 import com.makd.afinity.data.models.jellyseerr.GenreSliderItem
 import com.makd.afinity.data.models.jellyseerr.JellyseerrRequest
+import com.makd.afinity.data.models.jellyseerr.MediaDownloads
 import com.makd.afinity.data.models.jellyseerr.Network
 import com.makd.afinity.data.models.jellyseerr.SearchResultItem
+import com.makd.afinity.data.models.jellyseerr.SeerrMediaKey
 import com.makd.afinity.data.models.jellyseerr.Studio
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.LocalPinnedDrawerStartInset
 import com.makd.afinity.ui.components.afinitySectionChevronSize
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.home.components.HomeSectionHeader
+import com.makd.afinity.ui.home.components.MediaRowSkeleton
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.landscapeWidth
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
@@ -53,6 +56,7 @@ fun MyRequestsSection(
     onRequestVisible: (JellyseerrRequest) -> Unit,
     widthSizeClass: WindowWidthSizeClass,
     modifier: Modifier = Modifier,
+    downloads: Map<SeerrMediaKey, MediaDownloads> = emptyMap(),
 ) {
     val cardWidth = widthSizeClass.landscapeWidth
     val fixedRowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_LANDSCAPE)
@@ -69,6 +73,7 @@ fun MyRequestsSection(
         ) {
             items(items = requests, key = { request -> "request_${request.id}" }) { request ->
                 LaunchedEffect(request.id) { onRequestVisible(request) }
+                val download = remember(request, downloads) { request.downloadSummary(downloads) }
                 RequestCard(
                     request = request,
                     baseUrl = baseUrl,
@@ -77,6 +82,7 @@ fun MyRequestsSection(
                     onApprove = { onApprove(request.id) },
                     onDecline = { onDecline(request.id) },
                     cardWidth = cardWidth,
+                    download = download,
                 )
             }
         }
@@ -133,49 +139,18 @@ fun DiscoverSection(
 ) {
     val cardWidth = widthSizeClass.portraitWidth
     val fixedRowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_PORTRAIT)
-    val headerBottomPadding = if (onViewAllClick != null) 4.dp else 16.dp
 
     Column(modifier = modifier) {
-        Row(
+        DiscoverSectionHeader(
+            title = title,
+            onViewAllClick = onViewAllClick,
+            reserveViewAll = onViewAllClick != null,
             modifier =
-                Modifier.fillMaxWidth()
-                    .padding(
-                        start = horizontalPadding + LocalPinnedDrawerStartInset.current,
-                        end = horizontalPadding,
-                        bottom = headerBottomPadding,
-                    ),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = title,
-                style = afinitySectionTitleStyle(),
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-
-            if (onViewAllClick != null) {
-                Box(
-                    modifier =
-                        Modifier.sizeIn(minWidth = 40.dp, minHeight = 40.dp)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = onViewAllClick,
-                            ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(id = drawable.ic_chevron_right),
-                        contentDescription = stringResource(R.string.cd_view_all),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(afinitySectionChevronSize()),
-                    )
-                }
-            }
-        }
+                Modifier.padding(
+                    start = horizontalPadding + LocalPinnedDrawerStartInset.current,
+                    end = horizontalPadding,
+                ),
+        )
 
         CardRow(
             modifier = Modifier.fillMaxWidth().height(fixedRowHeight),
@@ -199,6 +174,110 @@ fun DiscoverSection(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun DiscoverSectionHeader(
+    title: String,
+    onViewAllClick: (() -> Unit)?,
+    reserveViewAll: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().padding(bottom = if (reserveViewAll) 4.dp else 16.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            style = afinitySectionTitleStyle(),
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+
+        if (reserveViewAll) {
+            Box(
+                modifier =
+                    Modifier.sizeIn(minWidth = 40.dp, minHeight = 40.dp)
+                        .then(
+                            if (onViewAllClick != null) {
+                                Modifier.clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    onClick = onViewAllClick,
+                                )
+                            } else {
+                                Modifier
+                            },
+                        ),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (onViewAllClick != null) {
+                    Icon(
+                        painter = painterResource(id = drawable.ic_chevron_right),
+                        contentDescription = stringResource(R.string.cd_view_all),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(afinitySectionChevronSize()),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun DiscoverSectionSkeleton(
+    title: String,
+    widthSizeClass: WindowWidthSizeClass,
+    modifier: Modifier = Modifier,
+) {
+    val cardWidth = widthSizeClass.portraitWidth
+    val fixedRowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_PORTRAIT)
+
+    Column(modifier = modifier) {
+        DiscoverSectionHeader(
+            title = title,
+            onViewAllClick = null,
+            reserveViewAll = true,
+            modifier =
+                Modifier.padding(
+                    start = CardDimensions.RowGutter + LocalPinnedDrawerStartInset.current,
+                    end = CardDimensions.RowGutter,
+                ),
+        )
+        MediaRowSkeleton(
+            cardWidth = cardWidth,
+            height = fixedRowHeight,
+            contentPadding = CardDimensions.RowContentPadding,
+        )
+    }
+}
+
+@Composable
+fun GenresSectionSkeleton(
+    title: String,
+    widthSizeClass: WindowWidthSizeClass,
+    modifier: Modifier = Modifier,
+) {
+    val cardWidth = widthSizeClass.landscapeWidth
+    val cardHeight =
+        CardDimensions.calculateHeight(cardWidth, CardDimensions.ASPECT_RATIO_LANDSCAPE)
+
+    Column(modifier = modifier) {
+        HomeSectionHeader(
+            title = title,
+            modifier = Modifier.padding(horizontal = CardDimensions.RowGutter),
+        )
+        MediaRowSkeleton(
+            cardWidth = cardWidth,
+            height = cardHeight,
+            aspectRatio = CardDimensions.ASPECT_RATIO_LANDSCAPE,
+            showText = false,
+            contentPadding = CardDimensions.RowContentPadding,
+        )
     }
 }
 
@@ -278,6 +357,8 @@ fun MovieGenresSection(
     val cardHeight =
         CardDimensions.calculateHeight(cardWidth, CardDimensions.ASPECT_RATIO_LANDSCAPE)
 
+    val labelStyle = rememberGenreLabelStyle(genres, cardWidth)
+
     Column(modifier = modifier) {
         HomeSectionHeader(
             title = stringResource(R.string.section_movie_genres),
@@ -294,6 +375,7 @@ fun MovieGenresSection(
                     onClick = { onGenreClick(genre) },
                     backdropUrl = genreBackdrops[genre.id],
                     cardWidth = cardWidth,
+                    labelStyle = labelStyle,
                 )
             }
         }
@@ -312,6 +394,8 @@ fun TvGenresSection(
     val cardHeight =
         CardDimensions.calculateHeight(cardWidth, CardDimensions.ASPECT_RATIO_LANDSCAPE)
 
+    val labelStyle = rememberGenreLabelStyle(genres, cardWidth)
+
     Column(modifier = modifier) {
         HomeSectionHeader(
             title = stringResource(R.string.section_tv_genres),
@@ -328,6 +412,7 @@ fun TvGenresSection(
                     onClick = { onGenreClick(genre) },
                     backdropUrl = genreBackdrops[genre.id],
                     cardWidth = cardWidth,
+                    labelStyle = labelStyle,
                 )
             }
         }

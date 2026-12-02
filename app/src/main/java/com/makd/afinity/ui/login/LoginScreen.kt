@@ -91,9 +91,11 @@ import com.makd.afinity.data.models.server.Server
 import com.makd.afinity.data.models.user.User
 import com.makd.afinity.tvlauncher.LocalTvLauncherStatus
 import com.makd.afinity.tvlauncher.ui.TvLauncherLoginBar
+import com.makd.afinity.ui.components.AfinityBackButton
 import com.makd.afinity.ui.components.AfinityPasswordField
 import com.makd.afinity.ui.components.AfinitySegmentedTabs
 import com.makd.afinity.ui.components.AfinityTextField
+import com.makd.afinity.ui.components.AfinityTopBar
 import com.makd.afinity.ui.components.ForgetAccountDialog
 import com.makd.afinity.ui.components.LoadingButton
 import com.makd.afinity.ui.components.LocalNetworkPermissionCard
@@ -112,6 +114,7 @@ enum class LoginMethod {
 fun LoginScreen(
     onLoginSuccess: () -> Unit,
     modifier: Modifier = Modifier,
+    onBackClick: (() -> Unit)? = null,
     viewModel: LoginViewModel = hiltViewModel(),
     widthSizeClass: WindowWidthSizeClass,
 ) {
@@ -157,6 +160,14 @@ fun LoginScreen(
     val isExpanded = widthSizeClass == WindowWidthSizeClass.Expanded
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        topBar = {
+            if (onBackClick != null) {
+                AfinityTopBar(
+                    title = {},
+                    navigationIcon = { AfinityBackButton(onClick = onBackClick) },
+                )
+            }
+        },
         containerColor = MaterialTheme.colorScheme.surface,
     ) { innerPadding ->
         Box(

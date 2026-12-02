@@ -1,12 +1,33 @@
 package com.makd.afinity.navigation
 
+import android.net.Uri
 import com.makd.afinity.data.models.common.CollectionType
 import com.makd.afinity.testutil.TestMediaFixtures.testCollection
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
+import io.mockk.every
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
+import java.net.URLEncoder
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Test
 
 class DestinationRouteTest {
+
+    @Before
+    fun setUp() {
+        mockkStatic(Uri::class)
+        every { Uri.encode(any()) } answers
+            {
+                URLEncoder.encode(firstArg<String>(), "UTF-8").replace("+", "%20")
+            }
+    }
+
+    @After
+    fun tearDown() {
+        unmockkStatic(Uri::class)
+    }
 
     @Test
     fun libraryRouteDispatchesMusicAndVideoLibrariesAndEscapesSlashes() {
@@ -145,6 +166,10 @@ class DestinationRouteTest {
         assertEquals(
             "filtered_media/studio/7/Warner%2FBros",
             Destination.createFilteredMediaRoute("studio", 7, "Warner/Bros"),
+        )
+        assertEquals(
+            "filtered_media/studio/7/Warner%2FBros?filterData=movie%3A1",
+            Destination.createFilteredMediaRoute("studio", 7, "Warner/Bros", "movie:1"),
         )
         assertEquals("seerr_media/movie/550", Destination.createSeerrMediaRoute("MOVIE", 550))
         assertEquals("add_edit_server", Destination.createAddEditServerRoute())

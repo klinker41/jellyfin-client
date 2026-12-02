@@ -94,6 +94,7 @@ import com.makd.afinity.ui.theme.CardDimensions
 
 @Composable
 fun LibraryContentScreen(
+    onBackClick: () -> Unit,
     onItemClick: (AfinityItem) -> Unit,
     onProfileClick: () -> Unit,
     onSearchClick: () -> Unit,
@@ -103,6 +104,7 @@ fun LibraryContentScreen(
     modifier: Modifier = Modifier,
     viewModel: LibraryContentViewModel = hiltViewModel(),
     onMenuClick: (() -> Unit)? = null,
+    onHomeClick: (() -> Unit)? = null,
     onPhotoClick: (photo: AfinityPhoto, sortBy: SortBy, descending: Boolean) -> Unit = { _, _, _ ->
     },
 ) {
@@ -170,6 +172,8 @@ fun LibraryContentScreen(
                     ),
                 onSearchClick = onSearchClick,
                 onMenuClick = onMenuClick,
+                onBackClick = onBackClick,
+                onHomeClick = onHomeClick,
             )
         },
         modifier =

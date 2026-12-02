@@ -9,15 +9,20 @@ import com.makd.afinity.data.models.jellyseerr.JellyseerrRequest
 import com.makd.afinity.data.models.jellyseerr.JellyseerrSearchResult
 import com.makd.afinity.data.models.jellyseerr.JellyseerrUser
 import com.makd.afinity.data.models.jellyseerr.MediaDetails
+import com.makd.afinity.data.models.jellyseerr.MediaDownloads
 import com.makd.afinity.data.models.jellyseerr.MediaType
 import com.makd.afinity.data.models.jellyseerr.PersonCombinedCreditsResponse
 import com.makd.afinity.data.models.jellyseerr.PublicSettings
 import com.makd.afinity.data.models.jellyseerr.QuickConnectInitiateResponse
 import com.makd.afinity.data.models.jellyseerr.RatingsCombined
 import com.makd.afinity.data.models.jellyseerr.SearchResultItem
+import com.makd.afinity.data.models.jellyseerr.SeerrLanguage
+import com.makd.afinity.data.models.jellyseerr.SeerrMediaKey
 import com.makd.afinity.data.models.jellyseerr.ServiceDetailsResponse
 import com.makd.afinity.data.models.jellyseerr.ServiceSettings
 import com.makd.afinity.data.models.jellyseerr.SonarrSeries
+import com.makd.afinity.data.models.jellyseerr.TmdbCompanySearchResponse
+import com.makd.afinity.data.models.jellyseerr.TmdbKeyword
 import com.makd.afinity.data.models.jellyseerr.TmdbKeywordSearchResponse
 import com.makd.afinity.data.models.jellyseerr.UserQuotaResponse
 import com.makd.afinity.data.models.jellyseerr.WatchProviderDetails
@@ -133,6 +138,10 @@ interface JellyseerrRepository {
     suspend fun enrichRequestIfNeeded(request: JellyseerrRequest)
 
     suspend fun getRequestById(requestId: Int): Result<JellyseerrRequest>
+
+    val downloads: StateFlow<Map<SeerrMediaKey, MediaDownloads>>
+
+    suspend fun refreshRequestDownloads(requestIds: Collection<Int>)
 
     suspend fun deleteRequest(requestId: Int): Result<Unit>
 
@@ -251,6 +260,12 @@ interface JellyseerrRepository {
     suspend fun getTvWatchProviders(watchRegion: String): Result<List<WatchProviderDetails>>
 
     suspend fun searchKeywords(query: String, page: Int = 1): Result<TmdbKeywordSearchResponse>
+
+    suspend fun getKeyword(keywordId: Int): Result<TmdbKeyword>
+
+    suspend fun searchCompanies(query: String): Result<TmdbCompanySearchResponse>
+
+    suspend fun getLanguages(): Result<List<SeerrLanguage>>
 
     suspend fun getDiscoverFilterState(contextKey: String): Pair<String, DiscoverFilterOptions>?
 

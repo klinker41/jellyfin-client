@@ -85,7 +85,8 @@ import com.makd.afinity.ui.theme.CardDimensions
 fun MusicGenreScreen(
     onMusicAlbumClick: (String) -> Unit,
     onMusicArtistClick: (String) -> Unit,
-    onHomeClick: () -> Unit,
+    onBackClick: () -> Unit,
+    onHomeClick: (() -> Unit)?,
     onEditMetadataClick: (String) -> Unit,
     onEditImagesClick: (String) -> Unit,
     onEditLyricsClick: (String) -> Unit,
@@ -466,6 +467,7 @@ fun MusicGenreScreen(
         topBar = { backgroundOpacity ->
             AfinityTopAppBar(
                 title = {},
+                onBackClick = onBackClick,
                 onHomeClick = onHomeClick,
                 backgroundOpacity = backgroundOpacity,
             )

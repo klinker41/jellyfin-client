@@ -8,6 +8,8 @@ import com.makd.afinity.data.models.jellyseerr.DiscoverFilterOptions
 import com.makd.afinity.data.models.jellyseerr.Genre
 import com.makd.afinity.data.models.jellyseerr.MovieSortField
 import com.makd.afinity.data.models.jellyseerr.SearchResultItem
+import com.makd.afinity.data.models.jellyseerr.SeerrLanguage
+import com.makd.afinity.data.models.jellyseerr.TmdbCompany
 import com.makd.afinity.data.models.jellyseerr.TmdbKeyword
 import com.makd.afinity.data.models.jellyseerr.TvSortField
 import com.makd.afinity.data.models.jellyseerr.WatchProviderDetails
@@ -19,6 +21,9 @@ import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -43,6 +48,7 @@ constructor(
     private var currentPage = 1
     private var loadedWatchProvidersKey: Pair<Boolean, String>? = null
     private var keywordSearchJob: Job? = null
+    private var studioSearchJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -99,21 +105,93 @@ constructor(
         currentFilterParams = filterParams
         val contextKey = contextKeyFor(filterParams)
         currentContextKey = contextKey
+        val seed = seededFilterOptions(filterParams)
 
-        if (contextKey != null) {
-            viewModelScope.launch {
-                applyPersistedFilterState(filterParams, contextKey)
-                reloadCurrentContent()
-            }
-        } else {
-            reloadCurrentContent()
+        when {
+            contextKey != null ->
+                viewModelScope.launch {
+                    applyPersistedFilterState(filterParams, contextKey)
+                    resolveKeywordNames()
+                    reloadCurrentContent()
+                }
+            seed != null ->
+                viewModelScope.launch {
+                    val options =
+                        if (seed.watchRegion == null) {
+                            seed.copy(
+                                watchRegion =
+                                    jellyseerrRepository
+                                        .getPublicSettings()
+                                        .getOrNull()
+                                        ?.discoverRegion
+                                        ?.takeIf { it.isNotBlank() },
+                            )
+                        } else {
+                            seed
+                        }
+                    _uiState.update {
+                        it.copy(
+                            filterOptions = options,
+                            selectedKeywords = emptyList(),
+                            selectedExcludeKeywords = emptyList(),
+                        )
+                    }
+                    resolveKeywordNames()
+                    reloadCurrentContent()
+                }
+            else -> reloadCurrentContent()
+        }
+    }
+
+    private fun seededFilterOptions(params: FilterParams): DiscoverFilterOptions? =
+        when (params.type) {
+            FilterType.KEYWORD_MOVIE,
+            FilterType.KEYWORD_TV ->
+                DiscoverFilterOptions(
+                    keywordIds =
+                        params.data.orEmpty().split(',').mapNotNull { it.trim().toIntOrNull() },
+                )
+            FilterType.STREAMING_MOVIE,
+            FilterType.STREAMING_TV ->
+                parseStreamingData(params.data)?.let { (region, providers) ->
+                    DiscoverFilterOptions(
+                        watchRegion = region,
+                        watchProviderIds =
+                            providers.split('|', ',').mapNotNull { it.trim().toIntOrNull() },
+                    )
+                }
+            else -> null
+        }
+
+    private suspend fun resolveKeywordNames() {
+        val state = _uiState.value
+        val keywords = namedKeywords(state.filterOptions.keywordIds, state.selectedKeywords)
+        val excluded =
+            namedKeywords(state.filterOptions.excludeKeywordIds, state.selectedExcludeKeywords)
+        _uiState.update { it.copy(selectedKeywords = keywords, selectedExcludeKeywords = excluded) }
+    }
+
+    private suspend fun namedKeywords(ids: List<Int>, known: List<TmdbKeyword>): List<TmdbKeyword> {
+        if (ids.isEmpty()) return emptyList()
+        val byId = known.associateBy { it.id }
+        return coroutineScope {
+            ids.map { id ->
+                    async {
+                        byId[id]
+                            ?: jellyseerrRepository.getKeyword(id).getOrNull()
+                            ?: TmdbKeyword(id, id.toString())
+                    }
+                }
+                .awaitAll()
         }
     }
 
     private fun isTvType(type: FilterType): Boolean =
         type == FilterType.GENRE_TV ||
             type == FilterType.POPULAR_TV ||
-            type == FilterType.UPCOMING_TV
+            type == FilterType.UPCOMING_TV ||
+            type == FilterType.KEYWORD_TV ||
+            type == FilterType.STREAMING_TV
 
     private fun contextKeyFor(params: FilterParams): String? =
         when (params.type) {
@@ -304,6 +382,31 @@ constructor(
         }
     }
 
+    fun searchStudios(query: String) {
+        studioSearchJob?.cancel()
+        if (query.isBlank()) {
+            _uiState.update { it.copy(studioSearchResults = emptyList()) }
+            return
+        }
+
+        studioSearchJob = viewModelScope.launch {
+            delay(300.milliseconds)
+            jellyseerrRepository.searchCompanies(query).onSuccess { response ->
+                _uiState.update { it.copy(studioSearchResults = response.results) }
+            }
+        }
+    }
+
+    fun ensureLanguagesLoaded() {
+        if (_uiState.value.languages.isNotEmpty()) return
+
+        viewModelScope.launch {
+            jellyseerrRepository.getLanguages().onSuccess { languages ->
+                _uiState.update { it.copy(languages = languages) }
+            }
+        }
+    }
+
     fun searchKeywords(query: String) {
         keywordSearchJob?.cancel()
         if (query.isBlank()) {
@@ -369,7 +472,9 @@ constructor(
                                 )
                             }
                         FilterType.POPULAR_MOVIES,
-                        FilterType.UPCOMING_MOVIES -> {
+                        FilterType.UPCOMING_MOVIES,
+                        FilterType.KEYWORD_MOVIE,
+                        FilterType.STREAMING_MOVIE -> {
                             val state = _uiState.value
                             val direction = if (state.movieSortDescending) "desc" else "asc"
                             jellyseerrRepository.getDiscoverMovies(
@@ -379,7 +484,9 @@ constructor(
                             )
                         }
                         FilterType.POPULAR_TV,
-                        FilterType.UPCOMING_TV -> {
+                        FilterType.UPCOMING_TV,
+                        FilterType.KEYWORD_TV,
+                        FilterType.STREAMING_TV -> {
                             val state = _uiState.value
                             val direction = if (state.tvSortDescending) "desc" else "asc"
                             jellyseerrRepository.getDiscoverTv(
@@ -388,6 +495,17 @@ constructor(
                                 filterOptions = state.filterOptions,
                             )
                         }
+                        FilterType.SEARCH ->
+                            jellyseerrRepository
+                                .searchMedia(params.data.orEmpty(), currentPage)
+                                .map {
+                                    it.copy(
+                                        results =
+                                            it.results.filter { item ->
+                                                item.getMediaType() != null
+                                            },
+                                    )
+                                }
                     }
 
                 result.fold(
@@ -472,4 +590,6 @@ data class FilteredMediaUiState(
     val keywordSearchResults: List<TmdbKeyword> = emptyList(),
     val selectedKeywords: List<TmdbKeyword> = emptyList(),
     val selectedExcludeKeywords: List<TmdbKeyword> = emptyList(),
+    val studioSearchResults: List<TmdbCompany> = emptyList(),
+    val languages: List<SeerrLanguage> = emptyList(),
 )
