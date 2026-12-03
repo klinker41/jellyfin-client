@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -58,7 +56,6 @@ import com.makd.afinity.ui.preview.PreviewHost
 import com.makd.afinity.ui.preview.StressPreviews
 import com.makd.afinity.ui.preview.WidthPreviews
 import com.makd.afinity.ui.theme.CardDimensions
-import com.makd.afinity.ui.theme.focusOutline
 
 private val GridCardShape = RoundedCornerShape(12.dp)
 
@@ -97,107 +94,105 @@ fun MediaItemGridCard(
         }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        Card(
+        MediaCardContainer(
             onClick = onClick,
-            modifier = Modifier.fillMaxWidth().aspectRatio(aspectRatio).focusOutline(GridCardShape),
             shape = GridCardShape,
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            modifier = Modifier.fillMaxWidth().aspectRatio(aspectRatio),
         ) {
-            Box {
-                if (letterboxed) {
-                    LetterboxedCover(item = item, modifier = Modifier.fillMaxSize())
-                    AudiobookBadge(modifier = Modifier.align(Alignment.TopStart))
-                } else {
-                    AsyncImage(
-                        imageUrl = imageUrl,
-                        contentDescription = item.name,
-                        blurHash = blurHash,
-                        targetWidth = 160.dp,
-                        targetHeight = 160.dp / aspectRatio,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop,
-                    )
+            if (letterboxed) {
+                LetterboxedCover(item = item, modifier = Modifier.fillMaxSize())
+                AudiobookBadge(modifier = Modifier.align(Alignment.TopStart))
+            } else {
+                AsyncImage(
+                    imageUrl = imageUrl,
+                    contentDescription = item.name,
+                    blurHash = blurHash,
+                    targetWidth = 160.dp,
+                    targetHeight = 160.dp / aspectRatio,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                )
+            }
+
+            if (item is AfinityFolder && imageUrl == null) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_folder),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.align(Alignment.Center).size(48.dp),
+                )
+            }
+
+            when {
+                item.played -> {
+                    PlayedBadge(modifier = Modifier.align(Alignment.TopEnd))
                 }
 
-                if (item is AfinityFolder && imageUrl == null) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_folder),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.align(Alignment.Center).size(48.dp),
-                    )
-                }
+                item is AfinityShow -> {
+                    val episodeText =
+                        when {
+                            item.unplayedItemCount != null && item.unplayedItemCount > 0 ->
+                                "${item.unplayedItemCount}"
 
-                when {
-                    item.played -> {
-                        PlayedBadge(modifier = Modifier.align(Alignment.TopEnd))
-                    }
+                            item.episodeCount != null && item.episodeCount > 0 ->
+                                "${item.episodeCount}"
 
-                    item is AfinityShow -> {
-                        val episodeText =
-                            when {
-                                item.unplayedItemCount != null && item.unplayedItemCount > 0 ->
-                                    "${item.unplayedItemCount}"
-
-                                item.episodeCount != null && item.episodeCount > 0 ->
-                                    "${item.episodeCount}"
-
-                                else -> null
-                            }
-
-                        episodeText?.let { text ->
-                            MediaCountBadge(
-                                text =
-                                    if (text.toIntOrNull() != null && text.toInt() > 99)
-                                        stringResource(R.string.home_episode_count_plus)
-                                    else
-                                        stringResource(
-                                            R.string.home_episode_count_fmt,
-                                            text.toIntOrNull() ?: 0,
-                                        ),
-                                modifier = Modifier.align(Alignment.TopEnd),
-                            )
+                            else -> null
                         }
-                    }
 
-                    item is AfinityMusicVideo && (item.mediaSourceCount ?: 0) > 1 -> {
+                    episodeText?.let { text ->
                         MediaCountBadge(
-                            text = "${item.mediaSourceCount}",
+                            text =
+                                if (text.toIntOrNull() != null && text.toInt() > 99)
+                                    stringResource(R.string.home_episode_count_plus)
+                                else
+                                    stringResource(
+                                        R.string.home_episode_count_fmt,
+                                        text.toIntOrNull() ?: 0,
+                                    ),
                             modifier = Modifier.align(Alignment.TopEnd),
                         )
                     }
+                }
 
-                    item is AfinityVideoPlaylist -> {
-                        val displayCount = item.itemCount
-                        displayCount?.let { count ->
-                            if (count > 0) {
-                                MediaCountBadge(
-                                    text = "$count",
-                                    modifier = Modifier.align(Alignment.TopEnd),
-                                )
-                            }
-                        }
-                    }
+                item is AfinityMusicVideo && (item.mediaSourceCount ?: 0) > 1 -> {
+                    MediaCountBadge(
+                        text = "${item.mediaSourceCount}",
+                        modifier = Modifier.align(Alignment.TopEnd),
+                    )
+                }
 
-                    item is AfinityFolder -> {
-                        val unplayedCount = item.unplayedItemCount
-                        if (unplayedCount != null && unplayedCount > 0) {
+                item is AfinityVideoPlaylist -> {
+                    val displayCount = item.itemCount
+                    displayCount?.let { count ->
+                        if (count > 0) {
                             MediaCountBadge(
-                                text = "$unplayedCount",
+                                text = "$count",
                                 modifier = Modifier.align(Alignment.TopEnd),
                             )
                         }
                     }
+                }
 
-                    item is AfinityBoxSet -> {
-                        val displayCount = item.unplayedItemCount ?: item.itemCount
-                        displayCount?.let { count ->
-                            if (count > 0) {
-                                MediaCountBadge(
-                                    text = "$count",
-                                    modifier = Modifier.align(Alignment.TopEnd),
-                                )
-                            }
+                item is AfinityFolder -> {
+                    val unplayedCount = item.unplayedItemCount
+                    if (unplayedCount != null && unplayedCount > 0) {
+                        MediaCountBadge(
+                            text = "$unplayedCount",
+                            modifier = Modifier.align(Alignment.TopEnd),
+                        )
+                    }
+                }
+
+                item is AfinityBoxSet -> {
+                    val displayCount = item.unplayedItemCount ?: item.itemCount
+                    displayCount?.let { count ->
+                        if (count > 0) {
+                            MediaCountBadge(
+                                text = "$count",
+                                modifier = Modifier.align(Alignment.TopEnd),
+                            )
                         }
                     }
                 }

@@ -1,0 +1,16 @@
+# Fork-maintained wildcard baseline profile rules for startup, Home, Library grid,
+# cards, focus indication, Coil 3 Compose, and Paging 3 Compose.
+# Automatically expanded against R8-minified classes on every release build.
+
+HSPLcom/makd/afinity/AfinityApplication**;->**(**)**
+HSPLcom/makd/afinity/MainActivity**;->**(**)**
+HSPLcom/makd/afinity/navigation/**;->**(**)**
+HSPLcom/makd/afinity/ui/main/**;->**(**)**
+HSPLcom/makd/afinity/ui/theme/**;->**(**)**
+HSPLcom/makd/afinity/ui/utils/**;->**(**)**
+HSPLcom/makd/afinity/ui/home/**;->**(**)**
+HSPLcom/makd/afinity/ui/components/**;->**(**)**
+HPLcom/makd/afinity/ui/library/**;->**(**)**
+HSPLcoil3/compose/**;->**(**)**
+HPLcoil3/memory/**;->**(**)**
+HPLandroidx/paging/compose/**;->**(**)**

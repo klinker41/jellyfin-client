@@ -8,6 +8,7 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.focusProperties
@@ -52,6 +54,7 @@ import com.makd.afinity.ui.utils.LocalIsTelevision
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotSame
@@ -67,6 +70,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowChoreographer
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
@@ -733,6 +737,182 @@ class FocusIndicationRobolectricTest {
             assertNotEquals(Color.Black.toArgb(), outlinePixel)
         } finally {
             focusedBitmap.recycle()
+        }
+    }
+
+    @Test
+    fun `FocusPulseSuppressionState reference-counts nested acquires and notifies on state transitions`() {
+        val state = FocusPulseSuppressionState()
+        val events = mutableListOf<Boolean>()
+        val remove = state.addListener { events.add(it) }
+
+        assertFalse(state.isSuppressed)
+        state.release() // Extra release is a safe no-op.
+        assertFalse(state.isSuppressed)
+
+        state.acquire()
+        assertTrue(state.isSuppressed)
+        state.acquire()
+        assertTrue(state.isSuppressed)
+
+        state.release()
+        assertTrue(state.isSuppressed)
+        state.release()
+        assertFalse(state.isSuppressed)
+
+        assertEquals(listOf(true, false), events)
+        remove()
+        state.acquire()
+        assertEquals(listOf(true, false), events)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `PauseFocusPulseWhileScrolling stops pulse redraws during scroll and resumes when idle`() {
+        var scrolling by mutableStateOf(true)
+        val fakeScrollState =
+            object : ScrollableState {
+                override val isScrollInProgress: Boolean
+                    get() = scrolling
+
+                override suspend fun scroll(
+                    scrollPriority: androidx.compose.foundation.MutatePriority,
+                    block: suspend androidx.compose.foundation.gestures.ScrollScope.() -> Unit,
+                ) = Unit
+
+                override fun dispatchRawDelta(delta: Float): Float = 0f
+            }
+
+        lateinit var hostView: View
+        lateinit var suppression: FocusPulseSuppressionState
+        var cardBounds: Rect? = null
+        var borderOffsetPx = 0
+
+        composeTestRule.setContent {
+            AFinityTheme(themeMode = ThemeMode.DARK.name, dynamicColor = false) {
+                hostView = LocalView.current
+                borderOffsetPx = with(LocalDensity.current) { 1.5.dp.toPx().roundToInt() }
+                val inputModeManager = LocalInputModeManager.current
+                LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
+                CompositionLocalProvider(LocalIsTelevision provides true) {
+                    suppression = LocalFocusPulseSuppression.current!!
+                    PauseFocusPulseWhileScrolling(fakeScrollState)
+                    Box(modifier = Modifier.fillMaxSize().background(Color.Black).padding(32.dp)) {
+                        Box(
+                            modifier =
+                                Modifier.size(100.dp)
+                                    .testTag("pulse_scroll_target")
+                                    .onGloballyPositioned { cardBounds = it.boundsInRoot() }
+                                    .background(Color.Black)
+                                    .focusOutline(RoundedCornerShape(12.dp))
+                                    .clickable(onClick = {}),
+                        ) {
+                            Text("Card")
+                        }
+                    }
+                }
+            }
+        }
+
+        fun sampleBorderRed(bounds: Rect): Int {
+            val bitmap =
+                Bitmap.createBitmap(
+                    hostView.width.coerceAtLeast(1),
+                    hostView.height.coerceAtLeast(1),
+                    Bitmap.Config.ARGB_8888,
+                )
+            val pixel =
+                try {
+                    hostView.draw(Canvas(bitmap))
+                    val x = bounds.center.x.roundToInt().coerceIn(0, bitmap.width - 1)
+                    // DefaultCardFocusScale is 1.06f, expanding the top edge upward by 3% height.
+                    val scaledTop = bounds.top - bounds.height * 0.03f
+                    val y = (scaledTop + borderOffsetPx).roundToInt().coerceIn(0, bitmap.height - 1)
+                    bitmap.getPixel(x, y)
+                } finally {
+                    bitmap.recycle()
+                }
+            return android.graphics.Color.red(pixel)
+        }
+
+        val mainLooper = shadowOf(android.os.Looper.getMainLooper())
+
+        composeTestRule
+            .onNodeWithTag("pulse_scroll_target")
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        composeTestRule.onNodeWithTag("pulse_scroll_target").assertIsFocused()
+
+        // Settle focus-in while scrolling is active so focusProgress hits 1f with pulse suppressed.
+        composeTestRule.mainClock.advanceTimeBy(1000)
+        composeTestRule.waitForIdle()
+        val bounds = requireNotNull(cardBounds)
+
+        // 1. While actively scrolling, pulse stays stopped and locked at peak brightness.
+        ShadowChoreographer.setPaused(true)
+        try {
+            assertTrue(
+                "Expected PauseFocusPulseWhileScrolling to suppress pulse",
+                suppression.isSuppressed,
+            )
+            val scrollingStartRed = sampleBorderRed(bounds)
+            var scrollingMinRed = scrollingStartRed
+            repeat(12) {
+                mainLooper.idleFor(100, TimeUnit.MILLISECONDS)
+                scrollingMinRed = minOf(scrollingMinRed, sampleBorderRed(bounds))
+            }
+            assertTrue(
+                "Expected peak border while scrolling, got $scrollingStartRed",
+                scrollingStartRed > 240,
+            )
+            assertEquals(scrollingStartRed, scrollingMinRed)
+
+            // 2. When scrolling stops, pulse restarts and dims the border across the half-cycle.
+            // Advance only Compose's frame clock rather than calling waitForIdle() so Espresso does
+            // not drain Robolectric's capped ShadowValueAnimator cycle back to 1.0 before sampling.
+            Snapshot.withMutableSnapshot { scrolling = false }
+            composeTestRule.mainClock.advanceTimeByFrame()
+            assertFalse(
+                "Expected PauseFocusPulseWhileScrolling to unsuppress pulse",
+                suppression.isSuppressed,
+            )
+            var currentRed = sampleBorderRed(bounds)
+            var resumedMinRed = currentRed
+            repeat(11) {
+                mainLooper.idleFor(100, TimeUnit.MILLISECONDS)
+                currentRed = sampleBorderRed(bounds)
+                resumedMinRed = minOf(resumedMinRed, currentRed)
+            }
+            assertTrue(
+                "Expected focus border pulse to resume and dim after scroll stopped " +
+                    "(scrolling=$scrollingStartRed, resumedMin=$resumedMinRed)",
+                resumedMinRed < scrollingStartRed - 60,
+            )
+
+            // 3. Restarting scroll mid-pulse immediately stops the pulse and restores peak
+            // brightness.
+            assertTrue(
+                "Expected border still dimmed before re-suppressing (currentRed=$currentRed)",
+                currentRed < scrollingStartRed - 60,
+            )
+            Snapshot.withMutableSnapshot { scrolling = true }
+            composeTestRule.mainClock.advanceTimeByFrame()
+            assertTrue(
+                "Expected PauseFocusPulseWhileScrolling to re-suppress pulse",
+                suppression.isSuppressed,
+            )
+            val reSuppressedStartRed = sampleBorderRed(bounds)
+            var reSuppressedMinRed = reSuppressedStartRed
+            repeat(12) {
+                mainLooper.idleFor(100, TimeUnit.MILLISECONDS)
+                reSuppressedMinRed = minOf(reSuppressedMinRed, sampleBorderRed(bounds))
+            }
+            assertTrue(
+                "Expected peak border after mid-pulse scroll restart, got $reSuppressedStartRed",
+                reSuppressedStartRed > 240,
+            )
+            assertEquals(reSuppressedStartRed, reSuppressedMinRed)
+        } finally {
+            ShadowChoreographer.setPaused(false)
         }
     }
 }

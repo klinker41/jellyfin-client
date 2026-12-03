@@ -1,6 +1,5 @@
 package com.makd.afinity.ui.components
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -8,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,7 +43,6 @@ import com.makd.afinity.ui.preview.PreviewHost
 import com.makd.afinity.ui.preview.StressPreviews
 import com.makd.afinity.ui.preview.WidthPreviews
 import com.makd.afinity.ui.theme.CardDimensions
-import com.makd.afinity.ui.theme.focusOutline
 
 fun AfinityItem.hasCardMetadata(showRatings: Boolean): Boolean {
     val year =
@@ -80,87 +77,80 @@ fun MediaItemCard(
         if (item is AfinityVideoPlaylist) CardDimensions.ASPECT_RATIO_SQUARE else aspectRatio
 
     Column(modifier = modifier.width(cardWidth)) {
-        Card(
+        MediaCardContainer(
             onClick = onClick,
-            modifier =
-                Modifier.fillMaxWidth()
-                    .aspectRatio(effectiveAspectRatio)
-                    .focusOutline(CardDefaults.shape),
-            colors =
-                CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            shape = CardDefaults.shape,
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier.fillMaxWidth().aspectRatio(effectiveAspectRatio),
         ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                val imageUrl = item.images.primaryImageUrl ?: item.images.backdropImageUrl
-                AsyncImage(
-                    imageUrl = imageUrl,
-                    contentDescription = item.name,
-                    blurHash = item.images.primaryBlurHash ?: item.images.backdropBlurHash,
-                    targetWidth = cardWidth,
-                    targetHeight = cardWidth / effectiveAspectRatio,
-                    contentScale = ContentScale.Crop,
-                    modifier =
-                        Modifier.fillMaxSize()
-                            .episodeBlur(shouldBlurEpisode(item, imageUrl))
-                            .alpha(if (isUnavailable) 0.4f else 1f),
-                )
+            val imageUrl = item.images.primaryImageUrl ?: item.images.backdropImageUrl
+            AsyncImage(
+                imageUrl = imageUrl,
+                contentDescription = item.name,
+                blurHash = item.images.primaryBlurHash ?: item.images.backdropBlurHash,
+                targetWidth = cardWidth,
+                targetHeight = cardWidth / effectiveAspectRatio,
+                contentScale = ContentScale.Crop,
+                modifier =
+                    Modifier.fillMaxSize()
+                        .episodeBlur(shouldBlurEpisode(item, imageUrl))
+                        .alpha(if (isUnavailable) 0.4f else 1f),
+            )
 
-                if (isUnavailable) {
-                    UnavailableBadge(modifier = Modifier.align(Alignment.TopStart))
+            if (isUnavailable) {
+                UnavailableBadge(modifier = Modifier.align(Alignment.TopStart))
+            }
+
+            val visuallyPlayed = item.played
+
+            when {
+                visuallyPlayed -> {
+                    PlayedBadge(modifier = Modifier.align(Alignment.TopEnd))
                 }
 
-                val visuallyPlayed = item.played
+                item is AfinityShow || item is AfinitySeason -> {
+                    val displayCount =
+                        when (item) {
+                            is AfinityShow -> item.unplayedItemCount ?: item.episodeCount
+                            is AfinitySeason -> item.unplayedItemCount ?: item.episodeCount
+                            else -> 0
+                        }
 
-                when {
-                    visuallyPlayed -> {
-                        PlayedBadge(modifier = Modifier.align(Alignment.TopEnd))
-                    }
-
-                    item is AfinityShow || item is AfinitySeason -> {
-                        val displayCount =
-                            when (item) {
-                                is AfinityShow -> item.unplayedItemCount ?: item.episodeCount
-                                is AfinitySeason -> item.unplayedItemCount ?: item.episodeCount
-                                else -> 0
-                            }
-
-                        displayCount?.let { count ->
-                            if (count > 0) {
-                                MediaCountBadge(
-                                    text =
-                                        if (count > 99)
-                                            stringResource(R.string.home_episode_count_plus)
-                                        else stringResource(R.string.home_episode_count_fmt, count),
-                                    modifier = Modifier.align(Alignment.TopEnd),
-                                    cardWidth = cardWidth,
-                                )
-                            }
+                    displayCount?.let { count ->
+                        if (count > 0) {
+                            MediaCountBadge(
+                                text =
+                                    if (count > 99) stringResource(R.string.home_episode_count_plus)
+                                    else stringResource(R.string.home_episode_count_fmt, count),
+                                modifier = Modifier.align(Alignment.TopEnd),
+                                cardWidth = cardWidth,
+                            )
                         }
                     }
+                }
 
-                    item is AfinityVideoPlaylist -> {
-                        val displayCount = item.itemCount
-                        displayCount?.let { count ->
-                            if (count > 0) {
-                                MediaCountBadge(
-                                    text = "$count",
-                                    modifier = Modifier.align(Alignment.TopEnd),
-                                    cardWidth = cardWidth,
-                                )
-                            }
+                item is AfinityVideoPlaylist -> {
+                    val displayCount = item.itemCount
+                    displayCount?.let { count ->
+                        if (count > 0) {
+                            MediaCountBadge(
+                                text = "$count",
+                                modifier = Modifier.align(Alignment.TopEnd),
+                                cardWidth = cardWidth,
+                            )
                         }
                     }
+                }
 
-                    item is AfinityBoxSet -> {
-                        val displayCount = item.unplayedItemCount ?: item.itemCount
-                        displayCount?.let { count ->
-                            if (count > 0) {
-                                MediaCountBadge(
-                                    text = "$count",
-                                    modifier = Modifier.align(Alignment.TopEnd),
-                                    cardWidth = cardWidth,
-                                )
-                            }
+                item is AfinityBoxSet -> {
+                    val displayCount = item.unplayedItemCount ?: item.itemCount
+                    displayCount?.let { count ->
+                        if (count > 0) {
+                            MediaCountBadge(
+                                text = "$count",
+                                modifier = Modifier.align(Alignment.TopEnd),
+                                cardWidth = cardWidth,
+                            )
                         }
                     }
                 }

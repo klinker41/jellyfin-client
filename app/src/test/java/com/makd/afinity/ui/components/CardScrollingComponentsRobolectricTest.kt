@@ -1,6 +1,10 @@
 package com.makd.afinity.ui.components
 
 import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,24 +17,40 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotDisplayed
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.makd.afinity.R
@@ -44,12 +64,14 @@ import com.makd.afinity.ui.utils.LocalIsTelevision
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
@@ -58,7 +80,149 @@ class CardScrollingComponentsRobolectricTest {
     @get:Rule val composeTestRule = createComposeRule()
 
     @Test
-    fun `MediaMetadataRow renders year, ratings, separators, and truncates narrow widths`() {
+    fun `resolveMetadataRowLayout handles full fit, no separators, narrow truncation, and min clamp`() {
+        val full =
+            resolveMetadataRowLayout(
+                itemWidths = intArrayOf(30, 40, 45),
+                separatorWidth = 6,
+                ellipsisWidth = 10,
+                spacingPx = 4,
+                maxWidth = 200,
+                showSeparators = true,
+            )
+        // 30 + (4+6+4) + 40 + (4+6+4) + 45 = 143
+        assertEquals(
+            MetadataRowPlan(visibleCount = 3, showEllipsis = false, contentWidth = 143),
+            full,
+        )
+
+        val noSep =
+            resolveMetadataRowLayout(
+                itemWidths = intArrayOf(30, 40, 45),
+                separatorWidth = 6,
+                ellipsisWidth = 10,
+                spacingPx = 4,
+                maxWidth = 200,
+                showSeparators = false,
+            )
+        // 30 + 4 + 40 + 4 + 45 = 123
+        assertEquals(
+            MetadataRowPlan(visibleCount = 3, showEllipsis = false, contentWidth = 123),
+            noSep,
+        )
+
+        val truncated =
+            resolveMetadataRowLayout(
+                itemWidths = intArrayOf(30, 40, 45),
+                separatorWidth = 6,
+                ellipsisWidth = 10,
+                spacingPx = 4,
+                maxWidth = 105,
+                showSeparators = true,
+            )
+        // item0+sep+item1 = 30+14+40 = 84; + (4+10) = 98 <= 105 -> 2 visible + ellipsis
+        assertEquals(
+            MetadataRowPlan(visibleCount = 2, showEllipsis = true, contentWidth = 98),
+            truncated,
+        )
+
+        val clamped =
+            resolveMetadataRowLayout(
+                itemWidths = intArrayOf(30, 40, 45),
+                separatorWidth = 6,
+                ellipsisWidth = 10,
+                spacingPx = 4,
+                maxWidth = 20,
+                showSeparators = true,
+            )
+        assertEquals(
+            MetadataRowPlan(visibleCount = 1, showEllipsis = false, contentWidth = 30),
+            clamped,
+        )
+
+        val singleOverflow =
+            resolveMetadataRowLayout(
+                itemWidths = intArrayOf(40),
+                separatorWidth = 6,
+                ellipsisWidth = 10,
+                spacingPx = 4,
+                maxWidth = 20,
+                showSeparators = true,
+            )
+        assertEquals(
+            MetadataRowPlan(visibleCount = 1, showEllipsis = false, contentWidth = 40),
+            singleOverflow,
+        )
+
+        val empty =
+            resolveMetadataRowLayout(
+                itemWidths = intArrayOf(),
+                separatorWidth = 6,
+                ellipsisWidth = 10,
+                spacingPx = 4,
+                maxWidth = 100,
+                showSeparators = true,
+            )
+        assertEquals(
+            MetadataRowPlan(visibleCount = 0, showEllipsis = false, contentWidth = 0),
+            empty,
+        )
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `MediaMetadataRow invalidates drawn pixels when content changes at identical size`() {
+        var year by mutableStateOf(2024)
+        lateinit var hostView: View
+
+        fun captureBitmap(): Bitmap {
+            composeTestRule.waitForIdle()
+            lateinit var bitmap: Bitmap
+            composeTestRule.runOnIdle {
+                bitmap =
+                    Bitmap.createBitmap(
+                        hostView.width.coerceAtLeast(1),
+                        hostView.height.coerceAtLeast(1),
+                        Bitmap.Config.ARGB_8888,
+                    )
+                hostView.draw(Canvas(bitmap))
+            }
+            return bitmap
+        }
+
+        composeTestRule.setContent {
+            PreviewHost(themeMode = ThemeMode.DARK) {
+                hostView = LocalView.current
+                Box(modifier = Modifier.width(120.dp).background(Color.Black)) {
+                    MediaMetadataRow(
+                        year = year,
+                        communityRating = null,
+                        criticRating = null,
+                    )
+                }
+            }
+        }
+
+        val firstBitmap = captureBitmap()
+        val secondBitmap: Bitmap
+        try {
+            year = 2025
+            secondBitmap = captureBitmap()
+            try {
+                assertFalse(
+                    "Expected rendered pixels to update when year changed without size change",
+                    firstBitmap.sameAs(secondBitmap),
+                )
+            } finally {
+                secondBitmap.recycle()
+            }
+        } finally {
+            firstBitmap.recycle()
+        }
+    }
+
+    @Test
+    fun `MediaMetadataRow exposes visible accessibility contentDescription and truncates narrow widths`() {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val imdbDesc = context.getString(R.string.cd_imdb)
         val rtDesc = context.getString(R.string.cd_rotten_tomatoes)
@@ -66,28 +230,31 @@ class CardScrollingComponentsRobolectricTest {
         composeTestRule.setContent {
             PreviewHost(themeMode = ThemeMode.DARK) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    Box(modifier = Modifier.width(260.dp).testTag("full_row")) {
+                    Box(modifier = Modifier.width(260.dp)) {
                         MediaMetadataRow(
                             year = 2025,
                             communityRating = 8.4f,
                             criticRating = 91f,
                             showSeparators = true,
+                            modifier = Modifier.testTag("full_row"),
                         )
                     }
-                    Box(modifier = Modifier.width(260.dp).testTag("no_sep_rotten")) {
+                    Box(modifier = Modifier.width(260.dp)) {
                         MediaMetadataRow(
                             year = 2021,
                             communityRating = 5.2f,
                             criticRating = 42f,
                             showSeparators = false,
+                            modifier = Modifier.testTag("no_sep_rotten"),
                         )
                     }
-                    Box(modifier = Modifier.width(56.dp).testTag("narrow_row")) {
+                    Box(modifier = Modifier.width(56.dp)) {
                         MediaMetadataRow(
                             year = 2024,
                             communityRating = 7.9f,
                             criticRating = 88f,
                             showSeparators = true,
+                            modifier = Modifier.testTag("narrow_row"),
                         )
                     }
                 }
@@ -95,37 +262,192 @@ class CardScrollingComponentsRobolectricTest {
         }
 
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("2025").assertIsDisplayed()
-        composeTestRule.onNodeWithText("8.4").assertIsDisplayed()
-        composeTestRule.onNodeWithText("91%").assertIsDisplayed()
-        composeTestRule.onNodeWithText("2021").assertIsDisplayed()
-        composeTestRule.onNodeWithText("5.2").assertIsDisplayed()
-        composeTestRule.onNodeWithText("42%").assertIsDisplayed()
-        composeTestRule.onNodeWithText("2024").assertIsDisplayed()
-        composeTestRule
-            .onNode(hasText("…") and hasAnyAncestor(hasTestTag("narrow_row")))
-            .assertIsDisplayed()
-        composeTestRule
-            .onNode(hasText("…") and hasAnyAncestor(hasTestTag("full_row")))
-            .assertIsNotDisplayed()
-        composeTestRule
-            .onNode(hasText("…") and hasAnyAncestor(hasTestTag("no_sep_rotten")))
-            .assertIsNotDisplayed()
-        composeTestRule
-            .onNode(hasText("88%") and hasAnyAncestor(hasTestTag("narrow_row")))
-            .assertIsNotDisplayed()
-        assertTrue(
+        fun descriptionFor(tag: String): String =
             composeTestRule
-                .onAllNodes(androidx.compose.ui.test.hasContentDescription(imdbDesc))
-                .fetchSemanticsNodes()
-                .isNotEmpty(),
-        )
+                .onNodeWithTag(tag)
+                .fetchSemanticsNode()
+                .config[SemanticsProperties.ContentDescription]
+                .joinToString(" ")
+
+        val fullDesc = descriptionFor("full_row")
+        assertTrue(fullDesc.contains("2025"))
+        assertTrue(fullDesc.contains(imdbDesc))
+        assertTrue(fullDesc.contains("8.4"))
+        assertTrue(fullDesc.contains(rtDesc))
+        assertTrue(fullDesc.contains("91%"))
+        assertTrue(fullDesc.contains("•"))
+        assertFalse(fullDesc.contains("…"))
+
+        val noSepDesc = descriptionFor("no_sep_rotten")
+        assertTrue(noSepDesc.contains("2021"))
+        assertTrue(noSepDesc.contains("5.2"))
+        assertTrue(noSepDesc.contains("42%"))
+        assertFalse(noSepDesc.contains("•"))
+        assertFalse(noSepDesc.contains("…"))
+
+        val narrowDesc = descriptionFor("narrow_row")
+        assertTrue(narrowDesc.contains("2024"))
+        assertTrue(narrowDesc.contains("…"))
+        assertFalse(narrowDesc.contains("88%"))
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `MediaMetadataRow draws visible pixels in both LTR and RTL`() {
+        lateinit var hostView: View
+        val blackArgb = Color.Black.toArgb()
+
+        composeTestRule.setContent {
+            PreviewHost(themeMode = ThemeMode.DARK) {
+                hostView = LocalView.current
+                Column(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Box(modifier = Modifier.width(240.dp)) {
+                            MediaMetadataRow(
+                                year = 2025,
+                                communityRating = 8.4f,
+                                criticRating = 91f,
+                            )
+                        }
+                    }
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                        Box(modifier = Modifier.width(240.dp)) {
+                            MediaMetadataRow(
+                                year = 2025,
+                                communityRating = 8.4f,
+                                criticRating = 42f,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        composeTestRule.waitForIdle()
+        var nonBlackPixels = 0
+        composeTestRule.runOnIdle {
+            val bitmap =
+                Bitmap.createBitmap(
+                    hostView.width.coerceAtLeast(1),
+                    hostView.height.coerceAtLeast(1),
+                    Bitmap.Config.ARGB_8888,
+                )
+            try {
+                hostView.draw(Canvas(bitmap))
+                for (y in 0 until bitmap.height) {
+                    for (x in 0 until bitmap.width) {
+                        if (bitmap.getPixel(x, y) != blackArgb) nonBlackPixels++
+                    }
+                }
+            } finally {
+                bitmap.recycle()
+            }
+        }
         assertTrue(
-            composeTestRule
-                .onAllNodes(androidx.compose.ui.test.hasContentDescription(rtDesc))
-                .fetchSemanticsNodes()
-                .isNotEmpty(),
+            "Expected drawn metadata pixels in LTR/RTL, got $nonBlackPixels",
+            nonBlackPixels > 50,
         )
+    }
+
+    @Test
+    fun `MediaCardContainer preserves click handling and TV focus outline`() {
+        var clicks = 0
+
+        composeTestRule.setContent {
+            PreviewHost(themeMode = ThemeMode.DARK) {
+                val inputModeManager = LocalInputModeManager.current
+                LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
+                CompositionLocalProvider(LocalIsTelevision provides true) {
+                    MediaCardContainer(
+                        onClick = { clicks++ },
+                        shape = RoundedCornerShape(12.dp),
+                        containerColor = Color.DarkGray,
+                        modifier = Modifier.size(120.dp, 180.dp).testTag("media_card_container"),
+                    ) {
+                        Text("Poster")
+                    }
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithTag("media_card_container").performClick()
+        assertEquals(1, clicks)
+
+        composeTestRule
+            .onNodeWithTag("media_card_container")
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        composeTestRule.onNodeWithTag("media_card_container").assertIsFocused()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `Badges read hoisted LocalCardBadgePainters when provided`() {
+        var watchedDraws = 0
+        var audiobookDraws = 0
+        var fourKDraws = 0
+        var unavailableDraws = 0
+        lateinit var hostView: View
+
+        fun countingPainter(onDraw: () -> Unit): Painter =
+            object : Painter() {
+                override val intrinsicSize: Size = Size(24f, 24f)
+
+                override fun DrawScope.onDraw() {
+                    onDraw()
+                }
+            }
+
+        val customPainters =
+            CardBadgePainters(
+                watchedCheck = countingPainter { watchedDraws++ },
+                audiobook = countingPainter { audiobookDraws++ },
+                fourK = countingPainter { fourKDraws++ },
+                unavailable = countingPainter { unavailableDraws++ },
+            )
+
+        composeTestRule.setContent {
+            PreviewHost(themeMode = ThemeMode.DARK) {
+                hostView = LocalView.current
+                CompositionLocalProvider(LocalCardBadgePainters provides customPainters) {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        PlayedBadge()
+                        AudiobookBadge()
+                        FourKBadge()
+                        UnavailableBadge()
+                    }
+                }
+            }
+        }
+
+        composeTestRule.waitForIdle()
+        composeTestRule.runOnIdle {
+            val bitmap =
+                Bitmap.createBitmap(
+                    hostView.width.coerceAtLeast(1),
+                    hostView.height.coerceAtLeast(1),
+                    Bitmap.Config.ARGB_8888,
+                )
+            try {
+                hostView.draw(Canvas(bitmap))
+            } finally {
+                bitmap.recycle()
+            }
+        }
+        assertTrue("Expected hoisted watched painter draw", watchedDraws > 0)
+        assertTrue("Expected hoisted audiobook painter draw", audiobookDraws > 0)
+        assertTrue("Expected hoisted 4K painter draw", fourKDraws > 0)
+        assertTrue("Expected hoisted unavailable painter draw", unavailableDraws > 0)
+    }
+
+    @Test
+    fun `resolveCrossfadeMillis disables crossfade on TV by default and respects explicit overrides`() {
+        assertEquals(0, resolveCrossfadeMillis(crossfadeMillis = null, isTelevision = true))
+        assertEquals(
+            IMAGE_CROSSFADE_MILLIS,
+            resolveCrossfadeMillis(crossfadeMillis = null, isTelevision = false),
+        )
+        assertEquals(120, resolveCrossfadeMillis(crossfadeMillis = 120, isTelevision = true))
+        assertEquals(0, resolveCrossfadeMillis(crossfadeMillis = 0, isTelevision = false))
     }
 
     @Test

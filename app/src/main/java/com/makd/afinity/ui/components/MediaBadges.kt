@@ -126,7 +126,9 @@ fun PlayedBadge(
     contentDescription: String = stringResource(R.string.cd_watched),
 ) {
     CardIconBadge(
-        painter = painterResource(id = R.drawable.ic_check),
+        painter =
+            LocalCardBadgePainters.current?.watchedCheck
+                ?: painterResource(id = R.drawable.ic_check),
         contentDescription = contentDescription,
         containerColor = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -137,7 +139,9 @@ fun PlayedBadge(
 @Composable
 fun AudiobookBadge(modifier: Modifier = Modifier) {
     CardIconBadge(
-        painter = painterResource(id = R.drawable.ic_headphones),
+        painter =
+            LocalCardBadgePainters.current?.audiobook
+                ?: painterResource(id = R.drawable.ic_headphones),
         contentDescription = stringResource(R.string.cd_audiobook),
         containerColor = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -148,7 +152,7 @@ fun AudiobookBadge(modifier: Modifier = Modifier) {
 @Composable
 fun FourKBadge(modifier: Modifier = Modifier) {
     CardIconBadge(
-        painter = painterResource(id = R.drawable.ic_4k),
+        painter = LocalCardBadgePainters.current?.fourK ?: painterResource(id = R.drawable.ic_4k),
         contentDescription = stringResource(R.string.meta_res_4k),
         containerColor = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -159,7 +163,9 @@ fun FourKBadge(modifier: Modifier = Modifier) {
 @Composable
 fun UnavailableBadge(modifier: Modifier = Modifier) {
     CardIconBadge(
-        painter = painterResource(id = R.drawable.ic_cloud_off),
+        painter =
+            LocalCardBadgePainters.current?.unavailable
+                ?: painterResource(id = R.drawable.ic_cloud_off),
         contentDescription = stringResource(R.string.download_unavailable_indicator),
         containerColor = MaterialTheme.colorScheme.errorContainer,
         contentColor = MaterialTheme.colorScheme.onErrorContainer,

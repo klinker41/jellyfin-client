@@ -8,10 +8,16 @@ import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.IndicationNodeFactory
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusEventModifierNode
 import androidx.compose.ui.focus.FocusState
@@ -51,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import kotlin.math.abs
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 private const val SmallControlMaxDp = 64f
@@ -127,6 +134,71 @@ internal class FocusOutlinePulseController(private val onPulseChanged: () -> Uni
         animator = null
         lastNotifiedUptimeMs = Long.MIN_VALUE
         pulse = 1f
+    }
+}
+
+@Stable
+internal class FocusPulseSuppressionState {
+    private var suppressionCount = 0
+    private val listeners = LinkedHashSet<(Boolean) -> Unit>()
+
+    val isSuppressed: Boolean
+        get() = suppressionCount > 0
+
+    fun acquire() {
+        val wasSuppressed = isSuppressed
+        suppressionCount++
+        if (!wasSuppressed) notifyListeners(true)
+    }
+
+    fun release() {
+        if (suppressionCount <= 0) return
+        suppressionCount--
+        if (suppressionCount == 0) notifyListeners(false)
+    }
+
+    fun addListener(listener: (Boolean) -> Unit): () -> Unit {
+        listeners.add(listener)
+        return { listeners.remove(listener) }
+    }
+
+    private fun notifyListeners(suppressed: Boolean) {
+        if (listeners.isEmpty()) return
+        val snapshot = listeners.toList()
+        snapshot.forEach { it(suppressed) }
+    }
+}
+
+@Suppress("ComposeCompositionLocalUsage")
+internal val LocalFocusPulseSuppression =
+    staticCompositionLocalOf<FocusPulseSuppressionState?> { null }
+
+/**
+ * Suppresses idle focus-outline pulse invalidations while [state] is actively scrolling so scroll
+ * frames do not compete with periodic border redraws.
+ */
+@Composable
+fun PauseFocusPulseWhileScrolling(state: ScrollableState) {
+    val suppression = LocalFocusPulseSuppression.current ?: return
+    LaunchedEffect(state, suppression) {
+        var acquired = false
+        try {
+            snapshotFlow { state.isScrollInProgress }
+                .distinctUntilChanged()
+                .collect { scrolling ->
+                    if (scrolling && !acquired) {
+                        suppression.acquire()
+                        acquired = true
+                    } else if (!scrolling && acquired) {
+                        suppression.release()
+                        acquired = false
+                    }
+                }
+        } finally {
+            if (acquired) {
+                suppression.release()
+            }
+        }
     }
 }
 
@@ -382,6 +454,7 @@ private class FocusScaleIndicationNode(
     private var animationJob: Job? = null
     private var pulseController: FocusOutlinePulseController? = null
     private var highlightCache: FocusHighlightCache? = null
+    private var removeSuppressionListener: (() -> Unit)? = null
 
     init {
         delegate(delegateNode)
@@ -398,6 +471,36 @@ private class FocusScaleIndicationNode(
     private fun getOrCreateHighlightCache(): FocusHighlightCache =
         highlightCache ?: FocusHighlightCache().also { highlightCache = it }
 
+    private fun isPulseSuppressed(): Boolean =
+        currentValueOf(LocalFocusPulseSuppression)?.isSuppressed == true
+
+    private fun shouldRunPulse(): Boolean =
+        isAttached &&
+            isFocused &&
+            (focusProgress?.value ?: 0f) >= 1f &&
+            !hasActiveFocusScaleAncestor() &&
+            shouldShowFocusHighlight() &&
+            !isPulseSuppressed()
+
+    private fun syncSuppressionListener(active: Boolean) {
+        if (!active) {
+            removeSuppressionListener?.invoke()
+            removeSuppressionListener = null
+            return
+        }
+        if (removeSuppressionListener != null) return
+        val suppression = currentValueOf(LocalFocusPulseSuppression) ?: return
+        removeSuppressionListener = suppression.addListener { suppressed ->
+            if (!isAttached) return@addListener
+            if (suppressed) {
+                pulseController?.stop()
+                invalidateDraw()
+            } else if (shouldRunPulse()) {
+                getOrCreatePulseController().setActive(true)
+            }
+        }
+    }
+
     override fun onAttach() {
         coroutineScope.launch {
             val activeFocus = mutableSetOf<FocusInteraction.Focus>()
@@ -409,6 +512,7 @@ private class FocusScaleIndicationNode(
                 val focused = activeFocus.isNotEmpty()
                 if (isFocused != focused) {
                     isFocused = focused
+                    syncSuppressionListener(focused)
                     val hasExplicitScaleAncestor = focused && hasActiveFocusScaleAncestor()
                     val target = if (focused && !hasExplicitScaleAncestor) 1f else 0f
                     if (target == 0f) {
@@ -425,6 +529,7 @@ private class FocusScaleIndicationNode(
         (findNearestAncestor(FocusScaleTraverseKey) as? FocusScaleNode)?.isFocused == true
 
     override fun onDetach() {
+        syncSuppressionListener(false)
         animationJob?.cancel()
         animationJob = null
         pulseController?.stop()
@@ -443,13 +548,7 @@ private class FocusScaleIndicationNode(
         animationJob?.cancel()
         animationJob = coroutineScope.launch {
             animatable.animateTo(target, FocusScaleAnimationSpec)
-            if (
-                target >= 1f &&
-                    isAttached &&
-                    isFocused &&
-                    !hasActiveFocusScaleAncestor() &&
-                    shouldShowFocusHighlight()
-            ) {
+            if (target >= 1f && shouldRunPulse()) {
                 getOrCreatePulseController().setActive(true)
             }
         }
@@ -462,7 +561,7 @@ private class FocusScaleIndicationNode(
             return
         }
         val showHighlight = !hasActiveFocusScaleAncestor() && shouldShowFocusHighlight()
-        if (!showHighlight) {
+        if (!showHighlight || isPulseSuppressed()) {
             pulseController?.stop()
         } else if (isFocused && progress >= 1f) {
             getOrCreatePulseController().setActive(true)
@@ -601,6 +700,7 @@ private class FocusScaleNode(
     private var animationJob: Job? = null
     private var pulseController: FocusOutlinePulseController? = null
     private var highlightCache: FocusHighlightCache? = null
+    private var removeSuppressionListener: (() -> Unit)? = null
 
     private fun getOrCreateFocusProgress(): Animatable<Float, AnimationVector1D> =
         focusProgress ?: Animatable(0f).also { focusProgress = it }
@@ -613,10 +713,42 @@ private class FocusScaleNode(
     private fun getOrCreateHighlightCache(): FocusHighlightCache =
         highlightCache ?: FocusHighlightCache().also { highlightCache = it }
 
+    private fun isPulseSuppressed(): Boolean =
+        currentValueOf(LocalFocusPulseSuppression)?.isSuppressed == true
+
+    private fun shouldRunPulse(): Boolean =
+        isAttached &&
+            isFocused &&
+            (focusProgress?.value ?: 0f) >= 1f &&
+            shouldShowFocusHighlight() &&
+            !isPulseSuppressed()
+
+    private fun syncSuppressionListener(active: Boolean) {
+        if (!active) {
+            removeSuppressionListener?.invoke()
+            removeSuppressionListener = null
+            return
+        }
+        if (removeSuppressionListener != null) return
+        val suppression = currentValueOf(LocalFocusPulseSuppression) ?: return
+        removeSuppressionListener = suppression.addListener { suppressed ->
+            if (!isAttached) return@addListener
+            if (suppressed) {
+                pulseController?.stop()
+                invalidateDraw()
+            } else if (shouldRunPulse()) {
+                getOrCreatePulseController().setActive(true)
+            }
+        }
+    }
+
     override fun onFocusEvent(focusState: FocusState) {
         val focused = focusState.isFocused
         if (isFocused != focused) {
             isFocused = focused
+            if (isAttached) {
+                syncSuppressionListener(focused)
+            }
             if (!focused) {
                 pulseController?.stop()
             }
@@ -636,13 +768,14 @@ private class FocusScaleNode(
         animationJob?.cancel()
         animationJob = coroutineScope.launch {
             animatable.animateTo(target, FocusScaleAnimationSpec)
-            if (target >= 1f && isAttached && isFocused && shouldShowFocusHighlight()) {
+            if (target >= 1f && shouldRunPulse()) {
                 getOrCreatePulseController().setActive(true)
             }
         }
     }
 
     override fun onDetach() {
+        syncSuppressionListener(false)
         animationJob?.cancel()
         animationJob = null
         pulseController?.stop()
@@ -672,7 +805,7 @@ private class FocusScaleNode(
             return
         }
         val showHighlight = shouldShowFocusHighlight()
-        if (!showHighlight) {
+        if (!showHighlight || isPulseSuppressed()) {
             pulseController?.stop()
         } else if (isFocused && progress >= 1f) {
             getOrCreatePulseController().setActive(true)

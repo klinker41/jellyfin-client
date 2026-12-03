@@ -16,8 +16,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import com.makd.afinity.ui.components.LocalCardBadgePainters
 import com.makd.afinity.ui.components.LocalCardRatingPainters
+import com.makd.afinity.ui.components.LocalCardTextMeasurer
+import com.makd.afinity.ui.components.rememberCardBadgePainters
 import com.makd.afinity.ui.components.rememberCardRatingPainters
+import com.makd.afinity.ui.components.rememberCardTextMeasurer
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.isTelevision
 
@@ -107,9 +111,15 @@ fun AFinityTheme(
                     } ?: baseIndication
                 }
             val cardRatingPainters = rememberCardRatingPainters()
+            val cardBadgePainters = rememberCardBadgePainters()
+            val cardTextMeasurer = rememberCardTextMeasurer()
+            val focusPulseSuppression = remember { FocusPulseSuppressionState() }
             CompositionLocalProvider(
                 LocalIndication provides focusIndication,
                 LocalCardRatingPainters provides cardRatingPainters,
+                LocalCardBadgePainters provides cardBadgePainters,
+                LocalCardTextMeasurer provides cardTextMeasurer,
+                LocalFocusPulseSuppression provides focusPulseSuppression,
                 content = content,
             )
         }

@@ -34,6 +34,7 @@ import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import coil3.size.Size
+import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.vanniktech.blurhash.BlurHash
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
@@ -42,6 +43,9 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 internal const val IMAGE_CROSSFADE_MILLIS = 80
+
+internal fun resolveCrossfadeMillis(crossfadeMillis: Int?, isTelevision: Boolean): Int =
+    crossfadeMillis ?: if (isTelevision) 0 else IMAGE_CROSSFADE_MILLIS
 
 val LocalImageUrlRewriter = staticCompositionLocalOf<((String) -> String)?> { null }
 
@@ -256,7 +260,7 @@ fun AsyncImage(
     targetHeight: Dp? = null,
     scaleFactor: Float = 1.0f,
     useLowResPlaceholder: Boolean = false,
-    crossfadeMillis: Int = IMAGE_CROSSFADE_MILLIS,
+    crossfadeMillis: Int? = null,
 ) {
     val urlRewriter = LocalImageUrlRewriter.current
     if (urlRewriter == null || imageUrl == null) {
@@ -331,10 +335,12 @@ private fun AsyncImageContent(
     targetHeight: Dp?,
     scaleFactor: Float,
     useLowResPlaceholder: Boolean,
-    crossfadeMillis: Int,
+    crossfadeMillis: Int?,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
+    val effectiveCrossfadeMillis =
+        resolveCrossfadeMillis(crossfadeMillis, LocalIsTelevision.current)
 
     val targetWidthPx =
         remember(targetWidth, density, scaleFactor) {
@@ -372,24 +378,32 @@ private fun AsyncImageContent(
         }
 
     val lowResPlaceholder =
-        rememberCachedLowResPlaceholder(
-            enabled = useLowResPlaceholder && !originalImages && !isInMemoryCache,
-            imageUrl = imageUrl,
-            targetWidthPx = targetWidthPx,
-            filterQuality = filterQuality,
-        )
+        if (useLowResPlaceholder && !originalImages && !isInMemoryCache) {
+            rememberCachedLowResPlaceholder(
+                enabled = true,
+                imageUrl = imageUrl,
+                targetWidthPx = targetWidthPx,
+                filterQuality = filterQuality,
+            )
+        } else {
+            null
+        }
     val blurHashPlaceholder =
-        rememberBlurHashPainter(
-            blurHash = if (isInMemoryCache || lowResPlaceholder != null) null else blurHash,
-            targetWidth = targetWidth,
-            targetHeight = targetHeight,
-        )
+        if (!isInMemoryCache && lowResPlaceholder == null && !blurHash.isNullOrBlank()) {
+            rememberBlurHashPainter(
+                blurHash = blurHash,
+                targetWidth = targetWidth,
+                targetHeight = targetHeight,
+            )
+        } else {
+            null
+        }
     val loadingPlaceholder = lowResPlaceholder?.painter ?: blurHashPlaceholder ?: placeholder
 
-    val currentOnLoading by rememberUpdatedState(onLoading)
-    val currentOnSuccess by rememberUpdatedState(onSuccess)
-    val currentOnError by rememberUpdatedState(onError)
     val hasListeners = onLoading != null || onSuccess != null || onError != null
+    val currentOnLoading = if (hasListeners) rememberUpdatedState(onLoading) else null
+    val currentOnSuccess = if (hasListeners) rememberUpdatedState(onSuccess) else null
+    val currentOnError = if (hasListeners) rememberUpdatedState(onError) else null
     val isFileUrl = imageUrl?.startsWith("file://") == true
     val lowResMemoryCacheKey = lowResPlaceholder?.memoryCacheKey
     val imageRequest =
@@ -398,7 +412,7 @@ private fun AsyncImageContent(
             optimizedUrl,
             imageSize,
             isFileUrl,
-            crossfadeMillis,
+            effectiveCrossfadeMillis,
             lowResMemoryCacheKey,
             hasListeners,
         ) {
@@ -408,19 +422,22 @@ private fun AsyncImageContent(
                 .memoryCachePolicy(CachePolicy.ENABLED)
                 .diskCachePolicy(CachePolicy.ENABLED)
                 .networkCachePolicy(if (isFileUrl) CachePolicy.DISABLED else CachePolicy.ENABLED)
-                .crossfade(crossfadeMillis)
+                .apply {
+                    if (effectiveCrossfadeMillis > 0) crossfade(effectiveCrossfadeMillis)
+                    else crossfade(false)
+                }
                 .placeholderMemoryCacheKey(lowResMemoryCacheKey)
                 .apply {
                     if (hasListeners) {
                         listener(
-                            onStart = { currentOnLoading?.invoke(true) },
+                            onStart = { currentOnLoading?.value?.invoke(true) },
                             onSuccess = { _, _ ->
-                                currentOnLoading?.invoke(false)
-                                currentOnSuccess?.invoke()
+                                currentOnLoading?.value?.invoke(false)
+                                currentOnSuccess?.value?.invoke()
                             },
                             onError = { _, _ ->
-                                currentOnLoading?.invoke(false)
-                                currentOnError?.invoke()
+                                currentOnLoading?.value?.invoke(false)
+                                currentOnError?.value?.invoke()
                             },
                         )
                     }

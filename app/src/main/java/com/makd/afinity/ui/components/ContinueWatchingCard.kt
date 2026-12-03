@@ -3,7 +3,6 @@ package com.makd.afinity.ui.components
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -81,98 +79,93 @@ fun ContinueWatchingCard(
         modifier =
             modifier.then(if (fillWidth) Modifier.fillMaxWidth() else Modifier.width(cardWidth)),
     ) {
-        Card(
+        MediaCardContainer(
             onClick = onClick,
-            modifier =
-                Modifier.fillMaxWidth()
-                    .aspectRatio(CardDimensions.ASPECT_RATIO_LANDSCAPE)
-                    .focusOutline(CardDefaults.shape),
-            colors =
-                CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            shape = CardDefaults.shape,
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier.fillMaxWidth().aspectRatio(CardDimensions.ASPECT_RATIO_LANDSCAPE),
         ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                val blurHash =
-                    if (item is AfinityMusicVideo) {
-                        item.images.landscapeBlurHash
-                    } else if (item is AfinityMovie) {
-                        item.images.thumbBlurHash
-                            ?: item.images.backdropBlurHash
-                            ?: item.images.primaryBlurHash
-                    } else {
-                        item.images.primaryBlurHash
-                            ?: item.images.thumbBlurHash
-                            ?: item.images.backdropBlurHash
-                            ?: item.images.showThumbBlurHash
-                            ?: item.images.showBackdropBlurHash
-                    }
+            val blurHash =
+                if (item is AfinityMusicVideo) {
+                    item.images.landscapeBlurHash
+                } else if (item is AfinityMovie) {
+                    item.images.thumbBlurHash
+                        ?: item.images.backdropBlurHash
+                        ?: item.images.primaryBlurHash
+                } else {
+                    item.images.primaryBlurHash
+                        ?: item.images.thumbBlurHash
+                        ?: item.images.backdropBlurHash
+                        ?: item.images.showThumbBlurHash
+                        ?: item.images.showBackdropBlurHash
+                }
 
-                val imageUrl =
-                    if (item is AfinityMusicVideo) {
-                        item.images.landscapeImageUrl
-                    } else if (item is AfinityMovie) {
-                        item.images.thumbImageUrl
-                            ?: item.images.backdropImageUrl
-                            ?: item.images.primaryImageUrl
-                    } else {
-                        item.images.primaryImageUrl
-                            ?: item.images.thumbImageUrl
-                            ?: item.images.backdropImageUrl
-                            ?: item.images.showThumbImageUrl
-                            ?: item.images.showBackdropImageUrl
-                    }
+            val imageUrl =
+                if (item is AfinityMusicVideo) {
+                    item.images.landscapeImageUrl
+                } else if (item is AfinityMovie) {
+                    item.images.thumbImageUrl
+                        ?: item.images.backdropImageUrl
+                        ?: item.images.primaryImageUrl
+                } else {
+                    item.images.primaryImageUrl
+                        ?: item.images.thumbImageUrl
+                        ?: item.images.backdropImageUrl
+                        ?: item.images.showThumbImageUrl
+                        ?: item.images.showBackdropImageUrl
+                }
 
-                val isMissing = item is AfinityEpisode && item.missing
-                val isUpcoming =
-                    isMissing && item.premiereDate?.isAfter(java.time.LocalDateTime.now()) == true
-                val isMissingAndAired = isMissing && !isUpcoming
+            val isMissing = item is AfinityEpisode && item.missing
+            val isUpcoming =
+                isMissing && item.premiereDate?.isAfter(java.time.LocalDateTime.now()) == true
+            val isMissingAndAired = isMissing && !isUpcoming
 
-                AsyncImage(
-                    imageUrl = imageUrl,
-                    blurHash = blurHash,
-                    contentDescription = item.name,
-                    modifier =
-                        Modifier.fillMaxSize()
-                            .episodeBlur(shouldBlurEpisode(item, imageUrl))
-                            .alpha(if (isMissingAndAired) 0.5f else 1f),
-                    contentScale = ContentScale.Crop,
-                    targetWidth = cardWidth,
-                    targetHeight = cardWidth / CardDimensions.ASPECT_RATIO_LANDSCAPE,
+            AsyncImage(
+                imageUrl = imageUrl,
+                blurHash = blurHash,
+                contentDescription = item.name,
+                modifier =
+                    Modifier.fillMaxSize()
+                        .episodeBlur(shouldBlurEpisode(item, imageUrl))
+                        .alpha(if (isMissingAndAired) 0.5f else 1f),
+                contentScale = ContentScale.Crop,
+                targetWidth = cardWidth,
+                targetHeight = cardWidth / CardDimensions.ASPECT_RATIO_LANDSCAPE,
+            )
+
+            val progressPercentage =
+                if (item.runtimeTicks > 0) {
+                    (item.playbackPositionTicks.toFloat() / item.runtimeTicks.toFloat()).coerceIn(
+                        0f,
+                        1f,
+                    )
+                } else 0f
+
+            if (progressPercentage > 0f) {
+                LinearProgressIndicator(
+                    progress = { progressPercentage },
+                    modifier = Modifier.fillMaxWidth().height(4.dp).align(Alignment.BottomCenter),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = Color.Black.copy(alpha = 0.3f),
                 )
+            }
 
-                val progressPercentage =
-                    if (item.runtimeTicks > 0) {
-                        (item.playbackPositionTicks.toFloat() / item.runtimeTicks.toFloat())
-                            .coerceIn(0f, 1f)
-                    } else 0f
-
-                if (progressPercentage > 0f) {
-                    LinearProgressIndicator(
-                        progress = { progressPercentage },
-                        modifier =
-                            Modifier.fillMaxWidth().height(4.dp).align(Alignment.BottomCenter),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = Color.Black.copy(alpha = 0.3f),
-                    )
-                }
-
-                if (isMissingAndAired) {
-                    MediaStatusBadge(
-                        text = stringResource(R.string.episode_missing),
-                        containerColor = Color.Red.copy(alpha = 0.8f),
-                        modifier = Modifier.align(Alignment.TopEnd),
-                        cardWidth = cardWidth,
-                    )
-                } else if (isUpcoming) {
-                    MediaStatusBadge(
-                        text = stringResource(R.string.episode_upcoming),
-                        containerColor = Color(0xFF2E7D32).copy(alpha = 0.9f),
-                        modifier = Modifier.align(Alignment.TopEnd),
-                        cardWidth = cardWidth,
-                    )
-                } else if (item.played) {
-                    PlayedBadge(modifier = Modifier.align(Alignment.TopEnd))
-                }
+            if (isMissingAndAired) {
+                MediaStatusBadge(
+                    text = stringResource(R.string.episode_missing),
+                    containerColor = Color.Red.copy(alpha = 0.8f),
+                    modifier = Modifier.align(Alignment.TopEnd),
+                    cardWidth = cardWidth,
+                )
+            } else if (isUpcoming) {
+                MediaStatusBadge(
+                    text = stringResource(R.string.episode_upcoming),
+                    containerColor = Color(0xFF2E7D32).copy(alpha = 0.9f),
+                    modifier = Modifier.align(Alignment.TopEnd),
+                    cardWidth = cardWidth,
+                )
+            } else if (item.played) {
+                PlayedBadge(modifier = Modifier.align(Alignment.TopEnd))
             }
         }
 

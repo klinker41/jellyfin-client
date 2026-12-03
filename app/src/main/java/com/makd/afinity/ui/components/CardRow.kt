@@ -21,6 +21,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.theme.PauseFocusPulseWhileScrolling
 import com.makd.afinity.ui.utils.LocalCardRowFocusFirstOnEnter
 import com.makd.afinity.ui.utils.LocalCardRowInitialFocusRequester
 import com.makd.afinity.ui.utils.LocalCardRowInitialTargetHandle
@@ -35,6 +36,7 @@ fun CardRow(
     contentPadding: PaddingValues = PaddingValues(0.dp),
     content: LazyListScope.() -> Unit,
 ) {
+    PauseFocusPulseWhileScrolling(state)
     val initialFocusRequester = LocalCardRowInitialFocusRequester.current
     val targetHandle = LocalCardRowInitialTargetHandle.current
     val focusFirstOnEnter = LocalCardRowFocusFirstOnEnter.current

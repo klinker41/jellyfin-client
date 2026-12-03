@@ -26,6 +26,7 @@ import androidx.paging.compose.itemKey
 import com.makd.afinity.R
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.theme.PauseFocusPulseWhileScrolling
 
 @Composable
 fun PaginatedMediaGrid(
@@ -36,6 +37,8 @@ fun PaginatedMediaGrid(
     columns: GridCells = CardDimensions.gridCells(),
     itemContent: @Composable (AfinityItem) -> Unit,
 ) {
+    PauseFocusPulseWhileScrolling(state)
+
     LazyVerticalGrid(
         columns = columns,
         state = state,

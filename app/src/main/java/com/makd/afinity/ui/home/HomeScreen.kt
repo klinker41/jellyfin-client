@@ -137,6 +137,7 @@ import com.makd.afinity.ui.podcast.resumePositionMs
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.landscapeWidth
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
+import com.makd.afinity.ui.theme.PauseFocusPulseWhileScrolling
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.LocalTopBarButtonsFocusable
 import com.makd.afinity.ui.utils.rememberTopBarScrollProgress
@@ -196,6 +197,7 @@ fun HomeScreen(
     }
 
     val lazyListState = rememberHomeListState()
+    PauseFocusPulseWhileScrolling(lazyListState)
     val scrollToTopScope = rememberCoroutineScope()
     val topBarFocusState = rememberHomeTvTopBarFocusState()
     var lastHandledNonTvHomeTrigger by rememberSaveable {
