@@ -63,7 +63,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/widget/AudioWidgetConfigScreen.kt"
-            line="122"
+            line="120"
             column="21"/>
     </issue>
 
@@ -74,7 +74,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/widget/AudioWidgetConfigScreen.kt"
-            line="161"
+            line="159"
             column="17"/>
     </issue>
 
@@ -701,7 +701,7 @@
         errorLine2="    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/search/SearchScreen.kt"
-            line="205"
+            line="206"
             column="5"/>
     </issue>
 
@@ -712,7 +712,7 @@
         errorLine2="                    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/search/SearchScreen.kt"
-            line="336"
+            line="337"
             column="21"/>
     </issue>
 
@@ -723,7 +723,7 @@
         errorLine2="                    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/search/SearchScreen.kt"
-            line="360"
+            line="361"
             column="21"/>
     </issue>
 
@@ -2276,6 +2276,38 @@
     </issue>
 
     <issue
+        id="StringFormatCount"
+        message="Inconsistent number of arguments in formatting string `cd_seerr_download_progress_fmt`; found both 0 here and 2 in values/strings.xml"
+        errorLine1="    &lt;string name=&quot;cd_seerr_download_progress_fmt&quot;>%1$s, %2$d%&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values-ru/strings.xml"
+            line="3926"
+            column="5"/>
+        <location
+            file="src/main/res/values/strings.xml"
+            line="1138"
+            column="5"
+            message="Conflicting number of arguments (2) here"/>
+    </issue>
+
+    <issue
+        id="StringFormatCount"
+        message="Inconsistent number of arguments in formatting string `cd_seerr_download_button_fmt`; found both 0 here and 2 in values/strings.xml"
+        errorLine1="    &lt;string name=&quot;cd_seerr_download_button_fmt&quot;>%1$s, %2$d%. Показать информацию о загрузке&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values-ru/strings.xml"
+            line="3947"
+            column="5"/>
+        <location
+            file="src/main/res/values/strings.xml"
+            line="1157"
+            column="5"
+            message="Conflicting number of arguments (2) here"/>
+    </issue>
+
+    <issue
         id="AcceptsUserCertificates"
         message="The Network Security Configuration allows the use of user certificates in the release version of your app"
         errorLine1="            &lt;certificates src=&quot;user&quot; />"
@@ -2478,17 +2510,6 @@
             file="src/main/java/com/makd/afinity/ui/item/components/QualitySelectionDialog.kt"
             line="351"
             column="55"/>
-    </issue>
-
-    <issue
-        id="ComposeNonRestartableComposable"
-        message="This composable&apos;s body only delegates to another composable. Consider marking it @NonRestartableComposable when its own restart and skip boundary is unlikely to be useful. The annotation avoids generating that code, but also prevents the wrapper from being restarted or skipped independently.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#avoid-unnecessary-restart-groups for more information."
-        errorLine1="@Composable"
-        errorLine2="~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/makd/afinity/ui/components/CardRatingPainters.kt"
-            line="161"
-            column="1"/>
     </issue>
 
     <issue
@@ -4386,7 +4407,7 @@
         errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/AsyncImage.kt"
-            line="46"
+            line="50"
             column="1"/>
     </issue>
 
@@ -4397,7 +4418,7 @@
         errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/AsyncImage.kt"
-            line="48"
+            line="52"
             column="1"/>
     </issue>
 
@@ -4584,7 +4605,7 @@
         errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/theme/Theme.kt"
-            line="27"
+            line="31"
             column="1"/>
     </issue>
 
@@ -4628,7 +4649,7 @@
         errorLine2="              ~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/admin/components/AdminScaffold.kt"
-            line="106"
+            line="107"
             column="15"/>
     </issue>
 
@@ -4661,7 +4682,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/widget/AudioWidgetConfigScreen.kt"
-            line="82"
+            line="81"
             column="5"/>
     </issue>
 
@@ -4969,7 +4990,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/admin/images/EditImagesScreen.kt"
-            line="157"
+            line="158"
             column="5"/>
     </issue>
 
@@ -4991,7 +5012,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/admin/metadata/EditMetadataScreen.kt"
-            line="240"
+            line="241"
             column="5"/>
     </issue>
 
@@ -5530,7 +5551,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/reader/PageReaderScreen.kt"
-            line="133"
+            line="132"
             column="5"/>
     </issue>
 
@@ -5915,7 +5936,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/AsyncImage.kt"
-            line="318"
+            line="322"
             column="5"/>
     </issue>
 
@@ -6135,7 +6156,7 @@
         errorLine2="                          ^">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/downloads/DownloadSettingsScreen.kt"
-            line="118"
+            line="119"
             column="27"/>
     </issue>
 
@@ -6443,7 +6464,7 @@
         errorLine2="                ^">
         <location
             file="src/main/java/com/makd/afinity/ui/search/SearchScreen.kt"
-            line="137"
+            line="138"
             column="17"/>
     </issue>
 
@@ -6487,7 +6508,7 @@
         errorLine2="                              ^">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/servers/components/SharedComponents.kt"
-            line="515"
+            line="463"
             column="31"/>
     </issue>
 
@@ -6520,7 +6541,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/AfinityTopAppBar.kt"
-            line="450"
+            line="438"
             column="1"/>
     </issue>
 
@@ -6905,7 +6926,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/admin/images/EditImagesScreen.kt"
-            line="142"
+            line="143"
             column="1"/>
     </issue>
 
@@ -6916,7 +6937,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/admin/metadata/EditMetadataScreen.kt"
-            line="161"
+            line="162"
             column="1"/>
     </issue>
 
@@ -6927,7 +6948,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/admin/metadata/EditMetadataScreen.kt"
-            line="174"
+            line="175"
             column="1"/>
     </issue>
 
@@ -6938,7 +6959,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/admin/metadata/EditMetadataScreen.kt"
-            line="186"
+            line="187"
             column="1"/>
     </issue>
 
@@ -6949,7 +6970,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/admin/metadata/EditMetadataScreen.kt"
-            line="205"
+            line="206"
             column="1"/>
     </issue>
 
