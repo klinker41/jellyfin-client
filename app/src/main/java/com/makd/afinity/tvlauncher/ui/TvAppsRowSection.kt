@@ -21,7 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
@@ -247,6 +247,7 @@ fun TvLauncherAppsDialogContent(
         onDismissRequest = onDismiss,
         properties = afinityDialogProperties(usePlatformDefaultWidth = false),
     ) {
+        val initialFocusRequester = rememberTvInitialFocusRequester(enabled = apps.isNotEmpty())
         Surface(
             modifier =
                 modifier
@@ -280,16 +281,22 @@ fun TvLauncherAppsDialogContent(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
                 ) {
-                    items(
+                    itemsIndexed(
                         items = apps,
-                        key = { app -> "dialog_tv_app_${app.packageName}" },
-                    ) { app ->
+                        key = { _, app -> "dialog_tv_app_${app.packageName}" },
+                    ) { index, app ->
                         TvAppTile(
                             app = app,
                             cardWidth = null,
                             isPinned = app.packageName in pinnedPackageNames,
                             onClick = { onAppClick(app) },
                             onLongClick = { selectedAppForMenu = app },
+                            modifier =
+                                if (index == 0 && initialFocusRequester != null) {
+                                    Modifier.focusRequester(initialFocusRequester)
+                                } else {
+                                    Modifier
+                                },
                         )
                     }
                 }

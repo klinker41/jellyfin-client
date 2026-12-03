@@ -10,6 +10,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.InputMode
@@ -18,11 +19,16 @@ import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ComposeUiTestConfig
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -36,6 +42,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.makd.afinity.R
@@ -64,11 +71,13 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+@OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
 class TvLauncherUiRobolectricTest {
 
-    @get:Rule val composeRule = createComposeRule()
+    @get:Rule
+    val composeRule = createComposeRule(ComposeUiTestConfig(inputMode = InputMode.Keyboard))
 
     private val context: Context
         get() = ApplicationProvider.getApplicationContext()
@@ -802,4 +811,177 @@ class TvLauncherUiRobolectricTest {
             .onAllNodesWithText(context.getString(R.string.tv_launcher_system_settings))
             .assertCountEquals(0)
     }
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp")
+    fun `TvLauncherAppsDialogContent focuses first app instead of close button on TV`() {
+        val firstApp = testTvApp("com.example.first", "First App")
+        val secondApp = testTvApp("com.example.second", "Second App")
+        var pinnedPackageNames by mutableStateOf(emptySet<String>())
+
+        composeRule.setContent {
+            PreviewHost {
+                CompositionLocalProvider(LocalIsTelevision provides true) {
+                    TvLauncherAppsDialogContent(
+                        apps = listOf(firstApp, secondApp),
+                        pinnedPackageNames = pinnedPackageNames,
+                        onAppClick = {},
+                        onTogglePin = { _, _ -> },
+                        onAppInfoClick = {},
+                        onUninstallClick = {},
+                        onDismiss = {},
+                    )
+                }
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription(firstApp.label).assertIsFocused()
+        composeRule.onNodeWithContentDescription(secondApp.label).assertIsNotFocused()
+        composeRule.onNodeWithText(context.getString(R.string.action_close)).assertIsNotFocused()
+
+        composeRule.onNodeWithContentDescription(firstApp.label).performKeyInput {
+            pressKey(Key.DirectionRight)
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription(secondApp.label).assertIsFocused()
+
+        pinnedPackageNames = setOf(secondApp.packageName)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription(secondApp.label).assertIsFocused()
+        composeRule.onNodeWithContentDescription(firstApp.label).assertIsNotFocused()
+    }
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp")
+    fun `TvLauncherAppsDialogContent focuses first app on TV once apps load`() {
+        val firstApp = testTvApp("com.example.first", "First App")
+        val secondApp = testTvApp("com.example.second", "Second App")
+        var apps by mutableStateOf<List<TvInstalledApp>>(emptyList())
+
+        composeRule.setContent {
+            PreviewHost {
+                CompositionLocalProvider(LocalIsTelevision provides true) {
+                    TvLauncherAppsDialogContent(
+                        apps = apps,
+                        pinnedPackageNames = emptySet(),
+                        onAppClick = {},
+                        onTogglePin = { _, _ -> },
+                        onAppInfoClick = {},
+                        onUninstallClick = {},
+                        onDismiss = {},
+                    )
+                }
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(context.getString(R.string.action_close)).assertIsDisplayed()
+
+        apps = listOf(firstApp, secondApp)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription(firstApp.label).assertIsFocused()
+        composeRule.onNodeWithText(context.getString(R.string.action_close)).assertIsNotFocused()
+    }
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp")
+    fun `TvLauncherAppsDialogContent focuses first app when opened from All apps tile on TV`() {
+        val firstApp = testTvApp("com.example.first", "First App")
+        val secondApp = testTvApp("com.example.second", "Second App")
+
+        composeRule.setContent {
+            PreviewHost {
+                CompositionLocalProvider(
+                    LocalIsTelevision provides true,
+                    LocalPinnedDrawerStartInset provides 0.dp,
+                ) {
+                    var showAllAppsDialog by remember { mutableStateOf(false) }
+                    if (showAllAppsDialog) {
+                        TvLauncherAppsDialogContent(
+                            apps = listOf(firstApp, secondApp),
+                            pinnedPackageNames = emptySet(),
+                            onAppClick = {},
+                            onTogglePin = { _, _ -> },
+                            onAppInfoClick = {},
+                            onUninstallClick = {},
+                            onDismiss = { showAllAppsDialog = false },
+                        )
+                    }
+                    TvAppsRowContent(
+                        apps = emptyList(),
+                        onAppClick = {},
+                        onAllAppsClick = { showAllAppsDialog = true },
+                        onUnpinClick = {},
+                        onAppInfoClick = {},
+                        onUninstallClick = {},
+                    )
+                }
+            }
+        }
+
+        val allAppsLabel = context.getString(R.string.tv_launcher_all_apps_tile)
+        val closeLabel = context.getString(R.string.action_close)
+
+        composeRule
+            .onNodeWithContentDescription(allAppsLabel)
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+            .performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.waitForIdle()
+        composeRule
+            .onNode(hasAnyAncestor(isDialog()) and hasContentDescription(firstApp.label))
+            .assertIsFocused()
+        composeRule.onNode(hasAnyAncestor(isDialog()) and hasText(closeLabel)).assertIsNotFocused()
+
+        composeRule
+            .onNode(hasAnyAncestor(isDialog()) and hasText(closeLabel))
+            .performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitForIdle()
+        composeRule.onAllNodesWithText(closeLabel).assertCountEquals(0)
+
+        composeRule
+            .onNodeWithContentDescription(allAppsLabel)
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+            .performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.waitForIdle()
+        composeRule
+            .onNode(hasAnyAncestor(isDialog()) and hasContentDescription(firstApp.label))
+            .assertIsFocused()
+        composeRule.onNode(hasAnyAncestor(isDialog()) and hasText(closeLabel)).assertIsNotFocused()
+    }
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp")
+    fun `TvLauncherAppsDialogContent does not force initial focus on non-TV`() {
+        val firstApp = testTvApp("com.example.first", "First App")
+        val secondApp = testTvApp("com.example.second", "Second App")
+
+        composeRule.setContent {
+            PreviewHost {
+                CompositionLocalProvider(LocalIsTelevision provides false) {
+                    TvLauncherAppsDialogContent(
+                        apps = listOf(firstApp, secondApp),
+                        pinnedPackageNames = emptySet(),
+                        onAppClick = {},
+                        onTogglePin = { _, _ -> },
+                        onAppInfoClick = {},
+                        onUninstallClick = {},
+                        onDismiss = {},
+                    )
+                }
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription(firstApp.label).assertIsNotFocused()
+    }
+
+    private fun testTvApp(packageName: String, label: String): TvInstalledApp =
+        TvInstalledApp(
+            packageName = packageName,
+            activityName = "MainActivity",
+            label = label,
+            isLeanback = true,
+            isSystemApp = false,
+        )
 }
