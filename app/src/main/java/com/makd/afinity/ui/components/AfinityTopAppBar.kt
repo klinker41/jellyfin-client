@@ -115,7 +115,8 @@ constructor(
 data class AppBarProfile(val onClick: () -> Unit, val name: String?, val imageUrl: String?)
 
 private val TopBarEdgeInset = CardDimensions.RowGutter - 4.dp
-private val TopBarLeadingGap = 12.dp
+private val TopBarLeadingGap = 16.dp
+private val TopBarControlSize = 32.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -177,7 +178,7 @@ fun AfinityTopAppBar(
             if (connectionType == ConnectionType.OFFLINE) {
                 Row(
                     modifier =
-                        Modifier.height(36.dp)
+                        Modifier.height(TopBarControlSize)
                             .focusProperties { if (!buttonsFocusable) canFocus = false }
                             .focusOutline(RoundedCornerShape(24.dp))
                             .clip(RoundedCornerShape(24.dp))
@@ -233,7 +234,7 @@ fun AfinityTopAppBar(
             if (onSearchClick != null || showDice) {
                 Row(
                     modifier =
-                        Modifier.height(36.dp)
+                        Modifier.height(TopBarControlSize)
                             .background(Color.Black.copy(alpha = 0.3f), RoundedCornerShape(24.dp)),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -242,7 +243,7 @@ fun AfinityTopAppBar(
                             onClick = onRandomClick,
                             enabled = !isFetchingRandom,
                             modifier =
-                                Modifier.size(36.dp)
+                                Modifier.size(TopBarControlSize)
                                     .focusProperties { if (!buttonsFocusable) canFocus = false }
                                     .focusOutline(CircleShape),
                         ) {
@@ -266,7 +267,7 @@ fun AfinityTopAppBar(
                         IconButton(
                             onClick = onSearchClick,
                             modifier =
-                                Modifier.size(36.dp)
+                                Modifier.size(TopBarControlSize)
                                     .focusProperties { if (!buttonsFocusable) canFocus = false }
                                     .focusOutline(CircleShape),
                         ) {
@@ -387,7 +388,7 @@ fun AfinityTopBarButton(
             onClick = onClick,
             modifier =
                 modifier
-                    .size(36.dp)
+                    .size(TopBarControlSize)
                     .focusProperties { if (!buttonsFocusable) canFocus = false }
                     .focusOutline(CircleShape),
         ) {
@@ -445,4 +446,4 @@ fun afinityTopAppBarHeight(): Dp =
 
 @Composable
 private fun afinityTopAppBarTitleStyle(): TextStyle =
-    MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
+    MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
