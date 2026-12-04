@@ -45,6 +45,7 @@ import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionCommands
 import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.google.common.collect.ImmutableList
@@ -196,6 +197,8 @@ class AudioService : MediaLibraryService() {
     private var continueListeningAdvanceJob: Job? = null
     private var continueListeningJumpJob: Job? = null
     private var pendingMusicTransitionPositionMs: Long? = null
+    private var isPlayingJellyfinPodcast = false
+    private var lastNotificationScrubDisabled: Boolean? = null
 
     private fun currentMusicPositionMs(): Long {
         val player = exoPlayer
@@ -377,6 +380,7 @@ class AudioService : MediaLibraryService() {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
 
+        lastNotificationScrubDisabled = null
         mediaSession =
             MediaLibrarySession.Builder(
                     this,
@@ -434,6 +438,8 @@ class AudioService : MediaLibraryService() {
             "AudioService: switchToAbs() from engine=$activeEngine — musicTrack=${musicPlaybackManager.state.value.currentTrack?.name}",
         )
         activeEngine = ActiveEngine.ABS
+        isPlayingJellyfinPodcast = false
+        updateNotificationSeekAvailability()
         exoPlayer?.setAudioAttributes(ABS_AUDIO_ATTRIBUTES, true)
         musicEqualizerManager.releaseEqualizer()
         exoPlayer
@@ -459,6 +465,8 @@ class AudioService : MediaLibraryService() {
         absProgressSyncer.stopSyncing()
         endJellyfinAudiobook()
         activeEngine = ActiveEngine.MUSIC
+        isPlayingJellyfinPodcast = false
+        updateNotificationSeekAvailability()
         pendingMusicTransitionPositionMs = null
         exoPlayer?.setAudioAttributes(MUSIC_AUDIO_ATTRIBUTES, true)
         absEqualizerManager.releaseEqualizer()
@@ -491,6 +499,8 @@ class AudioService : MediaLibraryService() {
         val posMs = currentMusicPositionMs()
         pendingMusicTransitionPositionMs = null
         activeEngine = ActiveEngine.NONE
+        isPlayingJellyfinPodcast = false
+        updateNotificationSeekAvailability()
         musicProgressReporter.onPlaybackStopped(posMs, allowCompletion = false)
         exoPlayer?.stop()
         exoPlayer?.clearMediaItems()
@@ -513,6 +523,8 @@ class AudioService : MediaLibraryService() {
         musicPlaybackManager.clearPlayer()
         musicPlaybackManager.updateTrack(null)
         activeEngine = ActiveEngine.NONE
+        isPlayingJellyfinPodcast = false
+        lastNotificationScrubDisabled = null
         mediaSession?.run {
             removeSession(this)
             player.release()
@@ -740,6 +752,8 @@ class AudioService : MediaLibraryService() {
                 pendingMusicTransitionPositionMs = null
                 if (mediaItem == null) {
                     musicSpeedJob?.cancel()
+                    isPlayingJellyfinPodcast = false
+                    updateNotificationSeekAvailability()
                     exoPlayer?.setPlaybackSpeed(1.0f)
                     musicPlaybackManager.updatePodcastContext(null, 1.0f)
                     musicProgressReporter.onPlaybackStopped(previousPositionMs)
@@ -773,6 +787,8 @@ class AudioService : MediaLibraryService() {
                     )
                 } else {
                     musicSpeedJob?.cancel()
+                    isPlayingJellyfinPodcast = false
+                    updateNotificationSeekAvailability()
                     exoPlayer?.setPlaybackSpeed(1.0f)
                     musicPlaybackManager.updatePodcastContext(null, 1.0f)
                 }
@@ -974,12 +990,16 @@ class AudioService : MediaLibraryService() {
             }
             when (info) {
                 is PodcastTrackInfo.Podcast -> {
+                    isPlayingJellyfinPodcast = true
+                    updateNotificationSeekAvailability()
                     val key = LibraryPlaybackSpeedStore.jellyfinPodcastKey(info.libraryId)
                     val speed = libraryPlaybackSpeedStore.getSpeed(key)
                     exoPlayer?.setPlaybackSpeed(speed)
                     musicPlaybackManager.updatePodcastContext(key, speed)
                 }
                 PodcastTrackInfo.NotPodcast -> {
+                    isPlayingJellyfinPodcast = false
+                    updateNotificationSeekAvailability()
                     exoPlayer?.setPlaybackSpeed(1.0f)
                     musicPlaybackManager.updatePodcastContext(null, 1.0f)
                 }
@@ -1068,6 +1088,26 @@ class AudioService : MediaLibraryService() {
                 .build(),
         )
 
+    private fun sessionCommands(): SessionCommands =
+        MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
+            .add(SessionCommand(COMMAND_REWIND, Bundle.EMPTY))
+            .add(SessionCommand(COMMAND_FORWARD, Bundle.EMPTY))
+            .add(SessionCommand(COMMAND_SHUFFLE, Bundle.EMPTY))
+            .add(SessionCommand(COMMAND_REPEAT, Bundle.EMPTY))
+            .add(SessionCommand(COMMAND_SHUFFLE_ALL, Bundle.EMPTY))
+            .add(SessionCommand(COMMAND_RESUME_MUSIC, Bundle.EMPTY))
+            .add(SessionCommand(COMMAND_PLAY_ABS_ITEM, Bundle.EMPTY))
+            .build()
+
+    private fun updateNotificationSeekAvailability() {
+        val session = mediaSession ?: return
+        val disableScrubbing =
+            shouldDisableNotificationScrubbing(activeEngine, isPlayingJellyfinPodcast)
+        if (disableScrubbing == lastNotificationScrubDisabled) return
+        lastNotificationScrubDisabled = disableScrubbing
+        updateSessionScrubCommands(session, packageName, sessionCommands(), disableScrubbing)
+    }
+
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? {
         ensurePlayerInitialized()
         return mediaSession
@@ -1078,16 +1118,15 @@ class AudioService : MediaLibraryService() {
             session: MediaSession,
             controller: MediaSession.ControllerInfo,
         ): MediaSession.ConnectionResult {
-            val allCommands =
-                MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
-                    .add(SessionCommand(COMMAND_REWIND, Bundle.EMPTY))
-                    .add(SessionCommand(COMMAND_FORWARD, Bundle.EMPTY))
-                    .add(SessionCommand(COMMAND_SHUFFLE, Bundle.EMPTY))
-                    .add(SessionCommand(COMMAND_REPEAT, Bundle.EMPTY))
-                    .add(SessionCommand(COMMAND_SHUFFLE_ALL, Bundle.EMPTY))
-                    .add(SessionCommand(COMMAND_RESUME_MUSIC, Bundle.EMPTY))
-                    .add(SessionCommand(COMMAND_PLAY_ABS_ITEM, Bundle.EMPTY))
-                    .build()
+            val allCommands = sessionCommands()
+            val playerCommands =
+                playerCommandsForController(
+                    session = session,
+                    controller = controller,
+                    appPackageName = packageName,
+                    disableScrubbing =
+                        shouldDisableNotificationScrubbing(activeEngine, isPlayingJellyfinPodcast),
+                )
             val layout =
                 if (activeEngine == ActiveEngine.MUSIC) {
                     musicCustomLayout(
@@ -1099,6 +1138,7 @@ class AudioService : MediaLibraryService() {
                 }
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
                 .setAvailableSessionCommands(allCommands)
+                .setAvailablePlayerCommands(playerCommands)
                 .setCustomLayout(layout)
                 .build()
         }
@@ -1526,6 +1566,8 @@ class AudioService : MediaLibraryService() {
         absPlaybackManager.clearSession()
         musicPlaybackManager.clearPlayer()
         musicPlaybackManager.updateTrack(null)
+        isPlayingJellyfinPodcast = false
+        lastNotificationScrubDisabled = null
         mediaSession?.run {
             removeSession(this)
             player.release()
