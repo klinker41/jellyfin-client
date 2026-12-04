@@ -14,6 +14,7 @@ import com.makd.afinity.data.database.entities.AudiobookshelfItemEntity
 import com.makd.afinity.data.database.entities.AudiobookshelfLibraryEntity
 import com.makd.afinity.data.database.entities.AudiobookshelfProgressEntity
 import com.makd.afinity.data.models.audiobookshelf.AbsDownloadStatus
+import com.makd.afinity.data.models.audiobookshelf.AbsYearStats
 import com.makd.afinity.data.models.audiobookshelf.AudibleRating
 import com.makd.afinity.data.models.audiobookshelf.AudioTrack
 import com.makd.afinity.data.models.audiobookshelf.AudiobookshelfSeries
@@ -22,6 +23,7 @@ import com.makd.afinity.data.models.audiobookshelf.Author
 import com.makd.afinity.data.models.audiobookshelf.BatchLocalSessionRequest
 import com.makd.afinity.data.models.audiobookshelf.Bookmark
 import com.makd.afinity.data.models.audiobookshelf.BookmarkRequest
+import com.makd.afinity.data.models.audiobookshelf.ContinueListeningVisibilityRequest
 import com.makd.afinity.data.models.audiobookshelf.DeviceInfo
 import com.makd.afinity.data.models.audiobookshelf.Library
 import com.makd.afinity.data.models.audiobookshelf.LibraryItem
@@ -32,7 +34,6 @@ import com.makd.afinity.data.models.audiobookshelf.LocalSessionData
 import com.makd.afinity.data.models.audiobookshelf.LoginRequest
 import com.makd.afinity.data.models.audiobookshelf.MediaProgress
 import com.makd.afinity.data.models.audiobookshelf.MediaProgressSyncData
-import com.makd.afinity.data.models.audiobookshelf.PersonalizedSection
 import com.makd.afinity.data.models.audiobookshelf.PersonalizedView
 import com.makd.afinity.data.models.audiobookshelf.PlaybackSession
 import com.makd.afinity.data.models.audiobookshelf.PlaybackSessionRequest
@@ -44,6 +45,7 @@ import com.makd.afinity.data.models.server.AddressCheck
 import com.makd.afinity.data.network.AudiobookshelfApiService
 import com.makd.afinity.data.network.AudnexusApiService
 import com.makd.afinity.data.repository.AbsItemFilter
+import com.makd.afinity.data.repository.AbsSessionNotFoundException
 import com.makd.afinity.data.repository.AudiobookshelfConfig
 import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.FilteredItemsResult
@@ -81,6 +83,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
@@ -163,6 +166,7 @@ constructor(
     override val currentConfig: StateFlow<AudiobookshelfConfig?> = _currentConfig.asStateFlow()
 
     @Volatile private var cachedBookmarksSignature: Int? = null
+    @Volatile private var lastUnresolvedInProgressIds: Set<String> = emptySet()
 
     private val _activeContextFlow = MutableStateFlow<Pair<String, UUID>?>(null)
     private var activeContext: Pair<String, UUID>?
@@ -243,6 +247,8 @@ constructor(
             setOf("ca", "uk", "au", "fr", "de", "jp", "it", "in", "es")
         private const val ENRICHMENT_TTL_MS = 15 * 60 * 1000L
         private const val ENRICHMENT_CACHE_MAX_ENTRIES = 64
+        private const val LOGOUT_SERVER_TIMEOUT_MS = 5_000L
+        private const val HTTP_NOT_FOUND = 404
     }
 
     private data class EnrichmentEntry(val fetchedAt: Long, val value: Any)
@@ -403,16 +409,14 @@ constructor(
         Timber.d("Audiobookshelf Context Switched. Authenticated: ${_isAuthenticated.value}")
     }
 
-    @Volatile override var cachedGenreSections: List<PersonalizedSection> = emptyList()
-
     override fun clearPersonalizedCache() {
         _personalizedCache.value = emptyMap()
-        cachedGenreSections = emptyList()
     }
 
     override fun clearActiveSession() {
         activeContext = null
         cachedBookmarksSignature = null
+        lastUnresolvedInProgressIds = emptySet()
         _currentSessionId.value = null
         securePreferencesRepository.clearActiveAudiobookshelfCache()
         _isAuthenticated.value = false
@@ -563,6 +567,12 @@ constructor(
                 activeContext ?: return@withContext Result.failure(Exception("No active session"))
 
             try {
+                if (canReachServer()) {
+                    withTimeoutOrNull(LOGOUT_SERVER_TIMEOUT_MS) {
+                        flushBeforeLogout(currentServerId, currentUserId)
+                    }
+                }
+
                 securePreferencesRepository.clearAudiobookshelfAuthForUser(
                     currentServerId,
                     currentUserId,
@@ -571,7 +581,7 @@ constructor(
                 audiobookshelfDao.deleteConfig(currentServerId, currentUserId.toString())
                 audiobookshelfDao.deleteAllLibraries(currentServerId, currentUserId.toString())
                 audiobookshelfDao.deleteAllItems(currentServerId, currentUserId.toString())
-                audiobookshelfDao.deleteAllProgress(currentServerId, currentUserId.toString())
+                audiobookshelfDao.deleteSyncedProgress(currentServerId, currentUserId.toString())
 
                 _isAuthenticated.value = false
                 _currentConfig.value = null
@@ -585,6 +595,26 @@ constructor(
                 Timber.e(e, "Audiobookshelf logout failed")
                 Result.failure(e)
             }
+        }
+    }
+
+    private suspend fun flushBeforeLogout(serverId: String, userId: UUID) {
+        syncPendingProgress(serverId, userId).onFailure {
+            Timber.w(it, "Pending progress not flushed before logout")
+        }
+        syncPendingBookmarks()
+        try {
+            val response =
+                apiService
+                    .get()
+                    .logout(securePreferencesRepository.getCachedAudiobookshelfRefreshToken())
+            if (!response.isSuccessful) {
+                Timber.w("Audiobookshelf server logout returned ${response.code()}")
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Audiobookshelf server logout failed")
         }
     }
 
@@ -1321,12 +1351,11 @@ constructor(
                 if (!canReachServer()) {
                     return@withContext Result.failure(Exception("No network connection"))
                 }
-                val response = apiService.get().getMe()
-                val body = response.body()
-                if (!response.isSuccessful || body == null) {
-                    return@withContext Result.failure(Exception("Failed to load bookmarks"))
-                }
-                val bookmarks = body.bookmarks.orEmpty()
+                val bookmarks =
+                    fetchBookmarkList()
+                        ?: return@withContext Result.failure(
+                            Exception("Failed to load bookmarks"),
+                        )
                 cacheBookmarks(bookmarks)
                 Result.success(bookmarks)
             } catch (e: CancellationException) {
@@ -1489,27 +1518,15 @@ constructor(
                     return@withContext Result.failure(Exception("No network connection"))
                 }
 
-                val meResponse = apiService.get().getMe()
-                val progressList =
-                    if (meResponse.isSuccessful && meResponse.body() != null) {
-                        val progress = meResponse.body()!!.mediaProgress.orEmpty()
-                        progress.forEach { cacheProgress(it) }
-                        progress
-                    } else {
-                        emptyList()
-                    }
+                val progressList = fetchProgressList().orEmpty()
+                progressList.forEach { cacheProgress(it) }
 
                 try {
-                    val response = apiService.get().getItemsInProgress()
-                    if (response.isSuccessful && response.body() != null) {
-                        response.body()!!.libraryItems.forEach { item ->
-                            upsertItemPreservingEpisodeCount(
-                                item,
-                                currentServerId,
-                                currentUserId.toString(),
-                            )
-                        }
-                    }
+                    refreshMissingInProgressItems(
+                        progressList,
+                        currentServerId,
+                        currentUserId.toString(),
+                    )
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -1525,6 +1542,115 @@ constructor(
             }
         }
     }
+
+    private suspend fun fetchProgressList(): List<MediaProgress>? {
+        val response = apiService.get().getMyProgress()
+        if (response.isSuccessful) return response.body()?.mediaProgress
+        if (response.code() != HTTP_NOT_FOUND) return null
+        val meResponse = apiService.get().getMe()
+        return if (meResponse.isSuccessful) meResponse.body()?.mediaProgress.orEmpty() else null
+    }
+
+    private suspend fun fetchBookmarkList(): List<Bookmark>? {
+        val response = apiService.get().getMyBookmarks()
+        if (response.isSuccessful) return response.body()?.bookmarks
+        if (response.code() != HTTP_NOT_FOUND) return null
+        val meResponse = apiService.get().getMe()
+        return if (meResponse.isSuccessful) meResponse.body()?.bookmarks.orEmpty() else null
+    }
+
+    private suspend fun refreshMissingInProgressItems(
+        progressList: List<MediaProgress>,
+        serverId: String,
+        userId: String,
+    ) {
+        val inProgressIds =
+            progressList.filterNot { it.isFinished }.map { it.libraryItemId }.distinct()
+        if (inProgressIds.isEmpty()) return
+        val existing = audiobookshelfDao.getExistingItemIds(serverId, userId, inProgressIds).toSet()
+        val missing = inProgressIds.filterNot { it in existing }.toSet()
+        if (missing.isEmpty() || missing == lastUnresolvedInProgressIds) return
+        val response = apiService.get().getItemsInProgress()
+        val items = response.body()?.libraryItems
+        if (!response.isSuccessful || items == null) return
+        items.forEach { item -> upsertItemPreservingEpisodeCount(item, serverId, userId) }
+        lastUnresolvedInProgressIds = missing - items.map { it.id }.toSet()
+    }
+
+    override suspend fun setContinueListeningHidden(
+        itemId: String,
+        episodeId: String?,
+        hidden: Boolean,
+    ): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            val (serverId, userUuid) =
+                activeContext ?: return@withContext Result.failure(Exception("No active session"))
+            try {
+                if (!canReachServer()) {
+                    return@withContext Result.failure(Exception("No network connection"))
+                }
+                val body = ContinueListeningVisibilityRequest(hideFromContinueListening = hidden)
+                val response =
+                    if (episodeId != null) {
+                        apiService
+                            .get()
+                            .setEpisodeContinueListeningVisibility(itemId, episodeId, body)
+                    } else {
+                        apiService.get().setContinueListeningVisibility(itemId, body)
+                    }
+                if (!response.isSuccessful) {
+                    return@withContext Result.failure(
+                        Exception("Failed to update Continue Listening: ${response.code()}"),
+                    )
+                }
+                audiobookshelfDao.setHideFromContinueListening(
+                    itemId,
+                    episodeId,
+                    serverId,
+                    userUuid.toString(),
+                    hidden,
+                )
+                Result.success(Unit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to update Continue Listening for $itemId")
+                Result.failure(e)
+            }
+        }
+
+    override suspend fun setSeriesContinueListeningHidden(
+        seriesId: String,
+        hidden: Boolean,
+    ): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            if (activeContext == null) {
+                return@withContext Result.failure(Exception("No active session"))
+            }
+            try {
+                if (!canReachServer()) {
+                    return@withContext Result.failure(Exception("No network connection"))
+                }
+                val response =
+                    if (hidden) {
+                        apiService.get().hideSeriesFromContinueListening(seriesId)
+                    } else {
+                        apiService.get().showSeriesInContinueListening(seriesId)
+                    }
+                if (response.isSuccessful) {
+                    Result.success(Unit)
+                } else {
+                    Result.failure(
+                        Exception("Failed to update Continue Series: ${response.code()}"),
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to update Continue Series for $seriesId")
+                Result.failure(e)
+            }
+        }
 
     override suspend fun updateProgress(
         itemId: String,
@@ -1861,15 +1987,15 @@ constructor(
                         currentTime = currentTime,
                         timeListened = timeListened,
                         duration = duration,
-                        progress = if (duration > 0) currentTime / duration else 0.0,
                     )
 
                 val response = apiService.get().syncPlaybackSession(sessionId, syncData)
 
-                if (response.isSuccessful) {
-                    Result.success(Unit)
-                } else {
-                    Result.failure(Exception("Failed to sync session: ${response.message()}"))
+                when {
+                    response.isSuccessful -> Result.success(Unit)
+                    response.code() == 404 -> Result.failure(AbsSessionNotFoundException(sessionId))
+                    else ->
+                        Result.failure(Exception("Failed to sync session: ${response.message()}"))
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -1901,21 +2027,109 @@ constructor(
                         currentTime = currentTime,
                         timeListened = timeListened,
                         duration = duration,
-                        progress = if (duration > 0) currentTime / duration else 0.0,
                     )
 
                 val response = apiService.get().closePlaybackSession(sessionId, syncData)
 
-                if (response.isSuccessful) {
-                    Result.success(Unit)
-                } else {
-                    Result.failure(Exception("Failed to close session: ${response.message()}"))
+                when {
+                    response.isSuccessful -> Result.success(Unit)
+                    response.code() == 404 -> Result.failure(AbsSessionNotFoundException(sessionId))
+                    else ->
+                        Result.failure(Exception("Failed to close session: ${response.message()}"))
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to close playback session")
                 Result.failure(e)
+            }
+        }
+    }
+
+    override suspend fun recordSyncedProgress(
+        itemId: String,
+        episodeId: String?,
+        currentTime: Double,
+        duration: Double,
+    ) {
+        withContext(Dispatchers.IO) {
+            val (serverId, userUuid) = activeContext ?: return@withContext
+            val userId = userUuid.toString()
+            try {
+                val existing =
+                    if (episodeId != null) {
+                        audiobookshelfDao.getProgressForEpisode(itemId, episodeId, serverId, userId)
+                    } else {
+                        audiobookshelfDao.getProgressForItem(itemId, serverId, userId)
+                    }
+                val now = System.currentTimeMillis()
+                val rowId = "${itemId}_${episodeId ?: ""}"
+                val base =
+                    existing
+                        ?: AudiobookshelfProgressEntity(
+                            id = rowId,
+                            jellyfinServerId = serverId,
+                            jellyfinUserId = userId,
+                            libraryItemId = itemId,
+                            episodeId = episodeId,
+                            currentTime = currentTime,
+                            duration = duration,
+                            progress = 0.0,
+                            isFinished = false,
+                            lastUpdate = now,
+                            startedAt = now,
+                            finishedAt = null,
+                            pendingSync = false,
+                        )
+                val updated =
+                    base.copy(
+                        id = rowId,
+                        currentTime = currentTime,
+                        duration = duration,
+                        progress = if (duration > 0) currentTime / duration else 0.0,
+                        pendingSync = base.pendingSync && base.pendingTimeListened > 0.0,
+                        hideFromContinueListening =
+                            base.hideFromContinueListening && base.currentTime == currentTime,
+                    )
+                audiobookshelfDao.insertProgress(updated)
+                pruneDuplicateProgress(serverId, userId, itemId, episodeId, rowId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Failed to record synced progress for $itemId")
+            }
+        }
+    }
+
+    override suspend fun pullServerProgress(itemId: String, episodeId: String?): MediaProgress? =
+        withContext(Dispatchers.IO) {
+            if (!canReachServer()) return@withContext null
+            try {
+                val response =
+                    if (episodeId != null) {
+                        apiService.get().getEpisodeMediaProgress(itemId, episodeId)
+                    } else {
+                        apiService.get().getMediaProgress(itemId)
+                    }
+                val remote = response.body()?.takeIf { response.isSuccessful }
+                if (remote != null && applyRemoteProgress(listOf(remote)) > 0) remote else null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Failed to pull server progress for $itemId")
+                null
+            }
+        }
+
+    override suspend fun applyRemoteEpisodeAdded(itemId: String) {
+        withContext(Dispatchers.IO) {
+            val (serverId, userUuid) = activeContext ?: return@withContext
+            try {
+                adjustEpisodesIncomplete(itemId, serverId, userUuid.toString(), 1)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Failed to count new episode for $itemId")
             }
         }
     }
@@ -2215,6 +2429,7 @@ constructor(
                             startedAt = remote.startedAt,
                             finishedAt = remote.finishedAt,
                             pendingSync = false,
+                            hideFromContinueListening = remote.hideFromContinueListening == true,
                         ),
                     )
                     pruneDuplicateProgress(
@@ -2335,6 +2550,7 @@ constructor(
                 startedAt = progress.startedAt,
                 finishedAt = progress.finishedAt,
                 pendingSync = false,
+                hideFromContinueListening = progress.hideFromContinueListening == true,
             )
 
         audiobookshelfDao.insertProgress(entity)
@@ -2508,6 +2724,61 @@ constructor(
                 Timber.e(e, "Error fetching listening stats")
                 Result.failure(e)
             }
+        }
+    }
+
+    override suspend fun getYearStats(year: Int): Result<AbsYearStats> =
+        withContext(Dispatchers.IO) {
+            try {
+                if (!canReachServer()) {
+                    return@withContext Result.failure(Exception("No network connection"))
+                }
+                val response = apiService.get().getYearStats(year)
+                val body = response.body()
+                if (response.isSuccessful && body != null) {
+                    Result.success(withLongestAsLibraryItem(body))
+                } else {
+                    Result.failure(Exception("Failed to get year stats: ${response.code()}"))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Error fetching year stats")
+                Result.failure(e)
+            }
+        }
+
+    override suspend fun getCachedItems(itemIds: List<String>): List<LibraryItem> =
+        withContext(Dispatchers.IO) {
+            val (serverId, userId) = activeContext ?: return@withContext emptyList()
+            if (itemIds.isEmpty()) return@withContext emptyList()
+            try {
+                audiobookshelfDao.getItemsByIds(serverId, userId.toString(), itemIds).map {
+                    it.toLibraryItem()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Failed to read cached items")
+                emptyList()
+            }
+        }
+
+    private suspend fun withLongestAsLibraryItem(stats: AbsYearStats): AbsYearStats {
+        val longest = stats.longestAudiobookFinished ?: return stats
+        val libraryItemId =
+            try {
+                fetchProgressList()?.firstOrNull { it.mediaItemId == longest.id }?.libraryItemId
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Could not resolve the longest finished book")
+                null
+            }
+        return if (libraryItemId != null) {
+            stats.copy(longestAudiobookFinished = longest.copy(id = libraryItemId))
+        } else {
+            stats
         }
     }
 
@@ -2783,6 +3054,7 @@ constructor(
             lastUpdate = lastUpdate,
             startedAt = startedAt,
             finishedAt = finishedAt,
+            hideFromContinueListening = hideFromContinueListening,
         )
     }
 }

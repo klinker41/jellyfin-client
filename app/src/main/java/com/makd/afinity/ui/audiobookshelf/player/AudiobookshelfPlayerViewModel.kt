@@ -14,6 +14,7 @@ import com.makd.afinity.cast.MIN_CAST_SPEED
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.audiobookshelf.Bookmark
 import com.makd.afinity.data.models.player.PlaybackStats
+import com.makd.afinity.data.models.player.SeekStep
 import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.SecurePreferencesRepository
@@ -24,14 +25,17 @@ import com.makd.afinity.player.LastPlayback
 import com.makd.afinity.player.LastPlaybackStore
 import com.makd.afinity.player.audiobook.AudiobookNotFoundException
 import com.makd.afinity.player.audiobook.JellyfinAudiobookStarter
+import com.makd.afinity.player.audiobookshelf.ARTWORK_WIDTH_PX
 import com.makd.afinity.player.audiobookshelf.AbsPlaybackStarter
 import com.makd.afinity.player.audiobookshelf.AbsServerUrlUnavailableException
+import com.makd.afinity.player.audiobookshelf.AudiobookPlayerSettings
 import com.makd.afinity.player.audiobookshelf.AudiobookSource
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfEqualizerManager
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackManager
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfSkipSilenceManager
 import com.makd.afinity.player.common.EqualizerPreset
+import com.makd.afinity.ui.audiobookshelf.withAbsWidth
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
@@ -65,6 +69,7 @@ constructor(
     private val jellyfinAudiobookStarter: JellyfinAudiobookStarter,
     private val lastPlaybackStore: LastPlaybackStore,
     private val sessionManager: SessionManager,
+    private val playerSettings: AudiobookPlayerSettings,
     preferencesRepository: PreferencesRepository,
     private val continueListeningQueue: ContinueListeningQueue,
 ) : ViewModel() {
@@ -91,6 +96,10 @@ constructor(
     val currentConfig = audiobookshelfRepository.currentConfig
     val equalizerState = equalizerManager.state
     val skipSilenceEnabled = skipSilenceManager.isEnabled
+    val seekBackStep: StateFlow<SeekStep> = playerSettings.seekBack
+    val seekForwardStep: StateFlow<SeekStep> = playerSettings.seekForward
+    val smartRewindEnabled: StateFlow<Boolean> = playerSettings.smartRewind
+    val shakeToExtendEnabled: StateFlow<Boolean> = playerSettings.shakeToExtend
 
     val isAbsCasting: StateFlow<Boolean> =
         castManager.castState
@@ -164,7 +173,8 @@ constructor(
             startGlobalTimeSeconds = state.currentTime,
             displayTitle = state.displayTitle,
             author = state.displayAuthor,
-            coverUrl = state.coverUrl,
+            coverUrl =
+                if (isJellyfin) state.coverUrl else state.coverUrl?.withAbsWidth(ARTWORK_WIDTH_PX),
             baseUrl = baseUrl,
             token = token,
             playbackSpeed = state.playbackSpeed,
@@ -263,24 +273,46 @@ constructor(
     }
 
     fun skipForward() {
+        val step = seekForwardStep.value
         if (isAbsCasting.value) {
             val newPos =
-                (castManager.castState.value.currentPosition + 30_000L).coerceAtMost(
+                (castManager.castState.value.currentPosition + step.millis).coerceAtMost(
                     (playbackManager.playbackState.value.duration * 1000).toLong(),
                 )
             castManager.seekAbsGlobalPosition(newPos)
         } else {
-            audiobookshelfPlayer.skipForward(30)
+            audiobookshelfPlayer.skipForward(step.seconds)
         }
     }
 
     fun skipBackward() {
+        val step = seekBackStep.value
         if (isAbsCasting.value) {
-            val newPos = (castManager.castState.value.currentPosition - 30_000L).coerceAtLeast(0L)
+            val newPos =
+                (castManager.castState.value.currentPosition - step.millis).coerceAtLeast(0L)
             castManager.seekAbsGlobalPosition(newPos)
         } else {
-            audiobookshelfPlayer.skipBackward(30)
+            audiobookshelfPlayer.skipBackward(step.seconds)
         }
+    }
+
+    fun cycleSeekBackStep() {
+        playerSettings.setSeekBack(nextSeekStep(seekBackStep.value))
+    }
+
+    fun cycleSeekForwardStep() {
+        playerSettings.setSeekForward(nextSeekStep(seekForwardStep.value))
+    }
+
+    private fun nextSeekStep(step: SeekStep): SeekStep =
+        SeekStep.entries[(step.ordinal + 1) % SeekStep.entries.size]
+
+    fun setSmartRewind(enabled: Boolean) {
+        playerSettings.setSmartRewind(enabled)
+    }
+
+    fun setShakeToExtend(enabled: Boolean) {
+        playerSettings.setShakeToExtend(enabled)
     }
 
     fun seekToChapter(chapterIndex: Int) {
@@ -307,6 +339,14 @@ constructor(
 
     fun cancelSleepTimer() {
         audiobookshelfPlayer.cancelSleepTimer()
+    }
+
+    fun adjustSleepTimer(deltaMinutes: Int) {
+        audiobookshelfPlayer.adjustSleepTimer(deltaMinutes)
+    }
+
+    fun adjustChapterSleepTimer(delta: Int) {
+        audiobookshelfPlayer.adjustChapterSleepTimer(delta)
     }
 
     val bookmarks: StateFlow<List<Bookmark>> =

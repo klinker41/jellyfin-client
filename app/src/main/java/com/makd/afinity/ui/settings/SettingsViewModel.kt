@@ -41,7 +41,9 @@ import com.makd.afinity.data.repository.home.HomeLayoutPreferencesRepository
 import com.makd.afinity.data.repository.server.ServerRepository
 import com.makd.afinity.data.repository.subtitles.DeviceSubtitleStore
 import com.makd.afinity.data.repository.subtitles.SubtitleScope
+import com.makd.afinity.player.audiobookshelf.AudiobookPlayerSettings
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
+import com.makd.afinity.player.audiobookshelf.BedtimeTimerSettings
 import com.makd.afinity.player.common.TrackSelection
 import com.makd.afinity.ui.settings.servers.ServerWithUserCount
 import com.makd.afinity.util.NetworkConnectivityMonitor
@@ -95,10 +97,13 @@ constructor(
     private val adminRepository: ServerAdminRepository,
     private val deviceSubtitleStore: DeviceSubtitleStore,
     private val deletedItemsRepository: DeletedItemsRepository,
+    private val audiobookPlayerSettings: AudiobookPlayerSettings,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
+
+    val bedtimeTimer: StateFlow<BedtimeTimerSettings> = audiobookPlayerSettings.bedtime
 
     val controlPanelStatus: StateFlow<ControlPanelStatus> =
         combine(
@@ -1283,6 +1288,26 @@ constructor(
         }
     }
 
+    fun setBedtimeTimerEnabled(enabled: Boolean) {
+        audiobookPlayerSettings.updateBedtime { it.copy(enabled = enabled) }
+    }
+
+    fun setBedtimeStart(minutes: Int) {
+        audiobookPlayerSettings.updateBedtime { it.copy(startMinutes = minutes) }
+    }
+
+    fun setBedtimeEnd(minutes: Int) {
+        audiobookPlayerSettings.updateBedtime { it.copy(endMinutes = minutes) }
+    }
+
+    fun setBedtimeLength(minutes: Int) {
+        audiobookPlayerSettings.updateBedtime { it.copy(lengthMinutes = minutes) }
+    }
+
+    fun setBedtimeRewind(enabled: Boolean) {
+        audiobookPlayerSettings.updateBedtime { it.copy(rewind = enabled) }
+    }
+
     fun toggleAbsSwipeToSkip(enabled: Boolean) {
         viewModelScope.launch {
             try {
@@ -1375,6 +1400,14 @@ constructor(
                 _uiState.value = _uiState.value.copy(isLoggingOut = true)
 
                 withContext(NonCancellable) {
+                    try {
+                        audiobookshelfPlayer.releaseAndAwaitFinalSave()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Timber.w(e, "Failed to stop Audiobookshelf playback before logout")
+                    }
+
                     appDataRepository.clearAllData()
 
                     authRepository.logout()
@@ -1388,7 +1421,6 @@ constructor(
                     }
 
                     try {
-                        audiobookshelfPlayer.release()
                         audiobookshelfRepository.logout()
                     } catch (e: CancellationException) {
                         throw e

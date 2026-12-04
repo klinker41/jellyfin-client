@@ -86,6 +86,7 @@ class AudiobookshelfLibrarySpeedTest {
                 jellyfinReporter = mockk<JellyfinAudiobookReporter>(relaxed = true),
                 libraryPlaybackSpeedStore = speedStore,
                 continueListeningQueue = ContinueListeningQueue(),
+                settings = AudiobookPlayerSettings(context),
             )
     }
 

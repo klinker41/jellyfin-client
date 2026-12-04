@@ -17,6 +17,7 @@ import com.makd.afinity.player.ContinueListeningQueue
 import com.makd.afinity.player.LastPlaybackStore
 import com.makd.afinity.player.audiobook.JellyfinAudiobookStarter
 import com.makd.afinity.player.audiobookshelf.AbsPlaybackStarter
+import com.makd.afinity.player.audiobookshelf.AudiobookPlayerSettings
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfEqualizerManager
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackManager
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackState
@@ -101,6 +102,7 @@ class AudiobookshelfPlayerViewModelTest {
                 sessionManager = sessionManager,
                 preferencesRepository = preferencesRepository,
                 continueListeningQueue = ContinueListeningQueue(),
+                playerSettings = mockk<AudiobookPlayerSettings>(relaxed = true),
             )
     }
 

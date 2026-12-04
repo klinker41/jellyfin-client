@@ -1,5 +1,6 @@
 package com.makd.afinity.data.repository
 
+import com.makd.afinity.data.models.audiobookshelf.AbsYearStats
 import com.makd.afinity.data.models.audiobookshelf.AudibleRating
 import com.makd.afinity.data.models.audiobookshelf.AudioTrack
 import com.makd.afinity.data.models.audiobookshelf.AudiobookshelfSeries
@@ -12,7 +13,6 @@ import com.makd.afinity.data.models.audiobookshelf.LibraryStats
 import com.makd.afinity.data.models.audiobookshelf.ListeningSessionsResponse
 import com.makd.afinity.data.models.audiobookshelf.ListeningStats
 import com.makd.afinity.data.models.audiobookshelf.MediaProgress
-import com.makd.afinity.data.models.audiobookshelf.PersonalizedSection
 import com.makd.afinity.data.models.audiobookshelf.PersonalizedView
 import com.makd.afinity.data.models.audiobookshelf.PlaybackSession
 import com.makd.afinity.data.models.audiobookshelf.SearchResponse
@@ -34,8 +34,6 @@ interface AudiobookshelfRepository {
     fun clearActiveSession()
 
     fun clearPersonalizedCache()
-
-    var cachedGenreSections: List<PersonalizedSection>
 
     val currentSessionId: StateFlow<String?>
 
@@ -146,6 +144,14 @@ interface AudiobookshelfRepository {
         timeListened: Double = 0.0,
     ): Result<MediaProgress>
 
+    suspend fun setContinueListeningHidden(
+        itemId: String,
+        episodeId: String?,
+        hidden: Boolean,
+    ): Result<Unit>
+
+    suspend fun setSeriesContinueListeningHidden(seriesId: String, hidden: Boolean): Result<Unit>
+
     suspend fun applyRemoteProgress(progressList: List<MediaProgress>): Int
 
     suspend fun applyRemoteItem(item: LibraryItem)
@@ -176,6 +182,17 @@ interface AudiobookshelfRepository {
         duration: Double,
     ): Result<Unit>
 
+    suspend fun recordSyncedProgress(
+        itemId: String,
+        episodeId: String?,
+        currentTime: Double,
+        duration: Double,
+    )
+
+    suspend fun pullServerProgress(itemId: String, episodeId: String?): MediaProgress?
+
+    suspend fun applyRemoteEpisodeAdded(itemId: String)
+
     val currentActiveContext: Pair<String, UUID>?
 
     suspend fun syncPendingProgress(serverId: String, userId: UUID): Result<Int>
@@ -191,6 +208,10 @@ interface AudiobookshelfRepository {
     ): Result<List<LibraryItem>>
 
     suspend fun getListeningStats(): Result<ListeningStats>
+
+    suspend fun getYearStats(year: Int): Result<AbsYearStats>
+
+    suspend fun getCachedItems(itemIds: List<String>): List<LibraryItem>
 
     suspend fun getListeningSessions(itemsPerPage: Int = 15): Result<ListeningSessionsResponse>
 
@@ -216,6 +237,9 @@ interface AudiobookshelfRepository {
         allowNetwork: Boolean = true,
     ): Result<AudibleRating?>
 }
+
+class AbsSessionNotFoundException(sessionId: String) :
+    Exception("Playback session $sessionId is no longer open on the server")
 
 data class AudiobookshelfConfig(val serverUrl: String, val absUserId: String, val username: String)
 

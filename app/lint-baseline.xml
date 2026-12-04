@@ -63,7 +63,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/widget/AudioWidgetConfigScreen.kt"
-            line="120"
+            line="123"
             column="21"/>
     </issue>
 
@@ -74,7 +74,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/widget/AudioWidgetConfigScreen.kt"
-            line="159"
+            line="162"
             column="17"/>
     </issue>
 
@@ -96,7 +96,7 @@
         errorLine2="            ^">
         <location
             file="src/main/java/com/makd/afinity/ui/audiobookshelf/player/AudiobookshelfPlayerScreen.kt"
-            line="130"
+            line="134"
             column="13"/>
     </issue>
 
@@ -107,7 +107,7 @@
         errorLine2="            ^">
         <location
             file="src/main/java/com/makd/afinity/ui/audiobookshelf/player/AudiobookshelfPlayerScreen.kt"
-            line="145"
+            line="149"
             column="13"/>
     </issue>
 
@@ -701,7 +701,7 @@
         errorLine2="    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/search/SearchScreen.kt"
-            line="206"
+            line="209"
             column="5"/>
     </issue>
 
@@ -712,7 +712,7 @@
         errorLine2="                    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/search/SearchScreen.kt"
-            line="337"
+            line="340"
             column="21"/>
     </issue>
 
@@ -723,7 +723,7 @@
         errorLine2="                    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/search/SearchScreen.kt"
-            line="361"
+            line="364"
             column="21"/>
     </issue>
 
@@ -844,7 +844,7 @@
         errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="1486"
+            line="1492"
             column="37"/>
     </issue>
 
@@ -901,6 +901,72 @@
             file="src/main/java/com/makd/afinity/ui/admin/components/AdminSchedulePickers.kt"
             line="57"
             column="18"/>
+    </issue>
+
+    <issue
+        id="NonObservableLocale"
+        message="Reading locale in a non-observable way in a composable function"
+        errorLine1="    val locale = Locale.getDefault()"
+        errorLine2="                 ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/makd/afinity/ui/audiobookshelf/rewind/RewindCards.kt"
+            line="617"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="NonObservableLocale"
+        message="Reading locale in a non-observable way in a composable function"
+        errorLine1="    val locale = Locale.getDefault()"
+        errorLine2="                 ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/makd/afinity/ui/audiobookshelf/rewind/RewindCards.kt"
+            line="1107"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="NonObservableLocale"
+        message="Reading locale in a non-observable way in a composable function"
+        errorLine1="    val locale = Locale.getDefault()"
+        errorLine2="                 ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/makd/afinity/ui/audiobookshelf/rewind/RewindCards.kt"
+            line="1197"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="NonObservableLocale"
+        message="Reading locale in a non-observable way in a composable function"
+        errorLine1="    val locale = Locale.getDefault()"
+        errorLine2="                 ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/makd/afinity/ui/audiobookshelf/rewind/RewindCards.kt"
+            line="1259"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="NonObservableLocale"
+        message="Reading locale in a non-observable way in a composable function"
+        errorLine1="    val locale = Locale.getDefault()"
+        errorLine2="                 ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/makd/afinity/ui/audiobookshelf/rewind/RewindShareImage.kt"
+            line="142"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="NonObservableLocale"
+        message="Reading locale in a non-observable way in a composable function"
+        errorLine1="                        .uppercase(Locale.getDefault()),"
+        errorLine2="                                   ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/makd/afinity/ui/audiobookshelf/rewind/RewindShareImage.kt"
+            line="363"
+            column="36"/>
     </issue>
 
     <issue
@@ -998,7 +1064,7 @@
         errorLine2="                    ~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/widget/AudioWidgetActionReceiver.kt"
-            line="39"
+            line="41"
             column="21"/>
     </issue>
 
@@ -1009,7 +1075,7 @@
         errorLine2="                                 ~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/widget/AudioWidgetActionReceiver.kt"
-            line="39"
+            line="41"
             column="34"/>
     </issue>
 
@@ -1020,7 +1086,7 @@
         errorLine2="                    ~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/widget/AudioWidgetActionReceiver.kt"
-            line="43"
+            line="45"
             column="21"/>
     </issue>
 
@@ -1031,7 +1097,7 @@
         errorLine2="                                 ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/widget/AudioWidgetActionReceiver.kt"
-            line="43"
+            line="45"
             column="34"/>
     </issue>
 
@@ -1966,7 +2032,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1138"
+            line="1143"
             column="5"/>
     </issue>
 
@@ -1977,7 +2043,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1157"
+            line="1162"
             column="5"/>
     </issue>
 
@@ -1988,7 +2054,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1319"
+            line="1324"
             column="5"/>
     </issue>
 
@@ -1999,7 +2065,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1322"
+            line="1327"
             column="5"/>
     </issue>
 
@@ -2010,7 +2076,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1476"
+            line="1488"
             column="5"/>
     </issue>
 
@@ -2021,7 +2087,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1477"
+            line="1489"
             column="5"/>
     </issue>
 
@@ -2032,7 +2098,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1478"
+            line="1490"
             column="5"/>
     </issue>
 
@@ -2043,7 +2109,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1762"
+            line="1774"
             column="5"/>
     </issue>
 
@@ -2054,7 +2120,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1831"
+            line="1843"
             column="5"/>
     </issue>
 
@@ -2065,7 +2131,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1950"
+            line="1962"
             column="5"/>
     </issue>
 
@@ -2076,7 +2142,62 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="2609"
+            line="2621"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;minutes&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;cd_sleep_timer_less_minutes_fmt&quot;>Remove %1$d minutes&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="2780"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;minutes&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;cd_sleep_timer_more_minutes_fmt&quot;>Add %1$d minutes&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="2781"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;Rewind&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;rewind_title_fmt&quot;>%1$d Rewind&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="2865"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;finished&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;rewind_card_books_fmt&quot;>%1$d · %2$d finished&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="2964"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;Rewind&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;rewind_empty_body&quot;>Listen to something on Audiobookshelf and your %1$d Rewind will fill up.&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="2973"
             column="5"/>
     </issue>
 
@@ -2087,7 +2208,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="3697"
+            line="3832"
             column="5"/>
     </issue>
 
@@ -2098,7 +2219,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="3698"
+            line="3833"
             column="5"/>
     </issue>
 
@@ -2109,7 +2230,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="3710"
+            line="3845"
             column="5"/>
     </issue>
 
@@ -2120,7 +2241,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="3716"
+            line="3851"
             column="5"/>
     </issue>
 
@@ -2131,7 +2252,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="3727"
+            line="3862"
             column="5"/>
     </issue>
 
@@ -2142,7 +2263,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="3728"
+            line="3863"
             column="5"/>
     </issue>
 
@@ -2153,7 +2274,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="3745"
+            line="3880"
             column="5"/>
     </issue>
 
@@ -2164,7 +2285,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="3750"
+            line="3885"
             column="5"/>
     </issue>
 
@@ -2175,7 +2296,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="3761"
+            line="3896"
             column="5"/>
     </issue>
 
@@ -2190,7 +2311,7 @@
             column="5"/>
         <location
             file="src/main/res/values/strings.xml"
-            line="3773"
+            line="3908"
             column="5"
             message="Conflicting number of arguments (0) here"/>
     </issue>
@@ -2206,7 +2327,7 @@
             column="5"/>
         <location
             file="src/main/res/values/strings.xml"
-            line="3773"
+            line="3908"
             column="5"
             message="Conflicting number of arguments (0) here"/>
     </issue>
@@ -2222,7 +2343,7 @@
             column="5"/>
         <location
             file="src/main/res/values/strings.xml"
-            line="3773"
+            line="3908"
             column="5"
             message="Conflicting number of arguments (0) here"/>
     </issue>
@@ -2238,7 +2359,7 @@
             column="5"/>
         <location
             file="src/main/res/values/strings.xml"
-            line="3773"
+            line="3908"
             column="5"
             message="Conflicting number of arguments (0) here"/>
     </issue>
@@ -2254,7 +2375,7 @@
             column="5"/>
         <location
             file="src/main/res/values/strings.xml"
-            line="3643"
+            line="3778"
             column="5"
             message="Conflicting number of arguments (2) here"/>
     </issue>
@@ -2270,7 +2391,7 @@
             column="5"/>
         <location
             file="src/main/res/values/strings.xml"
-            line="1829"
+            line="1841"
             column="5"
             message="Conflicting number of arguments (1) here"/>
     </issue>
@@ -2286,7 +2407,7 @@
             column="5"/>
         <location
             file="src/main/res/values/strings.xml"
-            line="1138"
+            line="1143"
             column="5"
             message="Conflicting number of arguments (2) here"/>
     </issue>
@@ -2302,7 +2423,7 @@
             column="5"/>
         <location
             file="src/main/res/values/strings.xml"
-            line="1157"
+            line="1162"
             column="5"
             message="Conflicting number of arguments (2) here"/>
     </issue>
@@ -2466,6 +2587,28 @@
             file="src/main/java/com/makd/afinity/ui/components/filter/FilterSheetComponents.kt"
             line="73"
             column="65"/>
+    </issue>
+
+    <issue
+        id="FrequentlyChangingValue"
+        message="Reading a value annotated with @FrequentlyChangingValue inside composition"
+        errorLine1="                columnState.firstVisibleItemIndex == 0 &amp;&amp;"
+        errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/makd/afinity/ui/audiobookshelf/libraries/AudiobookshelfHomeTab.kt"
+            line="76"
+            column="29"/>
+    </issue>
+
+    <issue
+        id="FrequentlyChangingValue"
+        message="Reading a value annotated with @FrequentlyChangingValue inside composition"
+        errorLine1="                columnState.firstVisibleItemScrollOffset == 0"
+        errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/makd/afinity/ui/audiobookshelf/libraries/AudiobookshelfHomeTab.kt"
+            line="77"
+            column="29"/>
     </issue>
 
     <issue
@@ -2783,7 +2926,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="905"
+            line="910"
             column="13"/>
     </issue>
 
@@ -2794,7 +2937,18 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1032"
+            line="1037"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.cd_rewind_30` appears to be unused"
+        errorLine1="    &lt;string name=&quot;cd_rewind_30&quot;>Rewind 30 seconds&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="1057"
             column="13"/>
     </issue>
 
@@ -2805,7 +2959,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1083"
+            line="1088"
             column="13"/>
     </issue>
 
@@ -2816,7 +2970,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1084"
+            line="1089"
             column="13"/>
     </issue>
 
@@ -2827,7 +2981,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1085"
+            line="1090"
             column="13"/>
     </issue>
 
@@ -2838,7 +2992,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1086"
+            line="1091"
             column="13"/>
     </issue>
 
@@ -2849,7 +3003,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1166"
+            line="1171"
             column="13"/>
     </issue>
 
@@ -2860,7 +3014,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1304"
+            line="1309"
             column="13"/>
     </issue>
 
@@ -2871,7 +3025,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1320"
+            line="1325"
             column="13"/>
     </issue>
 
@@ -2882,7 +3036,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1346"
+            line="1351"
             column="13"/>
     </issue>
 
@@ -2893,7 +3047,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1347"
+            line="1352"
             column="13"/>
     </issue>
 
@@ -2904,7 +3058,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1348"
+            line="1353"
             column="13"/>
     </issue>
 
@@ -2915,7 +3069,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1349"
+            line="1354"
             column="13"/>
     </issue>
 
@@ -2926,7 +3080,7 @@
         errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1350"
+            line="1355"
             column="14"/>
     </issue>
 
@@ -2937,7 +3091,7 @@
         errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1354"
+            line="1359"
             column="14"/>
     </issue>
 
@@ -2948,7 +3102,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1363"
+            line="1368"
             column="13"/>
     </issue>
 
@@ -2959,7 +3113,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1364"
+            line="1369"
             column="13"/>
     </issue>
 
@@ -2970,7 +3124,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1365"
+            line="1370"
             column="13"/>
     </issue>
 
@@ -2981,7 +3135,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1593"
+            line="1605"
             column="13"/>
     </issue>
 
@@ -2992,7 +3146,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1594"
+            line="1606"
             column="13"/>
     </issue>
 
@@ -3003,7 +3157,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1595"
+            line="1607"
             column="13"/>
     </issue>
 
@@ -3014,7 +3168,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1608"
+            line="1620"
             column="13"/>
     </issue>
 
@@ -3025,7 +3179,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1645"
+            line="1657"
             column="13"/>
     </issue>
 
@@ -3036,7 +3190,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1666"
+            line="1678"
             column="13"/>
     </issue>
 
@@ -3047,7 +3201,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1672"
+            line="1684"
             column="13"/>
     </issue>
 
@@ -3058,7 +3212,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1684"
+            line="1696"
             column="13"/>
     </issue>
 
@@ -3069,7 +3223,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1690"
+            line="1702"
             column="13"/>
     </issue>
 
@@ -3080,7 +3234,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1691"
+            line="1703"
             column="13"/>
     </issue>
 
@@ -3091,7 +3245,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1713"
+            line="1725"
             column="13"/>
     </issue>
 
@@ -3102,7 +3256,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1718"
+            line="1730"
             column="13"/>
     </issue>
 
@@ -3113,7 +3267,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="2361"
+            line="2373"
             column="13"/>
     </issue>
 
@@ -3124,7 +3278,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="2624"
+            line="2636"
             column="13"/>
     </issue>
 
@@ -3135,7 +3289,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="2649"
+            line="2661"
             column="13"/>
     </issue>
 
@@ -3146,7 +3300,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="2682"
+            line="2694"
             column="13"/>
     </issue>
 
@@ -3157,7 +3311,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="2685"
+            line="2697"
             column="13"/>
     </issue>
 
@@ -3168,7 +3322,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="2754"
+            line="2766"
             column="13"/>
     </issue>
 
@@ -3179,7 +3333,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="2755"
+            line="2767"
             column="13"/>
     </issue>
 
@@ -3190,7 +3344,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="2756"
+            line="2768"
             column="13"/>
     </issue>
 
@@ -3201,7 +3355,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="2775"
+            line="2794"
             column="13"/>
     </issue>
 
@@ -3212,7 +3366,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="2791"
+            line="2810"
             column="13"/>
     </issue>
 
@@ -3223,7 +3377,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="2803"
+            line="2822"
             column="13"/>
     </issue>
 
@@ -3234,7 +3388,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="2804"
+            line="2823"
             column="13"/>
     </issue>
 
@@ -3245,7 +3399,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="2826"
+            line="2845"
             column="13"/>
     </issue>
 
@@ -3256,7 +3410,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="2883"
+            line="3018"
             column="13"/>
     </issue>
 
@@ -3267,7 +3421,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="3100"
+            line="3235"
             column="13"/>
     </issue>
 
@@ -3278,7 +3432,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="3102"
+            line="3237"
             column="13"/>
     </issue>
 
@@ -3289,7 +3443,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="3143"
+            line="3278"
             column="13"/>
     </issue>
 
@@ -3300,7 +3454,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="3163"
+            line="3298"
             column="13"/>
     </issue>
 
@@ -3311,7 +3465,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="3446"
+            line="3581"
             column="13"/>
     </issue>
 
@@ -3322,7 +3476,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="3447"
+            line="3582"
             column="13"/>
     </issue>
 
@@ -3333,7 +3487,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="3509"
+            line="3644"
             column="13"/>
     </issue>
 
@@ -3344,7 +3498,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="3706"
+            line="3841"
             column="13"/>
     </issue>
 
@@ -3355,7 +3509,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="3771"
+            line="3906"
             column="13"/>
     </issue>
 
@@ -3366,7 +3520,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="3772"
+            line="3907"
             column="13"/>
     </issue>
 
@@ -3377,7 +3531,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="3773"
+            line="3908"
             column="13"/>
     </issue>
 
@@ -3388,7 +3542,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="3840"
+            line="3975"
             column="13"/>
     </issue>
 
@@ -3399,7 +3553,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="3932"
+            line="4067"
             column="13"/>
     </issue>
 
@@ -3410,7 +3564,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="4011"
+            line="4146"
             column="13"/>
     </issue>
 
@@ -3421,7 +3575,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="4012"
+            line="4147"
             column="13"/>
     </issue>
 
@@ -4517,7 +4671,7 @@
         errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="175"
+            line="176"
             column="1"/>
     </issue>
 
@@ -4528,7 +4682,7 @@
         errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="176"
+            line="177"
             column="1"/>
     </issue>
 
@@ -4539,7 +4693,7 @@
         errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="177"
+            line="178"
             column="1"/>
     </issue>
 
@@ -4550,7 +4704,7 @@
         errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="178"
+            line="179"
             column="1"/>
     </issue>
 
@@ -4561,7 +4715,7 @@
         errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="180"
+            line="181"
             column="1"/>
     </issue>
 
@@ -4572,7 +4726,7 @@
         errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="182"
+            line="183"
             column="1"/>
     </issue>
 
@@ -4594,7 +4748,7 @@
         errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/StatusBarIcons.kt"
-            line="18"
+            line="19"
             column="1"/>
     </issue>
 
@@ -4645,6 +4799,17 @@
     <issue
         id="ComposeModifierMissing"
         message="This @Composable function emits content but doesn&apos;t have a modifier parameter.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#when-should-i-expose-modifier-parameters for more information."
+        errorLine1="fun AbsRewindScreen("
+        errorLine2="    ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/makd/afinity/ui/audiobookshelf/rewind/AbsRewindScreen.kt"
+            line="89"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ComposeModifierMissing"
+        message="This @Composable function emits content but doesn&apos;t have a modifier parameter.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#when-should-i-expose-modifier-parameters for more information."
         errorLine1="fun &lt;T : Any> AdminLoadContent("
         errorLine2="              ~~~~~~~~~~~~~~~~">
         <location
@@ -4682,7 +4847,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/widget/AudioWidgetConfigScreen.kt"
-            line="81"
+            line="84"
             column="5"/>
     </issue>
 
@@ -4704,7 +4869,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/audiobookshelf/libraries/AudiobookshelfHomeTab.kt"
-            line="45"
+            line="52"
             column="5"/>
     </issue>
 
@@ -4726,7 +4891,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/audiobookshelf/libraries/AudiobookshelfLibrariesScreen.kt"
-            line="45"
+            line="47"
             column="5"/>
     </issue>
 
@@ -6009,6 +6174,105 @@
     <issue
         id="ComposeModifierWithoutDefault"
         message="This @Composable function has a modifier parameter but it doesn&apos;t have a default value.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#modifiers-should-have-default-parameters for more information."
+        errorLine1="private fun CoverTile(url: String?, index: Int, modifier: Modifier, corner: Dp = 12.dp) {"
+        errorLine2="                                                ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/makd/afinity/ui/audiobookshelf/rewind/RewindCards.kt"
+            line="324"
+            column="49"/>
+    </issue>
+
+    <issue
+        id="ComposeModifierWithoutDefault"
+        message="This @Composable function has a modifier parameter but it doesn&apos;t have a default value.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#modifiers-should-have-default-parameters for more information."
+        errorLine1="private fun CoverWall(urls: List&lt;String>, columns: Int, rows: Int, modifier: Modifier) {"
+        errorLine2="                                                                   ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/makd/afinity/ui/audiobookshelf/rewind/RewindCards.kt"
+            line="444"
+            column="68"/>
+    </issue>
+
+    <issue
+        id="ComposeModifierWithoutDefault"
+        message="This @Composable function has a modifier parameter but it doesn&apos;t have a default value.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#modifiers-should-have-default-parameters for more information."
+        errorLine1="    modifier: Modifier,"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/makd/afinity/ui/audiobookshelf/rewind/RewindCards.kt"
+            line="747"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ComposeModifierWithoutDefault"
+        message="This @Composable function has a modifier parameter but it doesn&apos;t have a default value.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#modifiers-should-have-default-parameters for more information."
+        errorLine1="private fun ShareRing(share: Float, modifier: Modifier) {"
+        errorLine2="                                    ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/makd/afinity/ui/audiobookshelf/rewind/RewindCards.kt"
+            line="912"
+            column="37"/>
+    </issue>
+
+    <issue
+        id="ComposeModifierWithoutDefault"
+        message="This @Composable function has a modifier parameter but it doesn&apos;t have a default value.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#modifiers-should-have-default-parameters for more information."
+        errorLine1="private fun RhythmStat(value: String, label: String, modifier: Modifier) {"
+        errorLine2="                                                     ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/makd/afinity/ui/audiobookshelf/rewind/RewindCards.kt"
+            line="1427"
+            column="54"/>
+    </issue>
+
+    <issue
+        id="ComposeModifierWithoutDefault"
+        message="This @Composable function has a modifier parameter but it doesn&apos;t have a default value.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#modifiers-should-have-default-parameters for more information."
+        errorLine1="private fun FinishedBadge(modifier: Modifier) {"
+        errorLine2="                          ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/makd/afinity/ui/audiobookshelf/rewind/RewindCards.kt"
+            line="1516"
+            column="27"/>
+    </issue>
+
+    <issue
+        id="ComposeModifierWithoutDefault"
+        message="This @Composable function has a modifier parameter but it doesn&apos;t have a default value.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#modifiers-should-have-default-parameters for more information."
+        errorLine1="private fun ShareStatCell(stat: ShareStat, modifier: Modifier) {"
+        errorLine2="                                           ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/makd/afinity/ui/audiobookshelf/rewind/RewindShareImage.kt"
+            line="315"
+            column="44"/>
+    </issue>
+
+    <issue
+        id="ComposeModifierWithoutDefault"
+        message="This @Composable function has a modifier parameter but it doesn&apos;t have a default value.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#modifiers-should-have-default-parameters for more information."
+        errorLine1="    modifier: Modifier,"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/makd/afinity/ui/audiobookshelf/rewind/RewindShareImage.kt"
+            line="345"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ComposeModifierWithoutDefault"
+        message="This @Composable function has a modifier parameter but it doesn&apos;t have a default value.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#modifiers-should-have-default-parameters for more information."
+        errorLine1="private fun CoverSquare(cover: ImageBitmap?, index: Int, corner: Dp, modifier: Modifier) {"
+        errorLine2="                                                                     ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/makd/afinity/ui/audiobookshelf/rewind/RewindShareImage.kt"
+            line="413"
+            column="70"/>
+    </issue>
+
+    <issue
+        id="ComposeModifierWithoutDefault"
+        message="This @Composable function has a modifier parameter but it doesn&apos;t have a default value.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#modifiers-should-have-default-parameters for more information."
         errorLine1="    modifier: Modifier,"
         errorLine2="    ~~~~~~~~~~~~~~~~~~">
         <location
@@ -6057,7 +6321,7 @@
         errorLine2="^">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/player/PlayerOptionsScreen.kt"
-            line="1154"
+            line="1168"
             column="1"/>
     </issue>
 
@@ -6360,12 +6624,12 @@
 
     <issue
         id="ComposeParameterOrder"
-        message="Parameters in a composable function should be ordered following this pattern: params without defaults, modifiers, params with defaults and optionally, a trailing function that might not have a default param.&#xA;Current params are: `[modifier: Modifier = Modifier, currentTime: Double, duration: Double, bufferedPosition: Double = 0.0, isPlaying: Boolean, isBuffering: Boolean, onPlayPauseClick: () -> Unit, onSkipForward: () -> Unit, onSkipBackward: () -> Unit, onSeek: (Double) -> Unit, onPreviousChapter: (() -> Unit)? = null, onNextChapter: (() -> Unit)? = null, accentColor: Color = MaterialTheme.colorScheme.primary, currentChapter: BookChapter? = null, audioCodec: String? = null, isServerTranscode: Boolean = false]` but should be `[currentTime: Double, duration: Double, isPlaying: Boolean, isBuffering: Boolean, onPlayPauseClick: () -> Unit, onSkipForward: () -> Unit, onSkipBackward: () -> Unit, onSeek: (Double) -> Unit, modifier: Modifier = Modifier, bufferedPosition: Double = 0.0, onPreviousChapter: (() -> Unit)? = null, onNextChapter: (() -> Unit)? = null, accentColor: Color = MaterialTheme.colorScheme.primary, currentChapter: BookChapter? = null, audioCodec: String? = null, isServerTranscode: Boolean = false]`.&#xA;See https://slackhq.github.io/compose-lints/rules/#ordering-composable-parameters-properly for more information."
+        message="Parameters in a composable function should be ordered following this pattern: params without defaults, modifiers, params with defaults and optionally, a trailing function that might not have a default param.&#xA;Current params are: `[modifier: Modifier = Modifier, currentTime: Double, duration: Double, bufferedPosition: Double = 0.0, isPlaying: Boolean, isBuffering: Boolean, onPlayPauseClick: () -> Unit, onSkipForward: () -> Unit, onSkipBackward: () -> Unit, onSeek: (Double) -> Unit, onPreviousChapter: (() -> Unit)? = null, onNextChapter: (() -> Unit)? = null, accentColor: Color = MaterialTheme.colorScheme.primary, currentChapter: BookChapter? = null, audioCodec: String? = null, isServerTranscode: Boolean = false, seekBackStep: SeekStep = AudiobookPlayerSettings.DEFAULT_SEEK_STEP, seekForwardStep: SeekStep = AudiobookPlayerSettings.DEFAULT_SEEK_STEP]` but should be `[currentTime: Double, duration: Double, isPlaying: Boolean, isBuffering: Boolean, onPlayPauseClick: () -> Unit, onSkipForward: () -> Unit, onSkipBackward: () -> Unit, onSeek: (Double) -> Unit, modifier: Modifier = Modifier, bufferedPosition: Double = 0.0, onPreviousChapter: (() -> Unit)? = null, onNextChapter: (() -> Unit)? = null, accentColor: Color = MaterialTheme.colorScheme.primary, currentChapter: BookChapter? = null, audioCodec: String? = null, isServerTranscode: Boolean = false, seekBackStep: SeekStep = AudiobookPlayerSettings.DEFAULT_SEEK_STEP, seekForwardStep: SeekStep = AudiobookPlayerSettings.DEFAULT_SEEK_STEP]`.&#xA;See https://slackhq.github.io/compose-lints/rules/#ordering-composable-parameters-properly for more information."
         errorLine1="fun PlayerControls("
         errorLine2="                  ^">
         <location
             file="src/main/java/com/makd/afinity/ui/audiobookshelf/player/components/PlayerControls.kt"
-            line="15"
+            line="17"
             column="19"/>
     </issue>
 
@@ -6464,7 +6728,7 @@
         errorLine2="                ^">
         <location
             file="src/main/java/com/makd/afinity/ui/search/SearchScreen.kt"
-            line="138"
+            line="141"
             column="17"/>
     </issue>
 
@@ -6541,7 +6805,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/AfinityTopAppBar.kt"
-            line="438"
+            line="447"
             column="1"/>
     </issue>
 
@@ -6652,6 +6916,17 @@
         <location
             file="src/main/java/com/makd/afinity/ui/audiobook/AudiobookDetailScreen.kt"
             line="481"
+            column="1"/>
+    </issue>
+
+    <issue
+        id="ComposeReadOnlyComposable"
+        message="All composable functions and properties used by this declaration are marked @ReadOnlyComposable, so this declaration can be marked @ReadOnlyComposable too.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#remove-unnecessary-composable-annotations for more information."
+        errorLine1="@Composable"
+        errorLine2="~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/makd/afinity/ui/audiobookshelf/libraries/AudiobookshelfHomeTab.kt"
+            line="296"
             column="1"/>
     </issue>
 
@@ -7102,7 +7377,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/player/PlayerOptionsScreen.kt"
-            line="123"
+            line="127"
             column="1"/>
     </issue>
 
@@ -7113,7 +7388,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/player/PlayerOptionsScreen.kt"
-            line="883"
+            line="897"
             column="1"/>
     </issue>
 
@@ -7124,7 +7399,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/player/PlayerOptionsScreen.kt"
-            line="894"
+            line="908"
             column="1"/>
     </issue>
 
@@ -7135,7 +7410,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/player/PlayerOptionsScreen.kt"
-            line="905"
+            line="919"
             column="1"/>
     </issue>
 
@@ -7146,7 +7421,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/player/PlayerOptionsScreen.kt"
-            line="1947"
+            line="2040"
             column="1"/>
     </issue>
 
@@ -7157,7 +7432,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/player/PlayerOptionsScreen.kt"
-            line="1956"
+            line="2049"
             column="1"/>
     </issue>
 
@@ -7257,6 +7532,28 @@
         <location
             file="src/main/java/com/makd/afinity/ui/reader/ReaderSearch.kt"
             line="231"
+            column="1"/>
+    </issue>
+
+    <issue
+        id="ComposeReadOnlyComposable"
+        message="All composable functions and properties used by this declaration are marked @ReadOnlyComposable, so this declaration can be marked @ReadOnlyComposable too.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#remove-unnecessary-composable-annotations for more information."
+        errorLine1="@Composable"
+        errorLine2="~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/makd/afinity/ui/audiobookshelf/rewind/RewindCards.kt"
+            line="258"
+            column="1"/>
+    </issue>
+
+    <issue
+        id="ComposeReadOnlyComposable"
+        message="All composable functions and properties used by this declaration are marked @ReadOnlyComposable, so this declaration can be marked @ReadOnlyComposable too.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#remove-unnecessary-composable-annotations for more information."
+        errorLine1="@Composable"
+        errorLine2="~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/makd/afinity/ui/audiobookshelf/rewind/RewindCards.kt"
+            line="684"
             column="1"/>
     </issue>
 

@@ -1,6 +1,7 @@
 package com.makd.afinity.data.network
 
 import com.makd.afinity.data.models.audiobookshelf.AbsBookSearchResult
+import com.makd.afinity.data.models.audiobookshelf.AbsYearStats
 import com.makd.afinity.data.models.audiobookshelf.AudiobookshelfUser
 import com.makd.afinity.data.models.audiobookshelf.Author
 import com.makd.afinity.data.models.audiobookshelf.AuthorizeResponse
@@ -8,6 +9,8 @@ import com.makd.afinity.data.models.audiobookshelf.BatchLocalSessionRequest
 import com.makd.afinity.data.models.audiobookshelf.BatchSyncResponse
 import com.makd.afinity.data.models.audiobookshelf.Bookmark
 import com.makd.afinity.data.models.audiobookshelf.BookmarkRequest
+import com.makd.afinity.data.models.audiobookshelf.BookmarksResponse
+import com.makd.afinity.data.models.audiobookshelf.ContinueListeningVisibilityRequest
 import com.makd.afinity.data.models.audiobookshelf.FilterDataResponse
 import com.makd.afinity.data.models.audiobookshelf.ItemResponse
 import com.makd.afinity.data.models.audiobookshelf.ItemsInProgressResponse
@@ -19,6 +22,8 @@ import com.makd.afinity.data.models.audiobookshelf.ListeningSessionsResponse
 import com.makd.afinity.data.models.audiobookshelf.ListeningStats
 import com.makd.afinity.data.models.audiobookshelf.LoginRequest
 import com.makd.afinity.data.models.audiobookshelf.LoginResponse
+import com.makd.afinity.data.models.audiobookshelf.MediaProgress
+import com.makd.afinity.data.models.audiobookshelf.MediaProgressListResponse
 import com.makd.afinity.data.models.audiobookshelf.MediaProgressSyncData
 import com.makd.afinity.data.models.audiobookshelf.PersonalizedView
 import com.makd.afinity.data.models.audiobookshelf.PlaybackSession
@@ -31,6 +36,7 @@ import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
@@ -41,6 +47,9 @@ interface AudiobookshelfApiService {
     @POST("api/authorize") suspend fun authorize(): Response<AuthorizeResponse>
 
     @POST("login") suspend fun login(@Body credentials: LoginRequest): Response<LoginResponse>
+
+    @POST("logout")
+    suspend fun logout(@Header("x-refresh-token") refreshToken: String?): Response<Unit>
 
     @GET("api/libraries") suspend fun getLibraries(): Response<LibrariesResponse>
 
@@ -114,7 +123,14 @@ interface AudiobookshelfApiService {
 
     @GET("api/me") suspend fun getMe(): Response<AudiobookshelfUser>
 
+    @GET("api/me/progress") suspend fun getMyProgress(): Response<MediaProgressListResponse>
+
+    @GET("api/me/bookmarks") suspend fun getMyBookmarks(): Response<BookmarksResponse>
+
     @GET("api/me/listening-stats") suspend fun getListeningStats(): Response<ListeningStats>
+
+    @GET("api/me/stats/year/{year}")
+    suspend fun getYearStats(@Path("year") year: Int): Response<AbsYearStats>
 
     @GET("api/me/listening-sessions")
     suspend fun getListeningSessions(
@@ -137,6 +153,15 @@ interface AudiobookshelfApiService {
         @Query("limit") limit: Int? = null,
     ): Response<ItemsInProgressResponse>
 
+    @GET("api/me/progress/{itemId}")
+    suspend fun getMediaProgress(@Path("itemId") itemId: String): Response<MediaProgress>
+
+    @GET("api/me/progress/{itemId}/{episodeId}")
+    suspend fun getEpisodeMediaProgress(
+        @Path("itemId") itemId: String,
+        @Path("episodeId") episodeId: String,
+    ): Response<MediaProgress>
+
     @PATCH("api/me/progress/{itemId}")
     suspend fun updateProgress(
         @Path("itemId") id: String,
@@ -149,6 +174,25 @@ interface AudiobookshelfApiService {
         @Path("episodeId") episodeId: String,
         @Body progress: ProgressUpdateRequest,
     ): Response<ResponseBody>
+
+    @PATCH("api/me/progress/{itemId}")
+    suspend fun setContinueListeningVisibility(
+        @Path("itemId") itemId: String,
+        @Body body: ContinueListeningVisibilityRequest,
+    ): Response<Unit>
+
+    @PATCH("api/me/progress/{itemId}/{episodeId}")
+    suspend fun setEpisodeContinueListeningVisibility(
+        @Path("itemId") itemId: String,
+        @Path("episodeId") episodeId: String,
+        @Body body: ContinueListeningVisibilityRequest,
+    ): Response<Unit>
+
+    @GET("api/me/series/{seriesId}/remove-from-continue-listening")
+    suspend fun hideSeriesFromContinueListening(@Path("seriesId") seriesId: String): Response<Unit>
+
+    @GET("api/me/series/{seriesId}/readd-to-continue-listening")
+    suspend fun showSeriesInContinueListening(@Path("seriesId") seriesId: String): Response<Unit>
 
     @POST("api/me/item/{itemId}/bookmark")
     suspend fun createBookmark(

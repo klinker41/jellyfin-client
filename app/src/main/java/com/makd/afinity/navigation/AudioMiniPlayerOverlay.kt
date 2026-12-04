@@ -24,9 +24,12 @@ import com.makd.afinity.player.audiobookshelf.AudiobookSource
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackManager
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
 import com.makd.afinity.player.music.MusicPlaybackManager
+import com.makd.afinity.ui.audiobookshelf.withAbsWidth
 import com.makd.afinity.ui.player.AudioMiniPlayer
 import com.makd.afinity.ui.player.AudioMiniPlayerState
 import timber.log.Timber
+
+private const val MINI_PLAYER_COVER_PX = 144
 
 /** Isolates high-frequency audio playback progress ticks from the root [MainNavigation] layout. */
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -49,6 +52,8 @@ fun SharedTransitionScope.AudioMiniPlayerOverlay(
     ) {
         val audiobookshelfPlaybackState by
             audiobookshelfPlaybackManager.playbackState.collectAsStateWithLifecycle()
+        val absSeekBackStep by audiobookshelfPlayer.seekBackStep.collectAsStateWithLifecycle()
+        val absSeekForwardStep by audiobookshelfPlayer.seekForwardStep.collectAsStateWithLifecycle()
         val musicPlaybackState by musicPlaybackManager.state.collectAsStateWithLifecycle()
         val currentTrack = musicPlaybackState.currentTrack
         val miniPlayerState: AudioMiniPlayerState? =
@@ -59,10 +64,20 @@ fun SharedTransitionScope.AudioMiniPlayerOverlay(
                         author = audiobookshelfPlaybackState.displayAuthor,
                         currentChapter = audiobookshelfPlaybackState.currentChapter,
                         coverUrl = audiobookshelfPlaybackState.coverUrl,
+                        coverImageUrl =
+                            audiobookshelfPlaybackState.coverUrl?.let { url ->
+                                if (audiobookshelfPlaybackState.source == AudiobookSource.ABS) {
+                                    url.withAbsWidth(MINI_PLAYER_COVER_PX)
+                                } else {
+                                    url
+                                }
+                            },
                         currentTime = audiobookshelfPlaybackState.currentTime,
                         duration = audiobookshelfPlaybackState.duration,
                         isPlaying = audiobookshelfPlaybackState.isPlaying,
                         isBuffering = audiobookshelfPlaybackState.isBuffering,
+                        seekBackStep = absSeekBackStep,
+                        seekForwardStep = absSeekForwardStep,
                     )
 
                 currentTrack != null ->

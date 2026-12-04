@@ -97,6 +97,7 @@ import com.makd.afinity.ui.audiobookshelf.libraries.AudiobookshelfLibrariesScree
 import com.makd.afinity.ui.audiobookshelf.libraries.AudiobookshelfLibraryScreen
 import com.makd.afinity.ui.audiobookshelf.libraries.AudiobookshelfSeriesListScreen
 import com.makd.afinity.ui.audiobookshelf.player.AudiobookshelfPlayerScreen
+import com.makd.afinity.ui.audiobookshelf.rewind.AbsRewindScreen
 import com.makd.afinity.ui.book.BookDetailScreen
 import com.makd.afinity.ui.components.AFinitySnackbar
 import com.makd.afinity.ui.components.AfinitySplashScreen
@@ -488,8 +489,13 @@ fun MainNavigation(
             val isOnMusicPlayer = currentDestination?.route == Destination.MUSIC_PLAYER_ROUTE
             val isOnBookReader = currentDestination?.route == Destination.BOOK_READER_ROUTE
             val isOnPhotoViewer = currentDestination?.route == Destination.PHOTO_VIEWER_ROUTE
+            val isOnRewind = currentDestination?.route == Destination.AUDIOBOOKSHELF_REWIND_ROUTE
             val isOnAnyPlayer =
-                isOnAudiobookshelfPlayer || isOnMusicPlayer || isOnBookReader || isOnPhotoViewer
+                isOnAudiobookshelfPlayer ||
+                    isOnMusicPlayer ||
+                    isOnBookReader ||
+                    isOnPhotoViewer ||
+                    isOnRewind
             val isMiniPlayerEligible = hasActiveAudioPlayback && !isOnAnyPlayer
             var miniPlayerCardHeight by remember { mutableStateOf(80.dp) }
             val navBarBottom =
@@ -2370,6 +2376,42 @@ fun MainNavigation(
                                         onProfileClick = { navController.navigateToSettings() },
                                         mainUiState = mainUiState,
                                         widthSizeClass = widthSizeClass,
+                                        onShowSnackbar = { message, actionLabel, onAction ->
+                                            coroutineScope.launch {
+                                                snackbarHostState.currentSnackbarData?.dismiss()
+                                                val result =
+                                                    snackbarHostState.showSnackbar(
+                                                        message = message,
+                                                        actionLabel = actionLabel,
+                                                        duration = SnackbarDuration.Short,
+                                                    )
+                                                if (result == SnackbarResult.ActionPerformed) {
+                                                    onAction()
+                                                }
+                                            }
+                                        },
+                                        onNavigateToRewind = { year ->
+                                            navController.navigate(
+                                                Destination.createAudiobookshelfRewindRoute(year),
+                                            )
+                                        },
+                                    )
+                                }
+
+                                composable(
+                                    route = Destination.AUDIOBOOKSHELF_REWIND_ROUTE,
+                                    arguments =
+                                        listOf(navArgument("year") { type = NavType.StringType }),
+                                ) {
+                                    AbsRewindScreen(
+                                        onClose =
+                                            dropUnlessResumed { navController.popBackStack() },
+                                        onShowMessage = { message ->
+                                            coroutineScope.launch {
+                                                snackbarHostState.currentSnackbarData?.dismiss()
+                                                snackbarHostState.showSnackbar(message)
+                                            }
+                                        },
                                     )
                                 }
 

@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.audiobookshelf.BookChapter
+import com.makd.afinity.data.models.player.SeekStep
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.player.components.BufferingIndicator
 import com.makd.afinity.ui.player.components.rememberDominantColor
@@ -62,10 +63,13 @@ sealed class AudioMiniPlayerState {
         val author: String?,
         val currentChapter: BookChapter?,
         override val coverUrl: String?,
+        val coverImageUrl: String?,
         val currentTime: Double,
         val duration: Double,
         override val isPlaying: Boolean,
         override val isBuffering: Boolean,
+        val seekBackStep: SeekStep,
+        val seekForwardStep: SeekStep,
     ) : AudioMiniPlayerState()
 
     @Immutable
@@ -186,7 +190,11 @@ fun SharedTransitionScope.AudioMiniPlayer(
                                 is AudioMiniPlayerState.Music -> state.title
                             }
                         AsyncImage(
-                            imageUrl = state.coverUrl,
+                            imageUrl =
+                                when (state) {
+                                    is AudioMiniPlayerState.Abs -> state.coverImageUrl
+                                    is AudioMiniPlayerState.Music -> state.coverUrl
+                                },
                             contentDescription = title,
                             blurHash = (state as? AudioMiniPlayerState.Music)?.blurHash,
                             contentScale = ContentScale.Crop,
@@ -214,17 +222,20 @@ fun SharedTransitionScope.AudioMiniPlayer(
                         painter =
                             painterResource(
                                 when (state) {
-                                    is AudioMiniPlayerState.Abs -> R.drawable.ic_rewind_backward_30
+                                    is AudioMiniPlayerState.Abs -> state.seekBackStep.backIcon
                                     is AudioMiniPlayerState.Music -> R.drawable.ic_player_skip_back
                                 },
                             ),
                         contentDescription =
-                            stringResource(
-                                when (state) {
-                                    is AudioMiniPlayerState.Abs -> R.string.cd_rewind_30
-                                    is AudioMiniPlayerState.Music -> R.string.cd_previous
-                                },
-                            ),
+                            when (state) {
+                                is AudioMiniPlayerState.Abs ->
+                                    stringResource(
+                                        R.string.cd_rewind_seconds_fmt,
+                                        state.seekBackStep.seconds,
+                                    )
+                                is AudioMiniPlayerState.Music ->
+                                    stringResource(R.string.cd_previous)
+                            },
                         modifier = Modifier.size(24.dp),
                         tint = MaterialTheme.colorScheme.onSurface,
                     )
@@ -259,18 +270,20 @@ fun SharedTransitionScope.AudioMiniPlayer(
                         painter =
                             painterResource(
                                 when (state) {
-                                    is AudioMiniPlayerState.Abs -> R.drawable.ic_rewind_forward_30
+                                    is AudioMiniPlayerState.Abs -> state.seekForwardStep.forwardIcon
                                     is AudioMiniPlayerState.Music ->
                                         R.drawable.ic_player_skip_forward
                                 },
                             ),
                         contentDescription =
-                            stringResource(
-                                when (state) {
-                                    is AudioMiniPlayerState.Abs -> R.string.cd_forward_30
-                                    is AudioMiniPlayerState.Music -> R.string.cd_next
-                                },
-                            ),
+                            when (state) {
+                                is AudioMiniPlayerState.Abs ->
+                                    stringResource(
+                                        R.string.cd_forward_seconds_fmt,
+                                        state.seekForwardStep.seconds,
+                                    )
+                                is AudioMiniPlayerState.Music -> stringResource(R.string.cd_next)
+                            },
                         modifier = Modifier.size(24.dp),
                         tint = MaterialTheme.colorScheme.onSurface,
                     )

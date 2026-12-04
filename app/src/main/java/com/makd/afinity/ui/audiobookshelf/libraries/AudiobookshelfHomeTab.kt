@@ -10,12 +10,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,12 +34,17 @@ import com.makd.afinity.data.models.audiobookshelf.LibraryItem
 import com.makd.afinity.data.models.audiobookshelf.PersonalizedSection
 import com.makd.afinity.ui.audiobookshelf.libraries.components.AudiobookCard
 import com.makd.afinity.ui.audiobookshelf.libraries.components.SeriesShelfCard
+import com.makd.afinity.ui.audiobookshelf.rewind.RewindBanner
+import com.makd.afinity.ui.audiobookshelf.rewind.RewindBannerState
+import com.makd.afinity.ui.components.AfinityActionMenu
 import com.makd.afinity.ui.components.CardRow
+import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.LibraryShortcutCard
 import com.makd.afinity.ui.components.LibraryShortcutsRow
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.components.playerClearance
+import com.makd.afinity.ui.home.components.MediaRowSkeleton
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
 
@@ -52,7 +59,41 @@ fun AudiobookshelfHomeTab(
     onBrowseLibrary: (Library) -> Unit,
     isLoading: Boolean,
     widthSizeClass: WindowWidthSizeClass,
+    onSectionVisible: (String) -> Unit = {},
+    onRemoveFromContinueListening: (LibraryItem) -> Unit = {},
+    onHideSeries: (LibraryItem) -> Unit = {},
+    rewindBanner: RewindBannerState? = null,
+    onOpenRewind: (Int) -> Unit = {},
+    onDismissRewind: () -> Unit = {},
 ) {
+    val rewindShortcutYear = rewindBanner?.takeIf { it.dismissed }?.year
+    val showBanner = rewindBanner != null && !rewindBanner.dismissed
+    val columnState = rememberLazyListState()
+    var bannerWasShown by remember { mutableStateOf(showBanner) }
+    if (showBanner != bannerWasShown) {
+        if (
+            showBanner &&
+                columnState.firstVisibleItemIndex == 0 &&
+                columnState.firstVisibleItemScrollOffset == 0
+        ) {
+            columnState.requestScrollToItem(0)
+        }
+        bannerWasShown = showBanner
+    }
+    val bannerItem: LazyListScope.() -> Unit = {
+        if (rewindBanner != null && !rewindBanner.dismissed) {
+            item(key = "rewind_banner") {
+                RewindBanner(
+                    state = rewindBanner,
+                    onOpen = { onOpenRewind(rewindBanner.year) },
+                    onDismiss = onDismissRewind,
+                    modifier =
+                        Modifier.padding(horizontal = CardDimensions.RowGutter)
+                            .padding(top = 16.dp),
+                )
+            }
+        }
+    }
     when {
         isLoading -> {
             FullScreenLoading()
@@ -61,14 +102,18 @@ fun AudiobookshelfHomeTab(
         sections.isEmpty() -> {
             val playerClearance = playerClearance()
             LazyColumn(
+                state = columnState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = playerClearance),
             ) {
+                bannerItem()
                 item(key = "library_shortcuts") {
                     LibraryShortcutsRow(
                         libraries = libraries,
                         onBrowseSeries = onBrowseSeries,
                         onBrowseLibrary = onBrowseLibrary,
+                        rewindYear = rewindShortcutYear,
+                        onOpenRewind = onOpenRewind,
                         modifier = Modifier.padding(top = 16.dp),
                     )
                 }
@@ -96,18 +141,20 @@ fun AudiobookshelfHomeTab(
                     metadataHeight = CardDimensions.subtitleLine,
                 )
             val playerClearance = playerClearance()
-            val columnState = rememberLazyListState()
 
             LazyColumn(
                 state = columnState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = playerClearance),
             ) {
+                bannerItem()
                 item(key = "library_shortcuts") {
                     LibraryShortcutsRow(
                         libraries = libraries,
                         onBrowseSeries = onBrowseSeries,
                         onBrowseLibrary = onBrowseLibrary,
+                        rewindYear = rewindShortcutYear,
+                        onOpenRewind = onOpenRewind,
                         modifier = Modifier.padding(top = 16.dp),
                     )
                 }
@@ -115,9 +162,35 @@ fun AudiobookshelfHomeTab(
                     items = sections,
                     key = { it.id },
                     contentType = { section ->
-                        if (section.series.isNotEmpty()) "series_section" else "item_section"
+                        when {
+                            section.isPending -> "pending_section"
+                            section.series.isNotEmpty() -> "series_section"
+                            else -> "item_section"
+                        }
                     },
                 ) { section ->
+                    if (section.isPending) {
+                        LaunchedEffect(section.id) { onSectionVisible(section.id) }
+                        Column {
+                            Spacer(modifier = Modifier.height(24.dp))
+                            Column(
+                                modifier = Modifier.padding(horizontal = CardDimensions.RowGutter),
+                            ) {
+                                Text(
+                                    text = section.label,
+                                    style = afinitySectionTitleStyle(),
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    modifier = Modifier.padding(bottom = 16.dp),
+                                )
+                                MediaRowSkeleton(
+                                    cardWidth = cardWidth,
+                                    height = fixedRowHeight,
+                                    aspectRatio = CardDimensions.ASPECT_RATIO_SQUARE,
+                                )
+                            }
+                        }
+                        return@items
+                    }
                     val rowListState = rememberLazyListState()
                     val currentFirstItemId =
                         section.items.firstOrNull()?.id ?: section.series.firstOrNull()?.id
@@ -179,12 +252,36 @@ fun AudiobookshelfHomeTab(
                                             }
                                         },
                                     ) { item ->
-                                        AudiobookCard(
-                                            item = item,
-                                            serverUrl = serverUrl,
-                                            onClick = { onItemClick(section.id, item) },
-                                            modifier = Modifier.width(cardWidth),
-                                        )
+                                        val menuActions =
+                                            continueMenuActions(
+                                                sectionId = section.id,
+                                                item = item,
+                                                onRemoveFromContinueListening =
+                                                    onRemoveFromContinueListening,
+                                                onHideSeries = onHideSeries,
+                                            )
+                                        var menuOpen by remember { mutableStateOf(false) }
+                                        Box {
+                                            AudiobookCard(
+                                                item = item,
+                                                serverUrl = serverUrl,
+                                                onClick = { onItemClick(section.id, item) },
+                                                modifier = Modifier.width(cardWidth),
+                                                onLongClick =
+                                                    if (menuActions.isNotEmpty()) {
+                                                        { menuOpen = true }
+                                                    } else {
+                                                        null
+                                                    },
+                                            )
+                                            if (menuActions.isNotEmpty()) {
+                                                AfinityActionMenu(
+                                                    expanded = menuOpen,
+                                                    onDismissRequest = { menuOpen = false },
+                                                    actions = menuActions,
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -196,11 +293,43 @@ fun AudiobookshelfHomeTab(
     }
 }
 
+@Composable
+private fun continueMenuActions(
+    sectionId: String,
+    item: LibraryItem,
+    onRemoveFromContinueListening: (LibraryItem) -> Unit,
+    onHideSeries: (LibraryItem) -> Unit,
+): List<DetailMenuAction> =
+    when {
+        sectionId == AudiobookshelfLibrariesViewModel.CONTINUE_LISTENING_ID ->
+            listOf(
+                DetailMenuAction(
+                    label = stringResource(R.string.abs_remove_from_continue_listening),
+                    iconRes = R.drawable.ic_visibility_off,
+                    onClick = { onRemoveFromContinueListening(item) },
+                ),
+            )
+        sectionId == AudiobookshelfLibrariesViewModel.CONTINUE_SERIES_ID &&
+            item.continueSeriesId() != null ->
+            listOf(
+                DetailMenuAction(
+                    label = stringResource(R.string.abs_hide_series_from_continue),
+                    iconRes = R.drawable.ic_visibility_off,
+                    onClick = { onHideSeries(item) },
+                ),
+            )
+        else -> emptyList()
+    }
+
 private sealed class ShortcutTarget {
     data object Series : ShortcutTarget()
 
     data class ForLibrary(val library: Library) : ShortcutTarget()
+
+    data class Rewind(val year: Int) : ShortcutTarget()
 }
+
+private val REWIND_SHORTCUT_GRADIENT = Color(0xFFD0BCFF) to Color(0xFF1B1530)
 
 private data class LibraryShortcut(
     val key: String,
@@ -226,20 +355,37 @@ private fun LibraryShortcutsRow(
     onBrowseSeries: () -> Unit,
     onBrowseLibrary: (Library) -> Unit,
     modifier: Modifier = Modifier,
+    rewindYear: Int? = null,
+    onOpenRewind: (Int) -> Unit = {},
 ) {
     val cardWidth = CardDimensions.landscapeCardWidth
 
     val seriesLabel = stringResource(R.string.abs_tab_series)
+    val rewindLabel = rewindYear?.let { stringResource(R.string.rewind_title_fmt, it) }
     val shortcuts =
-        remember(libraries, seriesLabel) {
+        remember(libraries, seriesLabel, rewindYear, rewindLabel) {
             val targets: List<ShortcutTarget> = buildList {
                 add(ShortcutTarget.Series)
                 libraries.forEach { library -> add(ShortcutTarget.ForLibrary(library)) }
+                if (rewindYear != null) add(ShortcutTarget.Rewind(rewindYear))
             }
             targets.mapIndexed { index, target ->
                 val (start, end) =
-                    LIBRARY_SHORTCUT_GRADIENTS[index % LIBRARY_SHORTCUT_GRADIENTS.size]
+                    if (target is ShortcutTarget.Rewind) {
+                        REWIND_SHORTCUT_GRADIENT
+                    } else {
+                        LIBRARY_SHORTCUT_GRADIENTS[index % LIBRARY_SHORTCUT_GRADIENTS.size]
+                    }
                 when (target) {
+                    is ShortcutTarget.Rewind ->
+                        LibraryShortcut(
+                            key = "rewind",
+                            target = target,
+                            label = rewindLabel.orEmpty(),
+                            iconRes = R.drawable.ic_history,
+                            gradientStart = start,
+                            gradientEnd = end,
+                        )
                     is ShortcutTarget.Series ->
                         LibraryShortcut(
                             key = "series",
@@ -281,6 +427,7 @@ private fun LibraryShortcutsRow(
                     when (val target = shortcut.target) {
                         is ShortcutTarget.Series -> onBrowseSeries()
                         is ShortcutTarget.ForLibrary -> onBrowseLibrary(target.library)
+                        is ShortcutTarget.Rewind -> onOpenRewind(target.year)
                     }
                 },
             )

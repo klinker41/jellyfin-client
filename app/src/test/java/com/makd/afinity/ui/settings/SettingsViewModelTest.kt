@@ -38,6 +38,7 @@ import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.home.HomeLayoutPreferencesRepository
 import com.makd.afinity.data.repository.server.ServerRepository
 import com.makd.afinity.data.repository.subtitles.DeviceSubtitleStore
+import com.makd.afinity.player.audiobookshelf.AudiobookPlayerSettings
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
 import com.makd.afinity.testutil.MainDispatcherRule
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
@@ -190,6 +191,7 @@ class SettingsViewModelTest {
             }
         val deletedItemsRepository: DeletedItemsRepository =
             mockk(relaxed = true) { coEvery { deletedIds() } returns emptySet() }
+        val audiobookPlayerSettings: AudiobookPlayerSettings = mockk(relaxed = true)
 
         val viewModel =
             SettingsViewModel(
@@ -206,6 +208,7 @@ class SettingsViewModelTest {
                 jellyseerrRepository = jellyseerrRepository,
                 audiobookshelfRepository = audiobookshelfRepository,
                 audiobookshelfPlayer = audiobookshelfPlayer,
+                audiobookPlayerSettings = audiobookPlayerSettings,
                 tmdbApiService = tmdbApiService,
                 mdbListApiService = mdbListApiService,
                 omdbApiService = omdbApiService,
@@ -324,7 +327,7 @@ class SettingsViewModelTest {
         coVerify { harness.appDataRepository.clearAllData() }
         coVerify { harness.authRepository.logout() }
         coVerify { harness.jellyseerrRepository.logout() }
-        coVerify { harness.audiobookshelfPlayer.release() }
+        coVerify { harness.audiobookshelfPlayer.releaseAndAwaitFinalSave() }
         coVerify { harness.audiobookshelfRepository.logout() }
     }
 
@@ -379,6 +382,7 @@ class SettingsViewModelTest {
                     jellyseerrRepository = harness.jellyseerrRepository,
                     audiobookshelfRepository = harness.audiobookshelfRepository,
                     audiobookshelfPlayer = harness.audiobookshelfPlayer,
+                    audiobookPlayerSettings = harness.audiobookPlayerSettings,
                     tmdbApiService = harness.tmdbApiService,
                     mdbListApiService = harness.mdbListApiService,
                     omdbApiService = harness.omdbApiService,

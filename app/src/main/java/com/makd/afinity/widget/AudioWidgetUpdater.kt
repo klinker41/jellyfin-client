@@ -20,9 +20,12 @@ import com.makd.afinity.di.ApplicationScope
 import com.makd.afinity.player.LastPlayback
 import com.makd.afinity.player.LastPlaybackSnapshot
 import com.makd.afinity.player.LastPlaybackStore
+import com.makd.afinity.player.audiobookshelf.AudiobookPlayerSettings
+import com.makd.afinity.player.audiobookshelf.AudiobookSource
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackManager
 import com.makd.afinity.player.music.MusicPlaybackManager
 import com.makd.afinity.player.music.MusicQueueManager
+import com.makd.afinity.ui.audiobookshelf.withAbsWidth
 import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.atomic.AtomicBoolean
@@ -36,6 +39,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
@@ -58,6 +62,7 @@ constructor(
     private val securePreferencesRepository: SecurePreferencesRepository,
     private val settingsStore: AudioWidgetSettingsStore,
     private val castManager: Lazy<CastManager>,
+    private val audiobookPlayerSettings: AudiobookPlayerSettings,
 ) {
     private val renderer = AudioWidgetRenderer(context)
     private val started = AtomicBoolean(false)
@@ -120,6 +125,15 @@ constructor(
                 push(state)
             }
         }
+        scope.launch {
+            combine(audiobookPlayerSettings.seekBack, audiobookPlayerSettings.seekForward) {
+                    back,
+                    forward ->
+                    back to forward
+                }
+                .drop(1)
+                .collect { latest?.let { push(it) } }
+        }
     }
 
     fun refreshAsync(onDone: () -> Unit = {}) {
@@ -162,7 +176,14 @@ constructor(
                         author = state.displayAuthor,
                         episodeTitle =
                             state.currentChapter?.title?.takeIf { state.isPodcastPlaylist },
-                        coverUrl = state.coverUrl,
+                        coverUrl =
+                            state.coverUrl?.let { url ->
+                                if (state.source == AudiobookSource.ABS) {
+                                    url.withAbsWidth(COVER_SIZE_PX)
+                                } else {
+                                    url
+                                }
+                            },
                         isPlaying = state.isPlaying,
                     )
                 }
