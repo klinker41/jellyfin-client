@@ -49,13 +49,10 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
     private val heroSourceCodec = Json { ignoreUnknownKeys = true }
 
     private object Keys {
-        val CURRENT_SERVER_ID = stringPreferencesKey("current_server_id")
         val CURRENT_USER_ID = stringPreferencesKey("current_user_id")
-        val REMEMBER_LOGIN = booleanPreferencesKey("remember_login")
 
         val DEFAULT_SORT_BY = stringPreferencesKey("default_sort_by")
         val SORT_DESCENDING = booleanPreferencesKey("sort_descending")
-        val ITEMS_PER_PAGE = intPreferencesKey("items_per_page")
         val READER_VERTICAL_SCROLL = booleanPreferencesKey("reader_vertical_scroll")
         val READER_RIGHT_TO_LEFT = booleanPreferencesKey("reader_right_to_left")
 
@@ -88,7 +85,6 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
         val PIP_GESTURE_ENABLED = booleanPreferencesKey("pip_gesture_enabled")
         val PIP_BACKGROUND_PLAY = booleanPreferencesKey("pip_background_play")
         val DYNAMIC_COLORS = booleanPreferencesKey("dynamic_colors")
-        val GRID_LAYOUT = booleanPreferencesKey("grid_layout")
         val COMBINE_LIBRARY_SECTIONS = booleanPreferencesKey("combine_library_sections")
         val HOME_SORT_BY_DATE_ADDED = booleanPreferencesKey("home_sort_by_date_added")
         val MERGE_CONTINUE_WATCHING_NEXT_UP =
@@ -115,12 +111,7 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
         val MAX_DOWNLOADS = intPreferencesKey("max_downloads")
         val DOWNLOAD_STORAGE_VOLUME_ID = stringPreferencesKey("download_storage_volume_id")
 
-        val SYNC_ENABLED = booleanPreferencesKey("sync_enabled")
         val SYNC_INTERVAL = intPreferencesKey("sync_interval")
-        val LAST_SYNC_TIME = longPreferencesKey("last_sync_time")
-
-        val CRASH_REPORTING = booleanPreferencesKey("crash_reporting")
-        val USAGE_ANALYTICS = booleanPreferencesKey("usage_analytics")
 
         val OFFLINE_MODE = booleanPreferencesKey("offline_mode")
 
@@ -179,24 +170,6 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
         val WIKIDATA_ENABLED = booleanPreferencesKey("wikidata_enabled")
     }
 
-    override suspend fun setCurrentServerId(serverId: String?) {
-        dataStore.edit { preferences ->
-            if (serverId != null) {
-                preferences[Keys.CURRENT_SERVER_ID] = serverId
-            } else {
-                preferences.remove(Keys.CURRENT_SERVER_ID)
-            }
-        }
-    }
-
-    override suspend fun getCurrentServerId(): String? {
-        return dataStore.data.first()[Keys.CURRENT_SERVER_ID]
-    }
-
-    override fun getCurrentServerIdFlow(): Flow<String?> {
-        return dataStore.data.map { preferences -> preferences[Keys.CURRENT_SERVER_ID] }
-    }
-
     override suspend fun setCurrentUserId(userId: String?) {
         dataStore.edit { preferences ->
             if (userId != null) {
@@ -209,18 +182,6 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
 
     override suspend fun getCurrentUserId(): String? {
         return dataStore.data.first()[Keys.CURRENT_USER_ID]
-    }
-
-    override fun getCurrentUserIdFlow(): Flow<String?> {
-        return dataStore.data.map { preferences -> preferences[Keys.CURRENT_USER_ID] }
-    }
-
-    override suspend fun setRememberLogin(remember: Boolean) {
-        dataStore.edit { preferences -> preferences[Keys.REMEMBER_LOGIN] = remember }
-    }
-
-    override suspend fun getRememberLogin(): Boolean {
-        return dataStore.data.first()[Keys.REMEMBER_LOGIN] ?: true
     }
 
     override suspend fun setStringPreference(key: String, value: String?) {
@@ -269,14 +230,6 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
 
     override suspend fun getReaderRightToLeft(): Boolean {
         return dataStore.data.first()[Keys.READER_RIGHT_TO_LEFT] ?: false
-    }
-
-    override suspend fun setItemsPerPage(count: Int) {
-        dataStore.edit { preferences -> preferences[Keys.ITEMS_PER_PAGE] = count }
-    }
-
-    override suspend fun getItemsPerPage(): Int {
-        return dataStore.data.first()[Keys.ITEMS_PER_PAGE] ?: 50
     }
 
     override suspend fun setAutoPlay(autoPlay: Boolean) {
@@ -693,14 +646,6 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
         return dataStore.data.first()[Keys.DYNAMIC_COLORS] ?: true
     }
 
-    override suspend fun setGridLayout(enabled: Boolean) {
-        dataStore.edit { preferences -> preferences[Keys.GRID_LAYOUT] = enabled }
-    }
-
-    override suspend fun getGridLayout(): Boolean {
-        return dataStore.data.first()[Keys.GRID_LAYOUT] ?: true
-    }
-
     override suspend fun setDownloadOverWifiOnly(wifiOnly: Boolean) {
         dataStore.edit { preferences -> preferences[Keys.DOWNLOAD_WIFI_ONLY] = wifiOnly }
     }
@@ -728,9 +673,6 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
         return dataStore.data.first()[Keys.VIDEO_DOWNLOAD_QUALITY] ?: VideoQuality.ORIGINAL_BITRATE
     }
 
-    override fun getVideoDownloadQualityFlow(): Flow<Int> =
-        dataStore.data.map { it[Keys.VIDEO_DOWNLOAD_QUALITY] ?: VideoQuality.ORIGINAL_BITRATE }
-
     override suspend fun setMusicDownloadQuality(bitrate: Int) {
         dataStore.edit { preferences -> preferences[Keys.MUSIC_DOWNLOAD_QUALITY] = bitrate }
     }
@@ -750,9 +692,6 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
         return dataStore.data.first()[Keys.MAX_DOWNLOADS] ?: 3
     }
 
-    override fun getMaxDownloadsFlow(): Flow<Int> =
-        dataStore.data.map { it[Keys.MAX_DOWNLOADS] ?: 3 }
-
     override suspend fun setDownloadStorageVolumeId(volumeId: String) {
         dataStore.edit { preferences -> preferences[Keys.DOWNLOAD_STORAGE_VOLUME_ID] = volumeId }
     }
@@ -761,47 +700,12 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
         return dataStore.data.first()[Keys.DOWNLOAD_STORAGE_VOLUME_ID] ?: "primary"
     }
 
-    override fun getDownloadStorageVolumeIdFlow(): Flow<String> =
-        dataStore.data.map { it[Keys.DOWNLOAD_STORAGE_VOLUME_ID] ?: "primary" }
-
-    override suspend fun setSyncEnabled(enabled: Boolean) {
-        dataStore.edit { preferences -> preferences[Keys.SYNC_ENABLED] = enabled }
-    }
-
-    override suspend fun getSyncEnabled(): Boolean {
-        return dataStore.data.first()[Keys.SYNC_ENABLED] ?: true
-    }
-
     override suspend fun setSyncInterval(intervalMinutes: Int) {
         dataStore.edit { preferences -> preferences[Keys.SYNC_INTERVAL] = intervalMinutes }
     }
 
     override suspend fun getSyncInterval(): Int {
         return dataStore.data.first()[Keys.SYNC_INTERVAL] ?: 30
-    }
-
-    override suspend fun setLastSyncTime(timestamp: Long) {
-        dataStore.edit { preferences -> preferences[Keys.LAST_SYNC_TIME] = timestamp }
-    }
-
-    override suspend fun getLastSyncTime(): Long {
-        return dataStore.data.first()[Keys.LAST_SYNC_TIME] ?: 0L
-    }
-
-    override suspend fun setCrashReporting(enabled: Boolean) {
-        dataStore.edit { preferences -> preferences[Keys.CRASH_REPORTING] = enabled }
-    }
-
-    override suspend fun getCrashReporting(): Boolean {
-        return dataStore.data.first()[Keys.CRASH_REPORTING] ?: true
-    }
-
-    override suspend fun setUsageAnalytics(enabled: Boolean) {
-        dataStore.edit { preferences -> preferences[Keys.USAGE_ANALYTICS] = enabled }
-    }
-
-    override suspend fun getUsageAnalytics(): Boolean {
-        return dataStore.data.first()[Keys.USAGE_ANALYTICS] ?: true
     }
 
     override suspend fun setOfflineMode(enabled: Boolean) {
@@ -868,19 +772,8 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
         dataStore.edit { preferences -> preferences.clear() }
     }
 
-    override suspend fun clearServerPreferences() {
-        dataStore.edit { preferences ->
-            preferences.remove(Keys.CURRENT_SERVER_ID)
-            preferences.remove(Keys.CURRENT_USER_ID)
-            preferences.remove(Keys.REMEMBER_LOGIN)
-        }
-    }
-
     override suspend fun clearUserPreferences() {
-        dataStore.edit { preferences ->
-            preferences.remove(Keys.CURRENT_USER_ID)
-            preferences.remove(Keys.LAST_SYNC_TIME)
-        }
+        dataStore.edit { preferences -> preferences.remove(Keys.CURRENT_USER_ID) }
     }
 
     override suspend fun setAssRenderMode(mode: AssRenderMode) {

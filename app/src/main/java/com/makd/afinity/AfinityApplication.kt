@@ -12,7 +12,6 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.annotation.ExperimentalCoilApi
 import coil3.disk.DiskCache
-import coil3.gif.AnimatedImageDecoder
 import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.CachePolicy
@@ -184,7 +183,6 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
             .components {
                 add(OkHttpNetworkFetcherFactory(callFactory = { imageOkHttpClient.get() }))
                 add(SvgDecoder.Factory())
-                add(AnimatedImageDecoder.Factory())
             }
             .memoryCache {
                 MemoryCache.Builder()

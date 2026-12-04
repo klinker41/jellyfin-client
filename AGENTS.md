@@ -15,6 +15,43 @@ upstream changes remains straightforward and conflict-free:
 - Avoid re-indenting, reformatting, or restructuring large upstream code blocks
   when a targeted parameter or hook suffices.
 
+## Intentionally Removed Features & Paths
+
+This fork intentionally removes unused integrations, features, and alternate
+UX options to stay tightly focused on core Jellyfin usage. When merging
+`upstream/master`, **discard** upstream edits or new files targeting removed
+paths (via `git rm -f`) rather than reviving them:
+
+- **Integrations:** `ui/requests/`, `ui/jellyseerr/`, `ui/onboarding/`,
+  `data/repository/jellyseerr/`, `data/models/jellyseerr/`,
+  `ui/audiobookshelf/{libraries,item,genre,login,rewind}/`,
+  `data/repository/audiobookshelf/`, `data/models/audiobookshelf/`,
+  `data/websocket/AudiobookshelfSocketManager.kt`,
+  `data/workers/AbsMediaDownloadWorker.kt`,
+  `data/workers/AbsProgressSyncWorker.kt`, external metadata/ratings/awards/
+  franchises/Last.fm/SubtitleDB (`Tmdb*`, `Omdb*`, `MdbList*`, `Wikidata*`,
+  `LastFm*`, `HotTracks*`, `SubtitleDb*`, `ui/franchise/`,
+  `SubtitleSearchPanel.kt`), `retrofit` / `socketio`.
+- **Removed features:** Server Admin Control Panel (`ui/admin/` except item
+  refresh, `ServerAdminRepository*`, `ControlPanel*`, `ScheduledTasks*`),
+  In-App Log Viewer & File Logger (`ui/settings/logs/`, `util/logging/` except
+  `SdkLogBridge.kt`), Audio Widget (`widget/`, `ui/widget/`,
+  `res/layout/widget_audio_*.xml`), `ui/watchlist/`, `data/syncplay/`,
+  `ui/settings/backup/`, `LicensesScreen.kt`, `ui/settings/update/`,
+  `data/updater/`, `player/theme/`, Comics archive extraction (`libarchive`),
+  `ass-media`, `lottie-compose`.
+- **Opinionated UX & Resources:** `AppearanceOptionsScreen.kt`,
+  `ui/settings/home/`, `EpisodeBlur.kt`, `HeroStyle` variants (locked to
+  `FULL_BLEED`), `DetailLayout.CLASSIC` / `EpisodeLayout` (locked to `MODERN`),
+  `CardSize` variants (locked to `DEFAULT`), `NavigationSuiteScaffold` /
+  `NavigationSuiteState.kt` (drawer-only), `ThemeMode` / `AppFont` selectors
+  (locked to System + Dynamic + `Google Sans Flex`), `Playback -> Controls`
+  settings & `PauseScreen`, subtitle appearance customizer, `CircleFlag.kt`,
+  `assets/flags/`, and all non-English `res/values-*` locales.
+- **Room DB Migrations:** Version numbers stay contiguous (`AFINITY_DB_VERSION`
+  starting from `93 -> 94`). Discard upstream migrations that only touch
+  deleted tables; port migrations touching retained tables to `current + 1`.
+
 ## Screen Sizes and Responsive Layout
 
 Every change must work well across all screen sizes, including phones,

@@ -48,9 +48,7 @@ class PreferencesRepositoryImplTest {
         runTest(timeout = 30.seconds) {
             val (repo, scope) = createRepo("defaults")
             try {
-                assertNull(repo.getCurrentServerId())
                 assertNull(repo.getCurrentUserId())
-                assertTrue(repo.getRememberLogin())
                 assertEquals(SortBy.NAME, repo.getDefaultSortBy())
                 assertFalse(repo.getSortDescending())
                 assertTrue(repo.getAutoPlay())
@@ -81,12 +79,8 @@ class PreferencesRepositoryImplTest {
         runTest(timeout = 30.seconds) {
             val (repo, scope) = createRepo("roundtrip")
             try {
-                repo.setCurrentServerId("srv-42")
                 repo.setCurrentUserId("usr-99")
-                repo.setRememberLogin(true)
-                assertEquals("srv-42", repo.getCurrentServerId())
                 assertEquals("usr-99", repo.getCurrentUserId())
-                assertTrue(repo.getRememberLogin())
 
                 repo.setAutoPlay(false)
                 repo.setNeverTranscode(true)
@@ -179,7 +173,6 @@ class PreferencesRepositoryImplTest {
                 repo.clearUserPreferences()
                 assertNull(repo.getCurrentUserId())
                 repo.clearAllPreferences()
-                assertNull(repo.getCurrentServerId())
                 assertTrue(repo.getAutoPlay())
                 assertEquals(CardSize.SMALL, repo.getCardSizeFlow().first())
                 assertEquals(DetailLayout.MODERN, repo.getDetailLayoutFlow().first())

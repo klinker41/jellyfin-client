@@ -18,21 +18,9 @@ import kotlinx.coroutines.flow.Flow
 
 interface PreferencesRepository {
 
-    suspend fun setCurrentServerId(serverId: String?)
-
-    suspend fun getCurrentServerId(): String?
-
-    fun getCurrentServerIdFlow(): Flow<String?>
-
     suspend fun setCurrentUserId(userId: String?)
 
     suspend fun getCurrentUserId(): String?
-
-    fun getCurrentUserIdFlow(): Flow<String?>
-
-    suspend fun setRememberLogin(remember: Boolean)
-
-    suspend fun getRememberLogin(): Boolean
 
     suspend fun setStringPreference(key: String, value: String?)
 
@@ -53,10 +41,6 @@ interface PreferencesRepository {
     suspend fun setReaderRightToLeft(enabled: Boolean)
 
     suspend fun getReaderRightToLeft(): Boolean
-
-    suspend fun setItemsPerPage(count: Int)
-
-    suspend fun getItemsPerPage(): Int
 
     suspend fun setAutoPlay(autoPlay: Boolean)
 
@@ -234,10 +218,6 @@ interface PreferencesRepository {
 
     fun getPipBackgroundPlayFlow(): Flow<Boolean>
 
-    suspend fun setGridLayout(enabled: Boolean)
-
-    suspend fun getGridLayout(): Boolean
-
     suspend fun setCombineLibrarySections(combine: Boolean)
 
     suspend fun getCombineLibrarySections(): Boolean
@@ -300,8 +280,6 @@ interface PreferencesRepository {
 
     suspend fun getVideoDownloadQuality(): Int
 
-    fun getVideoDownloadQualityFlow(): Flow<Int>
-
     suspend fun setMusicDownloadQuality(bitrate: Int)
 
     suspend fun getMusicDownloadQuality(): Int
@@ -312,37 +290,17 @@ interface PreferencesRepository {
 
     suspend fun getMaxDownloads(): Int
 
-    fun getMaxDownloadsFlow(): Flow<Int>
-
     suspend fun setDownloadStorageVolumeId(volumeId: String)
 
     suspend fun getDownloadStorageVolumeId(): String
-
-    fun getDownloadStorageVolumeIdFlow(): Flow<String>
-
-    suspend fun setSyncEnabled(enabled: Boolean)
-
-    suspend fun getSyncEnabled(): Boolean
 
     suspend fun setSyncInterval(intervalMinutes: Int)
 
     suspend fun getSyncInterval(): Int
 
-    suspend fun setLastSyncTime(timestamp: Long)
-
-    suspend fun getLastSyncTime(): Long
-
     suspend fun setLastCacheInvalidatedAt(timestamp: Long)
 
     suspend fun getLastCacheInvalidatedAt(): Long
-
-    suspend fun setCrashReporting(enabled: Boolean)
-
-    suspend fun getCrashReporting(): Boolean
-
-    suspend fun setUsageAnalytics(enabled: Boolean)
-
-    suspend fun getUsageAnalytics(): Boolean
 
     suspend fun setOfflineMode(enabled: Boolean)
 
@@ -523,8 +481,6 @@ interface PreferencesRepository {
     fun getBufferSizeMbFlow(): Flow<Int>
 
     suspend fun clearAllPreferences()
-
-    suspend fun clearServerPreferences()
 
     suspend fun clearUserPreferences()
 }
