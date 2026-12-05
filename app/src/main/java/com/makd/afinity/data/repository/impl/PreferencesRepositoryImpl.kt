@@ -161,9 +161,6 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
         val SHOW_RATINGS = booleanPreferencesKey("show_ratings")
         val BLUR_UNWATCHED_EPISODES = booleanPreferencesKey("blur_unwatched_episodes")
         val ORIGINAL_IMAGES = booleanPreferencesKey("original_images")
-        val THEME_MUSIC_ENABLED = booleanPreferencesKey("theme_music_enabled")
-        val THEME_MUSIC_VOLUME = intPreferencesKey("theme_music_volume")
-        val THEME_MUSIC_ON_MOBILE_DATA = booleanPreferencesKey("theme_music_on_mobile_data")
     }
 
     override suspend fun setCurrentUserId(userId: String?) {
@@ -1126,42 +1123,6 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
             .distinctUntilChanged()
     }
 
-    override suspend fun setThemeMusicEnabled(enabled: Boolean) {
-        dataStore.edit { preferences -> preferences[Keys.THEME_MUSIC_ENABLED] = enabled }
-    }
-
-    override suspend fun getThemeMusicEnabled(): Boolean {
-        return dataStore.data.first()[Keys.THEME_MUSIC_ENABLED] ?: false
-    }
-
-    override fun getThemeMusicEnabledFlow(): Flow<Boolean> {
-        return dataStore.data.map { preferences -> preferences[Keys.THEME_MUSIC_ENABLED] ?: false }
-    }
-
-    override suspend fun setThemeMusicVolume(percent: Int) {
-        dataStore.edit { preferences ->
-            preferences[Keys.THEME_MUSIC_VOLUME] = percent.coerceIn(0, 100)
-        }
-    }
-
-    override fun getThemeMusicVolumeFlow(): Flow<Int> {
-        return dataStore.data.map { preferences -> preferences[Keys.THEME_MUSIC_VOLUME] ?: 50 }
-    }
-
-    override suspend fun setThemeMusicOnMobileData(enabled: Boolean) {
-        dataStore.edit { preferences -> preferences[Keys.THEME_MUSIC_ON_MOBILE_DATA] = enabled }
-    }
-
-    override suspend fun getThemeMusicOnMobileData(): Boolean {
-        return dataStore.data.first()[Keys.THEME_MUSIC_ON_MOBILE_DATA] ?: false
-    }
-
-    override fun getThemeMusicOnMobileDataFlow(): Flow<Boolean> {
-        return dataStore.data.map { preferences ->
-            preferences[Keys.THEME_MUSIC_ON_MOBILE_DATA] ?: false
-        }
-    }
-
     override fun getShowRatingsFlow(): Flow<Boolean> {
         return dataStore.data
             .map { preferences -> preferences[Keys.SHOW_RATINGS] ?: true }
@@ -1193,21 +1154,11 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
     private fun navFavoritesKey(serverId: String, userId: String) =
         intPreferencesKey("nav_favorites_count_${serverId}_$userId")
 
-    private fun navWatchlistKey(serverId: String, userId: String) =
-        intPreferencesKey("nav_watchlist_count_${serverId}_$userId")
-
     override suspend fun getNavFavoritesCount(serverId: String, userId: String): Int? =
         dataStore.data.first()[navFavoritesKey(serverId, userId)]
 
     override suspend fun setNavFavoritesCount(serverId: String, userId: String, count: Int) {
         dataStore.edit { it[navFavoritesKey(serverId, userId)] = count }
-    }
-
-    override suspend fun getNavWatchlistCount(serverId: String, userId: String): Int? =
-        dataStore.data.first()[navWatchlistKey(serverId, userId)]
-
-    override suspend fun setNavWatchlistCount(serverId: String, userId: String, count: Int) {
-        dataStore.edit { it[navWatchlistKey(serverId, userId)] = count }
     }
 
     private fun navHasLiveTvKey(serverId: String, userId: String) =

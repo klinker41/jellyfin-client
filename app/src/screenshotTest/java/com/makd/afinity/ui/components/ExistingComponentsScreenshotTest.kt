@@ -142,7 +142,7 @@ fun SectionRowHeaderScreenshotTest() {
                 title = stringResource(R.string.home_continue_watching),
                 onViewAllClick = {},
             )
-            SectionRowHeader(title = stringResource(R.string.watchlist_title), onViewAllClick = {})
+            SectionRowHeader(title = stringResource(R.string.favorites_title), onViewAllClick = {})
             SectionRowHeader(title = stringResource(R.string.favorites_title))
             SectionRowHeader(
                 title = "Because you watched ${PreviewData.LONG_TITLE}",

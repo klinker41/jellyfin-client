@@ -138,8 +138,6 @@
     <string name="cd_backdrop_fmt">Фон на %1$s</string>
     <string name="cd_logo_fmt">Лого на %1$s</string>
     <string name="cd_shuffle_play">Разбъркано възпроизвеждане</string>
-    <string name="cd_watchlist_add">Добавяне към списъка за гледане</string>
-    <string name="cd_watchlist_remove">Премахване от списъка за гледане</string>
     <string name="cd_favorite_add">Добавяне в Любими</string>
     <string name="cd_favorite_remove">Премахване от Любими</string>
     <string name="cd_watched_mark">Маркиране като гледано</string>
@@ -154,7 +152,6 @@
     <string name="library_empty_message">Тази библиотека изглежда празна или съдържанието все още не е сканирано.</string>
     <string name="library_empty_letter_fmt">Няма съдържание, започващо с „%1$s“</string>
     <string name="filter_all">Всички</string>
-    <string name="filter_watchlist">Списък за гледане</string>
     <string name="filter_favorites">Любими</string>
     <string name="sort_title">Сортиране по</string>
     <string name="sort_ascending">Възходящо</string>
@@ -474,8 +471,6 @@
     <string name="action_ok">ОК</string>
     <string name="action_close">Затваряне</string>
     <string name="error_logout_failed_fmt">Грешка при изход: %1$s</string>
-    <string name="watchlist_title">Списък за гледане</string>
-    <string name="watchlist_section_header_fmt">%1$s (%2$d)</string>
     <string name="section_movies">Филми</string>
     <string name="section_boxset">Колекции</string>
     <string name="section_tv_shows">Сериали</string>

@@ -132,8 +132,6 @@
     <string name="cd_backdrop_fmt">Latar belakang %1$s</string>
     <string name="cd_logo_fmt">Logo %1$s</string>
     <string name="cd_shuffle_play">Putar Acak</string>
-    <string name="cd_watchlist_add">Tambah ke Daftar Tonton</string>
-    <string name="cd_watchlist_remove">Hapus dari Daftar Tonton</string>
     <string name="cd_favorite_add">Tambah ke Favorit</string>
     <string name="cd_favorite_remove">Hapus dari Favorit</string>
     <string name="cd_watched_mark">Tandai Sudah Ditonton</string>
@@ -148,7 +146,6 @@
     <string name="library_empty_message">Pustaka ini tampaknya kosong atau konten belum dipindai.</string>
     <string name="library_empty_letter_fmt">Tidak ada konten yang diawali dengan \"%1$s\"</string>
     <string name="filter_all">Semua</string>
-    <string name="filter_watchlist">Daftar Tonton</string>
     <string name="filter_favorites">Favorit</string>
     <string name="sort_title">Urutkan berdasarkan</string>
     <string name="sort_ascending">Menaik</string>
@@ -458,8 +455,6 @@
     <string name="action_ok">OK</string>
     <string name="action_close">Tutup</string>
     <string name="error_logout_failed_fmt">Keluar gagal: %1$s</string>
-    <string name="watchlist_title">Daftar Tonton</string>
-    <string name="watchlist_section_header_fmt">%1$s (%2$d)</string>
     <string name="section_movies">Film</string>
     <string name="section_boxset">Paket Lengkap</string>
     <string name="section_tv_shows">Serial TV</string>
@@ -578,8 +573,6 @@
     <string name="play_error_missing_source">Tidak ada item yang dapat diputar ditemukan di server</string>
     <string name="pref_show_ratings_title">Tampilkan Rating</string>
     <string name="pref_show_ratings_summary">Tampilkan rating IMDb dan Rotten Tomatoes pada kartu</string>
-    <string name="watchlist_empty_title">Belum Ada di Daftar Tonton</string>
-    <string name="watchlists_empty_message">Item yang Anda tambahkan ke daftar tonton akan muncul di sini</string>
     <string name="cd_admin_manage">Kelola</string>
     <string name="admin_action_refresh_metadata">Segarkan Metadata</string>
     <string name="admin_refresh_title">Segarkan Metadata</string>
@@ -710,8 +703,6 @@
     <string name="discover_filter_any">Apa saja</string>
     <string name="discover_filter_clear_all">Hapus semua</string>
     <string name="player_fast_forward_speed_label">Kecepatan 2x</string>
-    <string name="syncplay_waiting_for_members">Menunggu anggota lain…</string>
-    <string name="syncplay_synced_badge">TERSINKRON</string>
     <string name="home_more_from_artist_fmt">Lainnya dari %1$s</string>
     <string name="music_snackbar_added_to_playlist_fmt">Ditambahkan ke \"%1$s\"</string>
     <string name="music_snackbar_created_playlist_fmt">Membuat \"%1$s\"</string>
@@ -1063,33 +1054,10 @@
     <string name="sort_option_random">Acak</string>
     <string name="unit_mbps_fmt">%1$d Mbps</string>
     <string name="unit_megabytes_fmt">%1$d MB</string>
-    <string name="syncplay_title">Watch Party</string>
-    <string name="syncplay_manage_group">Kelola grup</string>
-    <string name="syncplay_leave_group">Tinggalkan grup</string>
-    <string name="syncplay_group_name">Nama grup</string>
-    <string name="syncplay_joining">Bergabung…</string>
-    <string name="syncplay_create_group">Buat grup</string>
-    <string name="syncplay_active_groups">Grup aktif</string>
-    <string name="syncplay_no_active_groups">Tidak ada grup aktif</string>
-    <string name="syncplay_state_paused">Dijeda</string>
-    <string name="syncplay_state_ready">Siap</string>
-    <string name="syncplay_state_waiting">Menunggu…</string>
-    <string name="syncplay_state_playing">Memutar</string>
-    <string name="syncplay_state_unknown">Tidak diketahui</string>
-    <string name="syncplay_active_just_now">Aktif baru saja</string>
-    <string name="syncplay_active_minutes_fmt">Aktif %1$dm yang lalu</string>
-    <string name="syncplay_active_hours_fmt">Aktif %1$dh yang lalu</string>
-    <string name="syncplay_active_days_fmt">Aktif %1$dd yang lalu</string>
-    <string name="action_join">Gabung</string>
-    <string name="action_refresh">Segarkan</string>
-    <plurals name="syncplay_member_count">
-        <item quantity="other">%1$d anggota</item>
-    </plurals>
     <string name="cd_flag">Bendera</string>
     <string name="cd_included">Disertakan</string>
     <string name="cd_mask_overlay">Overlay topeng</string>
     <string name="cd_start_radio">Mulai Radio</string>
-    <string name="cd_watch_party">Watch party</string>
     <string name="cd_quality">Kualitas</string>
     <string name="cd_subtitles">Subtitel</string>
     <string name="unit_minutes_short">mnt</string>

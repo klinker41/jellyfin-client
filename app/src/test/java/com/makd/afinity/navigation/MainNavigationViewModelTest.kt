@@ -20,7 +20,6 @@ import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.livetv.LiveTvRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.server.ServerRepository
-import com.makd.afinity.data.repository.watchlist.WatchlistRepository
 import com.makd.afinity.player.ContinueListeningQueue
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackState
 import com.makd.afinity.testutil.MainDispatcherRule
@@ -74,7 +73,6 @@ class MainNavigationViewModelTest {
         val favoritesCountFlow = MutableStateFlow(0)
         val librariesFlow = MutableStateFlow<List<AfinityCollection>>(emptyList())
         val sessionClearedFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-        val watchlistCountFlow = MutableStateFlow<Int?>(null)
         val hasLiveTvAccessFlow = MutableStateFlow(false)
         val unsupportedServerVersionFlow = MutableStateFlow<String?>(null)
         val pendingRouteFlow = MutableStateFlow<String?>("downloads")
@@ -103,9 +101,6 @@ class MainNavigationViewModelTest {
         val jellyfinRepository: JellyfinRepository =
             mockk(relaxed = true) { coEvery { refreshServerInfo() } returns Unit }
         val mediaRepository: MediaRepository = mockk(relaxed = true)
-        val watchlistRepository: WatchlistRepository = mockk {
-            every { watchlistCountFlow } returns this@Harness.watchlistCountFlow
-        }
         val liveTvRepository: LiveTvRepository = mockk {
             every { hasLiveTvAccessFlow } returns this@Harness.hasLiveTvAccessFlow
         }
@@ -140,13 +135,11 @@ class MainNavigationViewModelTest {
                 authRepository = authRepository,
                 jellyfinRepository = jellyfinRepository,
                 mediaRepository = mediaRepository,
-                watchlistRepository = watchlistRepository,
                 audiobookshelfPlayer = mockk(relaxed = true),
                 audiobookshelfPlaybackManager =
                     mockk(relaxed = true) { every { playbackState } returns absPlaybackStateFlow },
                 musicPlaybackManager =
                     mockk(relaxed = true) { every { state } returns musicPlaybackStateFlow },
-                themeMusicPlayer = mockk(relaxed = true),
                 castManager = mockk(relaxed = true),
                 liveTvRepository = liveTvRepository,
                 offlineModeManager = offlineModeManager,
@@ -220,7 +213,7 @@ class MainNavigationViewModelTest {
         }
 
     @Test
-    fun exposesCombinedLoadingSessionWatchlistStatesAndResolvesPlayableItems() =
+    fun exposesCombinedLoadingSessionStatesAndResolvesPlayableItems() =
         runTest(mainDispatcherRule.testDispatcher) {
             val h = Harness()
             val vm = h.createViewModel()
@@ -231,12 +224,6 @@ class MainNavigationViewModelTest {
             }
             vm.isAdmin.test {
                 assertTrue(awaitItem())
-                cancelAndIgnoreRemainingEvents()
-            }
-            vm.watchlistCount.test {
-                assertEquals(0, awaitItem())
-                h.watchlistCountFlow.value = 5
-                assertEquals(5, awaitItem())
                 cancelAndIgnoreRemainingEvents()
             }
             vm.appLoadingState.test {

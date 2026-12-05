@@ -146,11 +146,9 @@ fun DetailPinnedDrawerBlurredScrolledScreenshotTest() {
                             val actionButtons: @Composable () -> Unit = {
                                 ActionButtonsRow(
                                     item = show,
-                                    isInWatchlist = false,
                                     hasTrailer = false,
                                     downloadInfo = null,
                                     onPlayTrailer = {},
-                                    onToggleWatchlist = {},
                                     onShufflePlay = {},
                                     onToggleFavorite = {},
                                     onToggleWatched = {},
@@ -275,7 +273,6 @@ fun DetailPinnedDrawerBlurredScrolledScreenshotTest() {
                         isAdmin = true,
                         isOffline = false,
                         favoritesCount = 2,
-                        watchlistCount = 0,
                         hasLiveTvAccess = true,
                         librariesInDrawer = false,
                         libraries = ScreenshotPreviewFixtures.collections,

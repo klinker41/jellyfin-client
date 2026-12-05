@@ -26,11 +26,9 @@ fun ActionButtonsRowScreenshotTest() {
             listOf<AfinityItem>(PreviewData.show(), PreviewData.movie()).forEach { item ->
                 ActionButtonsRow(
                     item = item,
-                    isInWatchlist = false,
                     hasTrailer = true,
                     downloadInfo = null,
                     onPlayTrailer = {},
-                    onToggleWatchlist = {},
                     onShufflePlay = {},
                     onToggleFavorite = {},
                     onToggleWatched = {},

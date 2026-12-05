@@ -115,8 +115,6 @@
     <string name="status_loading">Loading...</string>
     <string name="cd_logo_fmt">%1$s logo</string>
     <string name="cd_shuffle_play">Riproduzione casuale</string>
-    <string name="cd_watchlist_add">Aggiungi alle cose da guardare</string>
-    <string name="cd_watchlist_remove">Togli dalle cose da guardare</string>
     <string name="cd_favorite_add">Aggiungi ai Preferiti</string>
     <string name="cd_favorite_remove">Togli dai Preferiti</string>
     <string name="cd_watched_mark">Marca come visto</string>
@@ -128,7 +126,6 @@
     <string name="action_apply">Applica</string>
     <string name="library_empty_title">Nessun elemento trovato</string>
     <string name="library_empty_message">Questa biblioteca sembra essere vuota oppure il contenuto non è ancora stato scansionato.</string>
-    <string name="filter_watchlist">Watchlist</string>
     <string name="filter_favorites">Preferiti</string>
     <string name="home_next_up">A seguire</string>
     <string name="meta_cc">CC</string>

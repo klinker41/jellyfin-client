@@ -47,7 +47,6 @@ import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinitySourceType
 import com.makd.afinity.data.models.media.AfinityVideo
-import com.makd.afinity.data.models.media.ThemeSong
 import com.makd.afinity.data.models.media.UserDataPatch
 import com.makd.afinity.data.models.media.toAfinityEpisode
 import com.makd.afinity.data.models.media.toAfinityMovie
@@ -74,7 +73,6 @@ import com.makd.afinity.data.store.ItemStore
 import com.makd.afinity.data.store.QueryInvalidator
 import com.makd.afinity.data.store.QueryKey
 import com.makd.afinity.data.store.withUserDataOverlay
-import com.makd.afinity.player.theme.ThemeMusicPlayer
 import com.makd.afinity.ui.components.DownloadConfirm
 import com.makd.afinity.ui.components.DownloadConfirmKind
 import com.makd.afinity.ui.components.EpisodeSelection
@@ -149,7 +147,6 @@ constructor(
     private val itemStore: ItemStore,
     private val queryInvalidator: QueryInvalidator,
     private val musicRepository: MusicRepository,
-    val themeMusicPlayer: ThemeMusicPlayer,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -182,7 +179,6 @@ constructor(
     private var boxSetLoadJob: Job? = null
     private var itemLastLoadedAt = System.currentTimeMillis()
     private var itemLastServerFetchAt = 0L
-    private var themeLookupStarted = false
 
     private companion object {
         const val SERVER_SYNC_FRESHNESS_MS = 3_000L
@@ -1044,7 +1040,6 @@ constructor(
                                 state.copy(
                                     isLoading = false,
                                     isDetailLoading = false,
-                                    themeResolved = true,
                                     error =
                                         when {
                                             offlineModeManager.connectivity.value
@@ -1075,25 +1070,6 @@ constructor(
                     freshUserData?.let { launch { mediaChangeManager.reconcileUserData(it) } }
                     if (!isOffline) {
                         launch { backfillOfflineFields(item) }
-                    }
-                    if (!themeLookupStarted) {
-                        themeLookupStarted = true
-                        launch {
-                            val song =
-                                if (isOffline) {
-                                    null
-                                } else {
-                                    try {
-                                        themeMusicPlayer.resolve(item)
-                                    } catch (e: CancellationException) {
-                                        throw e
-                                    } catch (e: Exception) {
-                                        Timber.w(e, "Theme song lookup failed")
-                                        null
-                                    }
-                                }
-                            _uiState.update { it.copy(themeSong = song, themeResolved = true) }
-                        }
                     }
 
                     if (!isOffline) {
@@ -1195,7 +1171,6 @@ constructor(
                             state.copy(
                                 isLoading = false,
                                 isDetailLoading = false,
-                                themeResolved = true,
                                 error =
                                     context.getString(
                                         R.string.error_failed_load_item_fmt,
@@ -1588,7 +1563,6 @@ constructor(
             },
         )
     val selectedEpisode: StateFlow<AfinityEpisode?> = episodeSelection.selected
-    val selectedEpisodeWatchlistStatus: StateFlow<Boolean> = episodeSelection.watchlistStatus
     val selectedEpisodeDownloadInfo: StateFlow<DownloadInfo?> = episodeSelection.downloadInfo
 
     fun selectEpisode(episode: AfinityEpisode) = episodeSelection.select(episode)
@@ -1944,30 +1918,7 @@ constructor(
         )
     }
 
-    fun toggleWatchlist() {
-        val currentItem = _uiState.value.item ?: return
-        val optimisticItem =
-            when (currentItem) {
-                is AfinityMovie -> currentItem.copy(liked = !currentItem.liked)
-                is AfinityShow -> currentItem.copy(liked = !currentItem.liked)
-                is AfinityEpisode -> currentItem.copy(liked = !currentItem.liked)
-                is AfinitySeason -> currentItem.copy(liked = !currentItem.liked)
-                is AfinityBoxSet -> currentItem.copy(liked = !currentItem.liked)
-                is AfinityVideo -> currentItem.copy(liked = !currentItem.liked)
-                is AfinityMusicVideo -> currentItem.copy(liked = !currentItem.liked)
-                else -> currentItem
-            }
-        itemUserDataDelegate.toggleWatchlist(
-            scope = viewModelScope,
-            item = currentItem,
-            updateOptimisticUI = { _uiState.value = _uiState.value.copy(item = optimisticItem) },
-            revertUI = { _uiState.value = _uiState.value.copy(item = currentItem) },
-        )
-    }
-
     fun toggleEpisodeFavorite(episode: AfinityEpisode) = episodeSelection.toggleFavorite(episode)
-
-    fun toggleEpisodeWatchlist(episode: AfinityEpisode) = episodeSelection.toggleWatchlist(episode)
 
     fun toggleWatched() {
         viewModelScope.launch {
@@ -2175,8 +2126,6 @@ data class ItemDetailUiState(
     val downloadInfo: DownloadInfo? = null,
     val downloadUnavailable: Boolean = false,
     val movieParts: List<AfinityItem> = emptyList(),
-    val themeSong: ThemeSong? = null,
-    val themeResolved: Boolean = false,
     val isDetailLoading: Boolean = false,
 ) {
     val extras: List<AfinityItem> =

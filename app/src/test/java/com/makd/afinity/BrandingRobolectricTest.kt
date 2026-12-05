@@ -30,7 +30,6 @@ class BrandingRobolectricTest {
     fun `key branding string resources use Jellyfin`() {
         assertEquals("Jellyfin", context.getString(R.string.app_name))
         assertEquals("About Jellyfin", context.getString(R.string.pref_about_app))
-        assertEquals("Jellyfin player", context.getString(R.string.widget_audio_name))
         assertEquals("Saved to Pictures/Jellyfin", context.getString(R.string.photo_saved))
     }
 

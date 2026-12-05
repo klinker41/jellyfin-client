@@ -30,7 +30,6 @@ kotlinxSerializationJson = "1.13.0"
 ksp = "2.3.14"
 leakcanary = "2.14"
 ktfmt = "0.29.0"
-libarchive = "1.1.7"
 lifecycleRuntimeCompose = "2.11.1"
 lifecycleRuntimeKtx = "2.11.1"
 lottieCompose = "6.7.1"
@@ -127,7 +126,6 @@ kotlin-logging = { module = "io.github.oshai:kotlin-logging", version.ref = "kot
 kotlin-metadata-jvm = { module = "org.jetbrains.kotlin:kotlin-metadata-jvm", version.ref = "kotlinMetadataJvm" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }
-libarchive = { module = "me.zhanghai.android.libarchive:library", version.ref = "libarchive" }
 lottie-compose = { module = "com.airbnb.android:lottie-compose", version.ref = "lottieCompose" }
 media3-ffmpeg-decoder = { group = "org.jellyfin.media3", name = "media3-ffmpeg-decoder", version.ref = "media3-ffmpeg-decoder" }
 mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }

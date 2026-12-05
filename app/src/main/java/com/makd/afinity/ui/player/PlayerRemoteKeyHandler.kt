@@ -138,6 +138,5 @@ object PlayerRemoteKeyHandler {
             keyCode == KeyEvent.KEYCODE_MEDIA_PLAY ||
             keyCode == KeyEvent.KEYCODE_MEDIA_PAUSE
 
-    fun isRepeatableRemoteKey(keyCode: Int, isInSyncPlay: Boolean): Boolean =
-        !isInSyncPlay && keyCode in repeatableSeekKeys
+    fun isRepeatableRemoteKey(keyCode: Int): Boolean = keyCode in repeatableSeekKeys
 }

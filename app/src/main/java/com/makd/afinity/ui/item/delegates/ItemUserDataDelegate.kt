@@ -14,7 +14,6 @@ import com.makd.afinity.data.models.media.AfinityVideo
 import com.makd.afinity.data.models.media.UserDataPatch
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
-import com.makd.afinity.data.repository.watchlist.WatchlistRepository
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -27,7 +26,6 @@ constructor(
     private val userDataRepository: UserDataRepository,
     private val mediaChangeManager: MediaChangeManager,
     private val appDataRepository: AppDataRepository,
-    private val watchlistRepository: WatchlistRepository,
     private val mediaRefreshBus: MediaRefreshBus,
 ) {
     fun toggleFavorite(
@@ -64,41 +62,6 @@ constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Error toggling favorite status")
-                revertUI()
-            }
-        }
-    }
-
-    fun toggleWatchlist(
-        scope: CoroutineScope,
-        item: AfinityItem,
-        updateOptimisticUI: () -> Unit,
-        revertUI: () -> Unit,
-    ) {
-        updateOptimisticUI()
-        scope.launch {
-            try {
-                val success = userDataRepository.setLike(itemId = item.id, isLiked = !item.liked)
-
-                if (!success) {
-                    Timber.w("Failed to toggle like status, reverted UI")
-                    revertUI()
-                } else {
-                    val updatedItem = item.withLiked(!item.liked)
-                    appDataRepository.updateItemInCaches(updatedItem)
-                    appDataRepository.updateWatchlistStatus(updatedItem, !item.liked)
-                    watchlistRepository.refreshWatchlistCount()
-                    mediaChangeManager.publishKnownChange(
-                        updatedItem = updatedItem,
-                        source = MediaChangeSource.MANUAL,
-                        patch = UserDataPatch(liked = !item.liked),
-                    )
-                    mediaRefreshBus.emit(RefreshTrigger.USER_DATA_CHANGED)
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Error toggling like status")
                 revertUI()
             }
         }
@@ -150,23 +113,6 @@ constructor(
             is AfinityPhoto -> copy(favorite = isFavorite)
             is AfinityPhotoAlbum -> copy(favorite = isFavorite)
             is AfinityFolder -> copy(favorite = isFavorite)
-            else -> this
-        }
-
-    private fun AfinityItem.withLiked(isLiked: Boolean): AfinityItem =
-        when (this) {
-            is com.makd.afinity.data.models.media.AfinityMovie -> copy(liked = isLiked)
-            is com.makd.afinity.data.models.media.AfinityShow -> copy(liked = isLiked)
-            is AfinityEpisode -> copy(liked = isLiked)
-            is com.makd.afinity.data.models.media.AfinitySeason -> copy(liked = isLiked)
-            is com.makd.afinity.data.models.media.AfinityBoxSet -> copy(liked = isLiked)
-            is com.makd.afinity.data.models.media.AfinityBook -> copy(liked = isLiked)
-            is com.makd.afinity.data.models.media.AfinityAudiobook -> copy(liked = isLiked)
-            is AfinityVideo -> copy(liked = isLiked)
-            is AfinityMusicVideo -> copy(liked = isLiked)
-            is AfinityPhoto -> copy(liked = isLiked)
-            is AfinityPhotoAlbum -> copy(liked = isLiked)
-            is AfinityFolder -> copy(liked = isLiked)
             else -> this
         }
 }

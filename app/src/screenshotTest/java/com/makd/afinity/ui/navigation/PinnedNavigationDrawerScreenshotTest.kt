@@ -261,7 +261,6 @@ private fun PinnedDrawerHomeHarness(
                         isAdmin = true,
                         isOffline = false,
                         favoritesCount = 2,
-                        watchlistCount = 0,
                         hasLiveTvAccess = true,
                         librariesInDrawer = false,
                         libraries = ScreenshotPreviewFixtures.collections,

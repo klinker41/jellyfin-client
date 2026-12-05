@@ -25,7 +25,6 @@ import com.makd.afinity.data.models.media.ItemFilterCriteria
 import com.makd.afinity.data.models.media.LibraryFilterOptions
 import com.makd.afinity.data.models.media.LibraryFilters
 import com.makd.afinity.data.models.media.LibraryIndexEntry
-import com.makd.afinity.data.models.media.ThemeSongLookup
 import com.makd.afinity.data.models.music.AfinityPlaylistContents
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.repository.FieldSets
@@ -338,8 +337,6 @@ interface MediaRepository {
         studios: List<String> = emptyList(),
         limit: Int? = null,
     ): List<AfinityMusicVideo> = emptyList()
-
-    suspend fun getThemeSong(itemId: UUID): ThemeSongLookup?
 
     suspend fun getTrickplayLocalDir(itemId: UUID, mediaSourceId: String?): File?
 

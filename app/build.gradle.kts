@@ -303,7 +303,6 @@ dependencies {
     implementation(libs.jellyfin.core)
     implementation(libs.kotlin.logging)
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.libarchive)
     implementation(libs.lottie.compose)
     implementation(libs.media3.ffmpeg.decoder)
     implementation(libs.okhttp)

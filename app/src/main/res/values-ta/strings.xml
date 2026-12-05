@@ -147,8 +147,6 @@
     <string name="cd_backdrop_fmt">%1$s பின்னணி</string>
     <string name="cd_logo_fmt">%1$s லோகோ</string>
     <string name="cd_shuffle_play">சஃபிள் ப்ளே</string>
-    <string name="cd_watchlist_add">கண்காணிப்புப் பட்டியலில் சேர்</string>
-    <string name="cd_watchlist_remove">கண்காணிப்புப் பட்டியலில் இருந்து அகற்று</string>
     <string name="cd_favorite_add">பிடித்தவைகளில் சேர்க்கவும்</string>
     <string name="cd_favorite_remove">பிடித்தவையிலிருந்து அகற்று</string>
     <string name="cd_watched_mark">பார்த்ததாகக் குறி</string>
@@ -163,7 +161,6 @@
     <string name="library_empty_message">இந்த நூலகம் காலியாக இருப்பது போல் தெரிகிறது அல்லது உள்ளடக்கம் இன்னும் வருடு செய்யப்படவில்லை.</string>
     <string name="library_empty_letter_fmt">\"%1$s\" உடன் தொடங்கும் உள்ளடக்கம் இல்லை</string>
     <string name="filter_all">அனைத்தும்</string>
-    <string name="filter_watchlist">கண்காணிப்பு பட்டியல்</string>
     <string name="filter_favorites">பிடித்தவை</string>
     <string name="sort_title">வரிசைப்படுத்து</string>
     <string name="sort_ascending">ஏறுதல்</string>
@@ -508,10 +505,6 @@
     <string name="action_ok">சரி</string>
     <string name="action_close">மூடு</string>
     <string name="error_logout_failed_fmt">வெளியேற முடியவில்லை: %1$s</string>
-    <string name="watchlist_title">கண்காணிப்பு பட்டியல்</string>
-    <string name="watchlist_empty_title">எதுவும் இன்னும் பார்க்க பட்டியலிடப்படவில்லை</string>
-    <string name="watchlists_empty_message">கவனிப்புப் பட்டியலில் நீங்கள் சேர்க்கும் உருப்படிகள் இங்கே தோன்றும்</string>
-    <string name="watchlist_section_header_fmt">%1$s (%2$d)</string>
     <string name="section_movies">திரைப்படங்கள்</string>
     <string name="section_boxset">பெட்டி தொகுப்புகள்</string>
     <string name="section_tv_shows">தொலைக்காட்சி நிகழ்ச்சிகள்</string>

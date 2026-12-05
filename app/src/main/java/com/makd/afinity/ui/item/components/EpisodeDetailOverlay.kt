@@ -57,7 +57,6 @@ import com.makd.afinity.ui.components.FavoriteToggleButton
 import com.makd.afinity.ui.components.MetadataOverflowRow
 import com.makd.afinity.ui.components.ModalSideSheet
 import com.makd.afinity.ui.components.WatchedToggleButton
-import com.makd.afinity.ui.components.WatchlistToggleButton
 import com.makd.afinity.ui.components.formatRuntimeTicks
 import com.makd.afinity.ui.components.mediainfo.JellyfinMediaInfoSheet
 import com.makd.afinity.ui.components.rememberAfinitySheetState
@@ -85,12 +84,10 @@ import java.util.UUID
 @Composable
 fun EpisodeDetailOverlay(
     episode: AfinityEpisode,
-    isInWatchlist: Boolean,
     downloadInfo: DownloadInfo?,
     onDismiss: () -> Unit,
     onPlayClick: (AfinityEpisode, PlaybackSelection) -> Unit,
     onToggleFavorite: () -> Unit,
-    onToggleWatchlist: () -> Unit,
     onToggleWatched: () -> Unit,
     onDownloadClick: () -> Unit,
     onPauseDownload: () -> Unit,
@@ -392,11 +389,6 @@ fun EpisodeDetailOverlay(
                         }
 
                         if (showUserDataToggles) {
-                            WatchlistToggleButton(
-                                isInWatchlist = isInWatchlist,
-                                onClick = onToggleWatchlist,
-                            )
-
                             FavoriteToggleButton(
                                 isFavorite = episode.favorite,
                                 onClick = onToggleFavorite,

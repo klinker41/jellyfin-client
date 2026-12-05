@@ -448,8 +448,6 @@
     <string name="cd_logo_fmt">%1$s logo</string>
     <string name="cd_shuffle_play">Shuffle Play</string>
 
-    <string name="cd_watchlist_add">Add to Watchlist</string>
-    <string name="cd_watchlist_remove">Remove from Watchlist</string>
 
     <string name="cd_favorite_add">Add to Favorites</string>
     <string name="cd_favorite_remove">Remove from Favorites</string>
@@ -473,7 +471,6 @@
     <string name="library_empty_letter_fmt">No content starting with \"%1$s\"</string>
 
     <string name="filter_all">All</string>
-    <string name="filter_watchlist">Watchlist</string>
     <string name="filter_favorites">Favorites</string>
 
     <string name="filter_empty_filtered">No items match your filters</string>
@@ -726,31 +723,6 @@
     <string name="player_speed_title_fmt">Current Speed %1$.2fx</string>
     <string name="player_speed_value_fmt">%.2f</string>
     <string name="player_fast_forward_speed_label">2x Speed</string>
-    <string name="syncplay_waiting_for_members">Waiting for other members…</string>
-    <string name="syncplay_synced_badge">SYNCED</string>
-    <string name="syncplay_title">Watch Party</string>
-    <string name="syncplay_manage_group">Manage group</string>
-    <string name="syncplay_leave_group">Leave group</string>
-    <string name="syncplay_group_name">Group name</string>
-    <string name="syncplay_joining">Joining…</string>
-    <string name="syncplay_create_group">Create group</string>
-    <string name="syncplay_active_groups">Active groups</string>
-    <string name="syncplay_no_active_groups">No active groups</string>
-    <string name="syncplay_state_paused">Paused</string>
-    <string name="syncplay_state_ready">Ready</string>
-    <string name="syncplay_state_waiting">Waiting…</string>
-    <string name="syncplay_state_playing">Playing</string>
-    <string name="syncplay_state_unknown">Unknown</string>
-    <string name="syncplay_active_just_now">Active just now</string>
-    <string name="syncplay_active_minutes_fmt">Active %1$dm ago</string>
-    <string name="syncplay_active_hours_fmt">Active %1$dh ago</string>
-    <string name="syncplay_active_days_fmt">Active %1$dd ago</string>
-    <string name="action_join">Join</string>
-    <string name="action_refresh">Refresh</string>
-    <plurals name="syncplay_member_count">
-        <item quantity="one">%1$d member</item>
-        <item quantity="other">%1$d members</item>
-    </plurals>
     <string name="home_more_from_artist_fmt">More From %1$s</string>
     <string name="music_snackbar_added_to_playlist_fmt">Added to \"%1$s\"</string>
     <string name="music_snackbar_created_playlist_fmt">Created \"%1$s\"</string>
@@ -907,7 +879,6 @@
     <string name="cd_included">Included</string>
     <string name="cd_mask_overlay">Mask overlay</string>
     <string name="cd_start_radio">Start Radio</string>
-    <string name="cd_watch_party">Watch party</string>
     <string name="cd_quality">Quality</string>
     <string name="cd_subtitles">Subtitles</string>
     <string name="unit_minutes_short">min</string>
@@ -1496,10 +1467,6 @@
 
     <string name="error_logout_failed_fmt">Logout failed: %1$s</string>
 
-    <string name="watchlist_title">Watchlist</string>
-    <string name="watchlist_empty_title">Nothing Watchlisted Yet</string>
-    <string name="watchlists_empty_message">Items you add to watchlist will appear here</string>
-    <string name="watchlist_section_header_fmt">%1$s (%2$d)</string>
 
     <string name="section_movies">Movies</string>
     <string name="section_music">Music</string>
@@ -1527,12 +1494,6 @@
 
     <string name="pref_original_images_title">Original image quality</string>
     <string name="pref_original_images_summary">Load full-size images instead of resized ones. Uses more data.</string>
-    <string name="settings_group_theme_music">Theme Music</string>
-    <string name="pref_theme_music_title">Play on detail pages</string>
-    <string name="pref_theme_music_summary">Theme songs on movies, shows and collections</string>
-    <string name="pref_theme_music_volume_title">Volume</string>
-    <string name="pref_theme_music_mobile_data_title">Also on mobile data</string>
-    <string name="pref_theme_music_mobile_data_summary">Up to ~3 MB per title. Off plays on Wi-Fi only</string>
 
     <string name="warning_http_insecure">Warning: Connecting over HTTP sends your password in plain text. HTTPS is highly recommended.</string>
 
@@ -2193,44 +2154,8 @@
         <item quantity="other">%1$d files</item>
     </plurals>
     <string name="log_repeat_count_fmt">%1$d×</string>
-    <string name="widget_audio_name">Jellyfin player</string>
-    <string name="widget_audio_description">Music, audiobooks and podcasts on your home screen</string>
-    <string name="widget_status_playing">PLAYING</string>
-    <string name="widget_status_paused">PAUSED</string>
-    <string name="widget_status_stopped">STOPPED</string>
-    <string name="widget_by_fmt">by %1$s</string>
-    <string name="widget_continue_listening">CONTINUE LISTENING</string>
-    <string name="widget_resume_fmt">Resume %1$s</string>
-    <string name="widget_settings_title">Widget settings</string>
-    <string name="widget_settings_layout">Layout</string>
-    <string name="widget_settings_appearance">Appearance</string>
-    <string name="widget_preview_dark">Dark wallpaper</string>
-    <string name="widget_preview_light">Light wallpaper</string>
-    <string name="widget_setting_cover">Show cover</string>
-    <string name="widget_setting_cover_desc">Album or book art beside the title</string>
-    <string name="widget_setting_status">Show status line</string>
-    <string name="widget_setting_status_desc">The PLAYING / PAUSED label above the title</string>
-    <string name="widget_setting_alignment">Alignment</string>
-    <string name="widget_align_left">Left</string>
-    <string name="widget_align_right">Right</string>
-    <string name="widget_setting_continue">Show Continue listening</string>
-    <string name="widget_setting_continue_desc">When the widget is 3 rows or taller</string>
-    <string name="widget_setting_opacity">Background opacity</string>
-    <string name="widget_setting_opacity_desc">0% is fully transparent</string>
-    <string name="widget_opacity_value_fmt">%1$d%%</string>
-    <string name="widget_setting_shadow">Text shadow</string>
-    <string name="widget_setting_shadow_desc">Keeps text readable on busy wallpapers</string>
-    <string name="widget_setting_text_colour">Text colour</string>
-    <string name="widget_setting_text_colour_desc">Auto follows the wallpaper</string>
-    <string name="widget_text_auto">Auto</string>
-    <string name="widget_text_light">Light</string>
-    <string name="widget_text_dark">Dark</string>
-    <string name="widget_setting_badge">Status badge colour</string>
-    <string name="widget_badge_status">Status colours</string>
-    <string name="widget_badge_you">Material You</string>
 
     <string name="book_series_book_fmt">%1$s · Book %2$d</string>
-    <string name="book_series_issue_fmt">%1$s · #%2$d</string>
     <string name="book_progress_page_fmt">Page %1$d of %2$d</string>
     <string name="book_progress_percent_fmt">%1$d%% read</string>
     <string name="book_progress_read">Read</string>
@@ -2240,7 +2165,6 @@
     </plurals>
     <string name="book_format_epub">EPUB</string>
     <string name="book_format_pdf">PDF</string>
-    <string name="book_format_comic">Comic</string>
     <string name="book_format_kindle">Kindle</string>
     <string name="book_details_released">Released</string>
     <string name="book_details_format">Format</string>

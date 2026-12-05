@@ -101,7 +101,6 @@ fun LiveTvRecordingsScreen(
     val busyIds by viewModel.recorder.busyIds.collectAsStateWithLifecycle()
     val prompt by viewModel.recorder.prompt.collectAsStateWithLifecycle()
     val selectedEpisode by viewModel.episodeSelection.selected.collectAsStateWithLifecycle()
-    val watchlistStatus by viewModel.episodeSelection.watchlistStatus.collectAsStateWithLifecycle()
     val episodeDownload by viewModel.episodeSelection.downloadInfo.collectAsStateWithLifecycle()
     val isDownloadAllowedByServer by
         viewModel.isDownloadAllowedByServer.collectAsStateWithLifecycle()
@@ -207,13 +206,11 @@ fun LiveTvRecordingsScreen(
 
     EpisodeOverlayHandler(
         selectedEpisode = selectedEpisode,
-        watchlistStatus = watchlistStatus,
         downloadInfo = episodeDownload,
         isDownloadAllowedByServer = isDownloadAllowedByServer,
         canDownloadOnNetwork = canDownloadOnNetwork,
         onClearSelection = viewModel.episodeSelection::clear,
         onToggleFavorite = viewModel.episodeSelection::toggleFavorite,
-        onToggleWatchlist = viewModel.episodeSelection::toggleWatchlist,
         onToggleWatched = viewModel.episodeSelection::toggleWatched,
         onNavigateToSeries = onSeriesClick,
         onNavigateToPerson = onPersonClick,

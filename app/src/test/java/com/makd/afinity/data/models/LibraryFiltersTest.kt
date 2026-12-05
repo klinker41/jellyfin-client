@@ -63,7 +63,6 @@ class LibraryFiltersTest {
                     played = true,
                     unplayed = false,
                     favorites = true,
-                    watchlist = true,
                     resumable = true,
                     features =
                         setOf(
@@ -94,7 +93,6 @@ class LibraryFiltersTest {
 
         assertEquals(true, criteria.isPlayed)
         assertEquals(true, criteria.isFavorite)
-        assertEquals(true, criteria.isLiked)
         assertEquals(true, criteria.isResumable)
         assertEquals(true, criteria.hasSubtitles)
         assertEquals(true, criteria.hasTrailer)

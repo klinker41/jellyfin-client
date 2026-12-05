@@ -36,12 +36,6 @@ enum class Destination(
         titleRes = R.string.favorites_title,
         selectedIconRes = R.drawable.ic_favorite_filled,
         unselectedIconRes = R.drawable.ic_favorite,
-    ),
-    WATCHLIST(
-        route = "watchlist",
-        titleRes = R.string.watchlist_title,
-        selectedIconRes = R.drawable.ic_bookmarks_filled,
-        unselectedIconRes = R.drawable.ic_bookmarks,
     );
 
     companion object {
@@ -83,7 +77,6 @@ enum class Destination(
         }
 
         const val FAVORITES_CATEGORY_ROUTE = "favorites_category/{category}"
-        const val WATCHLIST_CATEGORY_ROUTE = "watchlist_category/{category}"
         const val DOWNLOADED_CATEGORY_ROUTE = "downloaded_category/{category}"
         const val SERVER_MANAGEMENT_ROUTE = "server_management"
         const val ADD_EDIT_SERVER_ROUTE = "add_edit_server?serverId={serverId}"
@@ -294,10 +287,6 @@ enum class Destination(
 
         fun createDownloadedCategoryRoute(category: String): String {
             return "downloaded_category/$category"
-        }
-
-        fun createWatchlistCategoryRoute(category: String): String {
-            return "watchlist_category/$category"
         }
 
         fun createServerManagementRoute(): String {

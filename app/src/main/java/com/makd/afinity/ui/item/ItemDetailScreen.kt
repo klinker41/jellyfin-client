@@ -22,7 +22,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -81,7 +80,6 @@ import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.ImageHeroKind
 import com.makd.afinity.ui.components.LandscapeDetailArrangement
 import com.makd.afinity.ui.components.LandscapeDetailLayout
-import com.makd.afinity.ui.components.LocalHeroImageLoaded
 import com.makd.afinity.ui.components.PortraitDetailLayout
 import com.makd.afinity.ui.components.PortraitHero
 import com.makd.afinity.ui.components.isLandscapeWindow
@@ -149,8 +147,6 @@ fun ItemDetailScreen(
     val selectedEpisode by viewModel.selectedEpisode.collectAsStateWithLifecycle()
     val nextEpisode = uiState.nextEpisode
     val context = LocalContext.current
-    val selectedEpisodeWatchlistStatus by
-        viewModel.selectedEpisodeWatchlistStatus.collectAsStateWithLifecycle()
     val selectedEpisodeDownloadInfo by
         viewModel.selectedEpisodeDownloadInfo.collectAsStateWithLifecycle()
     val isDownloadAllowedByServer by
@@ -176,15 +172,6 @@ fun ItemDetailScreen(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-
-    var heroLoaded by remember { mutableStateOf(false) }
-    val onHeroLoaded = remember { { heroLoaded = true } }
-    ThemeMusicEffect(
-        player = viewModel.themeMusicPlayer,
-        resolved = uiState.themeResolved,
-        song = uiState.themeSong,
-        heroLoaded = heroLoaded,
-    )
 
     var pendingPlayItem by remember { mutableStateOf<AfinityItem?>(null) }
     var pendingPlaySelection by remember { mutableStateOf<PlaybackSelection?>(null) }
@@ -268,88 +255,83 @@ fun ItemDetailScreen(
                 }
                 uiState.item != null -> {
                     ReportDrawnAfterFirstFrame()
-                    CompositionLocalProvider(LocalHeroImageLoaded provides onHeroLoaded) {
-                        ItemDetailContent(
-                            detailLayout = detailLayout,
-                            episodeLayoutPreference = episodeLayout,
-                            item = uiState.item!!,
-                            hasPlayableItems = uiState.hasPlayableItems,
-                            canPlayCollection = uiState.canPlayCollection,
-                            seasons = uiState.seasons,
-                            boxSetItems = uiState.boxSetItems,
-                            boxSetAlbums = uiState.boxSetAlbums,
-                            boxSetArtists = uiState.boxSetArtists,
-                            boxSetTracks = uiState.boxSetTracks,
-                            boxSetLoad = uiState.boxSetLoad,
-                            containingBoxSets = uiState.containingBoxSets,
-                            similarItems = uiState.similarItems,
-                            relatedRows = relatedRows,
-                            nextEpisode = nextEpisode,
-                            baseUrl = viewModel.getBaseUrl(),
-                            specialFeatures = uiState.extras,
-                            localTrailers = uiState.localTrailers,
-                            versionPositions = uiState.versionPositions,
-                            isInWatchlist = uiState.item?.liked == true,
-                            episodesPagingData = uiState.episodesPagingData,
-                            downloadInfo = uiState.downloadInfo,
-                            movieParts = uiState.movieParts,
-                            isPlayLoading = uiState.isLoading || uiState.isDetailLoading,
-                            isStartingCollectionPlayback = uiState.isStartingCollectionPlayback,
-                            downloadUnavailable = uiState.downloadUnavailable,
-                            hasInternet = uiState.hasInternet,
-                            isDownloadAllowedByServer = isDownloadAllowedByServer,
-                            canDownloadOnNetwork = canDownloadOnNetwork,
-                            isAdmin = isAdmin,
-                            isOffline = isOffline,
-                            mayDeleteMedia = mayDeleteMedia,
-                            deletableItemIds = deletableItemIds,
-                            canManageCollections = canManageCollections,
-                            selectedMediaSource = selectedMediaSource,
-                            onPlayClick = { item, selection ->
-                                interceptPlayClick(item, selection)
-                            },
-                            onBoxSetItemClick = { item ->
-                                if (item is AfinityEpisode) {
-                                    viewModel.selectEpisode(item)
-                                } else {
-                                    onItemClick(item)
-                                }
-                            },
-                            onSpecialFeatureClick = { specialFeature ->
-                                val mediaSourceId = specialFeature.sources.firstOrNull()?.id
-                                if (mediaSourceId != null) {
-                                    val startPos =
-                                        if (specialFeature.playbackPositionTicks > 0)
-                                            specialFeature.playbackPositionTicks / 10000
-                                        else 0L
-                                    PlayerLauncher.launch(
-                                        context = context,
-                                        itemId = specialFeature.id,
-                                        mediaSourceId = mediaSourceId,
-                                        audioStreamIndex = null,
-                                        subtitleStreamIndex = null,
-                                        startPositionMs = startPos,
-                                    )
-                                } else {
-                                    Timber.w(
-                                        "Special feature has no playable source: name=${specialFeature.name}, type=${specialFeature::class.simpleName}",
-                                    )
-                                }
-                            },
-                            onItemClick = onItemClick,
-                            onSeriesClick = onSeriesClick,
-                            onSeasonClick = onSeasonClick,
-                            onPersonClick = onPersonClick,
-                            onMusicArtistClick = onMusicArtistClick,
-                            onMusicAlbumClick = onMusicAlbumClick,
-                            onItemDeleted = onItemDeleted,
-                            onShowSnackbar = onShowSnackbar,
-                            onCollectionCreated = onCollectionCreated,
-                            viewModel = viewModel,
-                            widthSizeClass = widthSizeClass,
-                            lazyListState = lazyListState,
-                        )
-                    }
+                    ItemDetailContent(
+                        detailLayout = detailLayout,
+                        episodeLayoutPreference = episodeLayout,
+                        item = uiState.item!!,
+                        hasPlayableItems = uiState.hasPlayableItems,
+                        canPlayCollection = uiState.canPlayCollection,
+                        seasons = uiState.seasons,
+                        boxSetItems = uiState.boxSetItems,
+                        boxSetAlbums = uiState.boxSetAlbums,
+                        boxSetArtists = uiState.boxSetArtists,
+                        boxSetTracks = uiState.boxSetTracks,
+                        boxSetLoad = uiState.boxSetLoad,
+                        containingBoxSets = uiState.containingBoxSets,
+                        similarItems = uiState.similarItems,
+                        relatedRows = relatedRows,
+                        nextEpisode = nextEpisode,
+                        baseUrl = viewModel.getBaseUrl(),
+                        specialFeatures = uiState.extras,
+                        localTrailers = uiState.localTrailers,
+                        versionPositions = uiState.versionPositions,
+                        episodesPagingData = uiState.episodesPagingData,
+                        downloadInfo = uiState.downloadInfo,
+                        movieParts = uiState.movieParts,
+                        isPlayLoading = uiState.isLoading || uiState.isDetailLoading,
+                        isStartingCollectionPlayback = uiState.isStartingCollectionPlayback,
+                        downloadUnavailable = uiState.downloadUnavailable,
+                        hasInternet = uiState.hasInternet,
+                        isDownloadAllowedByServer = isDownloadAllowedByServer,
+                        canDownloadOnNetwork = canDownloadOnNetwork,
+                        isAdmin = isAdmin,
+                        isOffline = isOffline,
+                        mayDeleteMedia = mayDeleteMedia,
+                        deletableItemIds = deletableItemIds,
+                        canManageCollections = canManageCollections,
+                        selectedMediaSource = selectedMediaSource,
+                        onPlayClick = { item, selection -> interceptPlayClick(item, selection) },
+                        onBoxSetItemClick = { item ->
+                            if (item is AfinityEpisode) {
+                                viewModel.selectEpisode(item)
+                            } else {
+                                onItemClick(item)
+                            }
+                        },
+                        onSpecialFeatureClick = { specialFeature ->
+                            val mediaSourceId = specialFeature.sources.firstOrNull()?.id
+                            if (mediaSourceId != null) {
+                                val startPos =
+                                    if (specialFeature.playbackPositionTicks > 0)
+                                        specialFeature.playbackPositionTicks / 10000
+                                    else 0L
+                                PlayerLauncher.launch(
+                                    context = context,
+                                    itemId = specialFeature.id,
+                                    mediaSourceId = mediaSourceId,
+                                    audioStreamIndex = null,
+                                    subtitleStreamIndex = null,
+                                    startPositionMs = startPos,
+                                )
+                            } else {
+                                Timber.w(
+                                    "Special feature has no playable source: name=${specialFeature.name}, type=${specialFeature::class.simpleName}",
+                                )
+                            }
+                        },
+                        onItemClick = onItemClick,
+                        onSeriesClick = onSeriesClick,
+                        onSeasonClick = onSeasonClick,
+                        onPersonClick = onPersonClick,
+                        onMusicArtistClick = onMusicArtistClick,
+                        onMusicAlbumClick = onMusicAlbumClick,
+                        onItemDeleted = onItemDeleted,
+                        onShowSnackbar = onShowSnackbar,
+                        onCollectionCreated = onCollectionCreated,
+                        viewModel = viewModel,
+                        widthSizeClass = widthSizeClass,
+                        lazyListState = lazyListState,
+                    )
                 }
             }
         }
@@ -361,7 +343,6 @@ fun ItemDetailScreen(
 
             EpisodeDetailOverlay(
                 episode = episode,
-                isInWatchlist = selectedEpisodeWatchlistStatus,
                 downloadInfo = selectedEpisodeDownloadInfo,
                 onDismiss = { viewModel.clearSelectedEpisode() },
                 onPlayClick = { episodeToPlay, selection ->
@@ -369,7 +350,6 @@ fun ItemDetailScreen(
                     interceptPlayClick(episodeToPlay, selection)
                 },
                 onToggleFavorite = { viewModel.toggleEpisodeFavorite(episode) },
-                onToggleWatchlist = { viewModel.toggleEpisodeWatchlist(episode) },
                 onToggleWatched = { viewModel.toggleEpisodeWatched(episode) },
                 onDownloadClick = { viewModel.onDownloadClick() },
                 onPauseDownload = { viewModel.pauseDownload() },
@@ -541,7 +521,6 @@ private fun ItemDetailContent(
     specialFeatures: List<AfinityItem>,
     localTrailers: List<AfinityVideo>,
     versionPositions: Map<String, Long>,
-    isInWatchlist: Boolean,
     episodesPagingData: Flow<PagingData<AfinityEpisode>>?,
     downloadInfo: DownloadInfo?,
     movieParts: List<AfinityItem>,
@@ -594,7 +573,6 @@ private fun ItemDetailContent(
             specialFeatures = specialFeatures,
             localTrailers = localTrailers,
             versionPositions = versionPositions,
-            isInWatchlist = isInWatchlist,
             episodesPagingData = episodesPagingData,
             downloadInfo = downloadInfo,
             movieParts = movieParts,
@@ -647,7 +625,6 @@ private fun ItemDetailContent(
             specialFeatures = specialFeatures,
             localTrailers = localTrailers,
             versionPositions = versionPositions,
-            isInWatchlist = isInWatchlist,
             episodesPagingData = episodesPagingData,
             downloadInfo = downloadInfo,
             movieParts = movieParts,
@@ -703,7 +680,6 @@ private fun LandscapeItemDetailContent(
     specialFeatures: List<AfinityItem>,
     localTrailers: List<AfinityVideo>,
     versionPositions: Map<String, Long>,
-    isInWatchlist: Boolean,
     episodesPagingData: Flow<PagingData<AfinityEpisode>>?,
     downloadInfo: DownloadInfo?,
     movieParts: List<AfinityItem>,
@@ -831,7 +807,6 @@ private fun LandscapeItemDetailContent(
 
                         ActionButtonsRow(
                             item = item,
-                            isInWatchlist = isInWatchlist,
                             hasTrailer = hasTrailer(item, localTrailers),
                             downloadInfo = downloadInfo,
                             hasPlayableItems = hasPlayableItems,
@@ -839,7 +814,6 @@ private fun LandscapeItemDetailContent(
                             onPlayTrailer = {
                                 playTrailer(item, localTrailers, context, viewModel)
                             },
-                            onToggleWatchlist = { viewModel.toggleWatchlist() },
                             onShufflePlay = {
                                 if (item is AfinityBoxSet) viewModel.playCollection(shuffle = true)
                                 else shufflePlay(item, nextEpisode, context)
@@ -994,7 +968,6 @@ private fun PortraitItemDetailContent(
     specialFeatures: List<AfinityItem>,
     localTrailers: List<AfinityVideo>,
     versionPositions: Map<String, Long>,
-    isInWatchlist: Boolean,
     episodesPagingData: Flow<PagingData<AfinityEpisode>>?,
     downloadInfo: DownloadInfo?,
     movieParts: List<AfinityItem>,
@@ -1106,7 +1079,6 @@ private fun PortraitItemDetailContent(
 
             ActionButtonsRow(
                 item = item,
-                isInWatchlist = isInWatchlist,
                 hasTrailer = hasTrailer(item, localTrailers),
                 downloadInfo = downloadInfo,
                 hasPlayableItems = hasPlayableItems,
@@ -1114,7 +1086,6 @@ private fun PortraitItemDetailContent(
                 onPlayTrailer = {
                     playTrailer(item, localTrailers, context, viewModel)
                 },
-                onToggleWatchlist = { viewModel.toggleWatchlist() },
                 onShufflePlay = {
                     if (item is AfinityBoxSet) viewModel.playCollection(shuffle = true)
                     else shufflePlay(item, nextEpisode, context)

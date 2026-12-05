@@ -120,8 +120,6 @@
     <string name="cd_backdrop_fmt">%1$s backdrop</string>
     <string name="cd_logo_fmt">%1$s Logo</string>
     <string name="cd_shuffle_play">Zufallswiedergabe</string>
-    <string name="cd_watchlist_add">Auf die Watchlist</string>
-    <string name="cd_watchlist_remove">Von Watchlist entfernen</string>
     <string name="cd_favorite_add">Zu Favoriten hinzufügen</string>
     <string name="cd_favorite_remove">Aus Favoriten entfernen</string>
     <string name="cd_watched_mark">Als gesehen markieren</string>
@@ -136,7 +134,6 @@
     <string name="library_empty_message">Diese Bibliothek scheint leer zu sein oder der Inhalt wurde noch nicht gescannt.</string>
     <string name="library_empty_letter_fmt">Nichts gefunden für „%1$s“</string>
     <string name="filter_all">Alle</string>
-    <string name="filter_watchlist">Beobachtungsliste</string>
     <string name="filter_favorites">Favoriten</string>
     <string name="sort_title">Sortieren nach</string>
     <string name="sort_ascending">Aufsteigend</string>
@@ -335,7 +332,6 @@
     <string name="dialog_error_title">Fehler</string>
     <string name="action_ok">OK</string>
     <string name="error_logout_failed_fmt">Abmelden fehlgeschlagen: %1$s</string>
-    <string name="watchlist_section_header_fmt">%1$s (%2$d)</string>
     <string name="section_movies">Filme</string>
     <string name="section_tv_shows">Fernsehsendungen</string>
     <string name="section_seasons">Staffeln</string>
@@ -407,7 +403,6 @@
     <string name="build_release">Release-Build</string>
     <string name="pref_licenses_summary">Open-Source-Bibliotheken</string>
     <string name="dialog_logout_message">Bist du sicher, dass du dich ausloggen möchtest? Du musst erneut einloggen, wenn du auf Inhalte zugreifen willst.</string>
-    <string name="watchlist_title">Beobachtungsliste</string>
     <string name="cd_cast">Chromecast-Übertragung</string>
     <string name="cast_stop">Übertragung beenden</string>
     <string name="cast_quality">Qualität</string>
@@ -574,8 +569,6 @@
     <string name="cd_playback_info">Wiedergabestatistik</string>
     <string name="pref_show_ratings_title">Bewertungen anzeigen</string>
     <string name="pref_show_ratings_summary">Bewertungen von IMDb und Rotten Tomatoes auf Karten anzeigen</string>
-    <string name="watchlist_empty_title">Noch nichts auf der Merkliste</string>
-    <string name="watchlists_empty_message">Artikel, die Sie Ihrer Merkliste hinzufügen, werden hier angezeigt</string>
     <string name="warning_http_insecure">Warnung: Bei einer Verbindung über HTTP wird Ihr Passwort im Klartext übertragen. Die Verwendung von HTTPS wird dringend empfohlen.</string>
     <string name="playback_stats_label_video_range">Videobereich</string>
     <string name="playback_stats_label_color">Farbe</string>
@@ -601,7 +594,6 @@
     <string name="music_action_browse">Durchsuchen</string>
     <string name="music_action_start_radio_header">RADIO STARTEN</string>
     <string name="player_fast_forward_speed_label">2-fache Geschwindigkeit</string>
-    <string name="syncplay_synced_badge">SYNCHRONISIERT</string>
     <string name="home_more_from_artist_fmt">Mehr von %1$s</string>
     <string name="playback_stats_title">Wiedergabestatistiken</string>
     <string name="playback_stats_section_playback_info">Wiedergabeinformationen</string>

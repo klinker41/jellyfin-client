@@ -176,7 +176,6 @@ class ItemDetailViewModelTest {
                 userDataRepository = userDataRepository,
                 mediaChangeManager = mediaChangeManager,
                 appDataRepository = appDataRepository,
-                watchlistRepository = mockk(relaxed = true),
                 mediaRefreshBus = mockk(relaxed = true),
             )
         val savedStateHandle =
@@ -215,7 +214,6 @@ class ItemDetailViewModelTest {
                 downloadPermissions = downloadPermissions,
                 itemStore = itemStore,
                 queryInvalidator = queryInvalidator,
-                themeMusicPlayer = mockk(relaxed = true),
                 savedStateHandle = savedStateHandle,
             )
     }
@@ -226,38 +224,31 @@ class ItemDetailViewModelTest {
     }
 
     @Test
-    fun `offline load resolves cached movie and supports watched favorite watchlist toggles`() =
-        runTest {
-            val movieId = testUuid(42)
-            val movie = testMovie(id = movieId, played = false, favorite = false)
-            val harness = Harness(itemId = movieId, offline = true, isAdmin = true)
-            coEvery { harness.databaseRepository.getMovie(movieId, harness.userId) } returns movie
+    fun `offline load resolves cached movie and supports watched and favorite toggles`() = runTest {
+        val movieId = testUuid(42)
+        val movie = testMovie(id = movieId, played = false, favorite = false)
+        val harness = Harness(itemId = movieId, offline = true, isAdmin = true)
+        coEvery { harness.databaseRepository.getMovie(movieId, harness.userId) } returns movie
 
-            val viewModel = harness.createViewModel()
-            advanceUntilIdle()
+        val viewModel = harness.createViewModel()
+        advanceUntilIdle()
 
-            assertTrue(viewModel.isAdmin.value)
-            assertTrue(viewModel.mayDeleteMedia.value)
-            assertEquals(movie, viewModel.uiState.value.item)
-            assertFalse(viewModel.uiState.value.isLoading)
+        assertTrue(viewModel.isAdmin.value)
+        assertTrue(viewModel.mayDeleteMedia.value)
+        assertEquals(movie, viewModel.uiState.value.item)
+        assertFalse(viewModel.uiState.value.isLoading)
 
-            viewModel.toggleWatched()
-            advanceUntilIdle()
-            coVerify { harness.userDataRepository.markWatched(movieId) }
-            assertTrue((viewModel.uiState.value.item as AfinityMovie).played)
+        viewModel.toggleWatched()
+        advanceUntilIdle()
+        coVerify { harness.userDataRepository.markWatched(movieId) }
+        assertTrue((viewModel.uiState.value.item as AfinityMovie).played)
 
-            coEvery { harness.userDataRepository.addToFavorites(movieId) } returns true
-            viewModel.toggleFavorite()
-            advanceUntilIdle()
-            coVerify { harness.userDataRepository.addToFavorites(movieId) }
-            assertTrue((viewModel.uiState.value.item as AfinityMovie).favorite)
-
-            coEvery { harness.userDataRepository.setLike(movieId, true) } returns true
-            viewModel.toggleWatchlist()
-            advanceUntilIdle()
-            coVerify { harness.userDataRepository.setLike(movieId, true) }
-            assertTrue((viewModel.uiState.value.item as AfinityMovie).liked)
-        }
+        coEvery { harness.userDataRepository.addToFavorites(movieId) } returns true
+        viewModel.toggleFavorite()
+        advanceUntilIdle()
+        coVerify { harness.userDataRepository.addToFavorites(movieId) }
+        assertTrue((viewModel.uiState.value.item as AfinityMovie).favorite)
+    }
 
     @Test
     fun `missing item sets error and media source selection updates state`() = runTest {

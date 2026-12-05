@@ -25,9 +25,6 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
@@ -49,8 +46,6 @@ import com.makd.afinity.ui.player.components.PlayerControls
 import com.makd.afinity.ui.player.components.PlayerIndicators
 import com.makd.afinity.ui.player.components.PlayerOverlayBackdrop
 import com.makd.afinity.ui.player.components.SeekBarAnchor
-import com.makd.afinity.ui.player.components.SyncPlayGroupSheet
-import com.makd.afinity.ui.player.components.SyncPlayWaitingOverlay
 import com.makd.afinity.ui.player.components.TrickplayPreview
 import com.makd.afinity.ui.player.components.VersionPickerSheet
 import com.makd.afinity.ui.player.components.playerOverlayInsets
@@ -61,16 +56,15 @@ import com.makd.afinity.ui.player.utils.ScreenBrightnessController
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import io.github.peerless2012.ass.media.kt.withAssSupport
 import java.util.UUID
-import kotlinx.coroutines.flow.map
-import org.jellyfin.sdk.model.api.GroupStateType
 import timber.log.Timber
 
 @UnstableApi
 @Composable
 fun PlayerScreen(
-    modifier: Modifier = Modifier,
     item: AfinityItem,
     mediaSourceId: String,
+    onBackPressed: () -> Unit,
+    modifier: Modifier = Modifier,
     audioStreamIndex: Int? = null,
     subtitleStreamIndex: Int? = null,
     startPositionMs: Long = 0L,
@@ -83,14 +77,9 @@ fun PlayerScreen(
     livePlaybackInfo: LiveTvPlaybackInfo? = null,
     attachToCast: Boolean = false,
     explicitStart: Boolean = false,
-    onBackPressed: () -> Unit,
     viewModel: PlayerViewModel = hiltViewModel(),
-    syncPlayViewModel: SyncPlayViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val syncPlayState by syncPlayViewModel.syncPlayState.collectAsStateWithLifecycle()
-    val syncPlayUiState by syncPlayViewModel.uiState.collectAsStateWithLifecycle()
-    val syncPlayMemberInfo by syncPlayViewModel.memberInfoMap.collectAsStateWithLifecycle()
     val playlistState by
         viewModel.playlistState.collectAsStateWithLifecycle(initialValue = PlaylistState())
     val playbackProgress = viewModel.playbackProgress.collectAsStateWithLifecycle()
@@ -130,7 +119,6 @@ fun PlayerScreen(
         viewModel.isOverlayPanelOpen = isOverlayPanelOpen
         onDispose { viewModel.isOverlayPanelOpen = false }
     }
-    LocalLifecycleOwner.current
 
     LaunchedEffect(Unit) { viewModel.closePlayerEvent.collect { onBackPressed() } }
 
@@ -164,68 +152,12 @@ fun PlayerScreen(
             )
         }
     }
-    LaunchedEffect(Unit) {
-        viewModel.syncPlayInterceptor = SyncPlayInterceptor { event ->
-            syncPlayViewModel.handleLocalPlayerEvent(event)
-        }
-        syncPlayViewModel.setPlayerActions(
-            object : SyncPlayPlayerActions {
-                override fun executePlay() = viewModel.executeScheduledPlay()
-
-                override fun executePause() = viewModel.executeScheduledPause()
-
-                override fun executeSeek(positionMs: Long) =
-                    viewModel.executeScheduledSeek(positionMs)
-
-                override val currentPositionMs: Long
-                    get() = viewModel.player.currentPosition
-
-                override val currentIsPlaying: Boolean
-                    get() = viewModel.player.isPlaying
-
-                override val currentItemId: UUID?
-                    get() = viewModel.currentPlayingItemId
-            },
-        )
-        syncPlayViewModel.setBufferingFlow(viewModel.uiState.map { it.isBuffering })
-    }
-
-    LaunchedEffect(Unit) {
-        syncPlayViewModel.effects.collect { effect ->
-            when (effect) {
-                is SyncPlayEffect.LoadContent ->
-                    viewModel.handlePlayerEvent(
-                        PlayerEvent.LoadMedia(
-                            item = effect.item,
-                            mediaSourceId = effect.mediaSourceId,
-                            startPositionMs = effect.startPositionMs,
-                        ),
-                    )
-                is SyncPlayEffect.GroupJoined -> syncPlayViewModel.dismissGroupSheet()
-                else -> {}
-            }
-        }
-    }
-
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_PAUSE -> syncPlayViewModel.onAppBackground()
-                Lifecycle.Event.ON_RESUME -> syncPlayViewModel.onAppForeground()
-                else -> {}
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
 
     var hasNavigatedBack by remember { mutableStateOf(false) }
 
     val exitPlayer: () -> Unit = {
         if (!hasNavigatedBack) {
             hasNavigatedBack = true
-            if (syncPlayState.isInGroup) syncPlayViewModel.leaveGroup()
             viewModel.stopPlayback()
             onBackPressed()
         }
@@ -385,21 +317,12 @@ fun PlayerScreen(
                 playlistCollectionName = playlistState.collectionName,
                 onJumpToEpisode = viewModel::jumpToEpisode,
                 onVersionToggleRequest = { showVersionPicker = !showVersionPicker },
-                isSyncPlay = syncPlayState.isInGroup,
-                onSyncPlayClick = { syncPlayViewModel.toggleGroupSheet() },
-                syncPlayMembers = syncPlayState.members,
-                syncPlayGroupName = syncPlayState.groupName,
-                syncPlayMemberInfo = syncPlayMemberInfo,
                 onPanelOpenChange = { isControlsPanelOpen = it },
                 isExternalOverlayOpen = isExternalOverlayOpen,
                 onShowControls = viewModel::showControls,
                 onKeepControlsVisible = viewModel::keepControlsVisible,
                 seekBarAnchor = seekBarAnchor,
             )
-
-            if (syncPlayState.isInGroup && syncPlayState.groupState == GroupStateType.WAITING) {
-                SyncPlayWaitingOverlay(modifier = Modifier.fillMaxSize())
-            }
 
             TrickplayPreview(
                 isVisible = uiState.showTrickplayPreview,
@@ -456,18 +379,6 @@ fun PlayerScreen(
                 }
             }
         }
-    }
-
-    if (syncPlayUiState.showGroupSheet) {
-        SyncPlayGroupSheet(
-            syncPlayState = syncPlayState,
-            uiState = syncPlayUiState,
-            onCreateGroup = { name -> syncPlayViewModel.createGroup(name) },
-            onJoinGroup = { id -> syncPlayViewModel.joinGroup(id) },
-            onLeaveGroup = { syncPlayViewModel.leaveGroup() },
-            onRefreshGroups = { syncPlayViewModel.loadGroups() },
-            onDismiss = { syncPlayViewModel.dismissGroupSheet() },
-        )
     }
 
     ScreenBrightnessController(brightness = uiState.brightnessLevel)

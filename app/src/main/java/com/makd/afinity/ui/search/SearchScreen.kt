@@ -161,8 +161,6 @@ fun SearchScreen(
     }
 
     val selectedEpisode by viewModel.selectedEpisode.collectAsStateWithLifecycle()
-    val selectedEpisodeWatchlistStatus by
-        viewModel.selectedEpisodeWatchlistStatus.collectAsStateWithLifecycle()
     val selectedEpisodeDownloadInfo by
         viewModel.selectedEpisodeDownloadInfo.collectAsStateWithLifecycle()
     val isDownloadAllowedByServer by
@@ -337,13 +335,11 @@ fun SearchScreen(
 
         EpisodeOverlayHandler(
             selectedEpisode = selectedEpisode,
-            watchlistStatus = selectedEpisodeWatchlistStatus,
             downloadInfo = selectedEpisodeDownloadInfo,
             isDownloadAllowedByServer = isDownloadAllowedByServer,
             canDownloadOnNetwork = canDownloadOnNetwork,
             onClearSelection = { viewModel.clearSelectedEpisode() },
             onToggleFavorite = { episode -> viewModel.toggleEpisodeFavorite(episode) },
-            onToggleWatchlist = { episode -> viewModel.toggleEpisodeWatchlist(episode) },
             onToggleWatched = { episode -> viewModel.toggleEpisodeWatched(episode) },
             onNavigateToSeries = { seriesId -> onSeriesClick(seriesId) },
             onNavigateToPerson = { personId -> onPersonClick(personId) },

@@ -192,8 +192,6 @@ constructor(
 
     private var videoMediaSession: androidx.media3.session.MediaSession? = null
 
-    var syncPlayInterceptor: SyncPlayInterceptor? = null
-
     // Set by PlayerScreen while an in-window panel is open; keyboard shortcuts step aside then.
     var isOverlayPanelOpen = false
 
@@ -269,8 +267,6 @@ constructor(
     private var sideLoadedSubtitleUris: Map<Int, String> = emptyMap()
     private var pendingTrackResolveAttempts = 0
     private var currentItem: AfinityItem? = null
-    val currentPlayingItemId: UUID?
-        get() = currentItem?.id
 
     private val trickplayLoader =
         TrickplayThumbnailLoader(viewModelScope, mediaRepository) { bitmap ->
@@ -1181,7 +1177,6 @@ constructor(
 
     fun handlePlayerEvent(event: PlayerEvent) {
         viewModelScope.launch {
-            if (syncPlayInterceptor?.handle(event) == true) return@launch
             when (event) {
                 is PlayerEvent.Play ->
                     if (_uiState.value.sleepTimerExpired) resumeFromSleepTimer() else player.play()
@@ -1446,18 +1441,6 @@ constructor(
                 is PlayerEvent.ResumeFromSleepTimer -> resumeFromSleepTimer()
             }
         }
-    }
-
-    fun executeScheduledPlay() {
-        player.play()
-    }
-
-    fun executeScheduledPause() {
-        player.pause()
-    }
-
-    fun executeScheduledSeek(positionMs: Long) {
-        player.seekTo(positionMs)
     }
 
     private fun startStatsPolling() {

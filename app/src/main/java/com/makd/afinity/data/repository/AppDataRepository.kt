@@ -61,7 +61,6 @@ import com.makd.afinity.data.repository.livetv.LiveTvRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.music.MusicRepository
 import com.makd.afinity.data.repository.server.ServerRepository
-import com.makd.afinity.data.repository.watchlist.WatchlistRepository
 import com.makd.afinity.data.store.ItemStore
 import com.makd.afinity.di.ApplicationScope
 import com.makd.afinity.util.ItemIds
@@ -124,7 +123,6 @@ constructor(
     private val sessionManager: SessionManager,
     private val userImageStore: UserImageStore,
     private val jellyfinImageUrlBuilder: JellyfinImageUrlBuilder,
-    private val watchlistRepository: WatchlistRepository,
     private val liveTvRepository: LiveTvRepository,
     private val genreRepository: GenreRepository,
     private val peopleRepository: PeopleRepository,
@@ -418,17 +416,7 @@ constructor(
             }
             .distinctUntilChanged()
 
-    private val _watchlistData = MutableStateFlow(WatchlistData())
-    val watchlistData: StateFlow<WatchlistData> = _watchlistData.asStateFlow()
-
-    private val _watchlistLoadFailed = MutableStateFlow(false)
-    val watchlistLoadFailed: StateFlow<Boolean> = _watchlistLoadFailed.asStateFlow()
-
-    private val _watchlistLoaded = MutableStateFlow(false)
-    val watchlistLoaded: StateFlow<Boolean> = _watchlistLoaded.asStateFlow()
-
     private var favoritesLoadJob: Deferred<Unit>? = null
-    private var watchlistLoadJob: Deferred<Unit>? = null
     private var navCountsJob: Job? = null
     private var favoritesRecountJob: Job? = null
     private var backgroundRefreshJob: Job? = null
@@ -1281,9 +1269,6 @@ constructor(
                     val favoriteMayHaveChanged =
                         event.patch?.let { it.favorite != null }
                             ?: (userData.isFavorite || previous?.favorite == true)
-                    val likedMayHaveChanged =
-                        event.patch?.let { it.liked != null }
-                            ?: (userData.likes == true || previous?.liked == true)
 
                     if (!_favoritesLoaded.value && favoriteMayHaveChanged) {
                         scheduleFavoritesRecount()
@@ -1294,24 +1279,6 @@ constructor(
 
                     if (_favoritesLoaded.value) {
                         updateFavoriteStatus(item, userData.isFavorite)
-                    }
-
-                    val shouldBeOnWatchlist = userData.likes == true
-                    val watchlistChanged =
-                        if (_watchlistLoaded.value) {
-                            isInWatchlistData(item.id) != shouldBeOnWatchlist
-                        } else {
-                            likedMayHaveChanged
-                        }
-                    if (watchlistChanged) {
-                        updateWatchlistStatus(item, shouldBeOnWatchlist)
-                        this@mediaChanges.launch {
-                            try {
-                                watchlistRepository.refreshWatchlistCount()
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (_: Exception) {}
-                        }
                     }
                 }
             }
@@ -2049,17 +2016,6 @@ constructor(
             }
         }
 
-        _watchlistData.update { data ->
-            when (updatedItem) {
-                is AfinityMovie -> data.copy(movies = data.movies.replacedWith(updatedItem))
-                is AfinityShow -> data.copy(shows = data.shows.replacedWith(updatedItem))
-                is AfinitySeason -> data.copy(seasons = data.seasons.replacedWith(updatedItem))
-                is AfinityEpisode -> data.copy(episodes = data.episodes.replacedWith(updatedItem))
-                is AfinityBoxSet -> data.copy(boxSets = data.boxSets.replacedWith(updatedItem))
-                else -> data
-            }
-        }
-
         val session = sessionManager.currentSession.value ?: return
         if (session.serverId.isBlank()) return
         try {
@@ -2160,34 +2116,6 @@ constructor(
         }
     }
 
-    private suspend fun loadWatchlistData() {
-        _watchlistLoadFailed.value = false
-        try {
-            val items =
-                watchlistRepository.getWatchlistItemsResult().getOrElse { e ->
-                    if (e is CancellationException) throw e
-                    Timber.e(e, "Failed to load watchlist items")
-                    _watchlistLoadFailed.value = true
-                    return
-                }
-            _watchlistLoadFailed.value = false
-            _watchlistLoaded.value = true
-            _watchlistData.value =
-                WatchlistData(
-                    boxSets = items.filterIsInstance<AfinityBoxSet>().sortedBy { it.name },
-                    movies = items.filterIsInstance<AfinityMovie>().sortedBy { it.name },
-                    shows = items.filterIsInstance<AfinityShow>().sortedBy { it.name },
-                    seasons = items.filterIsInstance<AfinitySeason>().sortedBy { it.name },
-                    episodes = items.filterIsInstance<AfinityEpisode>().sortedBy { it.name },
-                )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to load watchlist data")
-            _watchlistLoadFailed.value = true
-        }
-    }
-
     private fun <T : AfinityItem> List<T>.upserted(item: T, present: Boolean): List<T> =
         if (present) (filterNot { it.id == item.id } + item).sortedBy { it.name }
         else filterNot { it.id == item.id }
@@ -2248,10 +2176,7 @@ constructor(
             ?.let {
                 return it
             }
-        _favoritesData.value.itemById(id)?.let {
-            return it
-        }
-        return _watchlistData.value.itemById(id)
+        return _favoritesData.value.itemById(id)
     }
 
     fun updateFavoriteStatus(item: AfinityItem, isFavorite: Boolean) {
@@ -2357,33 +2282,6 @@ constructor(
         }
     }
 
-    private fun isInWatchlistData(itemId: UUID): Boolean {
-        val data = _watchlistData.value
-        return data.movies.any { it.id == itemId } ||
-            data.shows.any { it.id == itemId } ||
-            data.seasons.any { it.id == itemId } ||
-            data.episodes.any { it.id == itemId } ||
-            data.boxSets.any { it.id == itemId }
-    }
-
-    fun updateWatchlistStatus(item: AfinityItem, isOnWatchlist: Boolean) {
-        if (!_watchlistLoaded.value) return
-        _watchlistData.update { current ->
-            when (item) {
-                is AfinityBoxSet ->
-                    current.copy(boxSets = current.boxSets.upserted(item, isOnWatchlist))
-                is AfinityMovie ->
-                    current.copy(movies = current.movies.upserted(item, isOnWatchlist))
-                is AfinityShow -> current.copy(shows = current.shows.upserted(item, isOnWatchlist))
-                is AfinitySeason ->
-                    current.copy(seasons = current.seasons.upserted(item, isOnWatchlist))
-                is AfinityEpisode ->
-                    current.copy(episodes = current.episodes.upserted(item, isOnWatchlist))
-                else -> current
-            }
-        }
-    }
-
     suspend fun reloadFavorites() {
         val job =
             synchronized(this) {
@@ -2397,25 +2295,11 @@ constructor(
         if (_favoritesLoaded.value) reloadFavorites() else scheduleFavoritesRecount()
     }
 
-    suspend fun reloadWatchlist() {
-        val job =
-            synchronized(this) {
-                watchlistLoadJob?.takeIf { it.isActive }
-                    ?: scope.async { loadWatchlistData() }.also { watchlistLoadJob = it }
-            }
-        job.await()
-    }
-
     private suspend fun seedNavCounts(serverId: String, userId: String) {
         try {
             if (!_favoritesLoaded.value) {
                 preferencesRepository.getNavFavoritesCount(serverId, userId)?.let {
                     _favoritesProbeCount.value = it
-                }
-            }
-            if (watchlistRepository.watchlistCountFlow.value == null) {
-                preferencesRepository.getNavWatchlistCount(serverId, userId)?.let {
-                    watchlistRepository.seedWatchlistCount(it)
                 }
             }
         } catch (e: CancellationException) {
@@ -2432,20 +2316,7 @@ constructor(
 
     private suspend fun refreshNavCounts() {
         backgroundWorkQueue.run("nav counts") {
-            coroutineScope {
-                launch { if (!_favoritesLoaded.value) refreshFavoritesProbe() }
-                launch {
-                    try {
-                        watchlistRepository.refreshWatchlistCount()?.let {
-                            persistNavCount(it, preferencesRepository::setNavWatchlistCount)
-                        }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Timber.w(e, "Failed to refresh watchlist count")
-                    }
-                }
-            }
+            if (!_favoritesLoaded.value) refreshFavoritesProbe()
         }
     }
 
@@ -2505,7 +2376,6 @@ constructor(
         navCountsJob?.cancel()
         favoritesRecountJob?.cancel()
         favoritesLoadJob?.cancel()
-        watchlistLoadJob?.cancel()
         homeSectionsRepository.clearAllData()
         mediaRepository.clearPlaybackCaches()
         itemStore.clear()
@@ -2533,10 +2403,6 @@ constructor(
         _favoritesLoadFailed.value = false
         _favoritesProbeCount.value = 0
         _favoritesData.value = FavoritesData()
-        _watchlistLoaded.value = false
-        _watchlistLoadFailed.value = false
-        _watchlistData.value = WatchlistData()
-        watchlistRepository.seedWatchlistCount(null)
         preferencesRepository.setLastCacheInvalidatedAt(0L)
         homeCacheRepository.invalidateAll()
 
@@ -2636,18 +2502,3 @@ fun FavoritesData.itemById(id: UUID): AfinityItem? =
         ?: videos.firstOrNull { it.id == id }
         ?: photos.firstOrNull { it.id == id }
         ?: channels.firstOrNull { it.id == id }
-
-data class WatchlistData(
-    val boxSets: List<AfinityBoxSet> = emptyList(),
-    val movies: List<AfinityMovie> = emptyList(),
-    val shows: List<AfinityShow> = emptyList(),
-    val seasons: List<AfinitySeason> = emptyList(),
-    val episodes: List<AfinityEpisode> = emptyList(),
-)
-
-fun WatchlistData.itemById(id: UUID): AfinityItem? =
-    movies.firstOrNull { it.id == id }
-        ?: shows.firstOrNull { it.id == id }
-        ?: seasons.firstOrNull { it.id == id }
-        ?: episodes.firstOrNull { it.id == id }
-        ?: boxSets.firstOrNull { it.id == id }

@@ -129,8 +129,6 @@
     <string name="cd_backdrop_fmt">%1$s 背景</string>
     <string name="cd_logo_fmt">%1$s ロゴ</string>
     <string name="cd_shuffle_play">シャッフルプレイ</string>
-    <string name="cd_watchlist_add">ウォッチリストに追加</string>
-    <string name="cd_watchlist_remove">ウォッチリストから削除</string>
     <string name="cd_favorite_add">お気に入りに追加</string>
     <string name="cd_favorite_remove">お気に入りから削除</string>
     <string name="cd_watched_mark">監視済みとしてマークする</string>
@@ -145,7 +143,6 @@
     <string name="library_empty_message">このライブラリは空であるか、コンテンツが存在していないようです\'まだスキャンされていません。</string>
     <string name="library_empty_letter_fmt">で始まるコンテンツはありません \"%1$s\"</string>
     <string name="filter_all">全て</string>
-    <string name="filter_watchlist">ウォッチリスト</string>
     <string name="filter_favorites">お気に入り</string>
     <string name="sort_title">並べ替え</string>
     <string name="sort_ascending">上昇</string>
@@ -446,8 +443,6 @@
     <string name="dialog_error_title">エラー</string>
     <string name="action_ok">わかりました</string>
     <string name="error_logout_failed_fmt">ログアウトに失敗しました: %1$s</string>
-    <string name="watchlist_title">ウォッチリスト</string>
-    <string name="watchlist_section_header_fmt">%1$s (%2$d）</string>
     <string name="section_movies">映画</string>
     <string name="section_boxset">ボックスセット</string>
     <string name="section_tv_shows">テレビ番組</string>

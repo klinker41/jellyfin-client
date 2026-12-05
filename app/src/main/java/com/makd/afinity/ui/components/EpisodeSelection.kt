@@ -39,9 +39,6 @@ class EpisodeSelection(
     private val _selected = MutableStateFlow<AfinityEpisode?>(null)
     val selected: StateFlow<AfinityEpisode?> = _selected.asStateFlow()
 
-    private val _watchlistStatus = MutableStateFlow(false)
-    val watchlistStatus: StateFlow<Boolean> = _watchlistStatus.asStateFlow()
-
     private val _downloadInfo = MutableStateFlow<DownloadInfo?>(null)
     val downloadInfo: StateFlow<DownloadInfo?> = _downloadInfo.asStateFlow()
 
@@ -72,18 +69,15 @@ class EpisodeSelection(
             try {
                 if (isOffline()) {
                     _selected.value = episode
-                    _watchlistStatus.value = false
                     return@launch
                 }
                 val fullEpisode = loadFull(episode)
                 _selected.value = fullEpisode ?: episode
-                _watchlistStatus.value = (fullEpisode ?: episode).liked
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to load full episode details")
                 _selected.value = episode
-                _watchlistStatus.value = false
             }
         }
     }
@@ -114,7 +108,6 @@ class EpisodeSelection(
 
     fun clear() {
         _selected.value = null
-        _watchlistStatus.value = false
         _downloadInfo.value = null
     }
 
@@ -124,24 +117,6 @@ class EpisodeSelection(
             _selected.value = updated
             onEpisodeUpdated(updated)
         }
-    }
-
-    fun toggleWatchlist(episode: AfinityEpisode) {
-        val isLiked = _watchlistStatus.value
-        itemUserDataDelegate.toggleWatchlist(
-            scope = scope,
-            item = episode,
-            updateOptimisticUI = {
-                _watchlistStatus.value = !isLiked
-                _selected.value = _selected.value?.copy(liked = !isLiked)
-                onEpisodeUpdated(episode.copy(liked = !isLiked))
-            },
-            revertUI = {
-                _watchlistStatus.value = isLiked
-                _selected.value = _selected.value?.copy(liked = isLiked)
-                onEpisodeUpdated(episode.copy(liked = isLiked))
-            },
-        )
     }
 
     fun toggleWatched(episode: AfinityEpisode) {

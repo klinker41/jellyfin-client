@@ -7,7 +7,6 @@ import com.makd.afinity.data.manager.MediaChangeManager
 import com.makd.afinity.data.manager.MediaRefreshBus
 import com.makd.afinity.data.manager.RefreshTrigger
 import com.makd.afinity.data.manager.SessionManager
-import com.makd.afinity.data.syncplay.SyncPlayGroupUpdate
 import com.makd.afinity.di.ApplicationScope
 import com.makd.afinity.util.ItemIds
 import java.util.UUID
@@ -44,13 +43,10 @@ import org.jellyfin.sdk.model.api.PlayRequest
 import org.jellyfin.sdk.model.api.PlaystateMessage
 import org.jellyfin.sdk.model.api.PlaystateRequest
 import org.jellyfin.sdk.model.api.ScheduledTasksInfoMessage
-import org.jellyfin.sdk.model.api.SendCommand
 import org.jellyfin.sdk.model.api.SeriesTimerCancelledMessage
 import org.jellyfin.sdk.model.api.SeriesTimerCreatedMessage
 import org.jellyfin.sdk.model.api.ServerRestartingMessage
 import org.jellyfin.sdk.model.api.ServerShuttingDownMessage
-import org.jellyfin.sdk.model.api.SyncPlayCommandMessage
-import org.jellyfin.sdk.model.api.SyncPlayGroupUpdateMessage
 import org.jellyfin.sdk.model.api.TaskInfo
 import org.jellyfin.sdk.model.api.TaskState
 import org.jellyfin.sdk.model.api.TimerCancelledMessage
@@ -85,9 +81,6 @@ constructor(
     private val _connectionState = MutableStateFlow(WebSocketState.DISCONNECTED)
     val connectionState: StateFlow<WebSocketState> = _connectionState.asStateFlow()
 
-    private val _syncPlayCommands = MutableSharedFlow<SendCommand>(extraBufferCapacity = 16)
-    val syncPlayCommands: SharedFlow<SendCommand> = _syncPlayCommands.asSharedFlow()
-
     private val _remotePlaystateCommands =
         MutableSharedFlow<PlaystateRequest>(extraBufferCapacity = 16)
     val remotePlaystateCommands: SharedFlow<PlaystateRequest> =
@@ -98,10 +91,6 @@ constructor(
 
     private val _remotePlayCommands = MutableSharedFlow<PlayRequest>(extraBufferCapacity = 16)
     val remotePlayCommands: SharedFlow<PlayRequest> = _remotePlayCommands.asSharedFlow()
-
-    private val _syncPlayGroupUpdates =
-        MutableSharedFlow<SyncPlayGroupUpdate>(extraBufferCapacity = 16)
-    val syncPlayGroupUpdates: SharedFlow<SyncPlayGroupUpdate> = _syncPlayGroupUpdates.asSharedFlow()
 
     private val _liveTvTimerEvents = MutableSharedFlow<UUID?>(extraBufferCapacity = 64)
     val liveTvTimerEvents: SharedFlow<UUID?> = _liveTvTimerEvents.asSharedFlow()
@@ -151,8 +140,6 @@ constructor(
                 launch { subscribeToGeneralCommands(currentApiClient) }
                 launch { subscribeToServerMessages(currentApiClient) }
                 launch { subscribeToTaskChanges(currentApiClient) }
-                launch { subscribeToSyncPlayCommands(currentApiClient) }
-                launch { subscribeToSyncPlayGroupUpdates(currentApiClient) }
                 launch { subscribeToLiveTvTimers(currentApiClient) }
             }
         } finally {
@@ -427,24 +414,6 @@ constructor(
         _connectionState.value = WebSocketState.SERVER_SHUTDOWN
     }
 
-    private suspend fun subscribeToSyncPlayCommands(apiClient: ApiClient) {
-        collectWithRetry(
-            "SyncPlay commands",
-            { apiClient.webSocket.subscribe(SyncPlayCommandMessage::class) },
-        ) { message ->
-            if (message.data == null) {
-                Timber.w(
-                    "SyncPlay: SyncPlayCommandMessage received but data is null — SDK deserialization failed",
-                )
-            } else {
-                Timber.d(
-                    "SyncPlay: command received — type=${message.data!!.command}, ticks=${message.data!!.positionTicks}",
-                )
-                _syncPlayCommands.emit(message.data!!)
-            }
-        }
-    }
-
     private suspend fun subscribeToLiveTvTimers(apiClient: ApiClient) {
         coroutineScope {
             launch {
@@ -479,21 +448,6 @@ constructor(
                     _liveTvTimerEvents.emit(message.data?.programId)
                 }
             }
-        }
-    }
-
-    private suspend fun subscribeToSyncPlayGroupUpdates(apiClient: ApiClient) {
-        collectWithRetry(
-            "SyncPlay group updates",
-            { apiClient.webSocket.subscribe(SyncPlayGroupUpdateMessage::class) },
-        ) { message ->
-            val groupUpdate = message.data
-            _syncPlayGroupUpdates.emit(
-                SyncPlayGroupUpdate(
-                    type = groupUpdate.type,
-                    groupId = groupUpdate.groupId,
-                ),
-            )
         }
     }
 }

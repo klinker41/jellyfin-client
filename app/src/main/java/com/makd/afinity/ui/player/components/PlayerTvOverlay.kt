@@ -303,12 +303,10 @@ internal class PlayerSeekBarDpadController(
     fun handleKeyEvent(
         key: Key,
         type: KeyEventType,
-        repeatCount: Int,
         currentPositionMs: Long,
         durationMs: Long,
         seekBackMs: Long,
         seekForwardMs: Long,
-        isSyncPlay: Boolean,
         onTogglePlayPause: () -> Unit,
     ): Boolean =
         when (key) {
@@ -318,7 +316,7 @@ internal class PlayerSeekBarDpadController(
                     true
                 } else if (type == KeyEventType.KeyDown) {
                     onKeepControlsVisible()
-                    if (durationMs > 0L && (!isSyncPlay || repeatCount == 0)) {
+                    if (durationMs > 0L) {
                         if (!isScrubbing) {
                             isScrubbing = true
                             scrubPositionMs = currentPositionMs.coerceIn(0L, durationMs)

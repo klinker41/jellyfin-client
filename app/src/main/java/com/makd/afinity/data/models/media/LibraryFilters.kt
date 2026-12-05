@@ -67,7 +67,6 @@ data class LibraryFilters(
     val unplayed: Boolean = false,
     val resumable: Boolean = false,
     val favorites: Boolean = false,
-    val watchlist: Boolean = false,
     val features: Set<LibraryFeature> = emptySet(),
     val genres: Set<String> = emptySet(),
     val officialRatings: Set<String> = emptySet(),
@@ -82,7 +81,7 @@ data class LibraryFilters(
 ) {
     val activeCount: Int
         get() =
-            listOf(played, unplayed, resumable, favorites, watchlist).count { it } +
+            listOf(played, unplayed, resumable, favorites).count { it } +
                 features.size +
                 genres.size +
                 officialRatings.size +

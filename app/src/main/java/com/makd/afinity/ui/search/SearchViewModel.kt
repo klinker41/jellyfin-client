@@ -121,8 +121,6 @@ constructor(
 
     val selectedEpisode: StateFlow<AfinityEpisode?> = episodeSelection.selected
 
-    val selectedEpisodeWatchlistStatus: StateFlow<Boolean> = episodeSelection.watchlistStatus
-
     val selectedEpisodeDownloadInfo: StateFlow<DownloadInfo?> = episodeSelection.downloadInfo
 
     private var searchJob: Job? = null
@@ -187,8 +185,6 @@ constructor(
     fun clearSelectedEpisode() = episodeSelection.clear()
 
     fun toggleEpisodeFavorite(episode: AfinityEpisode) = episodeSelection.toggleFavorite(episode)
-
-    fun toggleEpisodeWatchlist(episode: AfinityEpisode) = episodeSelection.toggleWatchlist(episode)
 
     fun toggleEpisodeWatched(episode: AfinityEpisode) = episodeSelection.toggleWatched(episode)
 

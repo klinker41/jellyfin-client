@@ -178,10 +178,6 @@ interface PreferencesRepository {
 
     suspend fun setNavFavoritesCount(serverId: String, userId: String, count: Int)
 
-    suspend fun getNavWatchlistCount(serverId: String, userId: String): Int?
-
-    suspend fun setNavWatchlistCount(serverId: String, userId: String, count: Int)
-
     suspend fun getNavHasLiveTv(serverId: String, userId: String): Boolean?
 
     suspend fun setNavHasLiveTv(serverId: String, userId: String, hasLiveTv: Boolean)
@@ -405,22 +401,6 @@ interface PreferencesRepository {
     suspend fun setOriginalImages(enabled: Boolean)
 
     fun getOriginalImagesFlow(): Flow<Boolean>
-
-    suspend fun setThemeMusicEnabled(enabled: Boolean)
-
-    suspend fun getThemeMusicEnabled(): Boolean
-
-    fun getThemeMusicEnabledFlow(): Flow<Boolean>
-
-    suspend fun setThemeMusicVolume(percent: Int)
-
-    fun getThemeMusicVolumeFlow(): Flow<Int>
-
-    suspend fun setThemeMusicOnMobileData(enabled: Boolean)
-
-    suspend fun getThemeMusicOnMobileData(): Boolean
-
-    fun getThemeMusicOnMobileDataFlow(): Flow<Boolean>
 
     suspend fun setNotificationPermissionDeclined(declined: Boolean)
 

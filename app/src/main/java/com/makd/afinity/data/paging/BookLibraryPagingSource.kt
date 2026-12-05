@@ -123,7 +123,6 @@ class BookLibraryPagingSource(
                 unplayed = false,
                 resumable = false,
                 favorites = false,
-                watchlist = false,
             )
         val books =
             mediaRepository
@@ -147,7 +146,6 @@ private fun AfinityAudiobook.matchesStatus(filters: LibraryFilters): Boolean {
     if (filters.unplayed && !filters.played && played) return false
     if (filters.resumable && (played || playbackPositionTicks <= 0)) return false
     if (filters.favorites && !favorite) return false
-    if (filters.watchlist && !liked) return false
     return true
 }
 

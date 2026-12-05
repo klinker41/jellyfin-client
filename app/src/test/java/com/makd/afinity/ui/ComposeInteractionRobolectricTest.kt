@@ -111,18 +111,14 @@ class ComposeInteractionRobolectricTest {
     @Test
     fun `ActionButtonsRow triggers user data callbacks, updates icons, and disables watched without playable items`() {
         var trailerClicks = 0
-        var watchlistClicks = 0
         var favoriteClicks = 0
         var watchedClicks = 0
 
-        var inWatchlist by mutableStateOf(false)
         var movie by mutableStateOf(testMovie(played = false, favorite = false))
         var hasPlayableItems by mutableStateOf(true)
 
         val appContext = ApplicationProvider.getApplicationContext<Application>()
         val cdTrailer = appContext.getString(R.string.hero_btn_play_trailer)
-        val cdWatchlistAdd = appContext.getString(R.string.cd_watchlist_add)
-        val cdWatchlistRemove = appContext.getString(R.string.cd_watchlist_remove)
         val cdFavAdd = appContext.getString(R.string.cd_favorite_add)
         val cdFavRemove = appContext.getString(R.string.cd_favorite_remove)
         val cdWatchedMark = appContext.getString(R.string.cd_watched_mark)
@@ -132,14 +128,9 @@ class ComposeInteractionRobolectricTest {
             AFinityTheme(themeMode = ThemeMode.DARK.name, dynamicColor = false) {
                 ActionButtonsRow(
                     item = movie,
-                    isInWatchlist = inWatchlist,
                     hasTrailer = true,
                     downloadInfo = null,
                     onPlayTrailer = { trailerClicks++ },
-                    onToggleWatchlist = {
-                        watchlistClicks++
-                        inWatchlist = !inWatchlist
-                    },
                     onShufflePlay = {},
                     onToggleFavorite = {
                         favoriteClicks++
@@ -160,17 +151,14 @@ class ComposeInteractionRobolectricTest {
         }
 
         composeTestRule.onNodeWithContentDescription(cdTrailer).performClick()
-        composeTestRule.onNodeWithContentDescription(cdWatchlistAdd).performClick()
         composeTestRule.onNodeWithContentDescription(cdFavAdd).performClick()
         composeTestRule.onNodeWithContentDescription(cdWatchedMark).performClick()
         composeTestRule.waitForIdle()
 
         assertEquals(1, trailerClicks)
-        assertEquals(1, watchlistClicks)
         assertEquals(1, favoriteClicks)
         assertEquals(1, watchedClicks)
 
-        composeTestRule.onNodeWithContentDescription(cdWatchlistRemove).assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription(cdFavRemove).assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription(cdWatchedUnmark).assertIsDisplayed()
 

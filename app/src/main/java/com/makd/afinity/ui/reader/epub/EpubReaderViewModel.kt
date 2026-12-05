@@ -400,7 +400,7 @@ constructor(
                     }
                 }
                 _uiState.update { it.copy(load = EpubLoadState.Opening) }
-                if (BookFileSniffer.detect(file) != BookContainer.ARCHIVE) {
+                if (BookFileSniffer.detect(file) != BookContainer.ZIP) {
                     fail(ReaderError.UNSUPPORTED_FORMAT)
                     return@launch
                 }

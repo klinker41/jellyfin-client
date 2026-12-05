@@ -21,7 +21,6 @@ import com.makd.afinity.data.repository.livetv.LiveTvRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.music.MusicRepository
 import com.makd.afinity.data.repository.server.ServerRepository
-import com.makd.afinity.data.repository.watchlist.WatchlistRepository
 import com.makd.afinity.data.store.ItemStore
 import com.makd.afinity.testutil.MainDispatcherRule
 import com.makd.afinity.testutil.TestMediaFixtures.testCollection
@@ -101,7 +100,6 @@ class AppDataRepositoryTest {
             }
         val userImageStore: UserImageStore = mockk(relaxed = true)
         val imageUrlBuilder: JellyfinImageUrlBuilder = mockk(relaxed = true)
-        val watchlistRepository: WatchlistRepository = mockk(relaxed = true)
         val liveTvRepository: LiveTvRepository =
             mockk(relaxed = true) { every { channelFavoriteChanges } returns MutableSharedFlow() }
         val genreRepository: GenreRepository = mockk(relaxed = true)
@@ -158,7 +156,6 @@ class AppDataRepositoryTest {
                 sessionManager = sessionManager,
                 userImageStore = userImageStore,
                 jellyfinImageUrlBuilder = imageUrlBuilder,
-                watchlistRepository = watchlistRepository,
                 liveTvRepository = liveTvRepository,
                 genreRepository = genreRepository,
                 peopleRepository = peopleRepository,

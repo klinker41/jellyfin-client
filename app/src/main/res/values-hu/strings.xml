@@ -302,8 +302,6 @@
     <string name="cd_air_date">Adás dátuma</string>
     <string name="cd_duration">Időtartam</string>
     <string name="cd_go_to_series">Ugrás a sorozatra</string>
-    <string name="watchlist_title">Megtekintési lista</string>
-    <string name="filter_watchlist">Megtekintési lista</string>
     <string name="cd_favorite">Kedvenc</string>
     <string name="chapters_title">Fejezetek</string>
     <string name="parts_title">Részek</string>
@@ -331,8 +329,6 @@
     <string name="cd_backdrop_fmt">%1$s háttér</string>
     <string name="cd_logo_fmt">%1$s logó</string>
     <string name="cd_shuffle_play">Véletlenszerű lejátszás</string>
-    <string name="cd_watchlist_add">Hozzáadás a megtekintési listához</string>
-    <string name="cd_watchlist_remove">Eltávolítás a megtekintési listából</string>
     <string name="cd_favorite_add">Hozzáadás a Kedvencekhez</string>
     <string name="cd_favorite_remove">Eltávolítás a kedvencekből</string>
     <string name="cd_watched_mark">Megjelölés megtekintettként</string>
@@ -463,8 +459,6 @@
     <string name="player_speed_title_fmt">Jelenlegi sebesség: %1$.2fx</string>
     <string name="player_speed_value_fmt">%.2f</string>
     <string name="player_fast_forward_speed_label">2x-es sebesség</string>
-    <string name="syncplay_waiting_for_members">További tagokra várás…</string>
-    <string name="syncplay_synced_badge">SZINKRONIZÁLVA</string>
     <string name="home_more_from_artist_fmt">További tőle: %1$s</string>
     <string name="music_snackbar_added_to_playlist_fmt">Hozzáadva ide: \"%1$s\"</string>
     <string name="music_snackbar_created_playlist_fmt">\"%1$s\" létrehozva</string>
@@ -842,9 +836,6 @@
     <string name="dialog_logout_title">Kijelentkezés</string>
     <string name="dialog_logout_message">Biztosan kijelentkezik? A tartalom eléréséhez újra be kell jelentkeznie.</string>
     <string name="error_logout_failed_fmt">Kijelentkezés sikertelen: %1$s</string>
-    <string name="watchlist_empty_title">Nincs még semmi bejelölve a Megtekintési listába</string>
-    <string name="watchlists_empty_message">A Megtekintési listába tett elemek itt fognak megjelenni</string>
-    <string name="watchlist_section_header_fmt">%1$s (%2$d)</string>
     <string name="section_music">Zene</string>
     <string name="section_download_music">Zene</string>
     <string name="filter_all_libraries">Minden könyvtár</string>
@@ -1090,28 +1081,6 @@
     <string name="unit_megabytes_fmt">%1$d MB</string>
     <string name="cd_birthplace">Születési hely megnyitása a térképeken</string>
     <string name="player_collection_title">Ebben a gyűjteményben</string>
-    <string name="syncplay_manage_group">Csoport kezelése</string>
-    <string name="syncplay_leave_group">Csoport elhagyása</string>
-    <string name="syncplay_group_name">Csoport neve</string>
-    <string name="syncplay_joining">Csatlakozás…</string>
-    <string name="syncplay_create_group">Csoport létrehozása</string>
-    <string name="syncplay_active_groups">Aktív csoportok</string>
-    <string name="syncplay_no_active_groups">Nincsenek aktív csoportok</string>
-    <string name="syncplay_state_paused">Szüneteltetve</string>
-    <string name="syncplay_state_ready">Készen áll</string>
-    <string name="syncplay_state_waiting">Várakozás…</string>
-    <string name="syncplay_state_playing">Lejátszás</string>
-    <string name="syncplay_state_unknown">Ismeretlen</string>
-    <string name="syncplay_active_just_now">Jelenleg aktív</string>
-    <string name="syncplay_active_minutes_fmt">Aktív %1$d hónapja</string>
-    <string name="syncplay_active_hours_fmt">Aktív %1$d órája</string>
-    <string name="syncplay_active_days_fmt">Aktív %1$d napja</string>
-    <string name="action_join">Csatlakozz</string>
-    <string name="action_refresh">Frissítés</string>
-    <plurals name="syncplay_member_count">
-        <item quantity="one">%1$d tag</item>
-        <item quantity="other">%1$d tag</item>
-    </plurals>
     <string name="playback_stats_value_transcoding">Átkódolás</string>
     <string name="playback_stats_value_direct_play">Közvetlen lejátszás</string>
     <string name="playback_stats_value_stream_copy">Stream másolat</string>
@@ -1274,7 +1243,6 @@
     <string name="favorites_albums">Kedvenc albumok</string>
     <string name="music_tab_album_artists">Album előadója</string>
     <string name="music_nav_album_artists">Album előadója</string>
-    <string name="widget_settings_appearance">Megjelenés</string>
     <string name="favorites_artists">Kedvenc előadók</string>
     <string name="playlist_artists_two_fmt">%1$s &amp; %2$s</string>
     <string name="playlist_artists_three_fmt">%1$s, %2$s és %3$s</string>
@@ -1324,7 +1292,6 @@
     <string name="pref_download_quality_hint">Alapértelmezett beállítás az új letöltésekhez. A letöltés gomb hosszan tartó megnyomásával az egyes elemekre vonatkozóan felülírhatja ezt a beállítást.</string>
     <string name="download_quality_title">Minőség</string>
     <string name="cd_quality">Minőség</string>
-    <string name="pref_theme_music_volume_title">Hangerő</string>
     <string name="session_method_transcode">Átkódolás</string>
     <string name="notif_channel_downloads">Letöltések</string>
     <string name="section_downloads">Letöltések</string>

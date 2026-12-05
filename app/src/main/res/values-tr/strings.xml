@@ -145,8 +145,6 @@
     <string name="cd_backdrop_fmt">%1$s arka planı</string>
     <string name="cd_logo_fmt">%1$s logo</string>
     <string name="cd_shuffle_play">Karışık oynat</string>
-    <string name="cd_watchlist_add">İzleme listesine ekle</string>
-    <string name="cd_watchlist_remove">İzleme listesinden kaldır</string>
     <string name="cd_favorite_add">Favorilere ekle</string>
     <string name="cd_favorite_remove">Favorilerden kaldır</string>
     <string name="cd_watched_mark">İzlendi olarak işaretle</string>
@@ -161,7 +159,6 @@
     <string name="library_empty_message">Bu kütüphane boş veya içeriği taranmamış gibi görünüyor.</string>
     <string name="library_empty_letter_fmt">Bununla %1$s başlayan bir içerik yok</string>
     <string name="filter_all">Hepsi</string>
-    <string name="filter_watchlist">İzleme listesi</string>
     <string name="filter_favorites">Favoriler</string>
     <string name="sort_title">Sırala</string>
     <string name="sort_ascending">Artan</string>
@@ -483,10 +480,6 @@
     <string name="action_ok">Tamam</string>
     <string name="action_close">Kapat</string>
     <string name="error_logout_failed_fmt">Çıkış yapılamadı:%1$s</string>
-    <string name="watchlist_title">Oynatma listesi</string>
-    <string name="watchlist_empty_title">Henüz Oynatma listenizde hiçbir şey yok</string>
-    <string name="watchlists_empty_message">Oynatma listenize eklediğiniz öğeler burada belirecektir</string>
-    <string name="watchlist_section_header_fmt">%1$s (%2$d)</string>
     <string name="section_movies">Filmler</string>
     <string name="section_boxset">Koleksiyonlar</string>
     <string name="section_tv_shows">Diziler</string>

@@ -1080,7 +1080,6 @@ private fun refineSummary(filters: LibraryFilters): String {
         if (filters.unplayed) add(stringResource(R.string.filter_unplayed))
         if (filters.resumable) add(stringResource(R.string.filter_resumable))
         if (filters.favorites) add(stringResource(R.string.filter_favorites))
-        if (filters.watchlist) add(stringResource(R.string.filter_watchlist))
         addAll(filters.genres)
         addAll(filters.tags)
         addAll(filters.officialRatings)

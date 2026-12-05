@@ -13,8 +13,6 @@ import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.ui.theme.isDarkSurface
 
-private val WatchlistLight = Color(0xFFC66900)
-private val WatchlistDark = Color(0xFFFFB74D)
 private val WatchedLight = Color(0xFF2E7D32)
 private val WatchedDark = Color(0xFF81C784)
 
@@ -31,31 +29,6 @@ fun FavoriteToggleButton(isFavorite: Boolean, onClick: () -> Unit, modifier: Mod
             tint =
                 if (isFavorite) MaterialTheme.colorScheme.error
                 else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(28.dp),
-        )
-    }
-}
-
-@Composable
-fun WatchlistToggleButton(
-    isInWatchlist: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    IconButton(onClick = onClick, modifier = modifier) {
-        Icon(
-            painter =
-                if (isInWatchlist) painterResource(id = R.drawable.ic_bookmark_filled)
-                else painterResource(id = R.drawable.ic_bookmark),
-            contentDescription =
-                if (isInWatchlist) stringResource(R.string.cd_watchlist_remove)
-                else stringResource(R.string.cd_watchlist_add),
-            tint =
-                when {
-                    !isInWatchlist -> MaterialTheme.colorScheme.onSurfaceVariant
-                    isDarkSurface() -> WatchlistDark
-                    else -> WatchlistLight
-                },
             modifier = Modifier.size(28.dp),
         )
     }

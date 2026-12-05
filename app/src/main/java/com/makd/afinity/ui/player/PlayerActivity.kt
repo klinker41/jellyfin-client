@@ -43,7 +43,6 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.player.PlayerEvent
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.navigation.LocalShowRatings
-import com.makd.afinity.player.theme.ThemeMusicPlayer
 import com.makd.afinity.ui.components.LocalOriginalImages
 import com.makd.afinity.ui.theme.AFinityTheme
 import com.makd.afinity.ui.utils.isTelevision
@@ -58,12 +57,7 @@ class PlayerActivity : AppCompatActivity() {
 
     private val viewModel: PlayerViewModel by viewModels()
 
-    // Same activity-scoped instance PlayerScreen gets from hiltViewModel().
-    private val syncPlayViewModel: SyncPlayViewModel by viewModels()
-
     @Inject lateinit var preferencesRepository: PreferencesRepository
-
-    @Inject lateinit var themeMusicPlayer: ThemeMusicPlayer
 
     private var wasPip: Boolean = false
 
@@ -173,7 +167,6 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        themeMusicPlayer.stop()
 
         val filter =
             IntentFilter().apply {
@@ -424,10 +417,7 @@ class PlayerActivity : AppCompatActivity() {
             consumedDownKeyCodes += event.keyCode
             val isRepeatAllowed =
                 event.repeatCount == 0 ||
-                    PlayerRemoteKeyHandler.isRepeatableRemoteKey(
-                        keyCode = event.keyCode,
-                        isInSyncPlay = syncPlayViewModel.syncPlayState.value.isInGroup,
-                    )
+                    PlayerRemoteKeyHandler.isRepeatableRemoteKey(keyCode = event.keyCode)
             if (isRepeatAllowed) {
                 executeRemoteAction(action)
             }
@@ -574,12 +564,10 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
 
-    // Every repeated seek in a SyncPlay group is sent to the server and re-syncs all members.
     private fun isShortcutRepeatAllowed(event: KeyEvent): Boolean =
         event.repeatCount == 0 ||
             event.keyCode in repeatableVolumeKeys ||
-            (event.keyCode in repeatableSeekKeys &&
-                !syncPlayViewModel.syncPlayState.value.isInGroup)
+            event.keyCode in repeatableSeekKeys
 
     private fun seekBy(deltaMs: Long): () -> Unit = {
         viewModel.handlePlayerEvent(PlayerEvent.SeekRelative(deltaMs))

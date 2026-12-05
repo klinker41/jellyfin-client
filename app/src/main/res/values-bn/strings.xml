@@ -134,8 +134,6 @@
     <string name="cd_backdrop_fmt">%1$s পটভূমি</string>
     <string name="cd_logo_fmt">%1$s লোগো</string>
     <string name="cd_shuffle_play">এলোমেলো খেলা</string>
-    <string name="cd_watchlist_add">ওয়াচলিস্টে যোগ করুন</string>
-    <string name="cd_watchlist_remove">ওয়াচলিস্ট থেকে সরান</string>
     <string name="cd_favorite_add">ফেভারিটে যোগ করুন</string>
     <string name="cd_favorite_remove">প্রিয় থেকে সরান</string>
     <string name="cd_watched_mark">দেখা হয়েছে হিসেবে চিহ্নিত করুন</string>
@@ -150,7 +148,6 @@
     <string name="library_empty_message">এই লাইব্রেরিটি খালি বা বিষয়বস্তু নেই বলে মনে হচ্ছে৷\'এখনো স্ক্যান করা হয়নি।</string>
     <string name="library_empty_letter_fmt">কোন বিষয়বস্তু দিয়ে শুরু \"%1$s\"</string>
     <string name="filter_all">সব</string>
-    <string name="filter_watchlist">ওয়াচলিস্ট</string>
     <string name="filter_favorites">প্রিয়</string>
     <string name="sort_title">অনুসারে সাজান</string>
     <string name="sort_ascending">আরোহী</string>
@@ -456,8 +453,6 @@
     <string name="dialog_error_title">ত্রুটি</string>
     <string name="action_ok">ঠিক আছে</string>
     <string name="error_logout_failed_fmt">লগআউট ব্যর্থ হয়েছে: %1$s</string>
-    <string name="watchlist_title">ওয়াচলিস্ট</string>
-    <string name="watchlist_section_header_fmt">%1$s (%2$d)</string>
     <string name="section_movies">সিনেমা</string>
     <string name="section_boxset">বক্স সেট</string>
     <string name="section_tv_shows">টিভি শো</string>

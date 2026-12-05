@@ -28,15 +28,13 @@ import kotlinx.coroutines.delay
 @Composable
 fun EpisodeOverlayHandler(
     selectedEpisode: AfinityEpisode?,
-    watchlistStatus: Boolean,
     downloadInfo: DownloadInfo?,
-    isDownloadAllowedByServer: Boolean = true,
-    canDownloadOnNetwork: Boolean = true,
     onClearSelection: () -> Unit,
     onToggleFavorite: (AfinityEpisode) -> Unit,
-    onToggleWatchlist: (AfinityEpisode) -> Unit,
     onToggleWatched: (AfinityEpisode) -> Unit,
     onNavigateToSeries: (seriesId: String) -> Unit,
+    isDownloadAllowedByServer: Boolean = true,
+    canDownloadOnNetwork: Boolean = true,
     onNavigateToPerson: ((personId: String) -> Unit)? = null,
     isOffline: Boolean = false,
 ) {
@@ -80,7 +78,6 @@ fun EpisodeOverlayHandler(
 
         EpisodeDetailOverlay(
             episode = episode,
-            isInWatchlist = watchlistStatus,
             downloadInfo = downloadInfo,
             isDownloadAllowedByServer = isDownloadAllowedByServer,
             canDownloadOnNetwork = canDownloadOnNetwork,
@@ -101,7 +98,6 @@ fun EpisodeOverlayHandler(
                 )
             },
             onToggleFavorite = { onToggleFavorite(episode) },
-            onToggleWatchlist = { onToggleWatchlist(episode) },
             onToggleWatched = { onToggleWatched(episode) },
             onDownloadClick = {
                 downloadDelegate.onDownloadClick(scope, episode) { openDownloadPicker() }

@@ -207,8 +207,5 @@ interface UserDataDao {
         itemIds: Collection<UUID>,
     ): Flow<List<AfinityUserDataDto>>
 
-    @Query("SELECT * FROM userdata WHERE userId = :userId AND serverId = :serverId AND likes = 1")
-    fun getWatchlistItemsFlow(userId: UUID, serverId: String): Flow<List<AfinityUserDataDto>>
-
     @Query("DELETE FROM userdata") suspend fun deleteAllUserData()
 }

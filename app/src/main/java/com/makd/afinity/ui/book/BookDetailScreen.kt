@@ -273,11 +273,7 @@ private fun seriesLine(book: AfinityBook): String? =
 internal fun seriesLine(seriesName: String?, seriesIndex: Int?, format: BookFormat): String? {
     val series = seriesName ?: return null
     val index = seriesIndex ?: return series
-    return if (format == BookFormat.COMIC) {
-        stringResource(R.string.book_series_issue_fmt, series, index)
-    } else {
-        stringResource(R.string.book_series_book_fmt, series, index)
-    }
+    return stringResource(R.string.book_series_book_fmt, series, index)
 }
 
 @Composable
@@ -285,7 +281,6 @@ private fun formatLabel(format: BookFormat): String? =
     when (format) {
         BookFormat.EPUB -> stringResource(R.string.book_format_epub)
         BookFormat.PDF -> stringResource(R.string.book_format_pdf)
-        BookFormat.COMIC -> stringResource(R.string.book_format_comic)
         BookFormat.KINDLE -> stringResource(R.string.book_format_kindle)
         BookFormat.UNKNOWN -> null
     }

@@ -30,7 +30,6 @@ import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.DetailMoreMenu
 import com.makd.afinity.ui.components.FavoriteToggleButton
 import com.makd.afinity.ui.components.WatchedToggleButton
-import com.makd.afinity.ui.components.WatchlistToggleButton
 import com.makd.afinity.ui.components.mediainfo.JellyfinMediaInfoSheet
 import com.makd.afinity.ui.item.components.DownloadProgressIndicator
 import com.makd.afinity.ui.preview.FontScalePreviews
@@ -41,11 +40,9 @@ import com.makd.afinity.ui.preview.WidthPreviews
 @Composable
 fun ActionButtonsRow(
     item: AfinityItem,
-    isInWatchlist: Boolean,
     hasTrailer: Boolean,
     downloadInfo: DownloadInfo?,
     onPlayTrailer: () -> Unit,
-    onToggleWatchlist: () -> Unit,
     onShufflePlay: () -> Unit,
     onToggleFavorite: () -> Unit,
     onToggleWatched: () -> Unit,
@@ -105,8 +102,6 @@ fun ActionButtonsRow(
         }
 
         if (showUserDataToggles) {
-            WatchlistToggleButton(isInWatchlist = isInWatchlist, onClick = onToggleWatchlist)
-
             FavoriteToggleButton(isFavorite = item.favorite, onClick = onToggleFavorite)
 
             val visuallyPlayed = item.played && hasPlayableItems
@@ -254,11 +249,9 @@ private fun ActionButtonsRowPreviewContent() {
             listOf<AfinityItem>(PreviewData.show(), PreviewData.movie()).forEach { item ->
                 ActionButtonsRow(
                     item = item,
-                    isInWatchlist = false,
                     hasTrailer = true,
                     downloadInfo = null,
                     onPlayTrailer = {},
-                    onToggleWatchlist = {},
                     onShufflePlay = {},
                     onToggleFavorite = {},
                     onToggleWatched = {},

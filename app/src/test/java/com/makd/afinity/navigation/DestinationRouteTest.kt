@@ -182,7 +182,6 @@ class DestinationRouteTest {
             "downloaded_category/Shows",
             Destination.createDownloadedCategoryRoute("Shows"),
         )
-        assertEquals("watchlist_category/All", Destination.createWatchlistCategoryRoute("All"))
         assertEquals(Destination.SETTINGS_ROUTE, Destination.createSettingsRoute())
         assertEquals(Destination.DOWNLOAD_SETTINGS_ROUTE, Destination.createDownloadSettingsRoute())
         assertEquals(Destination.PLAYER_OPTIONS_ROUTE, Destination.createPlayerOptionsRoute())

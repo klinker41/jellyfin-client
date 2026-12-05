@@ -84,9 +84,6 @@ class SettingsViewModelTest {
             mockk(relaxed = true) {
                 every { getShowRatingsFlow() } returns MutableStateFlow(true)
                 every { getOriginalImagesFlow() } returns MutableStateFlow(false)
-                every { getThemeMusicEnabledFlow() } returns MutableStateFlow(false)
-                every { getThemeMusicVolumeFlow() } returns MutableStateFlow(50)
-                every { getThemeMusicOnMobileDataFlow() } returns MutableStateFlow(false)
                 every { getCombineLibrarySectionsFlow() } returns MutableStateFlow(false)
                 every { getHomeSortByDateAddedFlow() } returns MutableStateFlow(true)
                 every { getMergeContinueWatchingNextUpFlow() } returns MutableStateFlow(false)

@@ -117,8 +117,6 @@ fun LibraryContentScreen(
     var showSortDialog by remember { mutableStateOf(false) }
     var showFilterSheet by remember { mutableStateOf(false) }
     val selectedEpisode by viewModel.selectedEpisode.collectAsStateWithLifecycle()
-    val selectedEpisodeWatchlistStatus by
-        viewModel.selectedEpisodeWatchlistStatus.collectAsStateWithLifecycle()
     val selectedEpisodeDownloadInfo by
         viewModel.selectedEpisodeDownloadInfo.collectAsStateWithLifecycle()
     val isDownloadAllowedByServer by
@@ -410,13 +408,11 @@ fun LibraryContentScreen(
 
     EpisodeOverlayHandler(
         selectedEpisode = selectedEpisode,
-        watchlistStatus = selectedEpisodeWatchlistStatus,
         downloadInfo = selectedEpisodeDownloadInfo,
         isDownloadAllowedByServer = isDownloadAllowedByServer,
         canDownloadOnNetwork = canDownloadOnNetwork,
         onClearSelection = { viewModel.clearSelectedEpisode() },
         onToggleFavorite = { viewModel.toggleEpisodeFavorite(it) },
-        onToggleWatchlist = { viewModel.toggleEpisodeWatchlist(it) },
         onToggleWatched = { viewModel.toggleEpisodeWatched(it) },
         onNavigateToSeries = onSeriesClick,
         onNavigateToPerson = onPersonClick,

@@ -203,43 +203,14 @@ class PlayerRemoteKeyHandlerTest {
     }
 
     @Test
-    fun `isRepeatableRemoteKey allows seek keys outside syncplay only`() {
+    fun `isRepeatableRemoteKey allows seek keys only`() {
+        assertTrue(PlayerRemoteKeyHandler.isRepeatableRemoteKey(KeyEvent.KEYCODE_DPAD_LEFT))
+        assertTrue(PlayerRemoteKeyHandler.isRepeatableRemoteKey(KeyEvent.KEYCODE_DPAD_RIGHT))
         assertTrue(
-            PlayerRemoteKeyHandler.isRepeatableRemoteKey(
-                KeyEvent.KEYCODE_DPAD_LEFT,
-                isInSyncPlay = false,
-            ),
+            PlayerRemoteKeyHandler.isRepeatableRemoteKey(KeyEvent.KEYCODE_MEDIA_FAST_FORWARD),
         )
-        assertTrue(
-            PlayerRemoteKeyHandler.isRepeatableRemoteKey(
-                KeyEvent.KEYCODE_DPAD_RIGHT,
-                isInSyncPlay = false,
-            ),
-        )
-        assertTrue(
-            PlayerRemoteKeyHandler.isRepeatableRemoteKey(
-                KeyEvent.KEYCODE_MEDIA_FAST_FORWARD,
-                isInSyncPlay = false,
-            ),
-        )
-        assertTrue(
-            PlayerRemoteKeyHandler.isRepeatableRemoteKey(
-                KeyEvent.KEYCODE_MEDIA_REWIND,
-                isInSyncPlay = false,
-            ),
-        )
-        assertFalse(
-            PlayerRemoteKeyHandler.isRepeatableRemoteKey(
-                KeyEvent.KEYCODE_DPAD_LEFT,
-                isInSyncPlay = true,
-            ),
-        )
-        assertFalse(
-            PlayerRemoteKeyHandler.isRepeatableRemoteKey(
-                KeyEvent.KEYCODE_DPAD_CENTER,
-                isInSyncPlay = false,
-            ),
-        )
+        assertTrue(PlayerRemoteKeyHandler.isRepeatableRemoteKey(KeyEvent.KEYCODE_MEDIA_REWIND))
+        assertFalse(PlayerRemoteKeyHandler.isRepeatableRemoteKey(KeyEvent.KEYCODE_DPAD_CENTER))
     }
 
     @Test

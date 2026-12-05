@@ -288,77 +288,55 @@ class PlayerTvControlsRobolectricTest {
     }
 
     @Test
-    fun `seekBar dpad controller commits after debounce and blocks syncplay repeat holds`() =
-        runTest {
-            val events = mutableListOf<PlayerEvent>()
-            var keepAliveCount = 0
-            var toggledPlayPause = 0
-            val controller =
-                PlayerSeekBarDpadController(
-                    coroutineScope = CoroutineScope(coroutineContext),
-                    onPlayerEvent = { events += it },
-                    onKeepControlsVisible = { keepAliveCount++ },
-                    commitDebounceMs = 450L,
-                )
-
-            assertTrue(
-                controller.handleKeyEvent(
-                    key = Key.DirectionRight,
-                    type = KeyEventType.KeyDown,
-                    repeatCount = 0,
-                    currentPositionMs = 20_000L,
-                    durationMs = 100_000L,
-                    seekBackMs = 10_000L,
-                    seekForwardMs = 10_000L,
-                    isSyncPlay = false,
-                    onTogglePlayPause = { toggledPlayPause++ },
-                ),
-            )
-            assertTrue(
-                controller.handleKeyEvent(
-                    key = Key.DirectionRight,
-                    type = KeyEventType.KeyUp,
-                    repeatCount = 0,
-                    currentPositionMs = 20_000L,
-                    durationMs = 100_000L,
-                    seekBackMs = 10_000L,
-                    seekForwardMs = 10_000L,
-                    isSyncPlay = false,
-                    onTogglePlayPause = { toggledPlayPause++ },
-                ),
-            )
-            assertEquals(1, keepAliveCount)
-            assertFalse(events.any { it is PlayerEvent.OnSeekBarDragFinished })
-
-            advanceTimeBy(450L)
-            runCurrent()
-            assertEquals(
-                listOf(
-                    PlayerEvent.OnSeekBarDragStart,
-                    PlayerEvent.OnSeekBarValueChange(30_000L),
-                    PlayerEvent.OnSeekBarDragFinished(30_000L),
-                ),
-                events,
+    fun `seekBar dpad controller commits after debounce`() = runTest {
+        val events = mutableListOf<PlayerEvent>()
+        var keepAliveCount = 0
+        var toggledPlayPause = 0
+        val controller =
+            PlayerSeekBarDpadController(
+                coroutineScope = CoroutineScope(coroutineContext),
+                onPlayerEvent = { events += it },
+                onKeepControlsVisible = { keepAliveCount++ },
+                commitDebounceMs = 450L,
             )
 
-            // SyncPlay ignores repeated hold events
-            events.clear()
-            assertTrue(
-                controller.handleKeyEvent(
-                    key = Key.DirectionLeft,
-                    type = KeyEventType.KeyDown,
-                    repeatCount = 1,
-                    currentPositionMs = 30_000L,
-                    durationMs = 100_000L,
-                    seekBackMs = 10_000L,
-                    seekForwardMs = 10_000L,
-                    isSyncPlay = true,
-                    onTogglePlayPause = { toggledPlayPause++ },
-                ),
-            )
-            assertTrue(events.isEmpty())
-            assertEquals(0, toggledPlayPause)
-        }
+        assertTrue(
+            controller.handleKeyEvent(
+                key = Key.DirectionRight,
+                type = KeyEventType.KeyDown,
+                currentPositionMs = 20_000L,
+                durationMs = 100_000L,
+                seekBackMs = 10_000L,
+                seekForwardMs = 10_000L,
+                onTogglePlayPause = { toggledPlayPause++ },
+            ),
+        )
+        assertTrue(
+            controller.handleKeyEvent(
+                key = Key.DirectionRight,
+                type = KeyEventType.KeyUp,
+                currentPositionMs = 20_000L,
+                durationMs = 100_000L,
+                seekBackMs = 10_000L,
+                seekForwardMs = 10_000L,
+                onTogglePlayPause = { toggledPlayPause++ },
+            ),
+        )
+        assertEquals(1, keepAliveCount)
+        assertFalse(events.any { it is PlayerEvent.OnSeekBarDragFinished })
+
+        advanceTimeBy(450L)
+        runCurrent()
+        assertEquals(
+            listOf(
+                PlayerEvent.OnSeekBarDragStart,
+                PlayerEvent.OnSeekBarValueChange(30_000L),
+                PlayerEvent.OnSeekBarDragFinished(30_000L),
+            ),
+            events,
+        )
+        assertEquals(0, toggledPlayPause)
+    }
 
     @Test
     fun `center rewind keeps all center buttons visible across seek buffering`() {

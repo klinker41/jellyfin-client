@@ -147,8 +147,6 @@
     <string name="cd_backdrop_fmt">Tło %1$s</string>
     <string name="cd_logo_fmt">Logo %1$s</string>
     <string name="cd_shuffle_play">Losowe odtwarzanie</string>
-    <string name="cd_watchlist_add">Dodaj do listy do obejrzenia</string>
-    <string name="cd_watchlist_remove">Usuń z listy do obejrzenia</string>
     <string name="cd_favorite_add">Dodaj do ulubionych</string>
     <string name="cd_favorite_remove">Usuń z ulubionych</string>
     <string name="cd_watched_mark">Oznacz jako obejrzane</string>
@@ -163,7 +161,6 @@
     <string name="library_empty_message">Ta biblioteka wydaje się pusta lub zawartość nie została jeszcze zeskanowana.</string>
     <string name="library_empty_letter_fmt">Brak zawartości zaczynającej się od \"%1$s\"</string>
     <string name="filter_all">Wszystkie</string>
-    <string name="filter_watchlist">Lista do obejrzenia</string>
     <string name="filter_favorites">Ulubione</string>
     <string name="sort_title">Sortuj wg</string>
     <string name="sort_ascending">Rosnąco</string>
@@ -510,10 +507,6 @@
     <string name="action_ok">OK</string>
     <string name="action_close">Zamknij</string>
     <string name="error_logout_failed_fmt">Wylogowanie nie powiodło się: %1$s</string>
-    <string name="watchlist_title">Lista do obejrzenia</string>
-    <string name="watchlist_empty_title">Nic nie dodanego do listy</string>
-    <string name="watchlists_empty_message">Elementy dodane do listy pojawia sie tutaj</string>
-    <string name="watchlist_section_header_fmt">%1$s (%2$d)</string>
     <string name="section_movies">Filmy</string>
     <string name="section_boxset">Zestawy filmow</string>
     <string name="section_tv_shows">Seriale</string>

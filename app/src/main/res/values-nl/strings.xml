@@ -134,8 +134,6 @@
     <string name="cd_backdrop_fmt">%1$s achtergrond</string>
     <string name="cd_logo_fmt">%1$s logo</string>
     <string name="cd_shuffle_play">Willekeurig afspelen</string>
-    <string name="cd_watchlist_add">Toevoegen aan volglijst</string>
-    <string name="cd_watchlist_remove">Verwijderen uit volglijst</string>
     <string name="cd_favorite_add">Toevoegen aan favorieten</string>
     <string name="cd_favorite_remove">Verwijderen uit favorieten</string>
     <string name="cd_watched_mark">Markeren als bekeken</string>
@@ -150,7 +148,6 @@
     <string name="library_empty_message">Deze bibliotheek is leeg of de inhoud is nog niet gescand.</string>
     <string name="library_empty_letter_fmt">Geen inhoud met de letter \"%1$s\"</string>
     <string name="filter_all">Alles</string>
-    <string name="filter_watchlist">Volglijst</string>
     <string name="filter_favorites">Favorieten</string>
     <string name="sort_title">Sorteren op</string>
     <string name="sort_ascending">Oplopend</string>
@@ -456,8 +453,6 @@
     <string name="dialog_error_title">Fout</string>
     <string name="action_ok">OK</string>
     <string name="error_logout_failed_fmt">Uitloggen mislukt: %1$s</string>
-    <string name="watchlist_title">Volglijst</string>
-    <string name="watchlist_section_header_fmt">%1$s (%2$d)</string>
     <string name="section_movies">Films</string>
     <string name="section_boxset">Collecties</string>
     <string name="section_tv_shows">Series</string>
@@ -527,13 +522,10 @@
     <string name="error_quickconnect_invalid_code">Ongeldige of verlopen code. Probeer het opnieuw.</string>
     <string name="lang_system_default">Systeemstandaard</string>
     <string name="build_nightly">Nightly-build</string>
-    <string name="watchlists_empty_message">Items die je toevoegt aan je volglijst verschijnen hier</string>
     <string name="warning_http_insecure">Waarschuwing: Verbinding maken via HTTP verstuurt je wachtwoord onversleuteld. HTTPS wordt sterk aanbevolen.</string>
     <string name="filter_played">Afgespeeld</string>
     <string name="filter_unplayed">Niet-afgespeeld</string>
     <string name="player_fast_forward_speed_label">2x snelheid</string>
-    <string name="syncplay_waiting_for_members">Wachten op andere leden…</string>
-    <string name="syncplay_synced_badge">GESYNCHRONISEERD</string>
     <string name="music_snackbar_added_to_playlist_fmt">Toegevoegd aan \"%1$s\"</string>
     <string name="music_snackbar_created_playlist_fmt">\"%1$s\" aangemaakt</string>
     <string name="playback_stats_title">Afspeelstatistieken</string>
@@ -823,7 +815,6 @@
     <string name="dialog_quickconnect_authorized">Apparaat succesvol geautoriseerd</string>
     <string name="action_authorize">Autoriseren</string>
     <string name="error_quickconnect_failed_fmt">Autorisatie mislukt: %1$s</string>
-    <string name="watchlist_empty_title">Nog niets op de volglijst</string>
     <string name="section_favorite_albums">Favoriete albums</string>
     <string name="section_favorite_artists">Favoriete artiesten</string>
     <string name="section_favorite_songs">Favoriete nummers</string>

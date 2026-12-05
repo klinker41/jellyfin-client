@@ -57,7 +57,6 @@ fun MovieDetailFullScreenScreenshotTest() {
                 DetailHeaderActions(
                     item = movie,
                     nextEpisode = null,
-                    isInWatchlist = true,
                     hasTrailer = true,
                     isLandscape = landscapeMode,
                 )
@@ -111,7 +110,6 @@ fun SeriesDetailFullScreenScreenshotTest() {
                 DetailHeaderActions(
                     item = show,
                     nextEpisode = nextEpisode,
-                    isInWatchlist = false,
                     hasTrailer = false,
                     isLandscape = landscapeMode,
                 )
@@ -185,7 +183,6 @@ private fun DetailFullScreenScaffold(
 private fun DetailHeaderActions(
     item: AfinityItem,
     nextEpisode: AfinityEpisode?,
-    isInWatchlist: Boolean,
     hasTrailer: Boolean,
     isLandscape: Boolean,
 ) {
@@ -201,11 +198,9 @@ private fun DetailHeaderActions(
     val actionButtons: @Composable () -> Unit = {
         ActionButtonsRow(
             item = item,
-            isInWatchlist = isInWatchlist,
             hasTrailer = hasTrailer,
             downloadInfo = null,
             onPlayTrailer = {},
-            onToggleWatchlist = {},
             onShufflePlay = {},
             onToggleFavorite = {},
             onToggleWatched = {},

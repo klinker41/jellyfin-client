@@ -13,7 +13,6 @@ import com.makd.afinity.data.books.BookOpenException
 import com.makd.afinity.data.books.BookPageSource
 import com.makd.afinity.data.books.BookProgressReporter
 import com.makd.afinity.data.books.BookSeriesResolver
-import com.makd.afinity.data.books.ComicPageSource
 import com.makd.afinity.data.books.PaceKind
 import com.makd.afinity.data.books.PaceTracker
 import com.makd.afinity.data.books.PdfPageSource
@@ -301,9 +300,6 @@ constructor(
 
     private suspend fun openSource(loaded: AfinityBook, offlineFile: File?): BookPageSource {
         val dir = bookFileCache.bookDir(itemId)
-        ComicPageSource.cached(dir)?.let {
-            return it
-        }
         val file = offlineFile ?: bookFileCache.sourceFile(itemId)
         if (!file.exists()) {
             if (!loaded.canDownload) throw ReaderDownloadNotAllowed()
@@ -314,8 +310,7 @@ constructor(
         _uiState.update { it.copy(load = ReaderLoadState.Preparing) }
         return when (BookFileSniffer.detect(file)) {
             BookContainer.PDF -> PdfPageSource.open(dir, file, renderWidth())
-            BookContainer.ARCHIVE ->
-                ComicPageSource.extract(dir, file, deleteSource = offlineFile == null)
+            BookContainer.ZIP,
             BookContainer.UNKNOWN -> throw BookOpenException(BookOpenError.UNSUPPORTED_FORMAT)
         }
     }

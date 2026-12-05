@@ -297,7 +297,6 @@ class TvFocusNavigationRobolectricTest {
                                 isAdmin = false,
                                 isOffline = false,
                                 favoritesCount = 0,
-                                watchlistCount = 0,
                                 hasLiveTvAccess = false,
                                 librariesInDrawer = false,
                                 libraries = emptyList(),

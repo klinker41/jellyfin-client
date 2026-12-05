@@ -80,7 +80,6 @@ fun AppNavigationDrawerContent(
     isAdmin: Boolean,
     isOffline: Boolean,
     favoritesCount: Int,
-    watchlistCount: Int,
     hasLiveTvAccess: Boolean,
     librariesInDrawer: Boolean,
     libraries: List<AfinityCollection>,
@@ -105,7 +104,6 @@ fun AppNavigationDrawerContent(
         isAdmin = isAdmin,
         isOffline = isOffline,
         favoritesCount = favoritesCount,
-        watchlistCount = watchlistCount,
         hasLiveTvAccess = hasLiveTvAccess,
         librariesInDrawer = librariesInDrawer,
         libraries = libraries,
@@ -134,7 +132,6 @@ fun AppNavigationDrawerContent(
     isAdmin: Boolean,
     isOffline: Boolean,
     favoritesCount: Int,
-    watchlistCount: Int,
     hasLiveTvAccess: Boolean,
     librariesInDrawer: Boolean,
     libraries: List<AfinityCollection>,
@@ -370,7 +367,6 @@ fun AppNavigationDrawerContent(
                                 isOffline && destination != Destination.HOME -> false
                                 destination == Destination.LIBRARIES -> librariesInDrawer
                                 destination == Destination.FAVORITES -> favoritesCount > 0
-                                destination == Destination.WATCHLIST -> watchlistCount > 0
                                 destination == Destination.LIVE_TV -> hasLiveTvAccess
                                 else -> true
                             }
@@ -382,7 +378,6 @@ fun AppNavigationDrawerContent(
                         val badgeCount =
                             when (destination) {
                                 Destination.FAVORITES -> favoritesCount
-                                Destination.WATCHLIST -> watchlistCount
                                 else -> 0
                             }
 

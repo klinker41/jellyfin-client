@@ -54,7 +54,6 @@ fun NavigationShellFullScreenScreenshotTest() {
             listOf(
                 Destination.HOME,
                 Destination.FAVORITES,
-                Destination.WATCHLIST,
                 Destination.LIVE_TV,
             )
 

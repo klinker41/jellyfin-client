@@ -40,7 +40,6 @@ fun LibraryFilters.toItemFilterCriteria(studios: List<String> = emptyList()): It
                 unplayed && !played -> false
                 else -> null
             },
-        isLiked = if (watchlist) true else null,
         isResumable = if (resumable) true else null,
         studios = (studios + this.studios).distinct(),
         officialRatings = officialRatings.toList(),

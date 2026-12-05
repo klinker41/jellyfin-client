@@ -8,7 +8,6 @@ import org.jellyfin.sdk.model.api.PersonKind
 enum class BookFormat {
     EPUB,
     PDF,
-    COMIC,
     KINDLE,
     UNKNOWN;
 
@@ -17,10 +16,6 @@ enum class BookFormat {
             when (path?.substringAfterLast('.', "")?.lowercase()) {
                 "epub" -> EPUB
                 "pdf" -> PDF
-                "cbz",
-                "cbr",
-                "cb7",
-                "cbt" -> COMIC
                 "mobi",
                 "azw",
                 "azw3" -> KINDLE
@@ -70,7 +65,7 @@ data class AfinityBook(
 
     val pageCount: Int?
         get() =
-            if (format == BookFormat.COMIC || format == BookFormat.PDF) {
+            if (format == BookFormat.PDF) {
                 (runtimeTicks / TICKS_PER_PAGE).toInt().takeIf { it > 0 }
             } else {
                 null

@@ -44,7 +44,6 @@ data class LibraryFilterCapabilities(
     val features: Boolean = true,
     val languages: Boolean = true,
     val studios: Boolean = false,
-    val watchlist: Boolean = true,
     val readingStatus: Boolean = false,
     val listeningStatus: Boolean = false,
     val formats: Boolean = false,
@@ -140,7 +139,6 @@ private fun typeFilterCapabilities(type: CollectionType?): LibraryFilterCapabili
                 features = false,
                 languages = false,
                 studios = true,
-                watchlist = false,
                 readingStatus = true,
             )
         CollectionType.BoxSets ->
@@ -164,7 +162,6 @@ private fun typeFilterCapabilities(type: CollectionType?): LibraryFilterCapabili
                 seriesStatus = false,
                 features = false,
                 languages = false,
-                watchlist = false,
                 galleryFormats = true,
             )
         else ->
@@ -259,7 +256,6 @@ fun LibraryFilterBottomSheet(
             if (working.unplayed) add(stringResource(R.string.filter_unplayed))
             if (working.resumable) add(resumableLabel)
             if (working.favorites) add(stringResource(R.string.filter_favorites))
-            if (working.watchlist) add(stringResource(R.string.filter_watchlist))
         }
             .let { if (it.isEmpty()) anyLabel else it.joinToString(", ") }
 
@@ -294,13 +290,6 @@ fun LibraryFilterBottomSheet(
                     selected = working.favorites,
                     onSelectedChange = { working = working.copy(favorites = it) },
                 )
-                if (capabilities.watchlist) {
-                    AfinityToggleChip(
-                        label = stringResource(R.string.filter_watchlist),
-                        selected = working.watchlist,
-                        onSelectedChange = { working = working.copy(watchlist = it) },
-                    )
-                }
             }
         }
 

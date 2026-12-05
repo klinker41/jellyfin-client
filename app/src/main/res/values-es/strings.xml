@@ -135,8 +135,6 @@
     <string name="cd_backdrop_fmt">%1$s fondo</string>
     <string name="cd_logo_fmt">%1$s logo</string>
     <string name="cd_shuffle_play">Reproducción aleatoria</string>
-    <string name="cd_watchlist_add">Añadir a lista de seguimiento</string>
-    <string name="cd_watchlist_remove">Eliminar de lista de seguimiento</string>
     <string name="cd_favorite_add">Añadir a favoritos</string>
     <string name="cd_favorite_remove">Eliminar de favoritos</string>
     <string name="cd_watched_mark">Marcar como visto</string>
@@ -151,7 +149,6 @@
     <string name="library_empty_message">Esta biblioteca parece estar vacía o el contenido aún no ha sido escaneado.</string>
     <string name="library_empty_letter_fmt">No hay contenido que comience con «%1$s»</string>
     <string name="filter_all">Todo</string>
-    <string name="filter_watchlist">Lista de vigía</string>
     <string name="filter_favorites">Favoritos</string>
     <string name="sort_title">Ordenar por</string>
     <string name="sort_ascending">Ascendente</string>
@@ -460,8 +457,6 @@
     <string name="dialog_error_title">Error</string>
     <string name="action_ok">Aceptar</string>
     <string name="error_logout_failed_fmt">Cierre de sesión incorrecto: %1$s</string>
-    <string name="watchlist_title">Lista de seguimiento</string>
-    <string name="watchlist_section_header_fmt">%1$s (%2$d)</string>
     <string name="section_movies">Cine</string>
     <string name="section_boxset">Juegos de cajas</string>
     <string name="section_tv_shows">Programas de televisión</string>
@@ -738,7 +733,6 @@
     <string name="pref_video_caching_title">Cacheo de vídeo</string>
     <string name="pref_transcode_channels_8">Hasta 7.1</string>
     <string name="pref_view_logs">Vista de bitácora</string>
-    <string name="action_join">Unirse</string>
     <string name="action_back">Retroceder</string>
     <string name="action_clear">Vaciar</string>
     <string name="library_filter_genres">Géneros</string>
@@ -746,10 +740,8 @@
     <string name="library_filter_tags_hint">Búsqueda de etiquetas</string>
     <string name="library_filter_ratings_hint">Búsqueda de puntuaciones</string>
     <string name="library_filter_years_hint">Búsqueda de años</string>
-    <string name="cd_watch_party">Vigilar participación</string>
     <string name="chapter_number_fmt">Capítulo %1$d</string>
     <string name="settings_group_navigation">Navegación</string>
-    <string name="settings_group_theme_music">Tema Musical</string>
     <string name="skipping_commercial">Omitir comercial…</string>
     <string name="skipping_generic">Omitiendo…</string>
     <string name="skipping_preview">Omitiendo vista previa…</string>
@@ -765,8 +757,6 @@
     </plurals>
     <string name="pref_video_download_quality_title">Calidad de descarga del vídeo</string>
     <string name="pref_transcode_channels_2">Estéreo</string>
-    <string name="pref_theme_music_volume_title">Volumen</string>
-    <string name="pref_theme_music_mobile_data_title">Además en datos móviles</string>
     <string name="pref_subtitle_mode_title">Modo Subtítulo</string>
     <string name="subtitle_mode_follow_server">Sigue ajustes del servidor</string>
     <string name="pref_prefer_sdh_title">Preferir subtítulos SDH</string>
@@ -788,7 +778,6 @@
         <item quantity="other">%1$d días</item>
     </plurals>
     <string name="pref_requires_next_up_row">Encender Siguiente Subir para utilizar esto</string>
-    <string name="action_refresh">Refrescar</string>
     <string name="action_create">Crear</string>
     <string name="abs_details">Detalles</string>
     <string name="abs_publisher">Publicista</string>
@@ -800,8 +789,6 @@
         <item quantity="other">%1$d capítulos escuchados</item>
     </plurals>
     <string name="pref_transcode_channels_6">Hasta 5.1</string>
-    <string name="pref_theme_music_title">Reproduce en páginas detalladas</string>
-    <string name="pref_theme_music_summary">Tema de canciones en películas, espectáculos y colecciones</string>
     <string name="pref_transcode_channels_title">Canales de vídeo cuando transcodifique</string>
     <string name="cd_switch_account">Cambio de cuenta</string>
     <string name="connection_label_local">Local</string>

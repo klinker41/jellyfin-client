@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -53,7 +52,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -122,10 +120,8 @@ import com.makd.afinity.data.models.media.hdrLabel
 import com.makd.afinity.data.models.media.isDolbyVision
 import com.makd.afinity.data.models.player.PlayerEvent
 import com.makd.afinity.data.models.player.VideoQuality
-import com.makd.afinity.data.models.syncplay.SyncPlayMemberInfo
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.player.common.TrackMapping
-import com.makd.afinity.ui.components.AfinityBadge
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.formatClock
 import com.makd.afinity.ui.components.formatRuntimeTicks
@@ -180,11 +176,6 @@ fun PlayerControls(
     playlistCollectionName: String? = null,
     onJumpToEpisode: (java.util.UUID) -> Unit = {},
     onVersionToggleRequest: () -> Unit = {},
-    isSyncPlay: Boolean = false,
-    onSyncPlayClick: () -> Unit = {},
-    syncPlayMembers: List<String> = emptyList(),
-    syncPlayGroupName: String = "",
-    syncPlayMemberInfo: Map<String, SyncPlayMemberInfo> = emptyMap(),
     onPanelOpenChange: (Boolean) -> Unit = {},
     isExternalOverlayOpen: Boolean = false,
     onShowControls: () -> Unit = {},
@@ -196,7 +187,6 @@ fun PlayerControls(
     var showSpeedDialog by remember { mutableStateOf(false) }
     var showEpisodeSwitcher by remember { mutableStateOf(false) }
     var showChapterSwitcher by remember { mutableStateOf(false) }
-    var showMembersPopup by remember { mutableStateOf(false) }
     var showSleepTimerPanel by remember { mutableStateOf(false) }
 
     LaunchedEffect(uiState.sleepTimerExpired) {
@@ -238,7 +228,6 @@ fun PlayerControls(
             showSpeedDialog ||
             (showEpisodeSwitcher && playlistQueue.isNotEmpty()) ||
             (showChapterSwitcher && uiState.chapters.isNotEmpty() && uiState.currentItem != null) ||
-            (showMembersPopup && isSyncPlay) ||
             showSleepTimerPanel ||
             showPauseDetails ||
             (uiState.sleepTimerExpired && !uiState.isInPictureInPictureMode)
@@ -649,11 +638,6 @@ fun PlayerControls(
                         onBackClick = onBackClick,
                         onLockToggle = { onPlayerEvent(PlayerEvent.ToggleLock) },
                         onPipToggle = onPipToggle,
-                        isSyncPlay = isSyncPlay,
-                        onSyncPlayClick = {
-                            if (isSyncPlay) showMembersPopup = !showMembersPopup
-                            else onSyncPlayClick()
-                        },
                     )
 
                     if (
@@ -718,7 +702,6 @@ fun PlayerControls(
                             showChapterSwitcherButton =
                                 uiState.chapters.isNotEmpty() && !uiState.isPlayingIntro,
                             onVersionToggle = onVersionToggleRequest,
-                            isSyncPlay = isSyncPlay,
                             onKeepControlsVisible = onKeepControlsVisible,
                             seekBarAnchor = seekBarAnchor,
                             modifier = Modifier.align(Alignment.BottomCenter),
@@ -749,7 +732,6 @@ fun PlayerControls(
                         playbackProgress = playbackProgress,
                         onPlayerEvent = onPlayerEvent,
                         seekBarAnchor = seekBarAnchor,
-                        isSyncPlay = isSyncPlay,
                     )
                     Spacer(modifier = Modifier.height(48.dp))
                 }
@@ -990,203 +972,6 @@ fun PlayerControls(
             )
         }
 
-        if (showMembersPopup && isSyncPlay) {
-            val manageGroupFocusRequester = rememberPlayerOverlayInitialFocusRequester("members")
-            PlayerOverlayBackdrop(
-                onDismiss = { showMembersPopup = false },
-                contentAlignment = Alignment.TopEnd,
-            ) {
-                Box(
-                    modifier =
-                        Modifier.windowInsetsPadding(
-                                WindowInsets.safeDrawing.only(
-                                    WindowInsetsSides.Horizontal + WindowInsetsSides.Top,
-                                ),
-                            )
-                            .padding(top = 60.dp, end = 16.dp)
-                            .focusProperties { canFocus = false }
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                            ) {
-                                /* consume clicks */
-                            },
-                ) {
-                    Column(
-                        modifier =
-                            Modifier.background(
-                                    color = Color(0xEB000000),
-                                    shape = RoundedCornerShape(16.dp),
-                                )
-                                .border(
-                                    width = 1.dp,
-                                    color = Color.White.copy(alpha = 0.08f),
-                                    shape = RoundedCornerShape(16.dp),
-                                )
-                                .padding(16.dp)
-                                .widthIn(min = 220.dp, max = 280.dp)
-                                .heightIn(max = 340.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_users_group),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Text(
-                                    text =
-                                        syncPlayGroupName.ifBlank {
-                                            stringResource(R.string.syncplay_title)
-                                        },
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Color.White,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-
-                            AfinityBadge(
-                                text = stringResource(R.string.syncplay_synced_badge),
-                                containerColor =
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                                contentColor = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-
-                        HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
-
-                        Column(
-                            modifier = Modifier.verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            syncPlayMembers.forEach { member ->
-                                val memberInfo = syncPlayMemberInfo[member]
-
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Box(modifier = Modifier.size(32.dp)) {
-                                        if (memberInfo?.profileImageUrl != null) {
-                                            AsyncImage(
-                                                imageUrl = memberInfo.profileImageUrl,
-                                                contentDescription = null,
-                                                modifier =
-                                                    Modifier.fillMaxSize()
-                                                        .clip(CircleShape)
-                                                        .background(Color.White.copy(alpha = 0.1f)),
-                                                contentScale = ContentScale.Crop,
-                                                blurHash = null,
-                                                targetWidth = 32.dp,
-                                                targetHeight = 32.dp,
-                                            )
-                                        } else {
-                                            Box(
-                                                modifier =
-                                                    Modifier.fillMaxSize()
-                                                        .clip(CircleShape)
-                                                        .background(
-                                                            MaterialTheme.colorScheme.primary.copy(
-                                                                alpha = 0.2f,
-                                                            ),
-                                                        ),
-                                                contentAlignment = Alignment.Center,
-                                            ) {
-                                                Text(
-                                                    text = member.take(1).uppercase(),
-                                                    style = MaterialTheme.typography.titleSmall,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.primary,
-                                                )
-                                            }
-                                        }
-
-                                        Box(
-                                            modifier =
-                                                Modifier.size(10.dp)
-                                                    .align(Alignment.BottomEnd)
-                                                    .offset(x = 2.dp, y = 2.dp)
-                                                    .background(Color(0xFF4CAF50), CircleShape)
-                                                    .border(2.dp, Color(0xEB000000), CircleShape),
-                                        )
-                                    }
-
-                                    Column {
-                                        Text(
-                                            text = member,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Medium,
-                                            color = Color.White.copy(alpha = 0.95f),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-
-                                        if (memberInfo != null) {
-                                            val deviceDetails =
-                                                listOfNotNull(
-                                                        memberInfo.deviceName?.takeIf {
-                                                            it.isNotBlank()
-                                                        },
-                                                        memberInfo.clientName?.takeIf {
-                                                            it.isNotBlank()
-                                                        },
-                                                    )
-                                                    .joinToString(" • ")
-
-                                            if (deviceDetails.isNotEmpty()) {
-                                                Text(
-                                                    text = deviceDetails,
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = Color.White.copy(alpha = 0.5f),
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
-
-                        TextButton(
-                            onClick = {
-                                showMembersPopup = false
-                                onSyncPlayClick()
-                            },
-                            modifier =
-                                Modifier.align(Alignment.End)
-                                    .height(32.dp)
-                                    .focusRequester(manageGroupFocusRequester)
-                                    .focusOutline(RoundedCornerShape(8.dp)),
-                            contentPadding =
-                                androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.syncplay_manage_group),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
         if (uiState.sleepTimerExpired && !uiState.isInPictureInPictureMode) {
             SleepTimerEndedOverlay(
                 uiState = uiState,
@@ -1200,14 +985,12 @@ fun PlayerControls(
 @OptIn(UnstableApi::class)
 @Composable
 private fun TopControls(
-    modifier: Modifier = Modifier,
     uiState: PlayerViewModel.PlayerUiState,
     onPlayerEvent: (PlayerEvent) -> Unit,
     onBackClick: () -> Unit,
     onLockToggle: () -> Unit,
+    modifier: Modifier = Modifier,
     onPipToggle: () -> Unit = {},
-    isSyncPlay: Boolean = false,
-    onSyncPlayClick: () -> Unit = {},
 ) {
     Box(
         modifier =
@@ -1273,20 +1056,6 @@ private fun TopControls(
                 }
 
                 if (!uiState.isControlsLocked && !uiState.isInPictureInPictureMode) {
-                    IconButton(
-                        onClick = onSyncPlayClick,
-                        modifier = Modifier.size(40.dp).focusOutline(CircleShape),
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_users_group),
-                            contentDescription = stringResource(R.string.cd_watch_party),
-                            tint =
-                                if (isSyncPlay) MaterialTheme.colorScheme.primary
-                                else Color.White.copy(alpha = 0.72f),
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-
                     IconButton(
                         onClick = { onPlayerEvent(PlayerEvent.RequestCastDeviceSelection) },
                         modifier = Modifier.size(40.dp).focusOutline(CircleShape),
@@ -1491,7 +1260,6 @@ private fun BottomControls(
     onChapterSwitcherToggle: () -> Unit = {},
     showChapterSwitcherButton: Boolean = false,
     onVersionToggle: () -> Unit = {},
-    isSyncPlay: Boolean = false,
     onKeepControlsVisible: () -> Unit = {},
     seekBarAnchor: SeekBarAnchor? = null,
 ) {
@@ -1513,7 +1281,6 @@ private fun BottomControls(
                     playbackProgress = playbackProgress,
                     onPlayerEvent = onPlayerEvent,
                     seekBarAnchor = seekBarAnchor,
-                    isSyncPlay = isSyncPlay,
                     onKeepControlsVisible = onKeepControlsVisible,
                 )
             } else {
@@ -1813,7 +1580,6 @@ internal fun SeekBar(
     onPlayerEvent: (PlayerEvent) -> Unit,
     seekBarAnchor: SeekBarAnchor?,
     modifier: Modifier = Modifier,
-    isSyncPlay: Boolean = false,
     onKeepControlsVisible: () -> Unit = {},
 ) {
     val anchorOwner = remember { Any() }
@@ -1989,12 +1755,10 @@ internal fun SeekBar(
                             dpadController.handleKeyEvent(
                                 key = keyEvent.key,
                                 type = keyEvent.type,
-                                repeatCount = keyEvent.nativeKeyEvent.repeatCount,
                                 currentPositionMs = position,
                                 durationMs = duration,
                                 seekBackMs = uiState.seekBackStep.millis,
                                 seekForwardMs = uiState.seekForwardStep.millis,
-                                isSyncPlay = isSyncPlay,
                                 onTogglePlayPause = {
                                     onPlayerEvent(
                                         if (uiState.isPlaying) PlayerEvent.Pause

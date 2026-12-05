@@ -78,7 +78,6 @@ import com.makd.afinity.player.music.PodcastTrackInfo
 import com.makd.afinity.player.music.RadioManager
 import com.makd.afinity.player.music.outgoingMusicTransitionPositionMs
 import com.makd.afinity.ui.podcast.resumePositionMs
-import com.makd.afinity.widget.AudioWidgetUpdater
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
@@ -165,7 +164,6 @@ class AudioService : MediaLibraryService() {
     @Inject lateinit var jellyfinAudiobookStarter: JellyfinAudiobookStarter
     @Inject lateinit var jellyfinAudiobookReporter: JellyfinAudiobookReporter
     @Inject lateinit var musicRepository: MusicRepository
-    @Inject lateinit var audioWidgetUpdater: AudioWidgetUpdater
     @Inject lateinit var castManager: CastManager
     @Inject lateinit var libraryPlaybackSpeedStore: LibraryPlaybackSpeedStore
     @Inject lateinit var podcastProgressTracker: PodcastProgressTracker
@@ -203,7 +201,6 @@ class AudioService : MediaLibraryService() {
 
     override fun onCreate() {
         super.onCreate()
-        audioWidgetUpdater.startIfWidgetsPlaced()
         createNotificationChannel()
         val bufferSizeMb = runBlocking { preferencesRepository.getBufferSizeMb() }
         initializePlayer(bufferSizeMb)

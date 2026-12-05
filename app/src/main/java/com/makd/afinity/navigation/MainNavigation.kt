@@ -31,7 +31,6 @@ import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -146,9 +145,6 @@ import com.makd.afinity.ui.settings.servers.AddEditServerScreen
 import com.makd.afinity.ui.settings.servers.ServerManagementScreen
 import com.makd.afinity.ui.theme.LocalCardSize
 import com.makd.afinity.ui.utils.LocalIsTelevision
-import com.makd.afinity.ui.watchlist.WatchlistCategory
-import com.makd.afinity.ui.watchlist.WatchlistCategoryScreen
-import com.makd.afinity.ui.watchlist.WatchlistScreen
 import com.makd.afinity.util.ReportAppStartupReady
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -174,7 +170,6 @@ fun MainNavigation(
     val mainUiState by mainViewModel.uiState.collectAsStateWithLifecycle()
     val appLoadingState by viewModel.appLoadingState.collectAsStateWithLifecycle()
     val favoritesCount by viewModel.favoritesCount.collectAsStateWithLifecycle()
-    val watchlistCount by viewModel.watchlistCount.collectAsStateWithLifecycle()
     val hasLiveTvAccess by viewModel.hasLiveTvAccess.collectAsStateWithLifecycle()
     val isOffline by offlineModeManager.isOffline.collectAsStateWithLifecycle(initialValue = false)
     val connectionType by offlineModeManager.connectionType.collectAsStateWithLifecycle()
@@ -194,18 +189,6 @@ fun MainNavigation(
     val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
     val railState = rememberWideNavigationRailState()
     val navController = rememberNavController()
-    DisposableEffect(navController) {
-        val listener = NavController.OnDestinationChangedListener { _, destination, _ ->
-            if (
-                destination.route != Destination.ITEM_DETAIL_ROUTE &&
-                    destination.route != Destination.EPISODE_LIST_ROUTE
-            ) {
-                viewModel.themeMusicPlayer.stop()
-            }
-        }
-        navController.addOnDestinationChangedListener(listener)
-        onDispose { navController.removeOnDestinationChangedListener(listener) }
-    }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     val currentRoute = currentDestination?.route
@@ -391,10 +374,6 @@ fun MainNavigation(
                     }
 
                     if (destination == Destination.FAVORITES && favoritesCount == 0) {
-                        return@forEach
-                    }
-
-                    if (destination == Destination.WATCHLIST && watchlistCount == 0) {
                         return@forEach
                     }
 
@@ -1037,34 +1016,6 @@ fun MainNavigation(
                                     )
                                 }
 
-                                composable(Destination.WATCHLIST.route) {
-                                    WatchlistScreen(
-                                        onMenuClick = onMenuClick,
-                                        onItemClick = { item ->
-                                            navController.navigateToItem(item)
-                                        },
-                                        onViewAllClick = { category ->
-                                            navController.navigate(
-                                                Destination.createWatchlistCategoryRoute(
-                                                    category.name,
-                                                ),
-                                            )
-                                        },
-                                        onSearchClick = { navController.navigateToSearch() },
-                                        onProfileClick = { navController.navigateToSettings() },
-                                        onBrowseMediaClick = { navController.browseHome() },
-                                        onSeriesClick = { seriesId ->
-                                            navController.navigateToSeries(seriesId)
-                                        },
-                                        onPersonClick = { personId ->
-                                            navController.navigateToPerson(personId)
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                        mainUiState = mainUiState,
-                                        widthSizeClass = widthSizeClass,
-                                    )
-                                }
-
                                 composable(Destination.LIVE_TV.route) {
                                     com.makd.afinity.ui.livetv.LiveTvScreen(
                                         onMenuClick = onMenuClick,
@@ -1264,39 +1215,6 @@ fun MainNavigation(
                                         },
                                         onOpenMusicPlayer = {
                                             navController.navigateToMusicPlayer()
-                                        },
-                                        widthSizeClass = widthSizeClass,
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.WATCHLIST_CATEGORY_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            navArgument("category") { type = NavType.StringType },
-                                        ),
-                                ) { backStackEntry ->
-                                    val categoryName =
-                                        backStackEntry.arguments?.getString("category")
-                                            ?: return@composable
-                                    val category = WatchlistCategory.valueOf(categoryName)
-
-                                    val up = rememberUpNavigation(navController, backStackEntry)
-                                    WatchlistCategoryScreen(
-                                        onBackClick = up.onBack,
-                                        category = category,
-                                        mainUiState = mainUiState,
-                                        onItemClick = { item ->
-                                            navController.navigateToItem(item)
-                                        },
-                                        onSearchClick = { navController.navigateToSearch() },
-                                        onProfileClick = { navController.navigateToSettings() },
-                                        onSeriesClick = { seriesId ->
-                                            navController.navigateToSeries(seriesId)
-                                        },
-                                        onPersonClick = { personId ->
-                                            navController.navigateToPerson(personId)
                                         },
                                         widthSizeClass = widthSizeClass,
                                         modifier = Modifier.fillMaxSize(),
@@ -1928,7 +1846,6 @@ fun MainNavigation(
                     isAdmin = isAdmin,
                     isOffline = isOffline,
                     favoritesCount = favoritesCount,
-                    watchlistCount = watchlistCount,
                     hasLiveTvAccess = hasLiveTvAccess,
                     librariesInDrawer = drawerLibrariesMode == DrawerLibrariesMode.SCREEN,
                     libraries = if (showIndividualLibraries) libraries else emptyList(),

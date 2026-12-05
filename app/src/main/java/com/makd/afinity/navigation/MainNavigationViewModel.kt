@@ -20,12 +20,10 @@ import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.livetv.LiveTvRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.server.ServerRepository
-import com.makd.afinity.data.repository.watchlist.WatchlistRepository
 import com.makd.afinity.player.ContinueListeningQueue
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackManager
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
 import com.makd.afinity.player.music.MusicPlaybackManager
-import com.makd.afinity.player.theme.ThemeMusicPlayer
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
@@ -47,11 +45,9 @@ constructor(
     private val authRepository: AuthRepository,
     private val jellyfinRepository: JellyfinRepository,
     private val mediaRepository: MediaRepository,
-    private val watchlistRepository: WatchlistRepository,
     val audiobookshelfPlayer: AudiobookshelfPlayer,
     val audiobookshelfPlaybackManager: AudiobookshelfPlaybackManager,
     val musicPlaybackManager: MusicPlaybackManager,
-    val themeMusicPlayer: ThemeMusicPlayer,
     val castManager: CastManager,
     private val liveTvRepository: LiveTvRepository,
     private val offlineModeManager: OfflineModeManager,
@@ -228,15 +224,6 @@ constructor(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = 0,
         )
-
-    val watchlistCount =
-        watchlistRepository.watchlistCountFlow
-            .map { it ?: 0 }
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = 0,
-            )
 
     init {
         observeAuthAndLoadData()

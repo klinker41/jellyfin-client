@@ -134,8 +134,6 @@
     <string name="cd_backdrop_fmt">%1$s पृष्ठभूमि</string>
     <string name="cd_logo_fmt">%1$s प्रतीक चिन्ह</string>
     <string name="cd_shuffle_play">शफ़ल प्ले</string>
-    <string name="cd_watchlist_add">घड़ी सूची में जोड़ें</string>
-    <string name="cd_watchlist_remove">वॉचलिस्ट से हटाएँ</string>
     <string name="cd_favorite_add">पसंदीदा में जोड़े</string>
     <string name="cd_favorite_remove">पसंदीदा से हटाएँ</string>
     <string name="cd_watched_mark">देखे गए के रूप में चिह्नित करें</string>
@@ -150,7 +148,6 @@
     <string name="library_empty_message">ऐसा प्रतीत होता है कि यह लाइब्रेरी खाली है या सामग्री खाली है\'इसे अभी तक स्कैन नहीं किया गया है.</string>
     <string name="library_empty_letter_fmt">से प्रारंभ होने वाली कोई सामग्री नहीं \"%1$s\"</string>
     <string name="filter_all">सभी</string>
-    <string name="filter_watchlist">ध्यानसूची</string>
     <string name="filter_favorites">पसंदीदा</string>
     <string name="sort_title">इसके अनुसार क्रमबद्ध करें</string>
     <string name="sort_ascending">आरोही</string>
@@ -456,8 +453,6 @@
     <string name="dialog_error_title">गलती</string>
     <string name="action_ok">ठीक है</string>
     <string name="error_logout_failed_fmt">लॉगआउट विफल: %1$s</string>
-    <string name="watchlist_title">ध्यानसूची</string>
-    <string name="watchlist_section_header_fmt">%1$s (%2$d)</string>
     <string name="section_movies">चलचित्र</string>
     <string name="section_boxset">बॉक्स सेट</string>
     <string name="section_tv_shows">टीवी शो</string>
