@@ -61,7 +61,6 @@ class NavigationDefaultsViewModelTest {
                     jellyfinRepository = mockk(relaxed = true),
                     mediaRepository = mockk(relaxed = true),
                     watchlistRepository = mockk(relaxed = true),
-                    audiobookshelfRepository = mockk(relaxed = true),
                     audiobookshelfPlayer = mockk(relaxed = true),
                     audiobookshelfPlaybackManager = mockk(relaxed = true),
                     musicPlaybackManager = mockk(relaxed = true),

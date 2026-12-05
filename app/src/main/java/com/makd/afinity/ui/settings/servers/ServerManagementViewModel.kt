@@ -4,27 +4,18 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.R
-import com.makd.afinity.data.database.dao.AudiobookshelfDao
-import com.makd.afinity.data.database.entities.AudiobookshelfAddressEntity
 import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.manager.SessionManager
-import com.makd.afinity.data.models.audiobookshelf.Library
-import com.makd.afinity.data.models.audiobookshelf.ListeningStats
-import com.makd.afinity.data.models.server.AddressCheck
 import com.makd.afinity.data.models.server.ConnectionType
 import com.makd.afinity.data.models.server.Server
 import com.makd.afinity.data.models.server.ServerAddress
 import com.makd.afinity.data.models.server.ServerStorage
-import com.makd.afinity.data.network.UrlCandidates
-import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.JellyfinRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.server.ServerRepository
-import com.makd.afinity.util.Locality
-import com.makd.afinity.util.NetworkLocality
 import com.makd.afinity.util.isLocalAddress
 import com.makd.afinity.util.isTailscaleAddress
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -45,9 +36,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.doubleOrNull
 import timber.log.Timber
 
 data class ServerManagementState(
@@ -59,22 +47,9 @@ data class ServerManagementState(
     val detailStats: ServerDetailStats? = null,
     val detailStorage: ServerStorage? = null,
     val statsLoading: Boolean = false,
-    val pendingAddress: PendingAddress? = null,
-)
-
-enum class PendingAddressKind {
-    AUDIOBOOKSHELF,
-}
-
-data class PendingAddress(
-    val kind: PendingAddressKind,
-    val serverId: String,
-    val userId: String,
-    val url: String,
 )
 
 data class ServiceStatus(
-    val audiobookshelfConfigured: Boolean = false,
     val tmdbConfigured: Boolean = false,
     val mdbListConfigured: Boolean = false,
     val omdbConfigured: Boolean = false,
@@ -104,25 +79,7 @@ data class JellyfinStats(
     val itemCount: Int = 0,
 )
 
-data class AudiobookshelfStats(
-    val libraries: List<Library> = emptyList(),
-    val inProgressCount: Int = 0,
-    val totalItems: Int = 0,
-    val totalDurationHours: Double = 0.0,
-    val totalListeningTimeSeconds: Double = 0.0,
-    val currentStreak: Int = 0,
-    val longestStreak: Int = 0,
-    val finishedCount: Int = 0,
-    val activeDays: Int = 0,
-    val todaySeconds: Double = 0.0,
-    val weekSeconds: Double = 0.0,
-    val monthSeconds: Double = 0.0,
-)
-
-data class ServerDetailStats(
-    val jellyfinStats: JellyfinStats? = null,
-    val audiobookshelfStats: AudiobookshelfStats? = null,
-)
+data class ServerDetailStats(val jellyfinStats: JellyfinStats? = null)
 
 data class ServerWithUserCount(
     val server: Server,
@@ -135,9 +92,6 @@ data class ServerWithUserCount(
     val currentConnectionUrl: String = "",
     val currentConnectionType: ConnectionType = ConnectionType.REMOTE,
     val isActiveServer: Boolean = false,
-    val audiobookshelfAddresses: List<AudiobookshelfAddressEntity> = emptyList(),
-    val audiobookshelfConnectionUrl: String? = null,
-    val audiobookshelfConnectionType: ConnectionType? = null,
 )
 
 @HiltViewModel
@@ -148,14 +102,11 @@ constructor(
     private val sessionManager: SessionManager,
     private val offlineModeManager: OfflineModeManager,
     private val databaseRepository: DatabaseRepository,
-    private val audiobookshelfDao: AudiobookshelfDao,
     private val securePreferencesRepository: SecurePreferencesRepository,
     private val preferencesRepository: PreferencesRepository,
     private val authRepository: AuthRepository,
     private val serverRepository: ServerRepository,
-    private val audiobookshelfRepositoryProvider: Provider<AudiobookshelfRepository>,
     private val jellyfinRepositoryProvider: Provider<JellyfinRepository>,
-    private val networkLocality: NetworkLocality,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ServerManagementState())
@@ -205,16 +156,6 @@ constructor(
             isTailscaleAddress(address) -> ConnectionType.TAILSCALE
             isLocalAddress(address) -> ConnectionType.LOCAL
             else -> ConnectionType.REMOTE
-        }
-    }
-
-    private suspend fun resolveLiveAddress(address: String): ConnectionType {
-        return when (networkLocality.resolve(address)) {
-            Locality.ON_LINK -> ConnectionType.LOCAL
-            Locality.TAILSCALE -> ConnectionType.TAILSCALE
-            Locality.TUNNELLED -> ConnectionType.VPN
-            Locality.PUBLIC -> ConnectionType.REMOTE
-            Locality.UNKNOWN -> classifyAddress(address)
         }
     }
 
@@ -347,7 +288,6 @@ constructor(
     }
 
     private fun loadDetailStats(serverWithCount: ServerWithUserCount) {
-        val status = serverWithCount.currentUserServiceStatus
         val serverId = serverWithCount.server.id
 
         viewModelScope.launch {
@@ -369,253 +309,6 @@ constructor(
                 _state.value = _state.value.copy(statsLoading = false)
             }
         }
-
-        if (status.audiobookshelfConfigured) {
-            viewModelScope.launch {
-                try {
-                    val stats = loadAudiobookshelfStats()
-                    val currentStats = _state.value.detailStats ?: ServerDetailStats()
-                    _state.value =
-                        _state.value.copy(
-                            detailStats = currentStats.copy(audiobookshelfStats = stats),
-                        )
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Timber.e(e, "Error loading Audiobookshelf stats")
-                }
-            }
-        }
-    }
-
-    private suspend fun loadAudiobookshelfStats(): AudiobookshelfStats {
-        val absRepository = audiobookshelfRepositoryProvider.get()
-        return try {
-            val libraryList = absRepository.refreshLibraries().getOrDefault(emptyList())
-            val libraries = libraryList.map { lib ->
-                val stats = absRepository.getLibraryStats(lib.id).getOrNull()
-                if (stats != null) lib.copy(stats = stats) else lib
-            }
-            val inProgress = absRepository.getInProgressItemsFlow().first()
-            val totalItems = libraries.sumOf { it.stats?.totalItems ?: 0 }
-            val totalDurationSec = libraries.sumOf { it.stats?.totalDuration ?: 0.0 }
-            val allProgress = absRepository.getAllProgressFlow().first()
-            val finishedCount = allProgress.values.count { it.isFinished }
-            val listeningStats = absRepository.getListeningStats().getOrNull()
-            val dailyMap = listeningStats?.let { extractDailySeconds(it) } ?: emptyMap()
-
-            AudiobookshelfStats(
-                libraries = libraries,
-                inProgressCount = inProgress.size,
-                totalItems = totalItems,
-                totalDurationHours = totalDurationSec / 3600.0,
-                totalListeningTimeSeconds = listeningStats?.totalTime ?: 0.0,
-                currentStreak = calculateCurrentStreak(dailyMap),
-                longestStreak = calculateLongestStreak(dailyMap),
-                finishedCount = finishedCount,
-                activeDays = dailyMap.count { it.value > 0 },
-                todaySeconds = todaySeconds(dailyMap),
-                weekSeconds = periodSeconds(dailyMap, 7),
-                monthSeconds = periodSeconds(dailyMap, 30),
-            )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to load Audiobookshelf stats")
-            AudiobookshelfStats()
-        }
-    }
-
-    private fun extractDailySeconds(stats: ListeningStats): Map<String, Double> {
-        val rawMap = stats.dayListeningMap ?: stats.days ?: return emptyMap()
-        return rawMap.mapValues { (_, value) ->
-            when (value) {
-                is JsonPrimitive -> value.doubleOrNull ?: 0.0
-                is JsonObject -> {
-                    val time = value["timeListening"]
-                    (time as? JsonPrimitive)?.doubleOrNull
-                        ?: (value["totalTime"] as? JsonPrimitive)?.doubleOrNull
-                        ?: 0.0
-                }
-                else -> 0.0
-            }
-        }
-    }
-
-    private fun todaySeconds(dailyMap: Map<String, Double>): Double {
-        val today = java.time.LocalDate.now().toString()
-        return dailyMap[today] ?: 0.0
-    }
-
-    private fun periodSeconds(dailyMap: Map<String, Double>, days: Int): Double {
-        val now = java.time.LocalDate.now()
-        return (0 until days).sumOf { i -> dailyMap[now.minusDays(i.toLong()).toString()] ?: 0.0 }
-    }
-
-    private fun calculateCurrentStreak(dailyMap: Map<String, Double>): Int {
-        val now = java.time.LocalDate.now()
-        val startOffset = if ((dailyMap[now.toString()] ?: 0.0) > 0) 0 else 1
-        var streak = 0
-        for (i in startOffset until 365) {
-            if ((dailyMap[now.minusDays(i.toLong()).toString()] ?: 0.0) > 0) {
-                streak++
-            } else break
-        }
-        return streak
-    }
-
-    private fun calculateLongestStreak(dailyMap: Map<String, Double>): Int {
-        val sorted =
-            dailyMap.keys
-                .filter { (dailyMap[it] ?: 0.0) > 0 }
-                .mapNotNull { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
-                .sorted()
-        if (sorted.isEmpty()) return 0
-        var longest = 1
-        var current = 1
-        for (i in 1 until sorted.size) {
-            if (sorted[i].toEpochDay() - sorted[i - 1].toEpochDay() == 1L) {
-                current++
-                if (current > longest) longest = current
-            } else {
-                current = 1
-            }
-        }
-        return longest
-    }
-
-    fun deleteAudiobookshelfAddress(addressId: UUID) {
-        viewModelScope.launch {
-            try {
-                audiobookshelfDao.deleteAddress(addressId)
-                reloadAndRefreshDetail()
-                Timber.d("Audiobookshelf address deleted: $addressId")
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Error deleting Audiobookshelf address")
-                _state.value = _state.value.copy(error = e.message)
-            }
-        }
-    }
-
-    fun addAudiobookshelfAddress(serverId: String, address: String) {
-        viewModelScope.launch {
-            try {
-                val currentSession = sessionManager.currentSession.value ?: return@launch
-                if (currentSession.serverId != serverId) return@launch
-
-                _state.value = _state.value.copy(isLoading = true, error = null)
-
-                val candidateUrls = UrlCandidates.audiobookshelf(address)
-
-                var validUrl: String? = null
-                val repository = audiobookshelfRepositoryProvider.get()
-
-                for (url in candidateUrls) {
-                    if (repository.verifyServer(url)) {
-                        validUrl = url
-                        break
-                    }
-                }
-
-                if (validUrl == null) {
-                    _state.value =
-                        _state.value.copy(
-                            error = context.getString(R.string.error_verify_audiobookshelf_failed),
-                            isLoading = false,
-                        )
-                    return@launch
-                }
-
-                val userId = currentSession.userId.toString()
-                val existing = audiobookshelfDao.getAddressByUrl(serverId, userId, validUrl)
-                if (existing != null) {
-                    _state.value =
-                        _state.value.copy(
-                            error = context.getString(R.string.error_address_already_exists),
-                            isLoading = false,
-                        )
-                    return@launch
-                }
-
-                when (repository.verifyAddressIdentity(validUrl)) {
-                    AddressCheck.DIFFERENT_SERVER -> {
-                        _state.value =
-                            _state.value.copy(
-                                error =
-                                    context.getString(
-                                        R.string.error_address_different_audiobookshelf,
-                                    ),
-                                isLoading = false,
-                            )
-                        return@launch
-                    }
-                    AddressCheck.INDETERMINATE -> {
-                        _state.value =
-                            _state.value.copy(
-                                pendingAddress =
-                                    PendingAddress(
-                                        kind = PendingAddressKind.AUDIOBOOKSHELF,
-                                        serverId = serverId,
-                                        userId = userId,
-                                        url = validUrl,
-                                    ),
-                                isLoading = false,
-                            )
-                        return@launch
-                    }
-                    AddressCheck.SAME_SERVER -> Unit
-                }
-
-                insertAudiobookshelfAddress(serverId, userId, validUrl)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Error adding Audiobookshelf address")
-                _state.value = _state.value.copy(error = e.message, isLoading = false)
-            }
-        }
-    }
-
-    private suspend fun insertAudiobookshelfAddress(
-        serverId: String,
-        userId: String,
-        url: String,
-    ) {
-        audiobookshelfDao.insertAddress(
-            AudiobookshelfAddressEntity(
-                id = UUID.randomUUID(),
-                jellyfinServerId = serverId,
-                jellyfinUserId = userId,
-                address = url,
-            ),
-        )
-        reloadAndRefreshDetail()
-        Timber.d("Audiobookshelf address added: $url")
-    }
-
-    fun confirmPendingAddress() {
-        val pending = _state.value.pendingAddress ?: return
-        viewModelScope.launch {
-            _state.value = _state.value.copy(pendingAddress = null, isLoading = true)
-            try {
-                when (pending.kind) {
-                    PendingAddressKind.AUDIOBOOKSHELF ->
-                        insertAudiobookshelfAddress(pending.serverId, pending.userId, pending.url)
-                }
-                _state.value = _state.value.copy(isLoading = false)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Error adding unverified address")
-                _state.value = _state.value.copy(error = e.message, isLoading = false)
-            }
-        }
-    }
-
-    fun dismissPendingAddress() {
-        _state.value = _state.value.copy(pendingAddress = null)
     }
 
     private suspend fun reloadAndRefreshDetail() {
@@ -643,7 +336,6 @@ constructor(
 
             val userServicesList = users.map { user ->
                 val userId = user.id.toString()
-                val hasAudiobookshelf = audiobookshelfDao.getConfig(server.id, userId) != null
                 val hasTmdb = securePreferencesRepository.getTmdbApiKey(server.id, userId) != null
                 val hasMdbList =
                     securePreferencesRepository.getMdbListApiKey(server.id, userId) != null
@@ -658,7 +350,6 @@ constructor(
                     userName = user.name,
                     serviceStatus =
                         ServiceStatus(
-                            audiobookshelfConfigured = hasAudiobookshelf,
                             tmdbConfigured = hasTmdb,
                             mdbListConfigured = hasMdbList,
                             omdbConfigured = hasOmdb,
@@ -668,13 +359,6 @@ constructor(
                         ),
                 )
             }
-            val activeUserId = if (isActive) currentUserId else null
-            val allAudiobookshelfAddresses =
-                if (activeUserId != null) {
-                    audiobookshelfDao.getAddresses(server.id, activeUserId).distinctBy {
-                        it.address
-                    }
-                } else emptyList()
 
             val currentUserStatus =
                 if (isActive && currentUserId != null) {
@@ -682,8 +366,6 @@ constructor(
                         ?: ServiceStatus()
                 } else {
                     ServiceStatus(
-                        audiobookshelfConfigured =
-                            userServicesList.any { it.serviceStatus.audiobookshelfConfigured },
                         tmdbConfigured = userServicesList.any { it.serviceStatus.tmdbConfigured },
                         mdbListConfigured =
                             userServicesList.any { it.serviceStatus.mdbListConfigured },
@@ -702,11 +384,6 @@ constructor(
                     server.address
                 }
 
-            val audiobookshelfUrl =
-                if (isActive && currentUserStatus.audiobookshelfConfigured) {
-                    securePreferencesRepository.getCachedAudiobookshelfServerUrl()
-                } else null
-
             ServerWithUserCount(
                 server = server,
                 addresses = addresses,
@@ -720,9 +397,6 @@ constructor(
                     if (isActive) offlineModeManager.connectionType.value
                     else classifyAddress(connectionUrl),
                 isActiveServer = isActive,
-                audiobookshelfAddresses = allAudiobookshelfAddresses,
-                audiobookshelfConnectionUrl = audiobookshelfUrl,
-                audiobookshelfConnectionType = audiobookshelfUrl?.let { resolveLiveAddress(it) },
             )
         }
 

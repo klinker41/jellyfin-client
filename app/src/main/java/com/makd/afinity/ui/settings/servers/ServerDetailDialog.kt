@@ -47,7 +47,6 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.server.ServerStorage
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.windowHeightDp
-import com.makd.afinity.ui.settings.servers.tabs.AudiobookshelfTabContent
 import com.makd.afinity.ui.settings.servers.tabs.JellyfinTabContent
 
 private enum class DetailTab(
@@ -57,12 +56,6 @@ private enum class DetailTab(
     val isBrandColored: Boolean,
 ) {
     JELLYFIN(R.string.tab_jellyfin, R.drawable.ic_jellyfin, R.drawable.ic_jellyfin_light, true),
-    AUDIOBOOKSHELF(
-        R.string.tab_abs,
-        R.drawable.ic_audiobookshelf_colored,
-        R.drawable.ic_audiobookshelf_light,
-        true,
-    ),
 }
 
 @Composable
@@ -76,11 +69,7 @@ internal fun ServerDetailContent(
     onControlPanelClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val status = serverWithCount.currentUserServiceStatus
-    val tabs = buildList {
-        add(DetailTab.JELLYFIN)
-        if (status.audiobookshelfConfigured) add(DetailTab.AUDIOBOOKSHELF)
-    }
+    val tabs = listOf(DetailTab.JELLYFIN)
 
     var selectedTabIndex by remember(serverWithCount.server.id) { mutableIntStateOf(0) }
 
@@ -175,12 +164,6 @@ internal fun ServerDetailContent(
                             serverStorage = serverStorage,
                             isAdmin = isAdmin,
                             onControlPanelClick = onControlPanelClick,
-                        )
-                    DetailTab.AUDIOBOOKSHELF ->
-                        AudiobookshelfTabContent(
-                            serverWithCount = serverWithCount,
-                            absStats = stats?.audiobookshelfStats,
-                            statsLoading = statsLoading,
                         )
                 }
             }

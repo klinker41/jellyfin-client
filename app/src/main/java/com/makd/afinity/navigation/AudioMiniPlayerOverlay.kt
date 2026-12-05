@@ -20,16 +20,12 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import com.makd.afinity.cast.CastManager
 import com.makd.afinity.player.AudioService
-import com.makd.afinity.player.audiobookshelf.AudiobookSource
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackManager
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
 import com.makd.afinity.player.music.MusicPlaybackManager
-import com.makd.afinity.ui.audiobookshelf.withAbsWidth
 import com.makd.afinity.ui.player.AudioMiniPlayer
 import com.makd.afinity.ui.player.AudioMiniPlayerState
 import timber.log.Timber
-
-private const val MINI_PLAYER_COVER_PX = 144
 
 /** Isolates high-frequency audio playback progress ticks from the root [MainNavigation] layout. */
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -64,14 +60,7 @@ fun SharedTransitionScope.AudioMiniPlayerOverlay(
                         author = audiobookshelfPlaybackState.displayAuthor,
                         currentChapter = audiobookshelfPlaybackState.currentChapter,
                         coverUrl = audiobookshelfPlaybackState.coverUrl,
-                        coverImageUrl =
-                            audiobookshelfPlaybackState.coverUrl?.let { url ->
-                                if (audiobookshelfPlaybackState.source == AudiobookSource.ABS) {
-                                    url.withAbsWidth(MINI_PLAYER_COVER_PX)
-                                } else {
-                                    url
-                                }
-                            },
+                        coverImageUrl = audiobookshelfPlaybackState.coverUrl,
                         currentTime = audiobookshelfPlaybackState.currentTime,
                         duration = audiobookshelfPlaybackState.duration,
                         isPlaying = audiobookshelfPlaybackState.isPlaying,
@@ -160,17 +149,11 @@ fun SharedTransitionScope.AudioMiniPlayerOverlay(
                     when (miniPlayerState) {
                         is AudioMiniPlayerState.Abs -> {
                             val itemId = audiobookshelfPlaybackState.itemId
-                            val episodeId = audiobookshelfPlaybackState.episodeId
-                            val source =
-                                Destination.AUDIOBOOK_SOURCE_JELLYFIN.takeIf {
-                                    audiobookshelfPlaybackState.source == AudiobookSource.JELLYFIN
-                                }
                             if (itemId != null) {
                                 navController.navigate(
                                     Destination.createAudiobookshelfPlayerRoute(
                                         itemId = itemId,
-                                        episodeId = episodeId,
-                                        source = source,
+                                        source = Destination.AUDIOBOOK_SOURCE_JELLYFIN,
                                     ),
                                 )
                             }

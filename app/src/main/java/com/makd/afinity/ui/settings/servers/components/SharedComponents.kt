@@ -60,7 +60,6 @@ import com.makd.afinity.data.network.parseAddressParts
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.EmptyState
 import com.makd.afinity.ui.components.afinityDialogProperties
-import com.makd.afinity.ui.settings.servers.AudiobookshelfColor
 import com.makd.afinity.ui.settings.servers.ServerWithUserCount
 import com.makd.afinity.ui.settings.servers.UserServiceInfo
 
@@ -460,15 +459,13 @@ internal fun AddAddressField(placeholder: String, onAdd: (String) -> Unit) {
 
 @Composable
 internal fun ServiceStatusIcon(
-    modifier: Modifier = Modifier,
     @DrawableRes activeIconRes: Int,
-    @DrawableRes inactiveIconRes: Int = activeIconRes,
     contentDescription: String,
     isActive: Boolean,
-    haloColor: Color? = null,
+    modifier: Modifier = Modifier,
+    @DrawableRes inactiveIconRes: Int = activeIconRes,
 ) {
-    val activeHalo =
-        haloColor?.copy(alpha = 0.15f) ?: MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+    val activeHalo = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
     val inactiveHalo = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f)
     Box(
         modifier =
@@ -513,13 +510,6 @@ internal fun UserServiceRow(userInfo: UserServiceInfo) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ServiceStatusIcon(
-                    activeIconRes = R.drawable.ic_audiobookshelf_colored,
-                    inactiveIconRes = R.drawable.ic_audiobookshelf_light,
-                    contentDescription = stringResource(R.string.cd_audiobookshelf),
-                    isActive = userInfo.serviceStatus.audiobookshelfConfigured,
-                    haloColor = AudiobookshelfColor,
-                )
                 ServiceStatusIcon(
                     activeIconRes = R.drawable.ic_tmdb,
                     contentDescription = stringResource(R.string.cd_tmdb),
@@ -640,33 +630,6 @@ internal fun DeleteServerConfirmationDialog(
                     ),
             ) {
                 Text(stringResource(R.string.action_delete))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-        shape = RoundedCornerShape(28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    )
-}
-
-@Composable
-internal fun UnverifiedAddressDialog(url: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.unverified_address_title)) },
-        text = {
-            Text(
-                stringResource(
-                    R.string.unverified_address_message,
-                    url.substringAfter("://"),
-                ),
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(stringResource(R.string.unverified_address_confirm))
             }
         },
         dismissButton = {

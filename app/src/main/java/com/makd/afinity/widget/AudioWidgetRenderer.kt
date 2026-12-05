@@ -385,7 +385,6 @@ internal class AudioWidgetRenderer(private val context: Context) {
                     AudioWidgetEngine.ABS -> {
                         action = AudioWidgetIntents.ACTION_PLAY_ABS_ITEM
                         putExtra(AudioWidgetIntents.EXTRA_ABS_ITEM_ID, item.absItemId)
-                        putExtra(AudioWidgetIntents.EXTRA_ABS_EPISODE_ID, item.absEpisodeId)
                     }
                 }
             }
@@ -423,7 +422,6 @@ internal class AudioWidgetRenderer(private val context: Context) {
                                 AudioWidgetIntents.PLAYER_ABS,
                             )
                             putExtra(AudioWidgetIntents.EXTRA_ABS_ITEM_ID, itemId)
-                            putExtra(AudioWidgetIntents.EXTRA_ABS_EPISODE_ID, loaded.absEpisodeId)
                         }
                     null -> Unit
                 }

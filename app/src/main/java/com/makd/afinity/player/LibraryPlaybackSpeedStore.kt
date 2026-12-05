@@ -102,16 +102,6 @@ constructor(
         const val MIN_SPEED = 0.5f
         const val MAX_SPEED = 3.0f
 
-        fun absLibraryKey(libraryId: String?, mediaType: String? = null): String {
-            val trimmed = libraryId?.trim().orEmpty()
-            return if (trimmed.isNotEmpty()) {
-                "playback_speed_abs_$trimmed"
-            } else {
-                val typeKey = mediaType?.trim()?.ifEmpty { "unknown" } ?: "unknown"
-                "playback_speed_abs_type_$typeKey"
-            }
-        }
-
         fun jellyfinAudiobookKey(libraryId: UUID?): String =
             if (libraryId != null) "playback_speed_jf_$libraryId"
             else "playback_speed_jf_audiobooks"

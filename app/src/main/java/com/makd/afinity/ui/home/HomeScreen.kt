@@ -106,7 +106,6 @@ import com.makd.afinity.ui.downloads.DownloadedCategory
 import com.makd.afinity.ui.home.components.AudiobookRowSection
 import com.makd.afinity.ui.home.components.ContinueListeningRowSection
 import com.makd.afinity.ui.home.components.ContinueReadingSection
-import com.makd.afinity.ui.home.components.DownloadedAudiobooksSection
 import com.makd.afinity.ui.home.components.DownloadedMusicAlbumsSection
 import com.makd.afinity.ui.home.components.DownloadedMusicTracksSection
 import com.makd.afinity.ui.home.components.FranchisesSection
@@ -170,7 +169,6 @@ fun HomeScreen(
     playerViewModel: MusicPlayerViewModel = hiltViewModel(),
     onPodcastEpisodeClick: (String) -> Unit = {},
     onPlayAudiobook: (AfinityAudiobook) -> Unit = onItemClick,
-    onAbsItemClick: (String) -> Unit = {},
     onMenuClick: (() -> Unit)? = null,
     hideLibrariesSection: Boolean = false,
     homeScrollToTopTrigger: Long = 0L,
@@ -378,8 +376,6 @@ fun HomeScreen(
                 uiState.downloadedVideos.isEmpty() &&
                 uiState.downloadedBooks.isEmpty() &&
                 uiState.downloadedJellyfinAudiobooks.isEmpty() &&
-                uiState.downloadedAudiobooks.isEmpty() &&
-                uiState.downloadedPodcastEpisodes.isEmpty() &&
                 uiState.downloadedMusicAlbums.isEmpty() &&
                 uiState.downloadedMusicTracks.isEmpty()
 
@@ -976,12 +972,7 @@ fun HomeScreen(
                                     modifier = baseModifier.padding(top = 24.dp),
                                 ) {
                                     AudiobookRowSection(
-                                        title =
-                                            stringResource(
-                                                if (uiState.downloadedAudiobooks.isNotEmpty())
-                                                    R.string.home_downloaded_jellyfin_audiobooks
-                                                else R.string.home_downloaded_audiobooks,
-                                            ),
+                                        title = stringResource(R.string.home_downloaded_audiobooks),
                                         books = uiState.downloadedJellyfinAudiobooks,
                                         onBookClick = onItemClick,
                                         widthSizeClass = widthSizeClass,
@@ -990,44 +981,6 @@ fun HomeScreen(
                                             onDownloadedCategoryClick(
                                                 DownloadedCategory.JELLYFIN_AUDIOBOOKS,
                                             )
-                                        },
-                                    )
-                                }
-                            }
-                        }
-
-                        if (uiState.isOffline && uiState.downloadedAudiobooks.isNotEmpty()) {
-                            item(key = "downloaded_audiobooks", contentType = "square_media_row") {
-                                HomeTvRowBox(
-                                    rowKey = "downloaded_audiobooks",
-                                    tvFocus = tvFocus,
-                                    modifier = baseModifier.padding(top = 24.dp),
-                                ) {
-                                    DownloadedAudiobooksSection(
-                                        title = stringResource(R.string.home_downloaded_audiobooks),
-                                        items = uiState.downloadedAudiobooks,
-                                        onItemClick = { onAbsItemClick(it.libraryItemId) },
-                                        onViewAllClick = {
-                                            onDownloadedCategoryClick(DownloadedCategory.AUDIOBOOKS)
-                                        },
-                                    )
-                                }
-                            }
-                        }
-
-                        if (uiState.isOffline && uiState.downloadedPodcastEpisodes.isNotEmpty()) {
-                            item(key = "downloaded_podcasts", contentType = "square_media_row") {
-                                HomeTvRowBox(
-                                    rowKey = "downloaded_podcasts",
-                                    tvFocus = tvFocus,
-                                    modifier = baseModifier.padding(top = 24.dp),
-                                ) {
-                                    DownloadedAudiobooksSection(
-                                        title = stringResource(R.string.home_downloaded_episodes),
-                                        items = uiState.downloadedPodcastEpisodes,
-                                        onItemClick = { onAbsItemClick(it.libraryItemId) },
-                                        onViewAllClick = {
-                                            onDownloadedCategoryClick(DownloadedCategory.PODCASTS)
                                         },
                                     )
                                 }

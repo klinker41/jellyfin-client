@@ -23,8 +23,6 @@ import timber.log.Timber
 private val KEY_ENGINE = stringPreferencesKey("last_playback_engine")
 private val KEY_SESSION = stringPreferencesKey("last_playback_session")
 private val KEY_MUSIC_POSITION = longPreferencesKey("last_playback_music_position_ms")
-private val KEY_ABS_ITEM = stringPreferencesKey("last_playback_abs_item_id")
-private val KEY_ABS_EPISODE = stringPreferencesKey("last_playback_abs_episode_id")
 private val KEY_TITLE = stringPreferencesKey("last_playback_title")
 private val KEY_SUBTITLE = stringPreferencesKey("last_playback_subtitle")
 private val KEY_ARTWORK = stringPreferencesKey("last_playback_artwork_uri")
@@ -32,7 +30,6 @@ private val KEY_MUSIC_SESSION = stringPreferencesKey("last_playback_music_sessio
 private val KEY_MUSIC_PLAYED_AT = longPreferencesKey("last_playback_music_played_at")
 
 private const val ENGINE_MUSIC = "MUSIC"
-private const val ENGINE_ABS = "ABS"
 private const val ENGINE_JELLYFIN_AUDIOBOOK = "JELLYFIN_AUDIOBOOK"
 private val KEY_JELLYFIN_AUDIOBOOK_ITEM = stringPreferencesKey("last_playback_jf_audiobook_id")
 
@@ -40,9 +37,6 @@ sealed class LastPlayback {
     abstract val sessionKey: String
 
     data class Music(override val sessionKey: String, val positionMs: Long) : LastPlayback()
-
-    data class Abs(override val sessionKey: String, val itemId: String, val episodeId: String?) :
-        LastPlayback()
 
     data class JellyfinAudiobook(override val sessionKey: String, val itemId: String) :
         LastPlayback()
@@ -76,13 +70,6 @@ constructor(
 
     fun recordMusicPosition(positionMs: Long) = write {
         if (it[KEY_ENGINE] == ENGINE_MUSIC) it[KEY_MUSIC_POSITION] = positionMs.coerceAtLeast(0L)
-    }
-
-    fun recordAbs(sessionKey: String, itemId: String, episodeId: String?) = write {
-        it[KEY_ENGINE] = ENGINE_ABS
-        it[KEY_SESSION] = sessionKey
-        it[KEY_ABS_ITEM] = itemId
-        if (episodeId != null) it[KEY_ABS_EPISODE] = episodeId else it.remove(KEY_ABS_EPISODE)
     }
 
     fun recordJellyfinAudiobook(sessionKey: String, itemId: String) = write {
@@ -126,10 +113,6 @@ constructor(
         val sessionKey = prefs[KEY_SESSION] ?: return null
         return when (prefs[KEY_ENGINE]) {
             ENGINE_MUSIC -> LastPlayback.Music(sessionKey, prefs[KEY_MUSIC_POSITION] ?: 0L)
-            ENGINE_ABS ->
-                prefs[KEY_ABS_ITEM]?.let {
-                    LastPlayback.Abs(sessionKey, it, prefs[KEY_ABS_EPISODE])
-                }
             ENGINE_JELLYFIN_AUDIOBOOK ->
                 prefs[KEY_JELLYFIN_AUDIOBOOK_ITEM]?.let {
                     LastPlayback.JellyfinAudiobook(sessionKey, it)

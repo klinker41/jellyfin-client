@@ -5,8 +5,6 @@ import android.os.StatFs
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.R
-import com.makd.afinity.data.models.audiobookshelf.AbsDownloadInfo
-import com.makd.afinity.data.models.audiobookshelf.AbsDownloadStatus
 import com.makd.afinity.data.models.download.DownloadInfo
 import com.makd.afinity.data.models.download.DownloadStatus
 import com.makd.afinity.data.models.player.MusicQuality
@@ -15,7 +13,6 @@ import com.makd.afinity.data.repository.CacheMaintenance
 import com.makd.afinity.data.repository.CacheSection
 import com.makd.afinity.data.repository.CacheUsage
 import com.makd.afinity.data.repository.PreferencesRepository
-import com.makd.afinity.data.repository.audiobookshelf.AbsDownloadRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.storage.StorageLocationProvider
 import com.makd.afinity.data.storage.StorageVolumeInfo
@@ -43,7 +40,6 @@ class DownloadsViewModel
 constructor(
     @param:ApplicationContext private val context: Context,
     private val downloadRepository: DownloadRepository,
-    private val absDownloadRepository: AbsDownloadRepository,
     private val preferencesRepository: PreferencesRepository,
     private val storageLocationProvider: StorageLocationProvider,
     private val cacheMaintenance: CacheMaintenance,
@@ -107,7 +103,6 @@ constructor(
 
                 buildDownloadCatalog(
                     jellyfinDownloads = state.completedDownloads,
-                    absDownloads = state.absCompletedDownloads,
                     unavailableVolumeIds = unavailableVolumeIds,
                 )
             }
@@ -152,15 +147,12 @@ constructor(
             is DownloadCatalogRef.JellyfinItem -> deleteDownload(ref.downloadId)
             is DownloadCatalogRef.JellyfinSeries -> entry.childIds.forEach { deleteDownload(it) }
             is DownloadCatalogRef.MusicAlbum -> deleteMusicAlbum(ref.albumId)
-            is DownloadCatalogRef.AbsBook -> entry.childIds.forEach { deleteAbsDownload(it) }
-            is DownloadCatalogRef.AbsPodcast -> deleteAbsPodcast(ref.libraryItemId)
         }
     }
 
     private data class SpeedSample(val bytes: Long, val timestampMs: Long, val speedBps: Long)
 
     private val speedSamples = mutableMapOf<UUID, SpeedSample>()
-    private val absSpeedSamples = mutableMapOf<UUID, SpeedSample>()
 
     private companion object {
         const val STALL_THRESHOLD_MS = 3_000L
@@ -365,46 +357,6 @@ constructor(
                 Timber.e(e, "Failed to observe completed downloads")
             }
         }
-
-        viewModelScope.launch {
-            try {
-                absDownloadRepository
-                    .getActiveDownloadsFlow()
-                    .catch { e -> Timber.e(e, "Error observing ABS active downloads") }
-                    .collect { absActive ->
-                        _uiState.value =
-                            _uiState.value.copy(
-                                absActiveDownloads = absActive,
-                                absDownloadSpeeds =
-                                    computeSpeeds(
-                                        absSpeedSamples,
-                                        absActive
-                                            .filter { it.status == AbsDownloadStatus.DOWNLOADING }
-                                            .map { it.id to it.bytesDownloaded },
-                                    ),
-                            )
-                    }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to observe ABS active downloads")
-            }
-        }
-
-        viewModelScope.launch {
-            try {
-                absDownloadRepository
-                    .getCompletedDownloadsFlow()
-                    .catch { e -> Timber.e(e, "Error observing ABS completed downloads") }
-                    .collect { absCompleted ->
-                        _uiState.value = _uiState.value.copy(absCompletedDownloads = absCompleted)
-                    }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to observe ABS completed downloads")
-            }
-        }
     }
 
     private fun computeSpeeds(
@@ -446,15 +398,12 @@ constructor(
                 val jellyfinStorageUsed = downloadRepository.getTotalStorageUsed()
                 val jellyfinAllServersStorageUsed =
                     downloadRepository.getTotalStorageUsedAllServers()
-                val absStorageUsed = absDownloadRepository.getTotalStorageUsed()
-                val absAllServersStorageUsed = absDownloadRepository.getTotalStorageUsedAllServers()
                 val deviceStats = getDeviceStorageStats()
                 val perVolume = getPerVolumeStorageStats()
                 _uiState.value =
                     _uiState.value.copy(
-                        totalStorageUsed = jellyfinStorageUsed + absStorageUsed,
-                        totalStorageUsedAllServers =
-                            jellyfinAllServersStorageUsed + absAllServersStorageUsed,
+                        totalStorageUsed = jellyfinStorageUsed,
+                        totalStorageUsedAllServers = jellyfinAllServersStorageUsed,
                         deviceStorageStats = deviceStats,
                         volumeStorageStats = perVolume,
                     )
@@ -468,16 +417,8 @@ constructor(
 
     private suspend fun getPerVolumeStorageStats(): List<VolumeStorageStats> {
         val volumes = storageLocationProvider.listVolumes()
-        val usedThisServer =
-            mergeUsage(
-                downloadRepository.getStorageUsedPerVolume(),
-                absDownloadRepository.getStorageUsedPerVolume(),
-            )
-        val usedAllServers =
-            mergeUsage(
-                downloadRepository.getStorageUsedPerVolumeAllServers(),
-                absDownloadRepository.getStorageUsedPerVolumeAllServers(),
-            )
+        val usedThisServer = downloadRepository.getStorageUsedPerVolume()
+        val usedAllServers = downloadRepository.getStorageUsedPerVolumeAllServers()
         val mountedStats = volumes.mapNotNull { volume ->
             val device =
                 try {
@@ -534,12 +475,6 @@ constructor(
                 }
 
         return mountedStats + unavailableStats
-    }
-
-    private fun mergeUsage(vararg usageMaps: Map<String, Long>): Map<String, Long> = buildMap {
-        usageMaps.forEach { usage ->
-            usage.forEach { (volumeId, bytes) -> put(volumeId, (get(volumeId) ?: 0L) + bytes) }
-        }
     }
 
     fun pauseDownload(downloadId: UUID) {
@@ -660,44 +595,6 @@ constructor(
         }
     }
 
-    fun cancelAbsDownload(downloadId: UUID) {
-        viewModelScope.launch {
-            try {
-                absDownloadRepository.cancelDownload(downloadId).onFailure {
-                    Timber.e(it, "Failed to cancel ABS download")
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Error cancelling ABS download")
-            }
-        }
-    }
-
-    fun deleteAbsDownload(downloadId: UUID) {
-        viewModelScope.launch {
-            try {
-                absDownloadRepository
-                    .deleteDownload(downloadId)
-                    .onSuccess { loadStorageInfo() }
-                    .onFailure { Timber.e(it, "Failed to delete ABS download") }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Error deleting ABS download")
-            }
-        }
-    }
-
-    fun deleteAbsPodcast(libraryItemId: String) {
-        viewModelScope.launch {
-            uiState.value.absCompletedDownloads
-                .filter { it.libraryItemId == libraryItemId }
-                .forEach { absDownloadRepository.deleteDownload(it.id) }
-            loadStorageInfo()
-        }
-    }
-
     fun deleteMusicAlbum(albumSeriesId: String) {
         viewModelScope.launch {
             uiState.value.completedDownloads
@@ -753,8 +650,6 @@ constructor(
 data class DownloadsUiState(
     val activeDownloads: List<DownloadInfo> = emptyList(),
     val completedDownloads: List<DownloadInfo> = emptyList(),
-    val absActiveDownloads: List<AbsDownloadInfo> = emptyList(),
-    val absCompletedDownloads: List<AbsDownloadInfo> = emptyList(),
     val totalStorageUsed: Long = 0L,
     val totalStorageUsedAllServers: Long = 0L,
     val downloadOverWifiOnly: Boolean = true,
@@ -771,5 +666,4 @@ data class DownloadsUiState(
     val pendingUnavailableDelete: UUID? = null,
     val error: String? = null,
     val downloadSpeeds: Map<UUID, Long> = emptyMap(),
-    val absDownloadSpeeds: Map<UUID, Long> = emptyMap(),
 )

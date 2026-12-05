@@ -36,7 +36,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
-import com.makd.afinity.data.models.audiobookshelf.AbsDownloadInfo
 import com.makd.afinity.data.models.extensions.primaryBlurHash
 import com.makd.afinity.data.models.extensions.primaryImageUrl
 import com.makd.afinity.data.models.extensions.showBackdropBlurHash
@@ -743,42 +742,6 @@ fun UpcomingEpisodeCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-            }
-        }
-    }
-}
-
-@Composable
-fun DownloadedAudiobooksSection(
-    title: String,
-    items: List<AbsDownloadInfo>,
-    onItemClick: (AbsDownloadInfo) -> Unit,
-    modifier: Modifier = Modifier,
-    onViewAllClick: (() -> Unit)? = null,
-) {
-    val fixedRowHeight =
-        CardDimensions.rowHeight(CardDimensions.posterCardWidth, CardDimensions.ASPECT_RATIO_SQUARE)
-    Column(modifier = modifier) {
-        HomeSectionHeader(
-            title = title,
-            modifier = Modifier.padding(horizontal = CardDimensions.RowGutter),
-            onViewAllClick = onViewAllClick,
-        )
-        CardRow(
-            modifier = Modifier.fillMaxWidth().height(fixedRowHeight),
-            contentPadding = CardDimensions.RowContentPadding,
-        ) {
-            items(
-                items = items,
-                key = { "abs_${it.id}" },
-                contentType = { "downloaded_audiobook_tile" },
-            ) { download ->
-                SquareMediaTile(
-                    imageUrl = download.coverUrl,
-                    contentDescription = download.title,
-                    title = download.title,
-                    onClick = { onItemClick(download) },
-                )
             }
         }
     }

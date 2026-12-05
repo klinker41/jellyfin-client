@@ -12,7 +12,6 @@ import com.google.crypto.tink.RegistryConfiguration
 import com.google.crypto.tink.aead.AeadConfig
 import com.google.crypto.tink.aead.PredefinedAeadParameters
 import com.google.crypto.tink.integration.android.AndroidKeysetManager
-import com.makd.afinity.data.repository.AudiobookshelfAuthData
 import com.makd.afinity.data.repository.SavedAuthSnapshot
 import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.ServerUserToken
@@ -92,19 +91,6 @@ constructor(@param:ApplicationContext private val context: Context) : SecurePref
             null
         }
     }
-
-    @Volatile private var cachedAudiobookshelfUrl: String? = null
-
-    @Volatile private var cachedAudiobookshelfToken: String? = null
-
-    @Volatile private var cachedAudiobookshelfUserId: String? = null
-
-    @Volatile private var cachedAudiobookshelfUsername: String? = null
-
-    @Volatile private var cachedAudiobookshelfRefreshToken: String? = null
-
-    @Volatile private var activeAbsServerId: String? = null
-    @Volatile private var activeAbsUserId: UUID? = null
 
     @Volatile private var cachedJellyfinToken: String? = null
     @Volatile private var cachedJellyfinServerUrl: String? = null
@@ -221,13 +207,6 @@ constructor(@param:ApplicationContext private val context: Context) : SecurePref
         context.dataStore.edit { it.clear() }
         cachedJellyfinToken = null
         cachedJellyfinServerUrl = null
-        cachedAudiobookshelfUrl = null
-        cachedAudiobookshelfToken = null
-        cachedAudiobookshelfUserId = null
-        cachedAudiobookshelfUsername = null
-        cachedAudiobookshelfRefreshToken = null
-        activeAbsServerId = null
-        activeAbsUserId = null
         _authenticationState.value = false
         Timber.d("Cleared all secure data")
     }
@@ -351,220 +330,6 @@ constructor(@param:ApplicationContext private val context: Context) : SecurePref
         Timber.d("Cleared all tokens for server=$serverId")
     }
 
-    private fun getAudiobookshelfKey(
-        prefix: String,
-        serverId: String,
-        userId: UUID,
-    ): Preferences.Key<String> {
-        return stringPreferencesKey("${prefix}_${serverId}_$userId")
-    }
-
-    override suspend fun saveAudiobookshelfAuthForUser(
-        jellyfinServerId: String,
-        jellyfinUserId: UUID,
-        serverUrl: String,
-        accessToken: String,
-        absUserId: String,
-        username: String,
-        refreshToken: String?,
-    ) {
-        context.dataStore.edit { prefs ->
-            prefs[getAudiobookshelfKey("abs_url", jellyfinServerId, jellyfinUserId)] =
-                encrypt(serverUrl)
-            prefs[getAudiobookshelfKey("abs_token", jellyfinServerId, jellyfinUserId)] =
-                encrypt(accessToken)
-            prefs[getAudiobookshelfKey("abs_userid", jellyfinServerId, jellyfinUserId)] =
-                encrypt(absUserId)
-            prefs[getAudiobookshelfKey("abs_user", jellyfinServerId, jellyfinUserId)] =
-                encrypt(username)
-            if (refreshToken != null) {
-                prefs[getAudiobookshelfKey("abs_refresh_token", jellyfinServerId, jellyfinUserId)] =
-                    encrypt(refreshToken)
-            }
-        }
-
-        cachedAudiobookshelfUrl = serverUrl
-        cachedAudiobookshelfToken = accessToken
-        cachedAudiobookshelfUserId = absUserId
-        cachedAudiobookshelfUsername = username
-        if (refreshToken != null) {
-            cachedAudiobookshelfRefreshToken = refreshToken
-        }
-        activeAbsServerId = jellyfinServerId
-        activeAbsUserId = jellyfinUserId
-
-        Timber.d("Saved Audiobookshelf auth for user $jellyfinUserId on server $jellyfinServerId")
-    }
-
-    override suspend fun switchAudiobookshelfContext(
-        jellyfinServerId: String,
-        jellyfinUserId: UUID,
-    ): Boolean {
-        return withContext(Dispatchers.IO) {
-            val prefs = context.dataStore.data.first()
-
-            val urlKey = getAudiobookshelfKey("abs_url", jellyfinServerId, jellyfinUserId)
-            val tokenKey = getAudiobookshelfKey("abs_token", jellyfinServerId, jellyfinUserId)
-            val userIdKey = getAudiobookshelfKey("abs_userid", jellyfinServerId, jellyfinUserId)
-            val userKey = getAudiobookshelfKey("abs_user", jellyfinServerId, jellyfinUserId)
-            val refreshTokenKey =
-                getAudiobookshelfKey("abs_refresh_token", jellyfinServerId, jellyfinUserId)
-
-            val url = decrypt(prefs[urlKey])
-            val token = decrypt(prefs[tokenKey])
-            val absUserId = decrypt(prefs[userIdKey])
-            val username = decrypt(prefs[userKey])
-            val refreshToken = decrypt(prefs[refreshTokenKey])
-
-            cachedAudiobookshelfUrl = url
-            cachedAudiobookshelfToken = token
-            cachedAudiobookshelfUserId = absUserId
-            cachedAudiobookshelfUsername = username
-            cachedAudiobookshelfRefreshToken = refreshToken
-            activeAbsServerId = jellyfinServerId
-            activeAbsUserId = jellyfinUserId
-
-            Timber.d(
-                "Switched Audiobookshelf context. Valid: ${!url.isNullOrBlank() && !token.isNullOrBlank()}",
-            )
-
-            !url.isNullOrBlank() && !token.isNullOrBlank()
-        }
-    }
-
-    override fun clearActiveAudiobookshelfCache() {
-        cachedAudiobookshelfUrl = null
-        cachedAudiobookshelfToken = null
-        cachedAudiobookshelfUserId = null
-        cachedAudiobookshelfUsername = null
-        cachedAudiobookshelfRefreshToken = null
-        activeAbsServerId = null
-        activeAbsUserId = null
-    }
-
-    override suspend fun getAudiobookshelfAuthForUser(
-        jellyfinServerId: String,
-        jellyfinUserId: UUID,
-    ): AudiobookshelfAuthData? {
-        return withContext(Dispatchers.IO) {
-            val prefs = context.dataStore.data.first()
-            val url =
-                decrypt(prefs[getAudiobookshelfKey("abs_url", jellyfinServerId, jellyfinUserId)])
-            val token =
-                decrypt(prefs[getAudiobookshelfKey("abs_token", jellyfinServerId, jellyfinUserId)])
-            val absUserId =
-                decrypt(prefs[getAudiobookshelfKey("abs_userid", jellyfinServerId, jellyfinUserId)])
-            val username =
-                decrypt(prefs[getAudiobookshelfKey("abs_user", jellyfinServerId, jellyfinUserId)])
-            val refreshToken =
-                decrypt(
-                    prefs[
-                        getAudiobookshelfKey(
-                            "abs_refresh_token",
-                            jellyfinServerId,
-                            jellyfinUserId,
-                        )],
-                )
-
-            if (url != null && token != null && absUserId != null && username != null) {
-                AudiobookshelfAuthData(
-                    serverUrl = url,
-                    accessToken = token,
-                    absUserId = absUserId,
-                    username = username,
-                    refreshToken = refreshToken,
-                )
-            } else {
-                null
-            }
-        }
-    }
-
-    override suspend fun clearAudiobookshelfAuthForUser(
-        jellyfinServerId: String,
-        jellyfinUserId: UUID,
-    ) {
-        context.dataStore.edit { prefs ->
-            prefs.remove(getAudiobookshelfKey("abs_url", jellyfinServerId, jellyfinUserId))
-            prefs.remove(getAudiobookshelfKey("abs_token", jellyfinServerId, jellyfinUserId))
-            prefs.remove(getAudiobookshelfKey("abs_userid", jellyfinServerId, jellyfinUserId))
-            prefs.remove(getAudiobookshelfKey("abs_user", jellyfinServerId, jellyfinUserId))
-            prefs.remove(
-                getAudiobookshelfKey("abs_refresh_token", jellyfinServerId, jellyfinUserId),
-            )
-        }
-        clearActiveAudiobookshelfCache()
-        Timber.d("Cleared Audiobookshelf auth for user $jellyfinUserId on server $jellyfinServerId")
-    }
-
-    override fun getCachedAudiobookshelfServerUrl(): String? = cachedAudiobookshelfUrl
-
-    override fun updateCachedAudiobookshelfServerUrl(url: String) {
-        cachedAudiobookshelfUrl = url
-    }
-
-    override fun getCachedAudiobookshelfToken(): String? = cachedAudiobookshelfToken
-
-    override fun getCachedAudiobookshelfRefreshToken(): String? = cachedAudiobookshelfRefreshToken
-
-    override fun updateCachedAudiobookshelfTokens(accessToken: String, refreshToken: String?) {
-        cachedAudiobookshelfToken = accessToken
-        cachedAudiobookshelfRefreshToken = refreshToken
-        onAbsTokenRefreshed?.invoke(accessToken)
-        val serverId = activeAbsServerId
-        val userId = activeAbsUserId
-        if (serverId == null || userId == null) {
-            Timber.w("Cannot persist ABS tokens - no active context")
-            return
-        }
-        persistScope.launch {
-            try {
-                context.dataStore.edit { prefs ->
-                    prefs[getAudiobookshelfKey("abs_token", serverId, userId)] =
-                        encrypt(accessToken)
-                    if (refreshToken != null) {
-                        prefs[getAudiobookshelfKey("abs_refresh_token", serverId, userId)] =
-                            encrypt(refreshToken)
-                    } else {
-                        prefs.remove(getAudiobookshelfKey("abs_refresh_token", serverId, userId))
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.w(e, "Failed to persist updated ABS tokens")
-            }
-        }
-    }
-
-    override fun clearCachedAudiobookshelfTokens() {
-        cachedAudiobookshelfToken = null
-        cachedAudiobookshelfRefreshToken = null
-        val serverId = activeAbsServerId
-        val userId = activeAbsUserId
-        if (serverId == null || userId == null) {
-            Timber.w("Cannot clear persisted ABS tokens - no active context")
-            return
-        }
-        persistScope.launch {
-            try {
-                context.dataStore.edit { prefs ->
-                    prefs.remove(getAudiobookshelfKey("abs_token", serverId, userId))
-                    prefs.remove(getAudiobookshelfKey("abs_refresh_token", serverId, userId))
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.w(e, "Failed to clear persisted ABS tokens")
-            }
-        }
-    }
-
-    override suspend fun hasValidAudiobookshelfAuth(): Boolean {
-        return !cachedAudiobookshelfToken.isNullOrBlank() &&
-            !cachedAudiobookshelfUrl.isNullOrBlank()
-    }
-
     override suspend fun saveTmdbApiKey(serverId: String, userId: String, apiKey: String) {
         context.dataStore.edit { prefs ->
             val tmdbKey = stringPreferencesKey("tmdb_api_key_${serverId}_$userId")
@@ -612,10 +377,6 @@ constructor(@param:ApplicationContext private val context: Context) : SecurePref
         val lastFmKey = stringPreferencesKey("lastfm_api_key_${serverId}_$userId")
         return getDecryptedString(lastFmKey)
     }
-
-    @Volatile override var onAbsAuthInvalidated: (() -> Unit)? = null
-
-    @Volatile override var onAbsTokenRefreshed: ((String) -> Unit)? = null
 
     override fun getCachedJellyfinToken(): String? = cachedJellyfinToken
 

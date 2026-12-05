@@ -13,19 +13,15 @@ import coil3.request.allowHardware
 import com.makd.afinity.R
 import com.makd.afinity.cast.CastManager
 import com.makd.afinity.data.manager.SessionManager
-import com.makd.afinity.data.repository.AudiobookshelfRepository
-import com.makd.afinity.data.repository.ItemWithProgress
 import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.di.ApplicationScope
 import com.makd.afinity.player.LastPlayback
 import com.makd.afinity.player.LastPlaybackSnapshot
 import com.makd.afinity.player.LastPlaybackStore
 import com.makd.afinity.player.audiobookshelf.AudiobookPlayerSettings
-import com.makd.afinity.player.audiobookshelf.AudiobookSource
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackManager
 import com.makd.afinity.player.music.MusicPlaybackManager
 import com.makd.afinity.player.music.MusicQueueManager
-import com.makd.afinity.ui.audiobookshelf.withAbsWidth
 import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.atomic.AtomicBoolean
@@ -36,7 +32,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -56,7 +51,6 @@ constructor(
     private val musicPlaybackManager: Lazy<MusicPlaybackManager>,
     private val musicQueueManager: Lazy<MusicQueueManager>,
     private val absPlaybackManager: Lazy<AudiobookshelfPlaybackManager>,
-    private val audiobookshelfRepository: Lazy<AudiobookshelfRepository>,
     private val sessionManager: Lazy<SessionManager>,
     private val lastPlaybackStore: LastPlaybackStore,
     private val securePreferencesRepository: SecurePreferencesRepository,
@@ -78,7 +72,6 @@ constructor(
 
     private data class AbsSlice(
         val itemId: String?,
-        val episodeId: String?,
         val title: String,
         val author: String?,
         val episodeTitle: String?,
@@ -90,7 +83,6 @@ constructor(
 
     private data class AbsCandidate(
         val itemId: String,
-        val episodeId: String?,
         val title: String,
         val subtitle: String?,
         val lastUpdate: Long,
@@ -171,19 +163,10 @@ constructor(
                 .map { state ->
                     AbsSlice(
                         itemId = state.itemId?.takeIf { state.sessionId != null },
-                        episodeId = state.episodeId,
                         title = state.displayTitle,
                         author = state.displayAuthor,
-                        episodeTitle =
-                            state.currentChapter?.title?.takeIf { state.isPodcastPlaylist },
-                        coverUrl =
-                            state.coverUrl?.let { url ->
-                                if (state.source == AudiobookSource.ABS) {
-                                    url.withAbsWidth(COVER_SIZE_PX)
-                                } else {
-                                    url
-                                }
-                            },
+                        episodeTitle = null,
+                        coverUrl = state.coverUrl,
                         isPlaying = state.isPlaying,
                     )
                 }
@@ -204,16 +187,7 @@ constructor(
                     }
                 }
                 .distinctUntilChanged()
-        val absInProgressFlow =
-            audiobookshelfRepository
-                .get()
-                .getInProgressItemsFlow()
-                .map { items -> items.mapNotNull(::toAbsCandidate) }
-                .catch { e ->
-                    Timber.w(e, "Widget: could not read Audiobookshelf progress")
-                    emit(emptyList())
-                }
-                .distinctUntilChanged()
+        val absInProgressFlow = kotlinx.coroutines.flow.flowOf(emptyList<AbsCandidate>())
         val castingFlow =
             castManager
                 .get()
@@ -272,7 +246,6 @@ constructor(
                 isSignedIn = true,
                 isLoaded = true,
                 absItemId = abs.itemId,
-                absEpisodeId = abs.episodeId,
                 coverUrl = abs.coverUrl,
             )
         }
@@ -286,8 +259,7 @@ constructor(
             val isOnTop =
                 top.engine == AudioWidgetEngine.ABS &&
                     top.status != AudioWidgetStatus.STOPPED &&
-                    top.absItemId == candidate.itemId &&
-                    top.absEpisodeId == candidate.episodeId
+                    top.absItemId == candidate.itemId
             if (!isOnTop) {
                 candidates +=
                     candidate.lastUpdate to
@@ -296,7 +268,6 @@ constructor(
                             title = candidate.title,
                             subtitle = candidate.subtitle,
                             absItemId = candidate.itemId,
-                            absEpisodeId = candidate.episodeId,
                         )
             }
         }
@@ -315,29 +286,6 @@ constructor(
                     )
         }
         return candidates.sortedByDescending { it.first }.take(MAX_CONTINUE_ITEMS).map { it.second }
-    }
-
-    private fun toAbsCandidate(entry: ItemWithProgress): AbsCandidate? {
-        val progress = entry.progress ?: return null
-        if (progress.hideFromContinueListening == true || progress.duration <= 0) return null
-        val metadata = entry.item.media.metadata
-        val showTitle = metadata.title?.takeIf { it.isNotBlank() } ?: return null
-        val episodeId = progress.episodeId
-        val episodeTitle = episodeId?.let { id ->
-            entry.item.media.episodes?.firstOrNull { it.id == id }?.title
-        }
-        return AbsCandidate(
-            itemId = entry.item.id,
-            episodeId = episodeId,
-            title = episodeTitle ?: showTitle,
-            subtitle =
-                when {
-                    episodeId == null -> metadata.authorName?.let(::byLine)
-                    episodeTitle != null -> showTitle
-                    else -> null
-                },
-            lastUpdate = progress.lastUpdate,
-        )
     }
 
     private suspend fun idleState(
@@ -362,9 +310,8 @@ constructor(
                 isLoaded = false,
             )
         }
-        val abs = last as? LastPlayback.Abs
         val jellyfinBook = last as? LastPlayback.JellyfinAudiobook
-        val isAudiobook = abs != null || jellyfinBook != null
+        val isAudiobook = jellyfinBook != null
         return AudioWidgetState(
             status = AudioWidgetStatus.PAUSED,
             engine = if (isAudiobook) AudioWidgetEngine.ABS else AudioWidgetEngine.MUSIC,
@@ -372,8 +319,7 @@ constructor(
             subtitle = display.subtitle?.let(::byLine),
             isSignedIn = true,
             isLoaded = false,
-            absItemId = abs?.itemId ?: jellyfinBook?.itemId,
-            absEpisodeId = abs?.episodeId,
+            absItemId = jellyfinBook?.itemId,
             coverUrl = display.artworkUri,
         )
     }

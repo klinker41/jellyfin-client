@@ -35,7 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
-import com.makd.afinity.data.models.audiobookshelf.BookChapter
+import com.makd.afinity.data.models.audiobook.BookChapter
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.formatClockSeconds
 import com.makd.afinity.ui.components.formatRuntimeSeconds

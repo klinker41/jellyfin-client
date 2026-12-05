@@ -210,7 +210,6 @@ class PinnedNavigationDrawerTest {
         assertTrue(shouldHidePinnedDrawerForRoute(null))
         assertTrue(shouldHidePinnedDrawerForRoute(Destination.SPLASH_ROUTE))
         assertTrue(shouldHidePinnedDrawerForRoute(Destination.LOGIN_ROUTE))
-        assertTrue(shouldHidePinnedDrawerForRoute(Destination.AUDIOBOOKSHELF_LOGIN_ROUTE))
         assertTrue(shouldHidePinnedDrawerForRoute(Destination.MUSIC_PLAYER_ROUTE))
         assertTrue(shouldHidePinnedDrawerForRoute(Destination.BOOK_READER_ROUTE))
         assertTrue(shouldHidePinnedDrawerForRoute(Destination.PHOTO_VIEWER_ROUTE))

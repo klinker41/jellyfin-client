@@ -12,7 +12,6 @@ object AudioWidgetIntents {
 
     const val EXTRA_OPEN_PLAYER = "com.makd.afinity.widget.extra.OPEN_PLAYER"
     const val EXTRA_ABS_ITEM_ID = "com.makd.afinity.widget.extra.ABS_ITEM_ID"
-    const val EXTRA_ABS_EPISODE_ID = "com.makd.afinity.widget.extra.ABS_EPISODE_ID"
 
     const val PLAYER_MUSIC = "music"
     const val PLAYER_ABS = "abs"

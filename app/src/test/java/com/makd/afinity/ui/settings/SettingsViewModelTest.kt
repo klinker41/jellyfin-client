@@ -7,7 +7,6 @@ import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.manager.Session
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.HomeRow
-import com.makd.afinity.data.models.audiobookshelf.AbsDownloadInfo
 import com.makd.afinity.data.models.auth.QuickConnectAuthorization
 import com.makd.afinity.data.models.common.CardSize
 import com.makd.afinity.data.models.common.DetailLayout
@@ -26,12 +25,10 @@ import com.makd.afinity.data.network.MdbListApiService
 import com.makd.afinity.data.network.OmdbApiService
 import com.makd.afinity.data.network.TmdbApiService
 import com.makd.afinity.data.repository.AppDataRepository
-import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.DeletedItemsRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.admin.ServerAdminRepository
-import com.makd.afinity.data.repository.audiobookshelf.AbsDownloadRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.home.HomeLayoutPreferencesRepository
@@ -92,7 +89,6 @@ class SettingsViewModelTest {
         val pluginsFlow = MutableStateFlow<Result<List<PluginInfo>>?>(null)
         val scheduledTasksFlow = MutableStateFlow<Result<List<TaskInfo>>?>(null)
         val jellyfinDownloadsFlow = MutableStateFlow<List<DownloadInfo>>(emptyList())
-        val absDownloadsFlow = MutableStateFlow<List<AbsDownloadInfo>>(emptyList())
         val hiddenRowsFlow = MutableStateFlow<Set<HomeRow>>(emptySet())
         val offlineModeFlow = MutableStateFlow(false)
         val networkAvailableFlow = MutableStateFlow(true)
@@ -162,8 +158,6 @@ class SettingsViewModelTest {
         val networkConnectivityMonitor: NetworkConnectivityMonitor = mockk {
             every { isNetworkAvailable } returns networkAvailableFlow
         }
-        val audiobookshelfRepository: AudiobookshelfRepository =
-            mockk(relaxed = true) { every { isAuthenticated } returns MutableStateFlow(false) }
         val audiobookshelfPlayer: AudiobookshelfPlayer = mockk(relaxed = true)
         val tmdbApiService: TmdbApiService = mockk(relaxed = true)
         val mdbListApiService: MdbListApiService = mockk(relaxed = true)
@@ -173,8 +167,6 @@ class SettingsViewModelTest {
             mockk(relaxed = true) {
                 every { getCompletedDownloadsFlow() } returns jellyfinDownloadsFlow
             }
-        val absDownloadRepository: AbsDownloadRepository =
-            mockk(relaxed = true) { every { getCompletedDownloadsFlow() } returns absDownloadsFlow }
         val adminRepository: ServerAdminRepository =
             mockk(relaxed = true) {
                 every { systemInfo } returns systemInfoFlow
@@ -202,7 +194,6 @@ class SettingsViewModelTest {
                 sessionManager = sessionManager,
                 offlineModeManager = offlineModeManager,
                 networkConnectivityMonitor = networkConnectivityMonitor,
-                audiobookshelfRepository = audiobookshelfRepository,
                 audiobookshelfPlayer = audiobookshelfPlayer,
                 audiobookPlayerSettings = audiobookPlayerSettings,
                 tmdbApiService = tmdbApiService,
@@ -210,7 +201,6 @@ class SettingsViewModelTest {
                 omdbApiService = omdbApiService,
                 lastFmApiService = lastFmApiService,
                 downloadRepository = downloadRepository,
-                absDownloadRepository = absDownloadRepository,
                 adminRepository = adminRepository,
                 deviceSubtitleStore = deviceSubtitleStore,
                 deletedItemsRepository = deletedItemsRepository,
@@ -277,7 +267,7 @@ class SettingsViewModelTest {
 
             harness.viewModel.hasOfflineMedia.test {
                 assertFalse(awaitItem())
-                harness.absDownloadsFlow.value = listOf(mockk(relaxed = true))
+                harness.jellyfinDownloadsFlow.value = listOf(mockk(relaxed = true))
                 assertTrue(expectMostRecentItem())
             }
         }
@@ -314,7 +304,7 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun `logout clears app data, auth, and audiobookshelf`() = runTest {
+    fun `logout clears app data, auth, and stops audiobook player`() = runTest {
         val harness = Harness()
 
         harness.viewModel.logout()
@@ -323,7 +313,6 @@ class SettingsViewModelTest {
         coVerify { harness.appDataRepository.clearAllData() }
         coVerify { harness.authRepository.logout() }
         coVerify { harness.audiobookshelfPlayer.releaseAndAwaitFinalSave() }
-        coVerify { harness.audiobookshelfRepository.logout() }
     }
 
     @Test
@@ -374,7 +363,6 @@ class SettingsViewModelTest {
                     sessionManager = harness.sessionManager,
                     offlineModeManager = harness.offlineModeManager,
                     networkConnectivityMonitor = harness.networkConnectivityMonitor,
-                    audiobookshelfRepository = harness.audiobookshelfRepository,
                     audiobookshelfPlayer = harness.audiobookshelfPlayer,
                     audiobookPlayerSettings = harness.audiobookPlayerSettings,
                     tmdbApiService = harness.tmdbApiService,
@@ -382,7 +370,6 @@ class SettingsViewModelTest {
                     omdbApiService = harness.omdbApiService,
                     lastFmApiService = harness.lastFmApiService,
                     downloadRepository = harness.downloadRepository,
-                    absDownloadRepository = harness.absDownloadRepository,
                     adminRepository = harness.adminRepository,
                     deviceSubtitleStore = harness.deviceSubtitleStore,
                     deletedItemsRepository = harness.deletedItemsRepository,

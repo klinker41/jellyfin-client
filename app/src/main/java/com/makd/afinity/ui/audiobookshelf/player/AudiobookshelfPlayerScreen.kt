@@ -17,20 +17,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
-import com.makd.afinity.player.audiobookshelf.AudiobookSource
-import com.makd.afinity.ui.audiobookshelf.player.components.BookmarksSheet
 import com.makd.afinity.ui.audiobookshelf.player.components.ChapterSelector
 import com.makd.afinity.ui.audiobookshelf.player.components.PlaybackSpeedSelector
 import com.makd.afinity.ui.audiobookshelf.player.components.PlayerControls
 import com.makd.afinity.ui.audiobookshelf.player.components.SleepTimerDialog
 import com.makd.afinity.ui.audiobookshelf.player.components.formatSpeed
-import com.makd.afinity.ui.audiobookshelf.withAbsWidth
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.rememberCastChooserLauncher
 import com.makd.afinity.ui.player.components.AudioCoverArt
@@ -50,8 +46,6 @@ import com.makd.afinity.ui.player.components.SwipeCoverItem
 import com.makd.afinity.ui.player.components.SwipeableCover
 import com.makd.afinity.ui.player.components.rememberDominantColor
 
-private const val ABS_PLAY_METHOD_TRANSCODE = 2
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SharedTransitionScope.AudiobookshelfPlayerScreen(
@@ -64,7 +58,6 @@ fun SharedTransitionScope.AudiobookshelfPlayerScreen(
     val equalizerState by viewModel.equalizerState.collectAsStateWithLifecycle()
     val skipSilenceEnabled by viewModel.skipSilenceEnabled.collectAsStateWithLifecycle()
     val isAbsCasting by viewModel.isAbsCasting.collectAsStateWithLifecycle()
-    val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
     val isContinueListeningAdvancing by
         viewModel.isContinueListeningAdvancing.collectAsStateWithLifecycle()
     val continueListeningUpcoming by
@@ -80,12 +73,7 @@ fun SharedTransitionScope.AudiobookshelfPlayerScreen(
     var showSpeed by rememberSaveable { mutableStateOf(false) }
     var showSleepTimer by rememberSaveable { mutableStateOf(false) }
     var showEqualizer by rememberSaveable { mutableStateOf(false) }
-    var showBookmarks by rememberSaveable { mutableStateOf(false) }
     var showContinueListeningQueue by rememberSaveable { mutableStateOf(false) }
-    val openBookmarks = {
-        showBookmarks = true
-        viewModel.refreshBookmarks()
-    }
 
     LaunchedEffect(continueListeningUpcoming.isEmpty()) {
         if (continueListeningUpcoming.isEmpty()) showContinueListeningQueue = false
@@ -117,8 +105,6 @@ fun SharedTransitionScope.AudiobookshelfPlayerScreen(
     }
 
     val isLandscape = isLandscapeWindow()
-    val isAbsSource = playbackState.source == AudiobookSource.ABS
-    val hasBookmarks = isAbsSource && bookmarks.isNotEmpty()
     val chapters = playbackState.chapters
     val chapterIndex = playbackState.currentChapterIndex
 
@@ -135,12 +121,9 @@ fun SharedTransitionScope.AudiobookshelfPlayerScreen(
                 viewModel = viewModel,
                 playbackState = playbackState,
                 accentColor = animatedColor,
-                hasBookmarks = hasBookmarks,
-                showBookmarks = isAbsSource,
                 onNavigateBack = onNavigateBack,
                 onOpenMore = { showMoreSheet = true },
                 onOpenChapters = { showChapters = true },
-                onOpenBookmarks = openBookmarks,
                 onOpenSleepTimer = { showSleepTimer = true },
                 onOpenSpeed = { showSpeed = true },
             )
@@ -174,7 +157,7 @@ fun SharedTransitionScope.AudiobookshelfPlayerScreen(
                 isPlaying = playbackState.isPlaying,
                 isBuffering = playbackState.isBuffering,
                 audioCodec = playbackState.audioTracks.firstOrNull()?.codec?.uppercase(),
-                isServerTranscode = playbackState.playMethod == ABS_PLAY_METHOD_TRANSCODE,
+                isServerTranscode = false,
                 onPlayPauseClick = viewModel::togglePlayPause,
                 onSkipForward = viewModel::skipForward,
                 onSkipBackward = viewModel::skipBackward,
@@ -217,20 +200,6 @@ fun SharedTransitionScope.AudiobookshelfPlayerScreen(
                 active = playbackState.hasSleepTimer,
                 activeColor = animatedColor,
             )
-            if (isAbsSource) {
-                AudioPlayerControlSlot(
-                    painter =
-                        painterResource(
-                            id =
-                                if (hasBookmarks) R.drawable.ic_bookmark_filled
-                                else R.drawable.ic_bookmark,
-                        ),
-                    contentDescription = stringResource(R.string.cd_abs_bookmarks),
-                    onClick = openBookmarks,
-                    active = hasBookmarks,
-                    activeColor = animatedColor,
-                )
-            }
             if (continueListeningUpcoming.isNotEmpty()) {
                 AudioPlayerControlSlot(
                     painter = painterResource(id = R.drawable.ic_playlist),
@@ -317,21 +286,6 @@ fun SharedTransitionScope.AudiobookshelfPlayerScreen(
             }
         }
 
-        if (showBookmarks) {
-            BookmarksSheet(
-                bookmarks = bookmarks,
-                isLoading = uiState.bookmarksLoading,
-                currentTimeSeconds = playbackState.currentTime,
-                onSeekToBookmark = { bookmark ->
-                    viewModel.seekToBookmark(bookmark)
-                    showBookmarks = false
-                },
-                onDeleteBookmark = viewModel::deleteBookmark,
-                onCreateBookmark = viewModel::createBookmarkAtCurrentPosition,
-                onDismiss = { showBookmarks = false },
-            )
-        }
-
         if (showChapters) {
             ChapterSelector(
                 chapters = chapters,
@@ -363,7 +317,7 @@ fun SharedTransitionScope.AudiobookshelfPlayerScreen(
                 onDismiss = { showSleepTimer = false },
                 chapterCount = chapters.size,
                 currentChapterIndex = chapterIndex,
-                isPodcast = playbackState.isPodcastPlaylist,
+                isPodcast = false,
                 chapterTargetRemainingSeconds = { extraChapters ->
                     val target =
                         if (chapters.isEmpty()) {
@@ -429,7 +383,6 @@ private fun SharedTransitionScope.AbsSwipeableCover(
     modifier: Modifier = Modifier,
 ) {
     val swipeEnabled by viewModel.swipeToSkipEnabled.collectAsStateWithLifecycle()
-    val coverWidthPx = with(LocalDensity.current) { AudioPlayerLayout.CoverMaxSize.roundToPx() }
     val item = remember { SwipeCoverItem(key = Unit, value = Unit) }
 
     SwipeableCover(
@@ -443,7 +396,7 @@ private fun SharedTransitionScope.AbsSwipeableCover(
         modifier = modifier,
     ) { _, _ ->
         AudioCoverArt(
-            imageUrl = coverUrl?.withAbsWidth(coverWidthPx),
+            imageUrl = coverUrl,
             blurHash = null,
             placeholderIcon = painterResource(R.drawable.ic_book),
             style = style,

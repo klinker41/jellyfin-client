@@ -44,7 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
-import com.makd.afinity.data.models.audiobookshelf.BookChapter
+import com.makd.afinity.data.models.audiobook.BookChapter
 import com.makd.afinity.data.models.player.SeekStep
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.player.components.BufferingIndicator

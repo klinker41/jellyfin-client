@@ -1928,6 +1928,15 @@ object DatabaseMigrations {
                         "jellyseerr_addresses",
                         "jellyseerr_discover_filters",
                         "seerr_artwork",
+                        "audiobookshelf_config",
+                        "audiobookshelf_libraries",
+                        "audiobookshelf_episodes",
+                        "audiobookshelf_items",
+                        "audiobookshelf_progress",
+                        "audiobookshelf_bookmarks",
+                        "audiobookshelf_addresses",
+                        "abs_downloads",
+                        "audible_ratings",
                     )
                     .forEach { table -> db.execSQL("DROP TABLE IF EXISTS `$table`") }
             }

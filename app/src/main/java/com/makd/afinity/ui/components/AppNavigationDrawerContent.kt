@@ -81,7 +81,6 @@ fun AppNavigationDrawerContent(
     isOffline: Boolean,
     favoritesCount: Int,
     watchlistCount: Int,
-    isAudiobookshelfAuthenticated: Boolean,
     hasLiveTvAccess: Boolean,
     librariesInDrawer: Boolean,
     libraries: List<AfinityCollection>,
@@ -107,7 +106,6 @@ fun AppNavigationDrawerContent(
         isOffline = isOffline,
         favoritesCount = favoritesCount,
         watchlistCount = watchlistCount,
-        isAudiobookshelfAuthenticated = isAudiobookshelfAuthenticated,
         hasLiveTvAccess = hasLiveTvAccess,
         librariesInDrawer = librariesInDrawer,
         libraries = libraries,
@@ -137,7 +135,6 @@ fun AppNavigationDrawerContent(
     isOffline: Boolean,
     favoritesCount: Int,
     watchlistCount: Int,
-    isAudiobookshelfAuthenticated: Boolean,
     hasLiveTvAccess: Boolean,
     librariesInDrawer: Boolean,
     libraries: List<AfinityCollection>,
@@ -374,8 +371,6 @@ fun AppNavigationDrawerContent(
                                 destination == Destination.LIBRARIES -> librariesInDrawer
                                 destination == Destination.FAVORITES -> favoritesCount > 0
                                 destination == Destination.WATCHLIST -> watchlistCount > 0
-                                destination == Destination.AUDIOBOOKS ->
-                                    isAudiobookshelfAuthenticated
                                 destination == Destination.LIVE_TV -> hasLiveTvAccess
                                 else -> true
                             }

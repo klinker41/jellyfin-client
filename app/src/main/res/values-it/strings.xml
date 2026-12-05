@@ -280,7 +280,6 @@
         <item quantity="other">%1$d Parti</item>
     </plurals>
     <string name="meta_part_of_fmt">Parte %1$d/%2$d</string>
-    <string name="abs_server_url_placeholder">https://abs.example.com</string>
     <string name="livetv_header_letter_fmt">Canali (%1$s)</string>
     <string name="livetv_home_empty_message">Controlla dopo per la lista completa dei programmi</string>
     <plurals name="person_born_fmt">
@@ -323,21 +322,15 @@
     <string name="error_something_went_wrong">Qualcosa è andato storto</string>
     <string name="tab_movies">Film</string>
     <string name="empty_genre_tv">Nessun programma televisivo trovato in questo genere</string>
-    <string name="empty_genre_audiobooks">Nessun audiolibro trovato in questo genere</string>
-    <string name="empty_genre_podcasts">Nessun podcast trovato in questo genere</string>
     <string name="search_no_results">Nessun risultato trovato</string>
     <string name="search_placeholder">Cerca film e serie TV</string>
     <string name="cd_clear">Pulisci</string>
-    <string name="filter_audiobooks">Audiolibri</string>
     <string name="explore_genres">Esplora i generi</string>
     <plurals name="search_results_count_fmt">
         <item quantity="one">%1$d risultati trovati</item>
         <item quantity="other">%1$d risultati trovati</item>
     </plurals>
     <string name="cd_watched">Guardato</string>
-    <string name="cd_finished">Finito</string>
-    <string name="media_type_book">Libro</string>
-    <string name="media_type_podcast">Podcast</string>
     <string name="pref_sub_window_color">Colore della finestra</string>
     <string name="action_reset_defaults">Ripristina le impostazioni predefinite</string>
     <plurals name="director_prefix">

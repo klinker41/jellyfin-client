@@ -41,10 +41,6 @@ class AudioWidgetActionReceiver : BroadcastReceiver() {
                     AudioService.ARG_ITEM_ID,
                     intent.getStringExtra(AudioWidgetIntents.EXTRA_ABS_ITEM_ID),
                 )
-                putString(
-                    AudioService.ARG_EPISODE_ID,
-                    intent.getStringExtra(AudioWidgetIntents.EXTRA_ABS_EPISODE_ID),
-                )
             }
         WidgetMediaController.run(context.applicationContext, pending::finish) {
             perform(it, action, absItemArgs)

@@ -14,7 +14,6 @@ import com.makd.afinity.data.models.media.AfinityCollection
 import com.makd.afinity.data.models.music.MusicPlaybackState
 import com.makd.afinity.data.models.server.Server
 import com.makd.afinity.data.repository.AppDataRepository
-import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.JellyfinRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
@@ -77,7 +76,6 @@ class MainNavigationViewModelTest {
         val sessionClearedFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
         val watchlistCountFlow = MutableStateFlow<Int?>(null)
         val hasLiveTvAccessFlow = MutableStateFlow(false)
-        val absAuthFlow = MutableStateFlow(false)
         val unsupportedServerVersionFlow = MutableStateFlow<String?>(null)
         val pendingRouteFlow = MutableStateFlow<String?>("downloads")
         val cardSizeFlow = MutableStateFlow(CardSize.SMALL)
@@ -107,9 +105,6 @@ class MainNavigationViewModelTest {
         val mediaRepository: MediaRepository = mockk(relaxed = true)
         val watchlistRepository: WatchlistRepository = mockk {
             every { watchlistCountFlow } returns this@Harness.watchlistCountFlow
-        }
-        val audiobookshelfRepository: AudiobookshelfRepository = mockk {
-            every { isAuthenticated } returns absAuthFlow
         }
         val liveTvRepository: LiveTvRepository = mockk {
             every { hasLiveTvAccessFlow } returns this@Harness.hasLiveTvAccessFlow
@@ -147,7 +142,6 @@ class MainNavigationViewModelTest {
                 jellyfinRepository = jellyfinRepository,
                 mediaRepository = mediaRepository,
                 watchlistRepository = watchlistRepository,
-                audiobookshelfRepository = audiobookshelfRepository,
                 audiobookshelfPlayer = mockk(relaxed = true),
                 audiobookshelfPlaybackManager =
                     mockk(relaxed = true) { every { playbackState } returns absPlaybackStateFlow },

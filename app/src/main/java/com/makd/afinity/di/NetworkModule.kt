@@ -7,17 +7,12 @@ import androidx.core.content.edit
 import com.makd.afinity.BuildConfig
 import com.makd.afinity.core.AppConstants
 import com.makd.afinity.data.manager.SessionManager
-import com.makd.afinity.data.network.AudiobookshelfApiService
-import com.makd.afinity.data.network.AudnexusApiService
 import com.makd.afinity.data.network.LastFmApiService
 import com.makd.afinity.data.network.MdbListApiService
 import com.makd.afinity.data.network.OmdbApiService
 import com.makd.afinity.data.network.SubtitleDbApiService
 import com.makd.afinity.data.network.TmdbApiService
 import com.makd.afinity.data.network.WikidataApiService
-import com.makd.afinity.data.network.resolveDynamicBaseUrl
-import com.makd.afinity.data.network.rewriteWithRequestPathAndQuery
-import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.util.NetworkConnectivityMonitor
 import com.makd.afinity.util.redactSecrets
 import dagger.Module
@@ -37,8 +32,6 @@ import javax.inject.Singleton
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.Cache
 import okhttp3.ConnectionPool
 import okhttp3.Dispatcher
@@ -46,10 +39,6 @@ import okhttp3.Dns
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import okhttp3.Response
-import okhttp3.ResponseBody.Companion.toResponseBody
 import okhttp3.logging.HttpLoggingInterceptor
 import org.jellyfin.sdk.Jellyfin
 import org.jellyfin.sdk.android.androidDevice
@@ -69,15 +58,11 @@ import timber.log.Timber
 
 @Qualifier @Retention(AnnotationRetention.BINARY) annotation class GitHubClient
 
-@Qualifier @Retention(AnnotationRetention.BINARY) annotation class AudiobookshelfRetrofit
-
 @Qualifier @Retention(AnnotationRetention.BINARY) annotation class TmdbClient
 
 @Qualifier @Retention(AnnotationRetention.BINARY) annotation class MdbListClient
 
 @Qualifier @Retention(AnnotationRetention.BINARY) annotation class OmdbClient
-
-@Qualifier @Retention(AnnotationRetention.BINARY) annotation class AudnexusClient
 
 @Qualifier @Retention(AnnotationRetention.BINARY) annotation class ProberClient
 
@@ -448,196 +433,6 @@ object NetworkModule {
         coerceInputValues = true
     }
 
-    private val absTokenRefreshLock = Any()
-
-    @Provides
-    @Singleton
-    @AudiobookshelfClient
-    fun provideAudiobookshelfOkHttpClient(
-        baseOkHttpClient: OkHttpClient,
-        securePreferencesRepository: SecurePreferencesRepository,
-    ): OkHttpClient {
-        return baseOkHttpClient
-            .newBuilder()
-            .addInterceptor { chain ->
-                val originalRequest = chain.request()
-
-                val currentBaseUrl =
-                    resolveDynamicBaseUrl(
-                        securePreferencesRepository.getCachedAudiobookshelfServerUrl(),
-                        "Audiobookshelf server URL not configured. Please configure the server URL first.",
-                    )
-
-                val newUrl =
-                    currentBaseUrl
-                        .toHttpUrlOrNull()
-                        ?.rewriteWithRequestPathAndQuery(originalRequest)
-                        ?: throw IOException("Failed to build Audiobookshelf URL")
-
-                val token = securePreferencesRepository.getCachedAudiobookshelfToken()
-                val newRequest =
-                    originalRequest
-                        .newBuilder()
-                        .url(newUrl)
-                        .apply {
-                            token?.let { addHeader("Authorization", "Bearer $it") }
-                            addHeader("Content-Type", "application/json")
-                            addHeader("x-return-tokens", "true")
-                            header("User-Agent", apiUserAgent)
-                        }
-                        .build()
-
-                val response = chain.proceed(newRequest)
-
-                if (newUrl.encodedPath.contains("/play")) {
-                    Timber.d("ABS Play Response [${response.code}]")
-                }
-
-                if (response.code == 401 && !newUrl.encodedPath.contains("auth")) {
-                    response.close()
-
-                    synchronized(absTokenRefreshLock) {
-                        val currentToken =
-                            securePreferencesRepository.getCachedAudiobookshelfToken()
-                        if (currentToken != null && currentToken != token) {
-                            val retryRequest =
-                                originalRequest
-                                    .newBuilder()
-                                    .url(newUrl)
-                                    .header("Authorization", "Bearer $currentToken")
-                                    .header("Content-Type", "application/json")
-                                    .header("x-return-tokens", "true")
-                                    .build()
-                            return@addInterceptor chain.proceed(retryRequest)
-                        }
-
-                        val refreshToken =
-                            securePreferencesRepository.getCachedAudiobookshelfRefreshToken()
-                        if (refreshToken != null) {
-                            val refreshResult =
-                                attemptAbsTokenRefresh(
-                                    currentBaseUrl,
-                                    refreshToken,
-                                    baseOkHttpClient,
-                                )
-                            if (refreshResult != null) {
-                                securePreferencesRepository.updateCachedAudiobookshelfTokens(
-                                    refreshResult.first,
-                                    refreshResult.second,
-                                )
-                                val retryRequest =
-                                    originalRequest
-                                        .newBuilder()
-                                        .url(newUrl)
-                                        .header("Authorization", "Bearer ${refreshResult.first}")
-                                        .header("Content-Type", "application/json")
-                                        .header("x-return-tokens", "true")
-                                        .build()
-                                return@addInterceptor chain.proceed(retryRequest)
-                            } else {
-                                Timber.w("ABS token refresh failed, clearing cached tokens")
-                                securePreferencesRepository.clearCachedAudiobookshelfTokens()
-                            }
-                        }
-                    }
-                    securePreferencesRepository.onAbsAuthInvalidated?.invoke()
-                    return@addInterceptor Response.Builder()
-                        .request(originalRequest)
-                        .protocol(okhttp3.Protocol.HTTP_1_1)
-                        .code(401)
-                        .message("Unauthorized - token refresh failed")
-                        .body("".toResponseBody(null))
-                        .build()
-                }
-
-                response
-            }
-            .build()
-    }
-
-    private fun attemptAbsTokenRefresh(
-        baseUrl: String,
-        refreshToken: String,
-        baseClient: OkHttpClient,
-    ): Pair<String, String?>? {
-        return try {
-            val refreshUrl = "${baseUrl}auth/refresh"
-            val refreshClient =
-                baseClient
-                    .newBuilder()
-                    .connectTimeout(10, TimeUnit.SECONDS)
-                    .readTimeout(10, TimeUnit.SECONDS)
-                    .followRedirects(false)
-                    .followSslRedirects(false)
-                    .build()
-
-            val request =
-                Request.Builder()
-                    .url(refreshUrl)
-                    .post("{}".toRequestBody("application/json".toMediaType()))
-                    .addHeader("x-refresh-token", refreshToken)
-                    .addHeader("Content-Type", "application/json")
-                    .build()
-
-            val response = refreshClient.newCall(request).execute()
-            if (response.isSuccessful) {
-                val body = response.body.string()
-                val json = Json { ignoreUnknownKeys = true }
-                val jsonObj = json.parseToJsonElement(body).jsonObject
-                val userObj = jsonObj["user"]?.jsonObject
-                val newAccessToken =
-                    userObj?.get("accessToken")?.jsonPrimitive?.content
-                        ?: jsonObj["accessToken"]?.jsonPrimitive?.content
-                val newRefreshToken =
-                    userObj?.get("refreshToken")?.jsonPrimitive?.content
-                        ?: jsonObj["refreshToken"]?.jsonPrimitive?.content
-                if (newAccessToken != null) {
-                    Timber.d("ABS token refresh successful")
-                    Pair(newAccessToken, newRefreshToken)
-                } else {
-                    Timber.w("ABS token refresh response missing accessToken")
-                    null
-                }
-            } else {
-                Timber.w("ABS token refresh failed: ${response.code}")
-                response.close()
-                null
-            }
-        } catch (e: Exception) {
-            Timber.w(e, "ABS token refresh error")
-            null
-        }
-    }
-
-    private val audiobookshelfJson = Json {
-        ignoreUnknownKeys = true
-        isLenient = true
-        encodeDefaults = true
-        coerceInputValues = true
-    }
-
-    @Provides
-    @Singleton
-    @AudiobookshelfRetrofit
-    fun provideAudiobookshelfRetrofit(@AudiobookshelfClient okHttpClient: OkHttpClient): Retrofit {
-        val contentType = "application/json".toMediaType()
-        val baseUrl = "http://placeholder.audiobookshelf/"
-
-        return Retrofit.Builder()
-            .baseUrl(baseUrl)
-            .client(okHttpClient)
-            .addConverterFactory(audiobookshelfJson.asConverterFactory(contentType))
-            .build()
-    }
-
-    @Provides
-    @Singleton
-    fun provideAudiobookshelfApiService(
-        @AudiobookshelfRetrofit retrofit: Retrofit,
-    ): AudiobookshelfApiService {
-        return retrofit.create(AudiobookshelfApiService::class.java)
-    }
-
     @Provides
     @Singleton
     @TmdbClient
@@ -699,35 +494,6 @@ object NetworkModule {
     @Singleton
     fun provideOmdbApiService(@OmdbClient retrofit: Retrofit): OmdbApiService {
         return retrofit.create(OmdbApiService::class.java)
-    }
-
-    @Provides
-    @Singleton
-    @AudnexusClient
-    fun provideAudnexusRetrofit(baseOkHttpClient: OkHttpClient): Retrofit {
-        val contentType = "application/json".toMediaType()
-        val json = Json {
-            ignoreUnknownKeys = true
-            isLenient = true
-        }
-        return Retrofit.Builder()
-            .baseUrl("https://api.audnex.us/")
-            .client(
-                baseOkHttpClient
-                    .newBuilder()
-                    .connectTimeout(10, TimeUnit.SECONDS)
-                    .readTimeout(10, TimeUnit.SECONDS)
-                    .callTimeout(15, TimeUnit.SECONDS)
-                    .build(),
-            )
-            .addConverterFactory(json.asConverterFactory(contentType))
-            .build()
-    }
-
-    @Provides
-    @Singleton
-    fun provideAudnexusApiService(@AudnexusClient retrofit: Retrofit): AudnexusApiService {
-        return retrofit.create(AudnexusApiService::class.java)
     }
 
     @Provides

@@ -169,10 +169,6 @@ class DatabaseMigrationsRobolectricTest {
                         arrayOf(downloadId, movieId, sourceId, serverId, userId),
                     )
                     db.execSQL(
-                        "INSERT INTO audiobookshelf_progress (id, jellyfinServerId, jellyfinUserId, libraryItemId, episodeId, currentTime, duration, progress, isFinished, lastUpdate, startedAt, finishedAt, pendingSync) VALUES ('prog-1', ?, ?, 'lib-1', NULL, 120.0, 600.0, 0.2, 0, 1000, 900, NULL, 0)",
-                        arrayOf(serverId, userId),
-                    )
-                    db.execSQL(
                         "INSERT INTO music_queue (position, trackId, name, artist, albumId, album, durationMs, imageUrl, normalizationGain, albumNormalizationGain, indexNumber, discNumber, serverId) VALUES (0, 'trk-1', 'Song', 'Artist', 'alb-1', 'Album', 180000, NULL, NULL, NULL, 1, 1, ?)",
                         arrayOf(serverId),
                     )
@@ -191,16 +187,6 @@ class DatabaseMigrationsRobolectricTest {
                         .sortedBy { it.startVersion }
                         .forEach { migration -> migration.migrate(db) }
                     db.version = AFINITY_DB_VERSION
-
-                    // Verify MIGRATION_80_81 defaults on audiobookshelf_progress
-                    db.query(
-                            "SELECT pendingTimeListened, localSessionId FROM audiobookshelf_progress WHERE id='prog-1'",
-                        )
-                        .use { c ->
-                            assertTrue(c.moveToFirst())
-                            assertEquals(0.0, c.getDouble(0), 0.0001)
-                            assertTrue(c.isNull(1))
-                        }
 
                     // Verify MIGRATION_85_86 composite PK allows multiple segments with same
                     // (itemId, type)
@@ -238,6 +224,15 @@ class DatabaseMigrationsRobolectricTest {
                     assertFalse(tableExists(db, "jellyseerr_addresses"))
                     assertFalse(tableExists(db, "jellyseerr_discover_filters"))
                     assertFalse(tableExists(db, "seerr_artwork"))
+                    assertFalse(tableExists(db, "audiobookshelf_config"))
+                    assertFalse(tableExists(db, "audiobookshelf_libraries"))
+                    assertFalse(tableExists(db, "audiobookshelf_items"))
+                    assertFalse(tableExists(db, "audiobookshelf_episodes"))
+                    assertFalse(tableExists(db, "audiobookshelf_progress"))
+                    assertFalse(tableExists(db, "audiobookshelf_bookmarks"))
+                    assertFalse(tableExists(db, "audiobookshelf_addresses"))
+                    assertFalse(tableExists(db, "abs_downloads"))
+                    assertFalse(tableExists(db, "audible_ratings"))
                 }
 
             // Open through Room to trigger Room's full v91 schema validation and query migrated
@@ -465,6 +460,15 @@ class DatabaseMigrationsRobolectricTest {
                 assertFalse(tableExists(db, "jellyseerr_addresses"))
                 assertFalse(tableExists(db, "jellyseerr_discover_filters"))
                 assertFalse(tableExists(db, "seerr_artwork"))
+                assertFalse(tableExists(db, "audiobookshelf_config"))
+                assertFalse(tableExists(db, "audiobookshelf_libraries"))
+                assertFalse(tableExists(db, "audiobookshelf_items"))
+                assertFalse(tableExists(db, "audiobookshelf_episodes"))
+                assertFalse(tableExists(db, "audiobookshelf_progress"))
+                assertFalse(tableExists(db, "audiobookshelf_bookmarks"))
+                assertFalse(tableExists(db, "audiobookshelf_addresses"))
+                assertFalse(tableExists(db, "abs_downloads"))
+                assertFalse(tableExists(db, "audible_ratings"))
                 assertTrue(listIndices(db, "movies").contains("idx_movies_server"))
                 assertTrue(listIndices(db, "episodes").contains("idx_episodes_server"))
                 assertTrue(listIndices(db, "userdata").contains("idx_userdata_server_user"))

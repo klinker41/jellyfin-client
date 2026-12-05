@@ -12,30 +12,19 @@ import com.makd.afinity.cast.CastManager
 import com.makd.afinity.cast.MAX_CAST_SPEED
 import com.makd.afinity.cast.MIN_CAST_SPEED
 import com.makd.afinity.data.manager.SessionManager
-import com.makd.afinity.data.models.audiobookshelf.Bookmark
 import com.makd.afinity.data.models.player.PlaybackStats
 import com.makd.afinity.data.models.player.SeekStep
-import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.PreferencesRepository
-import com.makd.afinity.data.repository.SecurePreferencesRepository
-import com.makd.afinity.navigation.Destination
 import com.makd.afinity.player.ContinueListeningQueue
 import com.makd.afinity.player.ContinueListeningQueueItem
-import com.makd.afinity.player.LastPlayback
-import com.makd.afinity.player.LastPlaybackStore
 import com.makd.afinity.player.audiobook.AudiobookNotFoundException
 import com.makd.afinity.player.audiobook.JellyfinAudiobookStarter
-import com.makd.afinity.player.audiobookshelf.ARTWORK_WIDTH_PX
-import com.makd.afinity.player.audiobookshelf.AbsPlaybackStarter
-import com.makd.afinity.player.audiobookshelf.AbsServerUrlUnavailableException
 import com.makd.afinity.player.audiobookshelf.AudiobookPlayerSettings
-import com.makd.afinity.player.audiobookshelf.AudiobookSource
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfEqualizerManager
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackManager
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfSkipSilenceManager
 import com.makd.afinity.player.common.EqualizerPreset
-import com.makd.afinity.ui.audiobookshelf.withAbsWidth
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
@@ -58,16 +47,12 @@ class AudiobookshelfPlayerViewModel
 constructor(
     @param:ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle,
-    private val audiobookshelfRepository: AudiobookshelfRepository,
     private val audiobookshelfPlayer: AudiobookshelfPlayer,
     val playbackManager: AudiobookshelfPlaybackManager,
     private val equalizerManager: AudiobookshelfEqualizerManager,
     private val skipSilenceManager: AudiobookshelfSkipSilenceManager,
     val castManager: CastManager,
-    private val securePreferencesRepository: SecurePreferencesRepository,
-    private val absPlaybackStarter: AbsPlaybackStarter,
     private val jellyfinAudiobookStarter: JellyfinAudiobookStarter,
-    private val lastPlaybackStore: LastPlaybackStore,
     private val sessionManager: SessionManager,
     private val playerSettings: AudiobookPlayerSettings,
     preferencesRepository: PreferencesRepository,
@@ -75,14 +60,8 @@ constructor(
 ) : ViewModel() {
 
     private val itemId: String = savedStateHandle.get<String>("itemId") ?: ""
-    private val episodeId: String? = savedStateHandle.get<String>("episodeId")
     private val startPosition: Double? =
         savedStateHandle.get<String>("startPosition")?.toDoubleOrNull()
-    private val episodeSort: String? = savedStateHandle.get<String>("episodeSort")
-    private val includePlayed: Boolean =
-        savedStateHandle.get<String>("includePlayed")?.toBooleanStrictOrNull() == true
-    private val sourceArg: String? = savedStateHandle.get<String>("source")
-    private val isJellyfinRoute: Boolean = sourceArg == Destination.AUDIOBOOK_SOURCE_JELLYFIN
     private val autoPlay: Boolean =
         savedStateHandle.get<String>("autoPlay")?.toBooleanStrictOrNull() == true
 
@@ -93,7 +72,6 @@ constructor(
     val isContinueListeningAdvancing: StateFlow<Boolean> = continueListeningQueue.isAdvancing
     val continueListeningUpcoming: StateFlow<List<ContinueListeningQueueItem>> =
         continueListeningQueue.upcomingItems
-    val currentConfig = audiobookshelfRepository.currentConfig
     val equalizerState = equalizerManager.state
     val skipSilenceEnabled = skipSilenceManager.isEnabled
     val seekBackStep: StateFlow<SeekStep> = playerSettings.seekBack
@@ -159,26 +137,18 @@ constructor(
         if (sessionId.startsWith("local_")) return
         val tracks = state.audioTracks
         if (tracks.isEmpty()) return
-        val isJellyfin = state.source == AudiobookSource.JELLYFIN
-        val baseUrl = if (isJellyfin) "" else currentConfig.value?.serverUrl ?: return
-        val token =
-            if (isJellyfin) {
-                sessionManager.getCurrentApiClient()?.accessToken ?: return
-            } else {
-                securePreferencesRepository.getCachedAudiobookshelfToken() ?: return
-            }
+        val token = sessionManager.getCurrentApiClient()?.accessToken ?: return
 
         castManager.loadAbsSession(
             tracks = tracks,
             startGlobalTimeSeconds = state.currentTime,
             displayTitle = state.displayTitle,
             author = state.displayAuthor,
-            coverUrl =
-                if (isJellyfin) state.coverUrl else state.coverUrl?.withAbsWidth(ARTWORK_WIDTH_PX),
-            baseUrl = baseUrl,
+            coverUrl = state.coverUrl,
+            baseUrl = "",
             token = token,
             playbackSpeed = state.playbackSpeed,
-            tokenParam = if (isJellyfin) "api_key" else "token",
+            tokenParam = "api_key",
         )
         playbackManager.updatePlaybackSpeed(
             state.playbackSpeed.coerceIn(MIN_CAST_SPEED, MAX_CAST_SPEED),
@@ -189,19 +159,15 @@ constructor(
     @UnstableApi
     private fun startPlayback() {
         val currentState = playbackManager.playbackState.value
-        val isSameEpisode = episodeId == null || episodeId == currentState.episodeId
         if (castManager.castState.value.isAbsCasting) {
             if (
-                autoPlay &&
-                    currentState.itemId == itemId &&
-                    isSameEpisode &&
-                    !castManager.castState.value.isPlaying
+                autoPlay && currentState.itemId == itemId && !castManager.castState.value.isPlaying
             ) {
                 castManager.play()
             }
             return
         }
-        if (currentState.sessionId != null && currentState.itemId == itemId && isSameEpisode) {
+        if (currentState.sessionId != null && currentState.itemId == itemId) {
             Timber.d("Resuming existing playback session for item: $itemId")
             if (startPosition != null) {
                 audiobookshelfPlayer.seekToPosition(startPosition)
@@ -214,18 +180,13 @@ constructor(
 
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, error = null)
-            val result =
-                if (isJellyfinItem()) {
-                    jellyfinAudiobookStarter.start(UUID.fromString(itemId), startPosition)
-                } else {
-                    absPlaybackStarter.start(
-                        itemId,
-                        episodeId,
-                        startPosition,
-                        episodeSort,
-                        includePlayed,
-                    )
-                }
+            val result = runCatching {
+                UUID.fromString(itemId)
+            }
+                .fold(
+                    onSuccess = { uuid -> jellyfinAudiobookStarter.start(uuid, startPosition) },
+                    onFailure = { Result.failure(it) },
+                )
             result.fold(
                 onSuccess = {
                     _uiState.value = _uiState.value.copy(isLoading = false)
@@ -234,8 +195,6 @@ constructor(
                 onFailure = { error ->
                     val message =
                         when (error) {
-                            is AbsServerUrlUnavailableException ->
-                                context.getString(R.string.error_server_url_not_available)
                             is AudiobookNotFoundException ->
                                 context.getString(R.string.item_error_not_found)
                             else -> error.message
@@ -245,13 +204,6 @@ constructor(
                 },
             )
         }
-    }
-
-    private suspend fun isJellyfinItem(): Boolean {
-        if (isJellyfinRoute) return true
-        if (sourceArg != null) return false
-        val last = lastPlaybackStore.read()
-        return last is LastPlayback.JellyfinAudiobook && last.itemId == itemId
     }
 
     fun togglePlayPause() {
@@ -349,51 +301,6 @@ constructor(
         audiobookshelfPlayer.adjustChapterSleepTimer(delta)
     }
 
-    val bookmarks: StateFlow<List<Bookmark>> =
-        audiobookshelfRepository
-            .getBookmarksForItemFlow(itemId)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
-    init {
-        if (itemId.isNotEmpty() && !isJellyfinRoute) refreshBookmarks(showLoading = false)
-    }
-
-    fun refreshBookmarks(showLoading: Boolean = true) {
-        if (playbackManager.playbackState.value.source == AudiobookSource.JELLYFIN) return
-        viewModelScope.launch {
-            if (showLoading) _uiState.value = _uiState.value.copy(bookmarksLoading = true)
-            audiobookshelfRepository.syncPendingBookmarks()
-            audiobookshelfRepository.refreshBookmarks()
-            if (showLoading) _uiState.value = _uiState.value.copy(bookmarksLoading = false)
-        }
-    }
-
-    fun createBookmarkAtCurrentPosition(title: String) {
-        if (itemId.isEmpty()) return
-        val timeSeconds = playbackManager.playbackState.value.currentTime.toLong()
-        viewModelScope.launch {
-            audiobookshelfRepository.createBookmark(itemId, timeSeconds, title).onFailure {
-                _uiState.value =
-                    _uiState.value.copy(error = it.message ?: "Failed to create bookmark")
-            }
-        }
-    }
-
-    fun deleteBookmark(bookmark: Bookmark) {
-        viewModelScope.launch {
-            audiobookshelfRepository
-                .deleteBookmark(bookmark.libraryItemId, bookmark.time)
-                .onFailure {
-                    _uiState.value =
-                        _uiState.value.copy(error = it.message ?: "Failed to delete bookmark")
-                }
-        }
-    }
-
-    fun seekToBookmark(bookmark: Bookmark) {
-        seekTo(bookmark.time)
-    }
-
     fun setEqEnabled(enabled: Boolean) = equalizerManager.setEnabled(enabled)
 
     fun applyEqPreset(preset: EqualizerPreset) = equalizerManager.applyPreset(preset)
@@ -465,5 +372,4 @@ data class AudiobookshelfPlayerUiState(
     val error: String? = null,
     val showPlaybackStats: Boolean = false,
     val playbackStats: PlaybackStats = PlaybackStats(),
-    val bookmarksLoading: Boolean = false,
 )

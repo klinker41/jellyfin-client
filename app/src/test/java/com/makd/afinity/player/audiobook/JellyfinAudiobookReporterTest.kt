@@ -1,7 +1,7 @@
 package com.makd.afinity.player.audiobook
 
 import com.makd.afinity.data.autodownload.PlayedItemEventBus
-import com.makd.afinity.data.models.audiobookshelf.AudioTrack
+import com.makd.afinity.data.models.audiobook.AudioTrack
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.AfinityImages
 import com.makd.afinity.data.repository.playback.PlaybackRepository

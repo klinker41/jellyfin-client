@@ -2,7 +2,6 @@ package com.makd.afinity.data.manager
 
 import com.makd.afinity.data.models.server.Server
 import com.makd.afinity.data.models.user.User
-import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.ServerUserToken
@@ -83,7 +82,6 @@ class SessionManagerTest {
                 coEvery { getServer("srv-1") } returns server
             }
         val securePrefsRepository: SecurePreferencesRepository = mockk(relaxed = true)
-        val audiobookshelfRepository: AudiobookshelfRepository = mockk(relaxed = true)
         val serverAddressResolver: ServerAddressResolver = mockk(relaxed = true)
         val mockContext: android.content.Context = mockk(relaxed = true)
         val deviceInfo = DeviceInfo(id = "dev-1", name = "Pixel")
@@ -136,7 +134,6 @@ class SessionManagerTest {
                 serverRepository = serverRepository,
                 databaseRepository = databaseRepository,
                 securePrefsRepository = securePrefsRepository,
-                audiobookshelfRepository = audiobookshelfRepository,
                 serverAddressResolver = serverAddressResolver,
                 jellyfin = jellyfin,
                 deviceInfo = deviceInfo,
@@ -192,7 +189,6 @@ class SessionManagerTest {
             assertEquals(true, session.hasSubtitleProvider)
             assertSame(h.apiClient, h.manager.getCurrentApiClient())
             assertSame(h.backgroundApiClient, h.manager.getBackgroundApiClient())
-            coVerify { h.audiobookshelfRepository.setActiveJellyfinSession("srv-1", h.userId) }
             coVerify { h.serverRepository.setBaseUrl("https://jf.example.com") }
         }
 

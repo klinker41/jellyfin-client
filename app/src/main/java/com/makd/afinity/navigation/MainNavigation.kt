@@ -89,14 +89,7 @@ import com.makd.afinity.ui.admin.images.EditImagesScreen
 import com.makd.afinity.ui.admin.lyrics.EditLyricsScreen
 import com.makd.afinity.ui.admin.metadata.EditMetadataScreen
 import com.makd.afinity.ui.audiobook.AudiobookDetailScreen
-import com.makd.afinity.ui.audiobookshelf.genre.AudiobookshelfGenreResultsScreen
-import com.makd.afinity.ui.audiobookshelf.item.AudiobookshelfItemScreen
-import com.makd.afinity.ui.audiobookshelf.item.series.AudiobookshelfSeriesScreen
-import com.makd.afinity.ui.audiobookshelf.libraries.AudiobookshelfLibrariesScreen
-import com.makd.afinity.ui.audiobookshelf.libraries.AudiobookshelfLibraryScreen
-import com.makd.afinity.ui.audiobookshelf.libraries.AudiobookshelfSeriesListScreen
 import com.makd.afinity.ui.audiobookshelf.player.AudiobookshelfPlayerScreen
-import com.makd.afinity.ui.audiobookshelf.rewind.AbsRewindScreen
 import com.makd.afinity.ui.book.BookDetailScreen
 import com.makd.afinity.ui.components.AFinitySnackbar
 import com.makd.afinity.ui.components.AfinitySplashScreen
@@ -189,8 +182,6 @@ fun MainNavigation(
     val appLoadingState by viewModel.appLoadingState.collectAsStateWithLifecycle()
     val favoritesCount by viewModel.favoritesCount.collectAsStateWithLifecycle()
     val watchlistCount by viewModel.watchlistCount.collectAsStateWithLifecycle()
-    val isAudiobookshelfAuthenticated by
-        viewModel.isAudiobookshelfAuthenticated.collectAsStateWithLifecycle()
     val hasLiveTvAccess by viewModel.hasLiveTvAccess.collectAsStateWithLifecycle()
     val isOffline by offlineModeManager.isOffline.collectAsStateWithLifecycle(initialValue = false)
     val connectionType by offlineModeManager.connectionType.collectAsStateWithLifecycle()
@@ -415,10 +406,6 @@ fun MainNavigation(
                         return@forEach
                     }
 
-                    if (destination == Destination.AUDIOBOOKS && !isAudiobookshelfAuthenticated) {
-                        return@forEach
-                    }
-
                     if (destination == Destination.LIVE_TV && !hasLiveTvAccess) {
                         return@forEach
                     }
@@ -476,13 +463,8 @@ fun MainNavigation(
             val isOnMusicPlayer = currentDestination?.route == Destination.MUSIC_PLAYER_ROUTE
             val isOnBookReader = currentDestination?.route == Destination.BOOK_READER_ROUTE
             val isOnPhotoViewer = currentDestination?.route == Destination.PHOTO_VIEWER_ROUTE
-            val isOnRewind = currentDestination?.route == Destination.AUDIOBOOKSHELF_REWIND_ROUTE
             val isOnAnyPlayer =
-                isOnAudiobookshelfPlayer ||
-                    isOnMusicPlayer ||
-                    isOnBookReader ||
-                    isOnPhotoViewer ||
-                    isOnRewind
+                isOnAudiobookshelfPlayer || isOnMusicPlayer || isOnBookReader || isOnPhotoViewer
             val isMiniPlayerEligible = hasActiveAudioPlayback && !isOnAnyPlayer
             var miniPlayerCardHeight by remember { mutableStateOf(80.dp) }
             val navBarBottom =
@@ -652,11 +634,6 @@ fun MainNavigation(
                                                     source = Destination.AUDIOBOOK_SOURCE_JELLYFIN,
                                                     autoPlay = true,
                                                 ),
-                                            )
-                                        },
-                                        onAbsItemClick = { itemId ->
-                                            navController.navigate(
-                                                Destination.createAudiobookshelfItemRoute(itemId),
                                             )
                                         },
                                         snackbarHostState = snackbarHostState,
@@ -1386,11 +1363,6 @@ fun MainNavigation(
                                         onItemClick = { item ->
                                             navController.navigateToItem(item)
                                         },
-                                        onAbsItemClick = { itemId ->
-                                            navController.navigate(
-                                                Destination.createAudiobookshelfItemRoute(itemId),
-                                            )
-                                        },
                                         onProfileClick = { navController.navigateToSettings() },
                                         onMusicAlbumClick = { albumId ->
                                             navController.navigateToMusicAlbum(albumId)
@@ -1479,18 +1451,6 @@ fun MainNavigation(
                                             val route = Destination.createGenreResultsRoute(genre)
                                             navController.navigate(route)
                                         },
-                                        onAudiobookshelfItemClick = { itemId ->
-                                            navController.navigate(
-                                                Destination.createAudiobookshelfItemRoute(itemId),
-                                            )
-                                        },
-                                        onAudiobookshelfGenreClick = { genre ->
-                                            navController.navigate(
-                                                Destination.createAudiobookshelfGenreResultsRoute(
-                                                    genre,
-                                                ),
-                                            )
-                                        },
                                         onMusicAlbumClick = { albumId ->
                                             navController.navigateToMusicAlbum(albumId)
                                         },
@@ -1529,24 +1489,6 @@ fun MainNavigation(
                                         },
                                         modifier = Modifier.fillMaxSize(),
                                         widthSizeClass = widthSizeClass,
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.AUDIOBOOKSHELF_GENRE_RESULTS_ROUTE,
-                                    arguments =
-                                        listOf(navArgument("genre") { type = NavType.StringType }),
-                                ) {
-                                    AudiobookshelfGenreResultsScreen(
-                                        genre = it.arguments?.getString("genre") ?: "",
-                                        onBackClick =
-                                            dropUnlessResumed { navController.popBackStack() },
-                                        onItemClick = { itemId ->
-                                            navController.navigate(
-                                                Destination.createAudiobookshelfItemRoute(itemId),
-                                            )
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
                                     )
                                 }
 
@@ -1596,11 +1538,6 @@ fun MainNavigation(
                                         onLicensesClick = {
                                             navController.navigate(Destination.LICENSES_ROUTE)
                                         },
-                                        onAbsItemClick = { itemId ->
-                                            navController.navigate(
-                                                Destination.createAudiobookshelfItemRoute(itemId),
-                                            )
-                                        },
                                         onAddServerClick = {
                                             navController.navigate(
                                                 Destination.createAddEditServerRoute(
@@ -1622,11 +1559,6 @@ fun MainNavigation(
                                     DownloadSettingsScreen(
                                         onBackClick =
                                             dropUnlessResumed { navController.popBackStack() },
-                                        onNavigateToAbsItem = { itemId ->
-                                            navController.navigate(
-                                                Destination.createAudiobookshelfItemRoute(itemId),
-                                            )
-                                        },
                                         modifier = Modifier.fillMaxSize(),
                                     )
                                 }
@@ -2117,217 +2049,12 @@ fun MainNavigation(
                                     )
                                 }
 
-                                composable(Destination.AUDIOBOOKSHELF_LIBRARIES_ROUTE) {
-                                    AudiobookshelfLibrariesScreen(
-                                        onMenuClick = onMenuClick,
-                                        onNavigateToItem = { itemId ->
-                                            navController.navigate(
-                                                Destination.createAudiobookshelfItemRoute(itemId),
-                                            )
-                                        },
-                                        onNavigateToPlayer = { itemId, episodeId ->
-                                            navController.navigate(
-                                                Destination.createAudiobookshelfPlayerRoute(
-                                                    itemId = itemId,
-                                                    episodeId = episodeId,
-                                                    autoPlay = true,
-                                                ),
-                                            )
-                                        },
-                                        onNavigateToSeries = { seriesId, libraryId, seriesName ->
-                                            navController.navigate(
-                                                Destination.createAudiobookshelfSeriesRoute(
-                                                    seriesId,
-                                                    libraryId,
-                                                    seriesName,
-                                                ),
-                                            )
-                                        },
-                                        onNavigateToSeriesList = {
-                                            navController.navigate(
-                                                Destination.createAudiobookshelfSeriesListRoute(),
-                                            )
-                                        },
-                                        onNavigateToLibrary = { libraryId, libraryName ->
-                                            navController.navigate(
-                                                Destination.createAudiobookshelfLibraryRoute(
-                                                    libraryId,
-                                                    libraryName,
-                                                ),
-                                            )
-                                        },
-                                        onSearchClick = { navController.navigateToSearch() },
-                                        onProfileClick = { navController.navigateToSettings() },
-                                        mainUiState = mainUiState,
-                                        widthSizeClass = widthSizeClass,
-                                        onShowSnackbar = { message, actionLabel, onAction ->
-                                            coroutineScope.launch {
-                                                snackbarHostState.currentSnackbarData?.dismiss()
-                                                val result =
-                                                    snackbarHostState.showSnackbar(
-                                                        message = message,
-                                                        actionLabel = actionLabel,
-                                                        duration = SnackbarDuration.Short,
-                                                    )
-                                                if (result == SnackbarResult.ActionPerformed) {
-                                                    onAction()
-                                                }
-                                            }
-                                        },
-                                        onNavigateToRewind = { year ->
-                                            navController.navigate(
-                                                Destination.createAudiobookshelfRewindRoute(year),
-                                            )
-                                        },
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.AUDIOBOOKSHELF_REWIND_ROUTE,
-                                    arguments =
-                                        listOf(navArgument("year") { type = NavType.StringType }),
-                                ) {
-                                    AbsRewindScreen(
-                                        onClose =
-                                            dropUnlessResumed { navController.popBackStack() },
-                                        onShowMessage = { message ->
-                                            coroutineScope.launch {
-                                                snackbarHostState.currentSnackbarData?.dismiss()
-                                                snackbarHostState.showSnackbar(message)
-                                            }
-                                        },
-                                    )
-                                }
-
-                                composable(Destination.AUDIOBOOKSHELF_SERIES_LIST_ROUTE) {
-                                    val up = rememberUpNavigation(navController, it)
-                                    AudiobookshelfSeriesListScreen(
-                                        onBackClick = up.onBack,
-                                        onNavigateToItem = { itemId ->
-                                            navController.navigate(
-                                                Destination.createAudiobookshelfItemRoute(itemId),
-                                            )
-                                        },
-                                        onSearchClick = { navController.navigateToSearch() },
-                                        onProfileClick = { navController.navigateToSettings() },
-                                        mainUiState = mainUiState,
-                                        widthSizeClass = widthSizeClass,
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.AUDIOBOOKSHELF_LIBRARY_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            navArgument("libraryId") { type = NavType.StringType },
-                                            navArgument("libraryName") {
-                                                type = NavType.StringType
-                                            },
-                                        ),
-                                ) {
-                                    val up = rememberUpNavigation(navController, it)
-                                    AudiobookshelfLibraryScreen(
-                                        onBackClick = up.onBack,
-                                        onNavigateToItem = { itemId ->
-                                            navController.navigate(
-                                                Destination.createAudiobookshelfItemRoute(itemId),
-                                            )
-                                        },
-                                        onSearchClick = { navController.navigateToSearch() },
-                                        onProfileClick = { navController.navigateToSettings() },
-                                        mainUiState = mainUiState,
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.AUDIOBOOKSHELF_ITEM_ROUTE,
-                                    arguments =
-                                        listOf(navArgument("itemId") { type = NavType.StringType }),
-                                ) {
-                                    val up = rememberUpNavigation(navController, it)
-                                    AudiobookshelfItemScreen(
-                                        onBackClick = up.onBack,
-                                        onNavigateHome = up.onHome,
-                                        onNavigateToPlayer = {
-                                            itemId,
-                                            episodeId,
-                                            startPosition,
-                                            episodeSort,
-                                            includePlayed ->
-                                            navController.navigate(
-                                                Destination.createAudiobookshelfPlayerRoute(
-                                                    itemId,
-                                                    episodeId,
-                                                    startPosition,
-                                                    episodeSort,
-                                                    includePlayed,
-                                                ),
-                                            )
-                                        },
-                                        onNavigateToSeries = { seriesId, libraryId, seriesName ->
-                                            navController.navigate(
-                                                Destination.createAudiobookshelfSeriesRoute(
-                                                    seriesId,
-                                                    libraryId,
-                                                    seriesName,
-                                                ),
-                                            )
-                                        },
-                                        onNavigateToItem = { itemId ->
-                                            navController.navigate(
-                                                Destination.createAudiobookshelfItemRoute(itemId),
-                                            )
-                                        },
-                                        widthSizeClass = widthSizeClass,
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.AUDIOBOOKSHELF_SERIES_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            navArgument("seriesId") { type = NavType.StringType },
-                                            navArgument("libraryId") { type = NavType.StringType },
-                                            navArgument("seriesName") { type = NavType.StringType },
-                                        ),
-                                ) {
-                                    val up = rememberUpNavigation(navController, it)
-                                    AudiobookshelfSeriesScreen(
-                                        onBackClick = up.onBack,
-                                        onNavigateHome = up.onHome,
-                                        onNavigateToPlayer = { itemId, episodeId, startPosition ->
-                                            navController.navigate(
-                                                Destination.createAudiobookshelfPlayerRoute(
-                                                    itemId = itemId,
-                                                    episodeId = episodeId,
-                                                    startPosition = startPosition,
-                                                ),
-                                            )
-                                        },
-                                    )
-                                }
-
                                 composable(
                                     route = Destination.AUDIOBOOKSHELF_PLAYER_ROUTE,
                                     arguments =
                                         listOf(
                                             navArgument("itemId") { type = NavType.StringType },
-                                            navArgument("episodeId") {
-                                                type = NavType.StringType
-                                                nullable = true
-                                                defaultValue = null
-                                            },
                                             navArgument("startPosition") {
-                                                type = NavType.StringType
-                                                nullable = true
-                                                defaultValue = null
-                                            },
-                                            navArgument("episodeSort") {
-                                                type = NavType.StringType
-                                                nullable = true
-                                                defaultValue = null
-                                            },
-                                            navArgument("includePlayed") {
                                                 type = NavType.StringType
                                                 nullable = true
                                                 defaultValue = null
@@ -2412,7 +2139,6 @@ fun MainNavigation(
                     isOffline = isOffline,
                     favoritesCount = favoritesCount,
                     watchlistCount = watchlistCount,
-                    isAudiobookshelfAuthenticated = isAudiobookshelfAuthenticated,
                     hasLiveTvAccess = hasLiveTvAccess,
                     librariesInDrawer = drawerLibrariesMode == DrawerLibrariesMode.SCREEN,
                     libraries = if (showIndividualLibraries) libraries else emptyList(),

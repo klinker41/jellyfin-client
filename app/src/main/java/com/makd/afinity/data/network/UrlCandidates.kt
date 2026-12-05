@@ -5,8 +5,6 @@ object UrlCandidates {
     val JELLYFIN_HTTPS_PORTS = listOf(8920, 8096)
     val JELLYFIN_HTTP_PORTS = listOf(8096)
 
-    val AUDIOBOOKSHELF_PORTS = listOf(13378)
-
     fun generate(input: String, httpsPorts: List<Int>, httpPorts: List<Int>): List<String> {
         val clean = input.trim().trimEnd('/')
         if (clean.isBlank()) return emptyList()
@@ -35,7 +33,4 @@ object UrlCandidates {
 
     fun jellyfin(input: String): List<String> =
         generate(input, JELLYFIN_HTTPS_PORTS, JELLYFIN_HTTP_PORTS)
-
-    fun audiobookshelf(input: String): List<String> =
-        generate(input, AUDIOBOOKSHELF_PORTS, AUDIOBOOKSHELF_PORTS)
 }

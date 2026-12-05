@@ -1,8 +1,7 @@
 package com.makd.afinity.player.audiobookshelf
 
-import com.makd.afinity.data.models.audiobookshelf.AudioTrack
-import com.makd.afinity.data.models.audiobookshelf.BookChapter
-import com.makd.afinity.data.models.audiobookshelf.PlaybackSession
+import com.makd.afinity.data.models.audiobook.AudioTrack
+import com.makd.afinity.data.models.audiobook.BookChapter
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -10,16 +9,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import timber.log.Timber
 
 @Singleton
 class AudiobookshelfPlaybackManager @Inject constructor() {
 
     private val _playbackState = MutableStateFlow(AudiobookshelfPlaybackState())
     val playbackState: StateFlow<AudiobookshelfPlaybackState> = _playbackState.asStateFlow()
-
-    private val _currentSession = MutableStateFlow<PlaybackSession?>(null)
-    val currentSession: StateFlow<PlaybackSession?> = _currentSession.asStateFlow()
 
     private val _currentAudioDecoder = MutableStateFlow("Unknown")
     val currentAudioDecoder: StateFlow<String> = _currentAudioDecoder.asStateFlow()
@@ -28,72 +23,24 @@ class AudiobookshelfPlaybackManager @Inject constructor() {
         _currentAudioDecoder.value = if (isHardwareAccelerated) "H/W Dec" else "S/W Dec"
     }
 
-    fun setSession(
-        session: PlaybackSession,
-        serverUrl: String? = null,
-        token: String? = null,
-        librarySpeedKey: String? = null,
-        playbackSpeed: Float = 1.0f,
-    ) {
-        Timber.d(
-            "PlaybackManager.setSession: id=${session.id} title=${session.displayTitle} author=${session.displayAuthor}",
-        )
-        _currentSession.value = session
-
-        val coverUrl =
-            if (session.id.startsWith("local_") && session.coverPath != null) {
-                session.coverPath
-            } else if (serverUrl != null) {
-                "$serverUrl/api/items/${session.libraryItemId}/cover"
-            } else {
-                session.coverPath
-            }
-
-        _playbackState.value =
-            _playbackState.value.copy(
-                source = AudiobookSource.ABS,
-                sessionId = session.id,
-                itemId = session.libraryItemId,
-                episodeId = session.episodeId,
-                duration = session.duration,
-                chapters = session.chapters ?: emptyList(),
-                audioTracks = session.audioTracks ?: emptyList(),
-                playMethod = session.playMethod,
-                displayTitle = session.displayTitle ?: "Unknown",
-                displayAuthor = session.displayAuthor,
-                coverUrl = coverUrl,
-                isPodcastPlaylist = false,
-                playlistEpisodeIds = emptyList(),
-                jellyfinPartIds = emptyList(),
-                playbackSpeed = playbackSpeed,
-                librarySpeedKey = librarySpeedKey,
-            )
-    }
-
     fun setJellyfinSession(
         session: JellyfinAudiobookSession,
         librarySpeedKey: String? = null,
         playbackSpeed: Float = 1.0f,
     ) {
-        _currentSession.value = null
         _playbackState.value =
             _playbackState.value.copy(
-                source = AudiobookSource.JELLYFIN,
                 sessionId = session.sessionId,
                 itemId = session.bookId,
-                episodeId = null,
                 duration = session.tracks.sumOf { it.duration },
                 currentTime = 0.0,
                 bufferedPosition = 0.0,
                 chapters = session.chapters,
                 currentChapter = null,
                 audioTracks = session.tracks,
-                playMethod = 0,
                 displayTitle = session.title,
                 displayAuthor = session.author,
                 coverUrl = session.coverUrl,
-                isPodcastPlaylist = false,
-                playlistEpisodeIds = emptyList(),
                 jellyfinPartIds = session.partIds,
                 playerError = null,
                 playbackSpeed = playbackSpeed,
@@ -146,46 +93,13 @@ class AudiobookshelfPlaybackManager @Inject constructor() {
         }
     }
 
-    fun setPlaylistInfo(episodeIds: List<String>) {
-        _playbackState.value =
-            _playbackState.value.copy(isPodcastPlaylist = true, playlistEpisodeIds = episodeIds)
-    }
-
-    fun setActiveEpisode(episodeId: String) {
-        _playbackState.update { it.copy(episodeId = episodeId) }
-    }
-
-    fun updateSessionInfo(sessionId: String, episodeId: String?) {
-        _playbackState.value =
-            _playbackState.value.copy(sessionId = sessionId, episodeId = episodeId)
-    }
-
     fun clearSession() {
-        Timber.tag("ABS-MiniPlayer")
-            .d(
-                "PlaybackManager.clearSession: was sessionId=${_currentSession.value?.id} displayTitle=${_playbackState.value.displayTitle}",
-            )
-        _currentSession.value = null
         _playbackState.update { current ->
             AudiobookshelfPlaybackState(
-                source = current.source,
                 itemId = current.itemId,
                 displayTitle = current.displayTitle,
                 displayAuthor = current.displayAuthor,
                 coverUrl = current.coverUrl,
-            )
-        }
-    }
-
-    fun preloadDisplayMetadata(itemId: String, title: String, author: String?, coverUrl: String?) {
-        _playbackState.update { current ->
-            if (current.sessionId != null && current.itemId == itemId) return@update current
-            current.copy(
-                source = AudiobookSource.ABS,
-                itemId = itemId,
-                displayTitle = title,
-                displayAuthor = author,
-                coverUrl = coverUrl,
             )
         }
     }
@@ -195,11 +109,6 @@ class AudiobookshelfPlaybackManager @Inject constructor() {
             currentTime >= chapter.start && currentTime < chapter.end
         }
     }
-}
-
-enum class AudiobookSource {
-    ABS,
-    JELLYFIN,
 }
 
 data class JellyfinAudiobookSession(
@@ -217,10 +126,8 @@ data class JellyfinAudiobookSession(
 )
 
 data class AudiobookshelfPlaybackState(
-    val source: AudiobookSource = AudiobookSource.ABS,
     val sessionId: String? = null,
     val itemId: String? = null,
-    val episodeId: String? = null,
     val displayTitle: String = "",
     val displayAuthor: String? = null,
     val coverUrl: String? = null,
@@ -233,13 +140,10 @@ data class AudiobookshelfPlaybackState(
     val librarySpeedKey: String? = null,
     val chapters: List<BookChapter> = emptyList(),
     val audioTracks: List<AudioTrack> = emptyList(),
-    val playMethod: Int? = null,
     val currentChapter: BookChapter? = null,
     val sleepTimerEndTime: Long? = null,
     val sleepTimerTargetSeconds: Double? = null,
     val sleepTimerChapterTarget: Int? = null,
-    val isPodcastPlaylist: Boolean = false,
-    val playlistEpisodeIds: List<String> = emptyList(),
     val jellyfinPartIds: List<UUID> = emptyList(),
     val playerError: String? = null,
 ) {

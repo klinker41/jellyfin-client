@@ -167,7 +167,6 @@ class HomeViewModelTest {
                 userDataRepository = mockk(relaxed = true),
                 databaseRepository = mockk(relaxed = true),
                 downloadRepository = mockk(relaxed = true),
-                absDownloadRepository = mockk(relaxed = true),
                 storageLocationProvider = mockk(relaxed = true),
                 offlineModeManager = offlineModeManager,
                 authRepository = authRepository,

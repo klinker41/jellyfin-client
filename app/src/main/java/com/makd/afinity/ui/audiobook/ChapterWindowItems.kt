@@ -1,9 +1,11 @@
-package com.makd.afinity.ui.audiobookshelf.item.components
+package com.makd.afinity.ui.audiobook
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,15 +14,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -29,8 +37,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
-import com.makd.afinity.data.models.audiobookshelf.BookChapter
+import com.makd.afinity.data.models.audiobook.BookChapter
 import com.makd.afinity.ui.components.formatClockSeconds
+import com.makd.afinity.ui.item.components.shared.DetailSectionTitle
 
 private val ListenedGreen = Color(0xFF4CAF50)
 private const val CHAPTERS_BEFORE_CURRENT = 1
@@ -58,7 +67,7 @@ fun LazyListScope.chapterWindowItems(
     val windowSize = CHAPTERS_BEFORE_CURRENT + CHAPTERS_AFTER_CURRENT + 1
 
     item(key = "chapters_header") {
-        AbsSectionTitle(
+        AudiobookSectionTitle(
             text = stringResource(R.string.chapters_title),
             trailing = headerTrailing,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
@@ -150,6 +159,73 @@ fun LazyListScope.chapterWindowItems(
 }
 
 @Composable
+private fun AudiobookSectionTitle(
+    text: String,
+    modifier: Modifier = Modifier,
+    trailing: String? = null,
+) {
+    Row(modifier = modifier.fillMaxWidth()) {
+        DetailSectionTitle(
+            text = text,
+            modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
+        )
+        trailing?.let {
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.alignByBaseline(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ListExpandButton(
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        OutlinedButton(
+            onClick = onToggle,
+            shape = CircleShape,
+            contentPadding = PaddingValues(horizontal = 28.dp, vertical = 10.dp),
+        ) {
+            Crossfade(targetState = expanded, label = "see_more_label") { isExpanded ->
+                Text(
+                    text =
+                        if (isExpanded) stringResource(R.string.action_see_less)
+                        else stringResource(R.string.action_see_more),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+        }
+    }
+}
+
+private fun Modifier.fadeOutBottom(enabled: Boolean): Modifier =
+    if (enabled) {
+        graphicsLayer { alpha = 0.99f }
+            .drawWithCache {
+                val gradient =
+                    Brush.verticalGradient(
+                        colors = listOf(Color.Black, Color.Transparent),
+                        startY = size.height * 0.2f,
+                        endY = size.height,
+                    )
+                onDrawWithContent {
+                    drawContent()
+                    drawRect(gradient, blendMode = BlendMode.DstIn)
+                }
+            }
+    } else this
+
+@Composable
 private fun ChapterItem(
     chapter: BookChapter,
     index: Int,
@@ -158,23 +234,13 @@ private fun ChapterItem(
     onClick: () -> Unit,
 ) {
     val backgroundColor =
-        when {
-            isCurrentChapter -> MaterialTheme.colorScheme.primaryContainer
-            else -> Color.Transparent
-        }
-
+        if (isCurrentChapter) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
     val textColor =
-        when {
-            isCurrentChapter -> MaterialTheme.colorScheme.onPrimaryContainer
-            else -> MaterialTheme.colorScheme.onSurface
-        }
-
+        if (isCurrentChapter) MaterialTheme.colorScheme.onPrimaryContainer
+        else MaterialTheme.colorScheme.onSurface
     val iconTint =
-        when {
-            isCurrentChapter -> MaterialTheme.colorScheme.onPrimaryContainer
-            else -> MaterialTheme.colorScheme.onSurfaceVariant
-        }
-
+        if (isCurrentChapter) MaterialTheme.colorScheme.onPrimaryContainer
+        else MaterialTheme.colorScheme.onSurfaceVariant
     val contentAlpha = if (isCompleted && !isCurrentChapter) 0.6f else 1f
 
     Row(

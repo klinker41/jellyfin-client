@@ -31,8 +31,6 @@ enum class CacheKind {
     PERSON_DETAILS,
     ITEM_METADATA,
     JELLYFIN_STATS,
-    AUDIOBOOKSHELF,
-    AUDIBLE_RATINGS,
 }
 
 enum class CacheStore {
@@ -45,8 +43,7 @@ enum class CacheSection {
     IMAGES,
     VIDEO,
     NETWORK,
-    JELLYFIN_METADATA,
-    AUDIOBOOKSHELF;
+    JELLYFIN_METADATA;
 
     val stores: Set<CacheStore>
         get() =
@@ -69,7 +66,6 @@ enum class CacheSection {
                         CacheKind.ITEM_METADATA,
                         CacheKind.JELLYFIN_STATS,
                     )
-                AUDIOBOOKSHELF -> setOf(CacheKind.AUDIOBOOKSHELF, CacheKind.AUDIBLE_RATINGS)
                 else -> emptySet()
             }
 }
@@ -107,7 +103,6 @@ constructor(
     private val videoCacheCleaner: VideoCacheCleaner,
     private val okHttpClient: OkHttpClient,
     @param:GitHubClient private val gitHubOkHttpClient: OkHttpClient,
-    private val audiobookshelfRepository: AudiobookshelfRepository,
     private val deletedItemsRepository: DeletedItemsRepository,
 ) {
     suspend fun usage(): CacheUsage =
@@ -131,13 +126,11 @@ constructor(
                     CacheKind.GENRES to { database.genreCacheDao().cachedEntryCount() },
                     CacheKind.PEOPLE to { database.topPeopleDao().cachedEntryCount() },
                     CacheKind.PERSON_DETAILS to { database.personSectionDao().cachedEntryCount() },
-                    CacheKind.AUDIOBOOKSHELF to { database.audiobookshelfDao().cachedEntryCount() },
                     CacheKind.ITEM_METADATA to
                         {
                             database.itemMetadataCacheDao().cachedEntryCount()
                         },
                     CacheKind.JELLYFIN_STATS to { database.jellyfinStatsDao().cachedEntryCount() },
-                    CacheKind.AUDIBLE_RATINGS to { database.audibleRatingDao().cachedEntryCount() },
                 )
 
             val entries = counters.mapValues { (kind, count) ->
@@ -191,19 +184,6 @@ constructor(
                     .onFailure { Timber.e(it, "Failed to clear server storage cache") }
                 runCatching { deletedItemsRepository.clear() }
                     .onFailure { Timber.e(it, "Failed to clear deleted item tombstones") }
-            }
-
-            if (CacheSection.AUDIOBOOKSHELF in sections) {
-                runCatching {
-                    database.audiobookshelfDao().deleteAllEpisodes()
-                    database.audiobookshelfDao().deleteAllItems()
-                    database.audiobookshelfDao().deleteAllLibraries()
-                }
-                    .onFailure { Timber.e(it, "Failed to clear Audiobookshelf cache") }
-                runCatching { database.audibleRatingDao().clearAll() }
-                    .onFailure { Timber.e(it, "Failed to clear Audible ratings cache") }
-                runCatching { audiobookshelfRepository.clearPersonalizedCache() }
-                    .onFailure { Timber.e(it, "Failed to clear Audiobookshelf shelves") }
             }
 
             vacuum()

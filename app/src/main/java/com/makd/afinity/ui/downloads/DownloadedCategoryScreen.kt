@@ -31,7 +31,6 @@ import androidx.paging.LoadStates
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.makd.afinity.R
-import com.makd.afinity.data.models.audiobookshelf.AbsDownloadInfo
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.AfinityBook
 import com.makd.afinity.data.models.media.AfinityItem
@@ -57,7 +56,6 @@ import com.makd.afinity.ui.components.formatRuntimeTicks
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
 import com.makd.afinity.ui.home.HomeViewModel
-import com.makd.afinity.ui.home.components.SquareMediaTile
 import com.makd.afinity.ui.main.MainUiState
 import com.makd.afinity.ui.music.components.MusicAlbumCard
 import com.makd.afinity.ui.music.components.SortFilterHeaderActions
@@ -123,11 +121,6 @@ enum class DownloadedCategory(
         ),
         true,
     ),
-    AUDIOBOOKS(
-        R.string.home_downloaded_audiobooks,
-        listOf(MusicSortField.Name, MusicSortField.DateAdded, MusicSortField.Runtime),
-        false,
-    ),
     JELLYFIN_AUDIOBOOKS(
         R.string.home_downloaded_audiobooks,
         listOf(
@@ -138,16 +131,6 @@ enum class DownloadedCategory(
             MusicSortField.Runtime,
         ),
         true,
-    ),
-    PODCASTS(
-        R.string.home_downloaded_episodes,
-        listOf(
-            MusicSortField.Name,
-            MusicSortField.ReleaseDate,
-            MusicSortField.DateAdded,
-            MusicSortField.Runtime,
-        ),
-        false,
     ),
     ALBUMS(
         R.string.home_downloaded_albums,
@@ -320,15 +303,6 @@ private fun AfinityAudiobook.sortKeys() =
 private fun AfinityAudiobook.filterKeys() =
     FilterKeys(favorite = favorite, played = played, genres = genres, year = productionYear)
 
-private fun AbsDownloadInfo.sortKeys() =
-    SortKeys(
-        name = title,
-        creator = authorName,
-        released = publishedAt,
-        added = createdAt,
-        runtime = (duration * TICKS_PER_SECOND).toLong(),
-    )
-
 private fun AfinityAlbum.sortKeys() =
     SortKeys(
         name = name,
@@ -360,7 +334,6 @@ fun DownloadedCategoryScreen(
     mainUiState: MainUiState,
     homeViewModel: HomeViewModel,
     onItemClick: (AfinityItem) -> Unit,
-    onAbsItemClick: (String) -> Unit,
     onProfileClick: () -> Unit,
     onMusicAlbumClick: (String) -> Unit,
     onOpenMusicPlayer: () -> Unit,
@@ -421,16 +394,6 @@ fun DownloadedCategoryScreen(
                 AfinityBook::filterKeys,
             )
         }
-    val audiobooks =
-        remember(uiState.downloadedAudiobooks, sortField, sortDescending) {
-            uiState.downloadedAudiobooks.sortedAndFiltered(
-                sortField,
-                sortDescending,
-                filters,
-                AbsDownloadInfo::sortKeys,
-                null,
-            )
-        }
     val jellyfinAudiobooks =
         remember(uiState.downloadedJellyfinAudiobooks, sortField, sortDescending, filters) {
             uiState.downloadedJellyfinAudiobooks.sortedAndFiltered(
@@ -439,16 +402,6 @@ fun DownloadedCategoryScreen(
                 filters,
                 AfinityAudiobook::sortKeys,
                 AfinityAudiobook::filterKeys,
-            )
-        }
-    val podcastEpisodes =
-        remember(uiState.downloadedPodcastEpisodes, sortField, sortDescending) {
-            uiState.downloadedPodcastEpisodes.sortedAndFiltered(
-                sortField,
-                sortDescending,
-                filters,
-                AbsDownloadInfo::sortKeys,
-                null,
             )
         }
     val albums =
@@ -510,9 +463,7 @@ fun DownloadedCategoryScreen(
             DownloadedCategory.SHOWS -> uiState.downloadedShows.size
             DownloadedCategory.VIDEOS -> uiState.downloadedVideos.size
             DownloadedCategory.BOOKS -> uiState.downloadedBooks.size
-            DownloadedCategory.AUDIOBOOKS -> uiState.downloadedAudiobooks.size
             DownloadedCategory.JELLYFIN_AUDIOBOOKS -> uiState.downloadedJellyfinAudiobooks.size
-            DownloadedCategory.PODCASTS -> uiState.downloadedPodcastEpisodes.size
             DownloadedCategory.ALBUMS -> uiState.downloadedMusicAlbums.size
             DownloadedCategory.TRACKS -> uiState.downloadedMusicTracks.size
         }
@@ -522,9 +473,7 @@ fun DownloadedCategoryScreen(
             DownloadedCategory.SHOWS -> shows.size
             DownloadedCategory.VIDEOS -> videos.size
             DownloadedCategory.BOOKS -> books.size
-            DownloadedCategory.AUDIOBOOKS -> audiobooks.size
             DownloadedCategory.JELLYFIN_AUDIOBOOKS -> jellyfinAudiobooks.size
-            DownloadedCategory.PODCASTS -> podcastEpisodes.size
             DownloadedCategory.ALBUMS -> albums.size
             DownloadedCategory.TRACKS -> tracks.size
         }
@@ -609,27 +558,6 @@ fun DownloadedCategoryScreen(
                 ) { book ->
                     MediaItemGridCard(item = book, onClick = { onItemClick(book) })
                 }
-
-            category == DownloadedCategory.AUDIOBOOKS ||
-                category == DownloadedCategory.PODCASTS -> {
-                val items =
-                    if (category == DownloadedCategory.AUDIOBOOKS) audiobooks else podcastEpisodes
-                DownloadedGrid(
-                    columns = CardDimensions.gridCells(),
-                    contentPadding = gridPadding,
-                    items = items,
-                    key = { it.id },
-                    modifier = contentModifier,
-                ) { download ->
-                    SquareMediaTile(
-                        imageUrl = download.coverUrl,
-                        contentDescription = download.title,
-                        title = download.title,
-                        subtitle = download.authorName,
-                        onClick = { onAbsItemClick(download.libraryItemId) },
-                    )
-                }
-            }
 
             category == DownloadedCategory.ALBUMS ->
                 DownloadedGrid(

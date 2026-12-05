@@ -321,7 +321,6 @@ dependencies {
     implementation(libs.richtext.ui)
     implementation(libs.richtext.ui.material3)
     implementation(libs.slf4j.api)
-    implementation(libs.socketio) { exclude(group = "org.json", module = "json") }
     implementation(libs.telephoto.zoomable.image.coil3)
     implementation(libs.timber)
     implementation(libs.tink.android)
@@ -354,13 +353,10 @@ val cancellationRethrowAllowlist =
     setOf(
         "data/database/AfinityTypeConverters.kt",
         "data/manager/DownloadNotificationManager.kt",
-        "data/repository/audiobookshelf/AbsProgressSyncScheduler.kt",
-        "data/repository/audiobookshelf/AudiobookshelfEpisodeMappers.kt",
         "data/storage/StorageLocationProvider.kt",
         "data/sync/UserDataSyncScheduler.kt",
         "di/NetworkModule.kt",
         "player/common/AudioEqualizerManager.kt",
-        "ui/audiobookshelf/libraries/AudiobookshelfLibrariesViewModel.kt",
         "ui/components/AsyncImage.kt",
         "ui/components/HeroCarousel.kt",
         "ui/item/components/shared/WhereToWatch.kt",

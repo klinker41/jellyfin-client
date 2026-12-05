@@ -56,7 +56,6 @@ fun downloadCategoryLabel(category: DownloadCategory): String =
         DownloadCategory.BOOK -> stringResource(R.string.section_download_books)
         DownloadCategory.MUSIC -> stringResource(R.string.section_download_music)
         DownloadCategory.AUDIOBOOK -> stringResource(R.string.section_download_audiobooks)
-        DownloadCategory.PODCAST -> stringResource(R.string.section_download_podcasts)
     }
 
 private fun aspectRatioFor(category: DownloadCategory): Float =
@@ -267,7 +266,6 @@ fun downloadCategoryColor(category: DownloadCategory): Color =
         DownloadCategory.BOOK -> MaterialTheme.colorScheme.secondaryContainer
         DownloadCategory.MUSIC -> MaterialTheme.colorScheme.tertiary
         DownloadCategory.AUDIOBOOK -> MaterialTheme.colorScheme.secondary
-        DownloadCategory.PODCAST -> MaterialTheme.colorScheme.primaryContainer
     }
 
 @Composable

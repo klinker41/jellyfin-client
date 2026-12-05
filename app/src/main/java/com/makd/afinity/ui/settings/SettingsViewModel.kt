@@ -28,12 +28,10 @@ import com.makd.afinity.data.network.MdbListApiService
 import com.makd.afinity.data.network.OmdbApiService
 import com.makd.afinity.data.network.TmdbApiService
 import com.makd.afinity.data.repository.AppDataRepository
-import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.DeletedItemsRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.admin.ServerAdminRepository
-import com.makd.afinity.data.repository.audiobookshelf.AbsDownloadRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.home.HomeLayoutPreferencesRepository
@@ -84,14 +82,12 @@ constructor(
     private val sessionManager: SessionManager,
     private val offlineModeManager: OfflineModeManager,
     private val networkConnectivityMonitor: NetworkConnectivityMonitor,
-    private val audiobookshelfRepository: AudiobookshelfRepository,
     private val audiobookshelfPlayer: AudiobookshelfPlayer,
     private val tmdbApiService: TmdbApiService,
     private val mdbListApiService: MdbListApiService,
     private val omdbApiService: OmdbApiService,
     private val lastFmApiService: LastFmApiService,
     private val downloadRepository: DownloadRepository,
-    private val absDownloadRepository: AbsDownloadRepository,
     private val adminRepository: ServerAdminRepository,
     private val deviceSubtitleStore: DeviceSubtitleStore,
     private val deletedItemsRepository: DeletedItemsRepository,
@@ -135,12 +131,9 @@ constructor(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ControlPanelStatus())
 
     val hasOfflineMedia: StateFlow<Boolean> =
-        combine(
-                downloadRepository.getCompletedDownloadsFlow(),
-                absDownloadRepository.getCompletedDownloadsFlow(),
-            ) { jellyfinDownloads, absDownloads ->
-                jellyfinDownloads.isNotEmpty() || absDownloads.isNotEmpty()
-            }
+        downloadRepository
+            .getCompletedDownloadsFlow()
+            .map { jellyfinDownloads -> jellyfinDownloads.isNotEmpty() }
             .catch { e ->
                 Timber.e(e, "Failed to observe offline media availability")
                 emit(false)
@@ -267,13 +260,6 @@ constructor(
     val connectionType = offlineModeManager.connectionType
 
     val connectivity = offlineModeManager.connectivity
-
-    val isAudiobookshelfAuthenticated: StateFlow<Boolean> =
-        audiobookshelfRepository.isAuthenticated.stateIn(
-            viewModelScope,
-            SharingStarted.WhileSubscribed(5000),
-            false,
-        )
 
     private val _tmdbApiKey = MutableStateFlow("")
     val tmdbApiKey: StateFlow<String> = _tmdbApiKey.asStateFlow()
@@ -1402,14 +1388,6 @@ constructor(
                     appDataRepository.clearAllData()
 
                     authRepository.logout()
-
-                    try {
-                        audiobookshelfRepository.logout()
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Timber.w(e, "Failed to logout from Audiobookshelf during AFinity logout")
-                    }
                 }
             } catch (e: CancellationException) {
                 throw e

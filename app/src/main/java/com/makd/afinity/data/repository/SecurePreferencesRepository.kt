@@ -67,41 +67,6 @@ interface SecurePreferencesRepository {
 
     suspend fun clearAllSecureData()
 
-    suspend fun saveAudiobookshelfAuthForUser(
-        jellyfinServerId: String,
-        jellyfinUserId: UUID,
-        serverUrl: String,
-        accessToken: String,
-        absUserId: String,
-        username: String,
-        refreshToken: String? = null,
-    )
-
-    suspend fun switchAudiobookshelfContext(jellyfinServerId: String, jellyfinUserId: UUID): Boolean
-
-    fun clearActiveAudiobookshelfCache()
-
-    suspend fun getAudiobookshelfAuthForUser(
-        jellyfinServerId: String,
-        jellyfinUserId: UUID,
-    ): AudiobookshelfAuthData?
-
-    suspend fun clearAudiobookshelfAuthForUser(jellyfinServerId: String, jellyfinUserId: UUID)
-
-    fun getCachedAudiobookshelfServerUrl(): String?
-
-    fun updateCachedAudiobookshelfServerUrl(url: String)
-
-    fun getCachedAudiobookshelfToken(): String?
-
-    fun getCachedAudiobookshelfRefreshToken(): String?
-
-    fun updateCachedAudiobookshelfTokens(accessToken: String, refreshToken: String?)
-
-    fun clearCachedAudiobookshelfTokens()
-
-    suspend fun hasValidAudiobookshelfAuth(): Boolean
-
     suspend fun saveTmdbApiKey(serverId: String, userId: String, apiKey: String)
 
     suspend fun getTmdbApiKey(serverId: String, userId: String): String?
@@ -118,10 +83,6 @@ interface SecurePreferencesRepository {
 
     suspend fun getLastFmApiKey(serverId: String, userId: String): String?
 
-    var onAbsAuthInvalidated: (() -> Unit)?
-
-    var onAbsTokenRefreshed: ((String) -> Unit)?
-
     fun getCachedJellyfinToken(): String?
 
     fun getCachedJellyfinServerUrl(): String?
@@ -132,11 +93,3 @@ interface SecurePreferencesRepository {
 
     suspend fun clearActiveSession()
 }
-
-data class AudiobookshelfAuthData(
-    val serverUrl: String,
-    val accessToken: String,
-    val absUserId: String,
-    val username: String,
-    val refreshToken: String? = null,
-)

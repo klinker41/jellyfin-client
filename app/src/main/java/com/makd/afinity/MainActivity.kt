@@ -41,7 +41,6 @@ import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.manager.PendingNavigationManager
 import com.makd.afinity.data.manager.RemoteMessageManager
 import com.makd.afinity.data.repository.PreferencesRepository
-import com.makd.afinity.data.websocket.AudiobookshelfSocketManager
 import com.makd.afinity.navigation.Destination
 import com.makd.afinity.navigation.MainNavigation
 import com.makd.afinity.tvlauncher.LocalTvLauncherStatus
@@ -90,8 +89,6 @@ class MainActivity : AppCompatActivity() {
     @Inject lateinit var preferencesRepository: PreferencesRepository
 
     @Inject lateinit var offlineModeManager: OfflineModeManager
-
-    @Inject lateinit var audiobookshelfSocketManager: AudiobookshelfSocketManager
 
     @Inject lateinit var pendingNavigationManager: PendingNavigationManager
 
@@ -281,11 +278,7 @@ class MainActivity : AppCompatActivity() {
             AudioWidgetIntents.PLAYER_ABS ->
                 intent.getStringExtra(AudioWidgetIntents.EXTRA_ABS_ITEM_ID)?.let { itemId ->
                     pendingNavigationManager.navigateTo(
-                        Destination.createAudiobookshelfPlayerRoute(
-                            itemId = itemId,
-                            episodeId =
-                                intent.getStringExtra(AudioWidgetIntents.EXTRA_ABS_EPISODE_ID),
-                        ),
+                        Destination.createAudiobookshelfPlayerRoute(itemId = itemId),
                     )
                 }
         }

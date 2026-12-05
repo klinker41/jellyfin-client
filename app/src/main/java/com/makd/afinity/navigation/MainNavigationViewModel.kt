@@ -14,7 +14,6 @@ import com.makd.afinity.data.models.common.HeroStyle
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.repository.AppDataRepository
-import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.JellyfinRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
@@ -49,7 +48,6 @@ constructor(
     private val jellyfinRepository: JellyfinRepository,
     private val mediaRepository: MediaRepository,
     private val watchlistRepository: WatchlistRepository,
-    private val audiobookshelfRepository: AudiobookshelfRepository,
     val audiobookshelfPlayer: AudiobookshelfPlayer,
     val audiobookshelfPlaybackManager: AudiobookshelfPlaybackManager,
     val musicPlaybackManager: MusicPlaybackManager,
@@ -248,8 +246,6 @@ constructor(
                 started = SharingStarted.WhileSubscribed(5000),
                 initialValue = 0,
             )
-
-    val isAudiobookshelfAuthenticated = audiobookshelfRepository.isAuthenticated
 
     init {
         observeAuthAndLoadData()

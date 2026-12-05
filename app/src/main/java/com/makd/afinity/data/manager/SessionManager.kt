@@ -2,7 +2,6 @@ package com.makd.afinity.data.manager
 
 import com.makd.afinity.data.models.server.Server
 import com.makd.afinity.data.models.user.User
-import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.server.AddressResolutionResult
@@ -79,7 +78,6 @@ constructor(
     private val serverRepository: ServerRepository,
     private val databaseRepository: DatabaseRepository,
     private val securePrefsRepository: SecurePreferencesRepository,
-    private val audiobookshelfRepository: AudiobookshelfRepository,
     private val serverAddressResolver: ServerAddressResolver,
     private val jellyfin: Jellyfin,
     private val deviceInfo: DeviceInfo,
@@ -356,20 +354,6 @@ constructor(
             accessToken = accessToken,
             user = user,
         )
-
-        sessionScope.launch {
-            if (!isSessionActive(serverId, userId)) {
-                Timber.d("Session changed before linking services, skipping")
-                return@launch
-            }
-            try {
-                audiobookshelfRepository.setActiveJellyfinSession(serverId, userId)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to link Audiobookshelf session")
-            }
-        }
 
         if (refreshPolicy && (probed != null || initialReachable)) {
             sessionScope.launch {
@@ -737,7 +721,6 @@ constructor(
 
     private suspend fun performLogoutLocked() {
         securePrefsRepository.clearActiveSession()
-        audiobookshelfRepository.clearActiveSession()
         _currentSession.value = null
         securePrefsRepository.clearAuthenticationData()
         apiClients.clear()

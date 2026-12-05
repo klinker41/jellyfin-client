@@ -48,7 +48,6 @@ import com.makd.afinity.ui.components.SettingsGroupTitle
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.settings.servers.components.DeleteServerConfirmationDialog
 import com.makd.afinity.ui.settings.servers.components.EmptyServersState
-import com.makd.afinity.ui.settings.servers.components.UnverifiedAddressDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -240,14 +239,6 @@ private fun ServerListPane(
                     }
                 }
             }
-        }
-
-        state.pendingAddress?.let { pending ->
-            UnverifiedAddressDialog(
-                url = pending.url,
-                onConfirm = { viewModel.confirmPendingAddress() },
-                onDismiss = { viewModel.dismissPendingAddress() },
-            )
         }
 
         state.serverToDelete?.let { serverToDelete ->

@@ -2,8 +2,6 @@ package com.makd.afinity.ui.downloads
 
 import android.content.Context
 import app.cash.turbine.test
-import com.makd.afinity.data.models.audiobookshelf.AbsDownloadInfo
-import com.makd.afinity.data.models.audiobookshelf.AbsDownloadStatus
 import com.makd.afinity.data.models.download.DownloadInfo
 import com.makd.afinity.data.models.download.DownloadStatus
 import com.makd.afinity.data.models.player.MusicQuality
@@ -14,7 +12,6 @@ import com.makd.afinity.data.repository.CacheSection
 import com.makd.afinity.data.repository.CacheStore
 import com.makd.afinity.data.repository.CacheUsage
 import com.makd.afinity.data.repository.PreferencesRepository
-import com.makd.afinity.data.repository.audiobookshelf.AbsDownloadRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.storage.StorageLocationProvider
 import com.makd.afinity.data.storage.VolumeUnavailableException
@@ -45,8 +42,6 @@ class DownloadsViewModelTest {
     private class Harness {
         val activeDownloadsFlow = MutableStateFlow<List<DownloadInfo>>(emptyList())
         val completedDownloadsFlow = MutableStateFlow<List<DownloadInfo>>(emptyList())
-        val absActiveDownloadsFlow = MutableStateFlow<List<AbsDownloadInfo>>(emptyList())
-        val absCompletedDownloadsFlow = MutableStateFlow<List<AbsDownloadInfo>>(emptyList())
 
         val context: Context =
             mockk(relaxed = true) { every { getString(any()) } returns "Unavailable volume" }
@@ -61,15 +56,6 @@ class DownloadsViewModelTest {
                 coEvery { cancelDownload(any()) } returns Result.success(Unit)
                 coEvery { deleteDownload(any()) } returns Result.success(Unit)
                 coEvery { removeDownloadRecord(any()) } returns Result.success(Unit)
-            }
-        val absDownloadRepository: AbsDownloadRepository =
-            mockk(relaxed = true) {
-                every { getActiveDownloadsFlow() } returns absActiveDownloadsFlow
-                every { getCompletedDownloadsFlow() } returns absCompletedDownloadsFlow
-                coEvery { getTotalStorageUsed() } returns 0L
-                coEvery { getTotalStorageUsedAllServers() } returns 0L
-                coEvery { deleteDownload(any()) } returns Result.success(Unit)
-                coEvery { cancelDownload(any()) } returns Result.success(Unit)
             }
         val preferencesRepository: PreferencesRepository =
             mockk(relaxed = true) {
@@ -102,7 +88,6 @@ class DownloadsViewModelTest {
             DownloadsViewModel(
                 context = context,
                 downloadRepository = downloadRepository,
-                absDownloadRepository = absDownloadRepository,
                 preferencesRepository = preferencesRepository,
                 storageLocationProvider = storageLocationProvider,
                 cacheMaintenance = cacheMaintenance,
@@ -136,34 +121,6 @@ class DownloadsViewModelTest {
             userId = testUuid(1),
             seriesId = seriesId,
             seriesName = if (seriesId != null) name else null,
-        )
-
-    private fun absDownload(
-        id: UUID,
-        libraryItemId: String,
-        title: String,
-        mediaType: String = "podcast",
-        bytes: Long = 500L,
-    ) =
-        AbsDownloadInfo(
-            id = id,
-            libraryItemId = libraryItemId,
-            episodeId = "ep-1",
-            title = title,
-            authorName = "Host",
-            mediaType = mediaType,
-            coverUrl = null,
-            duration = 60.0,
-            status = AbsDownloadStatus.COMPLETED,
-            progress = 1f,
-            bytesDownloaded = bytes,
-            totalBytes = bytes,
-            tracksTotal = 1,
-            tracksDownloaded = 1,
-            error = null,
-            createdAt = 200L,
-            updatedAt = 200L,
-            localDirPath = "/tmp/abs/$title",
         )
 
     @Test
@@ -201,21 +158,27 @@ class DownloadsViewModelTest {
             downloadInfo(testUuid(10), "Alpha Movie", "Movie", bytes = 200L, createdAt = 300L)
         val bigOld =
             downloadInfo(testUuid(11), "Zebra Book", "Book", bytes = 900L, createdAt = 100L)
-        val absPod =
-            absDownload(testUuid(12), "pod-1", "Daily Tech", mediaType = "podcast", bytes = 400L)
+        val track =
+            downloadInfo(
+                testUuid(12),
+                "Midnight",
+                "Audio",
+                bytes = 400L,
+                createdAt = 200L,
+                seriesId = "album-1",
+            )
 
         harness.viewModel.catalog.test {
             assertEquals(emptyList<DownloadCatalogEntry>(), awaitItem())
 
-            harness.completedDownloadsFlow.value = listOf(smallNew, bigOld)
-            harness.absCompletedDownloadsFlow.value = listOf(absPod)
+            harness.completedDownloadsFlow.value = listOf(smallNew, bigOld, track)
             val recent = expectMostRecentItem()
-            assertEquals(listOf("Alpha Movie", "Host", "Zebra Book"), recent.map { it.title })
+            assertEquals(listOf("Alpha Movie", "Midnight", "Zebra Book"), recent.map { it.title })
 
             harness.viewModel.setSortOrder(DownloadSort.LARGEST)
             val largest = expectMostRecentItem()
             assertEquals(
-                listOf("Zebra Book", "Host", "Alpha Movie"),
+                listOf("Zebra Book", "Midnight", "Alpha Movie"),
                 largest.map { it.title },
             )
 
@@ -229,7 +192,7 @@ class DownloadsViewModelTest {
             val byCategory = usages.associateBy { it.category }
             assertEquals(200L, byCategory[DownloadCategory.VIDEO]?.bytes)
             assertEquals(900L, byCategory[DownloadCategory.BOOK]?.bytes)
-            assertEquals(400L, byCategory[DownloadCategory.PODCAST]?.bytes)
+            assertEquals(400L, byCategory[DownloadCategory.MUSIC]?.bytes)
         }
     }
 
@@ -256,14 +219,11 @@ class DownloadsViewModelTest {
         val harness = Harness()
         val movieId = testUuid(31)
         val albumTrackId = testUuid(32)
-        val absId = testUuid(33)
         harness.completedDownloadsFlow.value =
             listOf(
                 downloadInfo(movieId, "Movie"),
                 downloadInfo(albumTrackId, "Track 1", type = "Audio", seriesId = "album-1"),
             )
-        harness.absCompletedDownloadsFlow.value =
-            listOf(absDownload(absId, "pod-99", "Podcast", mediaType = "podcast"))
         advanceUntilIdle()
 
         harness.viewModel.deleteCatalogEntry(
@@ -296,25 +256,9 @@ class DownloadsViewModelTest {
                 childIds = listOf(albumTrackId),
             ),
         )
-        harness.viewModel.deleteCatalogEntry(
-            DownloadCatalogEntry(
-                key = "k3",
-                ref = DownloadCatalogRef.AbsPodcast("pod-99"),
-                category = DownloadCategory.PODCAST,
-                title = "Podcast",
-                subtitle = null,
-                imageUrl = null,
-                sizeBytes = 100L,
-                childCount = 1,
-                isAvailable = true,
-                createdAt = 1L,
-                childIds = listOf(absId),
-            ),
-        )
         advanceUntilIdle()
 
         coVerify { harness.downloadRepository.deleteDownload(movieId) }
         coVerify { harness.downloadRepository.deleteDownload(albumTrackId) }
-        coVerify { harness.absDownloadRepository.deleteDownload(absId) }
     }
 }

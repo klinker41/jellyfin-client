@@ -67,8 +67,6 @@ import androidx.core.content.getSystemService
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
-import com.makd.afinity.data.models.audiobookshelf.LibraryItem
-import com.makd.afinity.data.models.audiobookshelf.PodcastEpisode
 import com.makd.afinity.data.models.media.AfinitySource
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
@@ -159,56 +157,6 @@ fun TrackMediaInfoSheet(
                 }
             }
     }
-}
-
-@Composable
-fun AudiobookMediaInfoSheet(
-    item: LibraryItem,
-    imageUrl: String?,
-    onDismiss: () -> Unit,
-    viewModel: MediaInfoViewModel = hiltViewModel(),
-) {
-    val context = LocalContext.current
-    val isAdmin by viewModel.isAudiobookshelfAdmin.collectAsStateWithLifecycle()
-    val tracks by viewModel.downloadedTracks.collectAsStateWithLifecycle()
-    LaunchedEffect(item.id) { viewModel.loadAudiobookshelf(item.id, null) }
-    val info =
-        remember(item, tracks, isAdmin, imageUrl) {
-            buildAudiobookMediaInfo(
-                context = context,
-                item = item,
-                downloadedTracks = tracks,
-                showPath = isAdmin,
-                imageUrl = imageUrl,
-            )
-        }
-    MediaInfoSheet(info = info, onDismiss = onDismiss)
-}
-
-@Composable
-fun PodcastEpisodeMediaInfoSheet(
-    item: LibraryItem,
-    episode: PodcastEpisode,
-    imageUrl: String?,
-    onDismiss: () -> Unit,
-    viewModel: MediaInfoViewModel = hiltViewModel(),
-) {
-    val context = LocalContext.current
-    val isAdmin by viewModel.isAudiobookshelfAdmin.collectAsStateWithLifecycle()
-    val tracks by viewModel.downloadedTracks.collectAsStateWithLifecycle()
-    LaunchedEffect(item.id, episode.id) { viewModel.loadAudiobookshelf(item.id, episode.id) }
-    val info =
-        remember(item, episode, tracks, isAdmin, imageUrl) {
-            buildPodcastEpisodeMediaInfo(
-                context = context,
-                podcastTitle = item.media.metadata.title,
-                episode = episode,
-                downloadedTrack = tracks.firstOrNull(),
-                showPath = isAdmin,
-                imageUrl = imageUrl,
-            )
-        }
-    MediaInfoSheet(info = info, onDismiss = onDismiss)
 }
 
 @Composable

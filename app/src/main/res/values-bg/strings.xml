@@ -284,21 +284,15 @@
     <string name="tab_tv_shows">Сериали</string>
     <string name="empty_genre_movies">Не са намерени филми в този жанр</string>
     <string name="empty_genre_tv">Не са намерени сериали в този жанр</string>
-    <string name="empty_genre_audiobooks">Не са намерени аудиокниги в този жанр</string>
-    <string name="empty_genre_podcasts">Не са намерени подкасти в този жанр</string>
     <string name="search_no_results">Няма намерени резултати</string>
     <string name="search_placeholder">Търсене на филми и сериали</string>
     <string name="cd_clear">Изчистване</string>
-    <string name="filter_audiobooks">Аудиокниги</string>
     <string name="explore_genres">Разгледайте жанровете</string>
     <plurals name="search_results_count_fmt">
         <item quantity="one">Намерени са %1$d резултата</item>
         <item quantity="other">Намерени са %1$d резултата</item>
     </plurals>
     <string name="cd_watched">Гледано</string>
-    <string name="cd_finished">Завършено</string>
-    <string name="media_type_book">Книга</string>
-    <string name="media_type_podcast">Подкаст</string>
     <string name="appearance_title">Облик</string>
     <string name="settings_group_theme">Тема</string>
     <string name="pref_theme_mode_title">Режим на темата</string>
@@ -426,10 +420,6 @@
     <string name="label_login_method">Метод за вход</string>
     <string name="login_method_jellyfin">Jellyfin акаунт</string>
     <string name="login_method_local">Локален акаунт</string>
-    <string name="placeholder_username">Потребителско име</string>
-    <string name="cd_show_password">Показване на паролата</string>
-    <string name="cd_hide_password">Скриване на паролата</string>
-    <string name="btn_login">Вход</string>
     <string name="licenses_title">Лицензи за отворен код</string>
     <string name="licenses_header_title">Компоненти с отворен код</string>
     <string name="licenses_header_subtitle">Това приложение използва следните библиотеки с отворен код</string>
@@ -452,9 +442,6 @@
     <string name="offline_mode_no_connection">Офлайн (Липсва връзка)</string>
     <string name="offline_mode_manual">Активиран ръчно</string>
     <string name="offline_mode_force">Принудителен офлайн режим</string>
-    <string name="pref_audiobookshelf">Audiobookshelf</string>
-    <string name="audiobookshelf_connect">Свържете се за разглеждане на аудиокниги</string>
-    <string name="error_audiobookshelf_logout_failed_fmt">Грешка при прекъсване на връзката с Audiobookshelf: %1$s</string>
     <string name="notification_permission_title">Активиране на известията</string>
     <string name="notification_permission_message">Jellyfin се нуждае от разрешение за известия, за да показва медийния плейър в панела с известия и на заключения екран при възпроизвеждане на аудиокниги или подкасти.\n\nАко промените решението си по-късно, можете да го разрешите ръчно от Информация за приложението → Разрешения → Известия.</string>
     <string name="notification_permission_yes">Разрешаване</string>

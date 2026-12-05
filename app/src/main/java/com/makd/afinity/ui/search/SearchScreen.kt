@@ -44,7 +44,6 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -74,7 +73,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.text.HtmlCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -82,9 +80,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import com.makd.afinity.R
-import com.makd.afinity.data.models.audiobookshelf.Library
-import com.makd.afinity.data.models.audiobookshelf.LibraryItem
-import com.makd.afinity.data.models.audiobookshelf.coverUrl
 import com.makd.afinity.data.models.common.CollectionType
 import com.makd.afinity.data.models.extensions.primaryBlurHash
 import com.makd.afinity.data.models.extensions.primaryImageUrl
@@ -113,7 +108,6 @@ import com.makd.afinity.ui.components.MetadataOverflowRow
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.components.afinityTopAppBarHeight
 import com.makd.afinity.ui.components.episodeBlur
-import com.makd.afinity.ui.components.formatRuntimeSeconds
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberRatingMetadataScale
 import com.makd.afinity.ui.components.rememberSyncedTextFieldState
@@ -137,8 +131,6 @@ fun SearchScreen(
     onBackClick: () -> Unit,
     onItemClick: (AfinityItem) -> Unit,
     onGenreClick: (String) -> Unit,
-    onAudiobookshelfItemClick: (String) -> Unit,
-    onAudiobookshelfGenreClick: (String) -> Unit,
     modifier: Modifier = Modifier,
     onSeriesClick: (String) -> Unit = {},
     onPersonClick: (String) -> Unit = {},
@@ -186,8 +178,6 @@ fun SearchScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val isAudiobookshelfAuthenticated by
-        viewModel.isAudiobookshelfAuthenticated.collectAsStateWithLifecycle()
     val selectedEpisode by viewModel.selectedEpisode.collectAsStateWithLifecycle()
     val selectedEpisodeWatchlistStatus by
         viewModel.selectedEpisodeWatchlistStatus.collectAsStateWithLifecycle()
@@ -233,70 +223,37 @@ fun SearchScreen(
             },
         )
 
-        if (uiState.libraries.isNotEmpty() || isAudiobookshelfAuthenticated) {
+        if (uiState.libraries.isNotEmpty()) {
             SearchFilterRow(
                 libraries = uiState.libraries,
                 selectedLibrary = uiState.selectedLibrary,
                 selectedFilter = uiState.selectedFilter,
-                audiobookshelfLibraries = uiState.audiobookshelfLibraries,
-                selectedAudiobookshelfLibraryId = uiState.selectedAudiobookshelfLibraryId,
-                isAudiobookshelfAuthenticated = isAudiobookshelfAuthenticated,
                 onLibrarySelected = viewModel::selectLibrary,
-                onAudiobookshelfLibrarySelected = viewModel::selectAudiobookshelfLibrary,
                 onFilterSelected = viewModel::selectFilter,
             )
         }
 
         Box(modifier = Modifier.fillMaxSize()) {
-            val isAllMode = !uiState.isAudiobookshelfSearchMode && uiState.selectedLibrary == null
+            val isAllMode = uiState.selectedLibrary == null
             val allLoading =
                 if (isAllMode) {
                     (uiState.isSearching ||
                         uiState.isEpisodeSearching ||
-                        uiState.isAudiobookshelfSearching ||
                         uiState.isMusicSearching) &&
                         uiState.searchResults.isEmpty() &&
                         uiState.episodeResults.isEmpty() &&
-                        uiState.audiobookshelfSearchResults.isEmpty() &&
                         uiState.musicSearchResults == null
                 } else {
-                    uiState.isSearching ||
-                        uiState.isEpisodeSearching ||
-                        uiState.isAudiobookshelfSearching
+                    uiState.isSearching || uiState.isEpisodeSearching
                 }
 
             when {
-                uiState.searchQuery.isEmpty() &&
-                    !uiState.isSearching &&
-                    !uiState.isAudiobookshelfSearching -> {
-                    when {
-                        uiState.isAudiobookshelfSearchMode -> {
-                            SearchHomeContent(
-                                genres = uiState.audiobookshelfGenres,
-                                onGenreClick = onAudiobookshelfGenreClick,
-                                isAudiobookshelf = true,
-                            )
-                        }
-                        else -> {
-                            SearchHomeContent(
-                                genres = uiState.genres,
-                                onGenreClick = onGenreClick,
-                            )
-                        }
-                    }
+                uiState.searchQuery.isEmpty() && !uiState.isSearching -> {
+                    SearchHomeContent(genres = uiState.genres, onGenreClick = onGenreClick)
                 }
 
                 allLoading -> {
                     FullScreenLoading()
-                }
-
-                uiState.isAudiobookshelfSearchMode &&
-                    uiState.audiobookshelfSearchResults.isNotEmpty() -> {
-                    AudiobookshelfSearchResultsContent(
-                        results = uiState.audiobookshelfSearchResults,
-                        serverUrl = uiState.audiobookshelfServerUrl,
-                        onItemClick = onAudiobookshelfItemClick,
-                    )
                 }
 
                 uiState.selectedLibrary?.type == CollectionType.Music &&
@@ -330,20 +287,15 @@ fun SearchScreen(
                 isAllMode &&
                     (uiState.searchResults.isNotEmpty() ||
                         uiState.episodeResults.isNotEmpty() ||
-                        uiState.audiobookshelfSearchResults.isNotEmpty() ||
                         uiState.musicSearchResults != null) -> {
                     CombinedSearchResultsContent(
                         jellyfinResults = uiState.searchResults,
                         episodeResults = uiState.episodeResults,
                         isEpisodeSearching = uiState.isEpisodeSearching,
-                        audiobookshelfResults = uiState.audiobookshelfSearchResults,
                         musicResults = uiState.musicSearchResults,
-                        isAudiobookshelfSearching = uiState.isAudiobookshelfSearching,
                         isMusicSearching = uiState.isMusicSearching,
-                        serverUrl = uiState.audiobookshelfServerUrl,
                         onItemClick = onItemClick,
                         onEpisodeClick = { episode -> viewModel.selectEpisode(episode) },
-                        onAudiobookshelfItemClick = onAudiobookshelfItemClick,
                         onMusicTrackClick = { track, tracks ->
                             startMusicService(context)
                             musicPlayerViewModel.playQueue(tracks, tracks.indexOf(track))
@@ -517,11 +469,7 @@ private fun SearchFilterRow(
     libraries: List<AfinityCollection>,
     selectedLibrary: AfinityCollection?,
     selectedFilter: SearchFilter,
-    audiobookshelfLibraries: List<Library>,
-    selectedAudiobookshelfLibraryId: String?,
-    isAudiobookshelfAuthenticated: Boolean,
     onLibrarySelected: (AfinityCollection?) -> Unit,
-    onAudiobookshelfLibrarySelected: (String?) -> Unit,
     onFilterSelected: (SearchFilter) -> Unit,
 ) {
     val hasMusicLibrary = remember(libraries) { libraries.any { it.type == CollectionType.Music } }
@@ -535,39 +483,19 @@ private fun SearchFilterRow(
             }
         }
 
-    val isAudiobooksScope = selectedFilter == SearchFilter.AUDIOBOOKS
-
     val scopeOptions =
-        remember(libraries, audiobookshelfLibraries, isAudiobooksScope, selectedFilter) {
-            if (isAudiobooksScope) {
-                audiobookshelfLibraries.map { ScopeOption(it.id, it.name) }
-            } else {
-                libraries.map { ScopeOption(it.id.toString(), it.name) }
-            }
-        }
+        remember(libraries) { libraries.map { ScopeOption(it.id.toString(), it.name) } }
 
-    val scopeAllLabel =
-        if (isAudiobooksScope) R.string.filter_all_audiobooks else R.string.filter_all_libraries
+    val scopeAllLabel = R.string.filter_all_libraries
 
-    val scopeSelectedId =
-        if (isAudiobooksScope) selectedAudiobookshelfLibraryId else selectedLibrary?.id?.toString()
+    val scopeSelectedId = selectedLibrary?.id?.toString()
 
     val onScopeSelected: (String?) -> Unit = { id ->
-        if (isAudiobooksScope) {
-            onAudiobookshelfLibrarySelected(id)
-        } else {
-            onLibrarySelected(libraries.firstOrNull { it.id.toString() == id })
-        }
+        onLibrarySelected(libraries.firstOrNull { it.id.toString() == id })
     }
 
     val chips =
-        remember(
-            selectedLibrary,
-            hasMusicLibrary,
-            hasBooksLibrary,
-            hasVideosLibrary,
-            isAudiobookshelfAuthenticated,
-        ) {
+        remember(selectedLibrary, hasMusicLibrary, hasBooksLibrary, hasVideosLibrary) {
             buildList {
                 add(SearchFilter.ALL to R.string.filter_all)
                 when (selectedLibrary?.type) {
@@ -591,9 +519,6 @@ private fun SearchFilterRow(
                         add(SearchFilter.EPISODES to R.string.section_episodes)
                     }
                     else -> {
-                        if (isAudiobookshelfAuthenticated) {
-                            add(SearchFilter.AUDIOBOOKS to R.string.filter_audiobooks)
-                        }
                         add(SearchFilter.MOVIES to R.string.section_movies)
                         add(SearchFilter.TV_SHOWS to R.string.section_tv_shows)
                         add(SearchFilter.EPISODES to R.string.section_episodes)
@@ -720,11 +645,7 @@ private fun ScopeChip(
 }
 
 @Composable
-internal fun SearchHomeContent(
-    genres: List<String>,
-    onGenreClick: (String) -> Unit,
-    isAudiobookshelf: Boolean = false,
-) {
+internal fun SearchHomeContent(genres: List<String>, onGenreClick: (String) -> Unit) {
     val playerClearance = playerClearance()
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -744,11 +665,7 @@ internal fun SearchHomeContent(
             contentPadding = PaddingValues(bottom = 16.dp + playerClearance),
         ) {
             items(genres, key = { it }) { genre ->
-                GenreCard(
-                    genre = genre,
-                    onClick = { onGenreClick(genre) },
-                    isAudiobookshelf = isAudiobookshelf,
-                )
+                GenreCard(genre = genre, onClick = { onGenreClick(genre) })
             }
         }
     }
@@ -831,7 +748,7 @@ private fun LibraryFilterChip(text: String, isSelected: Boolean, onClick: () -> 
 }
 
 @Composable
-private fun GenreCard(genre: String, onClick: () -> Unit, isAudiobookshelf: Boolean = false) {
+private fun GenreCard(genre: String, onClick: () -> Unit) {
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().height(80.dp),
@@ -846,7 +763,7 @@ private fun GenreCard(genre: String, onClick: () -> Unit, isAudiobookshelf: Bool
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Icon(
-                    painter = getGenreIcon(genre, isAudiobookshelf),
+                    painter = getGenreIcon(genre),
                     contentDescription = null,
                     modifier = Modifier.size(24.dp),
                     tint = MaterialTheme.colorScheme.primary,
@@ -1072,7 +989,7 @@ private fun SearchResultItem(item: AfinityItem, onClick: () -> Unit) {
 }
 
 @Composable
-private fun getGenreIcon(genre: String, isAudiobookshelf: Boolean = false): Painter {
+private fun getGenreIcon(genre: String): Painter {
     val normalizedGenre = genre.lowercase()
     return when {
         normalizedGenre == "action" || normalizedGenre.startsWith("action") ->
@@ -1116,188 +1033,7 @@ private fun getGenreIcon(genre: String, isAudiobookshelf: Boolean = false): Pain
         normalizedGenre.contains("erotica") -> painterResource(id = R.drawable.ic_favorite)
         normalizedGenre.contains("art") -> painterResource(id = R.drawable.ic_auto_awesome)
         normalizedGenre.contains("entertainment") -> painterResource(id = R.drawable.ic_theater)
-        else ->
-            if (isAudiobookshelf) {
-                painterResource(id = R.drawable.ic_book_audio)
-            } else {
-                painterResource(id = R.drawable.ic_movie)
-            }
-    }
-}
-
-@Composable
-private fun AudiobookshelfSearchResultItem(
-    item: LibraryItem,
-    serverUrl: String?,
-    onClick: () -> Unit,
-) {
-    val isFinished =
-        if (item.mediaType.equals("podcast", ignoreCase = true)) {
-            item.numEpisodesIncomplete == 0
-        } else {
-            item.userMediaProgress?.isFinished == true
-        }
-    val progress = item.userMediaProgress?.progress ?: 0.0
-
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Box(modifier = Modifier.size(80.dp)) {
-                Card(modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(8.dp)) {
-                    AsyncImage(
-                        imageUrl = serverUrl?.let { item.coverUrl(it, width = 240) },
-                        contentDescription = item.media.metadata.title,
-                        blurHash = null,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop,
-                    )
-                }
-
-                if (isFinished) {
-                    Box(
-                        modifier =
-                            Modifier.align(Alignment.TopEnd)
-                                .padding(4.dp)
-                                .size(24.dp)
-                                .background(MaterialTheme.colorScheme.primary, CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_check),
-                            contentDescription = stringResource(R.string.cd_finished),
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                }
-            }
-
-            Column(
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = item.media.metadata.title ?: "",
-                    style =
-                        MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-
-                item.media.metadata.authorName?.let { author ->
-                    Text(
-                        text = author,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Text(
-                        text =
-                            if (item.mediaType == "podcast") {
-                                stringResource(R.string.media_type_podcast)
-                            } else {
-                                stringResource(R.string.media_type_book)
-                            },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-
-                    item.media.duration?.let { duration ->
-                        Text(
-                            text = "\u2022",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text = formatRuntimeSeconds(duration),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-
-                if (!isFinished && progress > 0.0) {
-                    LinearProgressIndicator(
-                        progress = { progress.toFloat() },
-                        modifier =
-                            Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                    )
-                }
-
-                item.media.metadata.description?.let { rawHtml ->
-                    val cleanDescription =
-                        remember(rawHtml) {
-                            HtmlCompat.fromHtml(rawHtml, HtmlCompat.FROM_HTML_MODE_COMPACT)
-                                .toString()
-                                .trim()
-                        }
-                    Text(
-                        text = cleanDescription,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AudiobookshelfSearchResultsContent(
-    results: List<LibraryItem>,
-    serverUrl: String?,
-    onItemClick: (String) -> Unit,
-) {
-    val playerClearance = playerClearance()
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding =
-            PaddingValues(
-                start = 16.dp,
-                top = 16.dp,
-                end = 16.dp,
-                bottom = 16.dp + playerClearance,
-            ),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        item {
-            Text(
-                text =
-                    pluralStringResource(
-                        R.plurals.search_results_count_fmt,
-                        results.size,
-                        results.size,
-                    ),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
-        items(results, key = { it.id }) { item ->
-            AudiobookshelfSearchResultItem(
-                item = item,
-                serverUrl = serverUrl,
-                onClick = { onItemClick(item.id) },
-            )
-        }
+        else -> painterResource(id = R.drawable.ic_movie)
     }
 }
 
@@ -1324,14 +1060,10 @@ private fun CombinedSearchResultsContent(
     jellyfinResults: List<AfinityItem>,
     episodeResults: List<AfinityEpisode>,
     isEpisodeSearching: Boolean,
-    audiobookshelfResults: List<LibraryItem>,
     musicResults: MusicSearchResults?,
-    isAudiobookshelfSearching: Boolean,
     isMusicSearching: Boolean,
-    serverUrl: String?,
     onItemClick: (AfinityItem) -> Unit,
     onEpisodeClick: (AfinityEpisode) -> Unit,
-    onAudiobookshelfItemClick: (String) -> Unit,
     onMusicTrackClick: (AfinityTrack, List<AfinityTrack>) -> Unit,
     onMusicAlbumClick: (String) -> Unit,
     onMusicArtistClick: (String) -> Unit,
@@ -1431,22 +1163,6 @@ private fun CombinedSearchResultsContent(
             item { SearchSectionHeader(stringResource(R.string.filter_format_photos)) }
             items(photos, key = { "photo_${it.id}" }) { item ->
                 SearchResultItem(item = item, onClick = { onItemClick(item) })
-            }
-        }
-
-        if (audiobookshelfResults.isNotEmpty() || isAudiobookshelfSearching) {
-            item {
-                SearchSectionHeader(
-                    stringResource(R.string.section_audiobooks_podcasts),
-                    isLoading = isAudiobookshelfSearching,
-                )
-            }
-            items(audiobookshelfResults, key = { it.id }) { item ->
-                AudiobookshelfSearchResultItem(
-                    item = item,
-                    serverUrl = serverUrl,
-                    onClick = { onAudiobookshelfItemClick(item.id) },
-                )
             }
         }
 

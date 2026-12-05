@@ -6,7 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.makd.afinity.R
-import com.makd.afinity.data.models.audiobookshelf.BookChapter
+import com.makd.afinity.data.models.audiobook.BookChapter
 import com.makd.afinity.data.models.player.SeekStep
 import com.makd.afinity.player.audiobookshelf.AudiobookPlayerSettings
 import com.makd.afinity.ui.components.TransportControls

@@ -16,7 +16,6 @@
     <string name="login_add_new_server">Add New</string>
     <string name="login_server_url_label">Server URL</string>
     <string name="login_server_url_placeholder">https://jellyfin.example.com</string>
-    <string name="abs_server_url_placeholder">https://abs.example.com</string>
     <string name="login_btn_connect">Connect</string>
     <string name="login_btn_cancel">Cancel</string>
     <string name="login_local_network">Local Network</string>
@@ -202,7 +201,6 @@
         <item quantity="other">%1$d entries</item>
     </plurals>
     <string name="cache_section_jellyfin_metadata">Jellyfin metadata</string>
-    <string name="cache_section_audiobookshelf">Audiobookshelf data</string>
     <string name="pref_clear_cache_confirm">Clear cached data?</string>
     <string name="pref_clear_cache_message">Downloads, settings and your custom sections are not affected. Home rows will rebuild the next time they load.</string>
     <string name="pref_clear_cache_done">Cached data cleared</string>
@@ -468,8 +466,6 @@
     <string name="action_resume_playback">Resume Playback</string>
     <string name="play_error_missing_source">No playable item found on server</string>
     <string name="status_loading">Loading…</string>
-    <string name="abs_on_audible">on Audible</string>
-    <string name="abs_books">Books</string>
     <string name="abs_chapters_header">CHAPTERS</string>
     <string name="abs_equalizer_header">EQUALIZER</string>
     <string name="abs_skip_silence_summary">Auto-skip quiet sections</string>
@@ -1080,7 +1076,6 @@
 
     <string name="error_load_content_generic">Failed to load content</string>
 
-    <string name="status_failed">Failed</string>
 
 
 
@@ -1095,22 +1090,16 @@
     <string name="empty_genre_tv">No TV shows found in this genre</string>
     <string name="empty_genre_books">No books found in this genre</string>
     <string name="empty_genre_music_videos">No music videos found in this genre</string>
-    <string name="empty_genre_audiobooks">No audiobooks found in this genre</string>
-    <string name="empty_genre_podcasts">No podcasts found in this genre</string>
 
     <string name="search_no_results">No results found</string>
     <string name="search_placeholder">Search</string>
     <string name="cd_clear">Clear</string>
-    <string name="filter_audiobooks">Audiobooks</string>
     <string name="explore_genres">Explore Genres</string>
     <plurals name="search_results_count_fmt">
         <item quantity="one">%1$d result found</item>
         <item quantity="other">%1$d results found</item>
     </plurals>
     <string name="cd_watched">Watched</string>
-    <string name="cd_finished">Finished</string>
-    <string name="media_type_book">Book</string>
-    <string name="media_type_podcast">Podcast</string>
 
 
 
@@ -1187,10 +1176,6 @@
     <string name="active_downloads_header_fmt">In progress (%1$d)</string>
     <string name="completed_downloads_header_fmt">On this device (%1$d)</string>
     <string name="download_status_queued">Queued</string>
-    <plurals name="episodes_downloaded_fmt">
-        <item quantity="one">%1$d episode downloaded</item>
-        <item quantity="other">%1$d episodes downloaded</item>
-    </plurals>
     <plurals name="download_count_episodes">
         <item quantity="one">%1$d episode</item>
         <item quantity="other">%1$d episodes</item>
@@ -1225,7 +1210,6 @@
     </plurals>
     <string name="action_stop_download">Stop download</string>
     <string name="action_keep_downloading">Keep downloading</string>
-    <string name="downloads_open_item">Open in library</string>
     <string name="downloads_storage_free_fmt">%1$s free</string>
     <string name="downloads_sort_recent">Recently added</string>
     <string name="downloads_sort_largest">Largest first</string>
@@ -1482,10 +1466,6 @@
     <string name="label_login_method">Login Method</string>
     <string name="login_method_jellyfin">Jellyfin Account</string>
     <string name="login_method_local">Local Account</string>
-    <string name="placeholder_username">Username</string>
-    <string name="cd_show_password">Show password</string>
-    <string name="cd_hide_password">Hide password</string>
-    <string name="btn_login">Login</string>
 
     <string name="licenses_title">Open Source Licenses</string>
     <string name="licenses_header_title">Open Source Dependencies</string>
@@ -1522,9 +1502,6 @@
     <string name="offline_mode_force">Force offline mode</string>
 
 
-    <string name="pref_audiobookshelf">Audiobookshelf</string>
-    <string name="audiobookshelf_connect">Connect to browse audiobooks</string>
-    <string name="error_audiobookshelf_logout_failed_fmt">Failed to disconnect from Audiobookshelf: %1$s</string>
 
     <string name="notification_permission_title">Enable Notifications</string>
     <string name="notification_permission_message">Jellyfin uses notifications for music and audiobook playback controls (lock screen and notification shade).\n\nIf you change your mind later, you can enable it from App Info → Permissions → Notifications.</string>
@@ -1598,7 +1575,6 @@
     <string name="section_movies">Movies</string>
     <string name="section_music">Music</string>
     <string name="filter_all_libraries">All libraries</string>
-    <string name="filter_all_audiobooks">All audiobooks</string>
     <string name="section_boxset">Box Sets</string>
     <string name="section_tv_shows">TV Shows</string>
     <string name="section_books">Books</string>
@@ -2500,11 +2476,9 @@
     <string name="cd_run_task">Run task</string>
 
     <string name="tab_jellyfin">Jellyfin</string>
-    <string name="tab_abs">ABS</string>
     <string name="server_section_active">Active Server</string>
     <string name="server_section_saved">Saved Servers</string>
 
-    <string name="error_address_already_exists">Address already exists</string>
 
     <string name="task_never_run">Never run</string>
     <string name="task_just_now">just now</string>
@@ -2524,7 +2498,6 @@
 
     <string name="state_loading_data">Loading data…</string>
     <string name="action_remove">Remove</string>
-    <string name="cd_audiobookshelf">Audiobookshelf</string>
     <string name="cd_tmdb">TMDB</string>
     <string name="cd_mdblist">MDBList</string>
     <string name="cd_omdb">OMDb</string>
@@ -2532,7 +2505,6 @@
     <string name="cd_wikidata">Wikidata</string>
     <string name="cd_subtitledb">TheSubtitleDB</string>
 
-    <string name="duration_hours_fmt">%.0f hrs</string>
 
     <string name="cd_manage_addresses">Manage Addresses</string>
     <string name="cd_add_address">Add address</string>
@@ -2562,59 +2534,6 @@
     <string name="pref_buffer_size_value_fmt">%1$s · %2$s</string>
 
     <!--Audiobookshelf Libraries / Item Screens-->
-    <string name="abs_connect_title">Connect to Audiobookshelf</string>
-    <string name="abs_connect_button">Connect</string>
-    <string name="abs_tab_series">Series</string>
-    <string name="abs_action_browse">Browse</string>
-    <string name="abs_placeholder_server_url">https://abs.example.com</string>
-    <string name="abs_no_libraries_found">No libraries found</string>
-    <string name="abs_no_items_in_library">No items in library</string>
-    <string name="abs_no_personalized_content">No personalized content available</string>
-    <string name="abs_no_series_found">No series found</string>
-    <string name="abs_sort_option_author">Author</string>
-    <string name="abs_sort_option_author_first_last">Author (First Last)</string>
-    <string name="abs_sort_option_author_last_first">Author (Last, First)</string>
-    <string name="abs_sort_option_publish_year">Publish Year</string>
-    <string name="abs_sort_option_size">Size</string>
-    <string name="abs_sort_option_duration">Duration</string>
-    <string name="abs_sort_option_episodes">Episode Count</string>
-    <string name="abs_sort_option_progress_updated">Progress: Last Updated</string>
-    <string name="abs_sort_option_progress_started">Progress: Started Date</string>
-    <string name="abs_sort_option_progress_finished">Progress: Finished Date</string>
-    <string name="abs_sort_option_name">Name</string>
-    <string name="abs_sort_option_book_count">Number of Books</string>
-    <string name="abs_sort_option_last_book_added">Last Book Added</string>
-    <string name="abs_sort_option_last_book_updated">Last Book Updated</string>
-    <string name="abs_sort_option_total_duration">Total Duration</string>
-    <string name="abs_filter_progress">Progress</string>
-    <string name="abs_filter_in_progress">In Progress</string>
-    <string name="abs_filter_not_started">Not Started</string>
-    <string name="abs_filter_not_finished">Not Finished</string>
-    <string name="abs_filter_series_hint">Search series</string>
-    <string name="abs_filter_authors">Authors</string>
-    <string name="abs_filter_authors_hint">Search authors</string>
-    <string name="abs_filter_narrators">Narrators</string>
-    <string name="abs_filter_narrators_hint">Search narrators</string>
-    <string name="abs_filter_languages">Languages</string>
-    <string name="abs_filter_languages_hint">Search languages</string>
-    <string name="abs_filter_decades">Decades</string>
-    <string name="abs_filter_decades_hint">Search decades</string>
-    <string name="abs_filter_decade_fmt">%1$ds</string>
-    <string name="abs_filter_abridged">Abridged</string>
-    <string name="abs_filter_explicit">Explicit</string>
-    <string name="abs_recently_added_series">Recently Added Series</string>
-    <string name="abs_error_load_item">Failed to load item</string>
-    <string name="abs_error_load_series">Failed to load series</string>
-    <string name="abs_included_in_series">Included in Series</string>
-    <string name="abs_sort_episodes_title">Sort Episodes</string>
-    <string name="abs_sort_pub_date">Pub Date</string>
-    <string name="abs_sort_title">Title</string>
-    <string name="abs_sort_season">Season</string>
-    <string name="abs_sort_episode">Episode</string>
-    <string name="abs_sort_filename">Filename</string>
-    <string name="abs_narrated_by">Narrated by: </string>
-    <string name="abs_label_episodes">EPISODES</string>
-    <string name="abs_label_chapters">CHAPTERS</string>
 
     <!--Audiobookshelf Player-->
     <string name="abs_now_playing">NOW PLAYING</string>
@@ -2632,203 +2551,27 @@
     <string name="cd_sleep_timer_chapter_later">Stop one chapter later</string>
     <string name="abs_skip_silence">SKIP SILENCE</string>
     <string name="cd_abs_chapters">Chapters</string>
-    <string name="abs_bookmarks_title">Bookmarks</string>
-    <string name="abs_bookmarks_empty">No bookmarks yet for this title.</string>
-    <string name="abs_bookmark_untitled">Untitled bookmark</string>
-    <string name="abs_bookmark_delete">Delete bookmark</string>
-    <string name="abs_bookmark_title_hint">Bookmark name</string>
-    <string name="abs_bookmark_add_at_fmt">Add bookmark at %1$s</string>
-    <string name="cd_abs_bookmarks">Bookmarks</string>
     <string name="abs_skip_silence_title">Skip silence</string>
-    <string name="abs_volume_boost_title">Volume boost</string>
     <string name="abs_volume_boost">VOLUME BOOST</string>
     <string name="abs_playback_speed_label">PLAYBACK SPEED</string>
-    <string name="abs_total_listening_time">TOTAL LISTENING TIME</string>
-    <string name="abs_hours_unit">h</string>
-    <string name="abs_minutes_unit">m</string>
 
     <!--Audiobookshelf Accessibility-->
-    <string name="cd_abs_sort">Sort</string>
     <string name="cd_abs_playing">Playing</string>
     <string name="cd_abs_completed">Completed</string>
-    <string name="cd_abs_cover">Cover</string>
-    <string name="cd_abs_cover_fmt">Cover for %1$s</string>
-    <string name="cd_abs_language">Language</string>
-    <string name="cd_abs_explicit">Explicit</string>
-    <string name="cd_abs_abridged">Abridged</string>
-    <string name="cd_abs_open_item_fmt">Open %1$s</string>
-    <string name="cd_abs_view_series">View series</string>
-    <string name="cd_abs_downloaded_delete">Downloaded, tap to delete</string>
-    <string name="cd_abs_download_episode">Download episode</string>
-    <string name="cd_abs_download">Download</string>
     <string name="cd_abs_minimize">Minimize</string>
     <string name="cd_abs_previous_preset">Previous preset</string>
     <string name="cd_abs_next_preset">Next preset</string>
 
     <!--Audiobookshelf Item Header-->
     <string name="abs_finished">Finished</string>
-    <string name="abs_show_less">Show Less</string>
-    <string name="abs_read_more">Read more</string>
-    <string name="abs_overview">Overview</string>
     <string name="abs_details">Details</string>
-    <string name="abs_tags">Tags</string>
     <string name="abs_publisher">Publisher</string>
-    <string name="abs_year">Year</string>
     <string name="abs_by_author_fmt">by %1$s</string>
-    <string name="abs_narrators_title">Narrated by</string>
-    <string name="abs_author_label">Author</string>
-    <plurals name="abs_titles_in_library_fmt">
-        <item quantity="one">%1$d title in your library</item>
-        <item quantity="other">%1$d titles in your library</item>
-    </plurals>
-    <plurals name="abs_series_books_fmt">
-        <item quantity="one">%1$d book</item>
-        <item quantity="other">%1$d books</item>
-    </plurals>
-    <string name="abs_more_by_fmt">More by %1$s</string>
     <string name="abs_narrated_by_fmt">Narrated by %1$s</string>
     <plurals name="abs_chapters_listened_fmt">
         <item quantity="one">%1$d chapter listened</item>
         <item quantity="other">%1$d chapters listened</item>
     </plurals>
-    <string name="abs_now_in">Now in</string>
-    <string name="abs_your_listening">Your listening</string>
-    <string name="abs_listened_label">listened</string>
-    <plurals name="abs_sessions_label">
-        <item quantity="one">session</item>
-        <item quantity="other">sessions</item>
-    </plurals>
-    <string name="abs_last_played_label">last played</string>
-    <plurals name="abs_listening_since_fmt">
-        <item quantity="one">Started %2$s · %1$d listening day</item>
-        <item quantity="other">Started %2$s · %1$d listening days</item>
-    </plurals>
-    <string name="abs_show_sessions">Show sessions</string>
-    <string name="abs_continue_listening_label">Continue listening</string>
-    <string name="abs_remove_from_continue_listening">Remove from Continue Listening</string>
-    <string name="abs_hide_series_from_continue">Hide series</string>
-    <string name="abs_removed_from_continue_listening">Removed from Continue Listening</string>
-    <string name="abs_series_hidden_from_continue">Series hidden from Continue Series</string>
-    <string name="abs_continue_listening_update_failed">Couldn\'t update Continue Listening</string>
-    <string name="action_undo">Undo</string>
-    <string name="rewind_title_fmt">%1$d Rewind</string>
-    <string name="rewind_word">Rewind</string>
-    <string name="rewind_new_badge">NEW</string>
-    <plurals name="rewind_banner_hours">
-        <item quantity="one">%1$d hour. Relive it.</item>
-        <item quantity="other">%1$d hours. Relive them.</item>
-    </plurals>
-    <string name="rewind_press_play">Press play</string>
-    <string name="rewind_hide_banner">Hide until next year</string>
-    <string name="rewind_intro_kicker">AUDIOBOOKSHELF</string>
-    <string name="rewind_intro_title_fmt">Your %1$d,</string>
-    <string name="rewind_intro_title_accent">rewound.</string>
-    <plurals name="rewind_intro_hours">
-        <item quantity="one">%1$d hour of stories.</item>
-        <item quantity="other">%1$d hours of stories.</item>
-    </plurals>
-    <plurals name="rewind_intro_books">
-        <item quantity="one">%1$d book.</item>
-        <item quantity="other">%1$d books.</item>
-    </plurals>
-    <string name="rewind_intro_tail">One year in your ears. Let\'s press play on the highlights.</string>
-    <string name="rewind_start">Start my Rewind</string>
-    <string name="rewind_hours_kicker">TIME WELL LISTENED</string>
-    <string name="rewind_hours_lead">This year you pressed play for</string>
-    <plurals name="rewind_hours_unit">
-        <item quantity="one">hour</item>
-        <item quantity="other">hours</item>
-    </plurals>
-    <plurals name="rewind_days">
-        <item quantity="one">%1$d day</item>
-        <item quantity="other">%1$d days</item>
-    </plurals>
-    <plurals name="rewind_hours_count">
-        <item quantity="one">%1$d hour</item>
-        <item quantity="other">%1$d hours</item>
-    </plurals>
-    <plurals name="rewind_sessions_short">
-        <item quantity="one">%1$s session</item>
-        <item quantity="other">%1$s sessions</item>
-    </plurals>
-    <string name="rewind_nonstop_fmt">%1$s nonstop</string>
-    <string name="rewind_days_hours_pair_fmt">%1$s, %2$s</string>
-    <string name="rewind_hours_compact_fmt">%1$dh</string>
-    <string name="rewind_chart_title">YOUR YEAR, MONTH BY MONTH</string>
-    <string name="rewind_chart_peak_fmt">peak %1$s</string>
-    <string name="rewind_month_share_fmt">%1$d%% of your year</string>
-    <string name="rewind_month_second_fmt">%1$s came second · %2$s</string>
-    <string name="rewind_narrator_books">BOOKS IN THAT VOICE</string>
-    <string name="rewind_rhythm_kicker">YOUR RHYTHM</string>
-    <string name="rewind_rhythm_title_fmt">You showed up on %1$s.</string>
-    <plurals name="rewind_rhythm_days">
-        <item quantity="one">%1$d day</item>
-        <item quantity="other">%1$d days</item>
-    </plurals>
-    <string name="rewind_rhythm_legend">One square a week</string>
-    <string name="rewind_rhythm_less">less</string>
-    <string name="rewind_rhythm_more">more</string>
-    <plurals name="rewind_streak_unit">
-        <item quantity="one">day in a row</item>
-        <item quantity="other">days in a row</item>
-    </plurals>
-    <string name="rewind_streak_label">your longest streak</string>
-    <string name="rewind_rhythm_two_months_fmt">of your year in %1$s and %2$s</string>
-    <string name="rewind_rhythm_one_month_fmt">of your year in %1$s</string>
-    <string name="rewind_rhythm_average">on an average listening day</string>
-    <string name="rewind_rhythm_biggest_fmt">on %1$s, your biggest day</string>
-    <string name="rewind_mix_kicker">YOUR MIX</string>
-    <string name="rewind_mix_title_books">Mostly stories,\nwith a side of talk.</string>
-    <string name="rewind_mix_title_podcasts">Mostly talk,\nwith a side of stories.</string>
-    <string name="rewind_mix_audiobooks">Audiobooks</string>
-    <string name="rewind_mix_podcasts">Podcasts</string>
-    <string name="rewind_percent_fmt">%1$d%%</string>
-    <string name="rewind_author_kicker">YOUR TOP AUTHOR</string>
-    <string name="rewind_author_half">Half your year belonged to</string>
-    <string name="rewind_author_most">Most of your year belonged to</string>
-    <string name="rewind_author_some">You kept coming back to</string>
-    <string name="rewind_author_together_fmt">%1$s together</string>
-    <string name="rewind_author_more">ALSO ON REPEAT</string>
-    <string name="rewind_narrator_kicker">THE VOICE IN YOUR EAR</string>
-    <string name="rewind_narrator_title">One voice kept you company more than any other.</string>
-    <string name="rewind_narrator_time_fmt">read to you for %1$s this year.</string>
-    <string name="rewind_month_kicker">YOUR MARATHON MONTH</string>
-    <string name="rewind_month_title_fmt">%1$s had you\nhooked.</string>
-    <string name="rewind_month_daily_fmt">That\'s about %1$s every day for a whole month.</string>
-    <string name="rewind_longest_kicker">LONGEST FINISH</string>
-    <string name="rewind_longest_title">You went the\ndistance.</string>
-    <string name="rewind_longest_finished">Finished</string>
-    <string name="rewind_longest_length_fmt">%1$s long</string>
-    <string name="rewind_longest_date_fmt">Finished %1$s</string>
-    <string name="rewind_genres_kicker">YOUR TOP SHELVES</string>
-    <string name="rewind_genres_title">The stories\nyou chased.</string>
-    <string name="rewind_finale_title_fmt">That was your %1$d.</string>
-    <string name="rewind_image_kicker_fmt">MY %1$d</string>
-    <string name="rewind_image_of_stories">of stories</string>
-    <string name="rewind_image_month_fmt">%1$s · %2$s</string>
-    <string name="rewind_image_longest_fmt">Longest finish · %1$s</string>
-    <string name="rewind_card_top_author">TOP AUTHOR</string>
-    <string name="rewind_card_top_voice">TOP VOICE</string>
-    <string name="rewind_card_books">BOOKS</string>
-    <string name="rewind_card_books_fmt">%1$d · %2$d finished</string>
-    <string name="rewind_card_month">MARATHON MONTH</string>
-    <string name="rewind_share">Share</string>
-    <string name="rewind_save">Save</string>
-    <string name="rewind_saved">Saved to Pictures/Jellyfin</string>
-    <string name="rewind_save_failed">Couldn\'t save the image</string>
-    <string name="rewind_watch_again">Watch again</string>
-    <string name="rewind_share_failed">Couldn\'t create the image</string>
-    <string name="rewind_empty_title">Nothing to rewind yet</string>
-    <string name="rewind_empty_body">Listen to something on Audiobookshelf and your %1$d Rewind will fill up.</string>
-    <string name="rewind_error">Couldn\'t load your Rewind</string>
-    <string name="abs_latest_episode_label">Latest episode</string>
-    <string name="abs_first_episode_label">First episode</string>
-    <string name="abs_next_unplayed_label">Next unplayed</string>
-    <string name="abs_episode_type_bonus">Bonus</string>
-    <string name="abs_episode_type_trailer">Trailer</string>
-    <string name="abs_play_latest">Play latest</string>
-    <string name="abs_from_episode_one">From episode 1</string>
-    <string name="abs_latest_short">Latest</string>
 
     <!--Request Confirmation Dialog-->
     <string name="music_disc_number_fmt">Disc %1$d</string>
@@ -2836,7 +2579,6 @@
         <item quantity="one">%1$d track</item>
         <item quantity="other">%1$d tracks</item>
     </plurals>
-    <string name="abs_book_sequence_fmt">Book %1$s</string>
     <string name="episode_airs_on_fmt">Airs on %1$s</string>
     <string name="action_browse_media">Browse Media</string>
     <string name="music_delete_playlist_message">Are you sure you want to delete \"%1$s\"? This cannot be undone.</string>
@@ -2874,8 +2616,6 @@
 
     <!--Home Screen-->
     <string name="home_downloaded_audiobooks">Downloaded Audiobooks</string>
-    <string name="home_downloaded_jellyfin_audiobooks">Downloaded Audiobooks (Jellyfin)</string>
-    <string name="home_downloaded_episodes">Downloaded Episodes</string>
     <string name="home_genre_top_movies_fmt">Top %1$s Movies</string>
     <string name="home_genre_top_series_fmt">Top %1$s Series</string>
     <string name="home_best_of_studio_fmt">Best of %1$s</string>
@@ -2898,13 +2638,11 @@
     <string name="section_videos">Videos</string>
     <string name="section_download_audiobooks">Audiobooks</string>
     <string name="section_download_books">Books</string>
-    <string name="section_download_podcasts">Podcasts</string>
     <string name="section_download_music">Music</string>
 
     <!--Server Management-->
     <string name="server_version_fmt">v%1$s</string>
     <string name="server_active_connection">Active Connection</string>
-    <string name="server_no_alternate_addresses">No alternate addresses configured.</string>
     <string name="server_unsupported_version">This server runs Jellyfin %1$s. This app needs %2$s or newer.</string>
     <string name="server_unsupported_version_unknown">This server\'s Jellyfin version could not be read. This app needs %1$s or newer.</string>
     <string name="server_unsupported_title">Server needs updating</string>
@@ -2913,18 +2651,11 @@
     <string name="server_unsupported_switch_account">Switch account</string>
     <string name="section_library_overview">Library Overview</string>
     <string name="section_active_services">Active Services</string>
-    <string name="section_activity">Activity</string>
-    <string name="section_library_header">Library</string>
     <string name="stat_series">Series</string>
     <string name="stat_collections">Collections</string>
     <string name="role_admin">Admin</string>
     <string name="label_unlimited">Unlimited</string>
     <string name="time_today">Today</string>
-    <string name="time_this_week">This Week</string>
-    <string name="time_this_month">This Month</string>
-    <string name="stat_current_streak">Current Streak</string>
-    <string name="stat_best_streak">Best Streak</string>
-    <string name="stat_days_active">Days Active</string>
     <string name="cd_server_options">Server Options</string>
     <string name="cd_security_warning">Security Warning</string>
 
@@ -2938,7 +2669,6 @@
         <item quantity="one">+ %1$d backup route</item>
         <item quantity="other">+ %1$d backup routes</item>
     </plurals>
-    <string name="service_label_abs">ABS</string>
     <string name="service_label_tmdb">TMDB</string>
     <string name="service_label_mdblist">MDBList</string>
     <string name="service_label_omdb">OMDb</string>
@@ -2966,16 +2696,8 @@
     <string name="storage_used_fmt">%1$s used</string>
     <string name="storage_free_fmt">%1$s free</string>
     <string name="storage_percent_used_fmt">%1$d%%</string>
-    <string name="stat_items">Items</string>
-    <string name="stat_content">Content</string>
-    <string name="stat_audiobooks">Audiobooks</string>
-    <string name="stat_podcasts">Podcasts</string>
-    <string name="stat_in_progress">In Progress</string>
-    <string name="stat_libraries">Libraries</string>
-    <string name="abs_days_unit">d</string>
 
     <!--Search-->
-    <string name="section_audiobooks_podcasts">Audiobooks &amp; Podcasts</string>
 
     <!--Special Features - Extra Types (missing)-->
     <string name="extra_type_theme_song">Theme Song</string>
@@ -3003,15 +2725,12 @@
     <!--Notifications-->
     <string name="notif_channel_downloads">Downloads</string>
     <string name="notif_channel_downloads_desc">Background download tasks</string>
-    <string name="notif_channel_audiobook_downloads">Audiobook Downloads</string>
     <string name="notif_downloads_in_progress">Downloads in progress</string>
     <string name="notif_downloads_finished">Downloads finished</string>
     <string name="notif_download_complete">Download complete</string>
     <string name="notif_download_complete_size_fmt">Download complete • %1$s</string>
     <string name="notif_download_failed">Download failed</string>
     <string name="notif_download_failed_reason_fmt">Download failed: %1$s</string>
-    <string name="notif_untitled_audiobook">Audiobook</string>
-    <string name="notif_track_progress_fmt">Track %1$d/%2$d</string>
     <string name="notif_download_progress_fmt">%1$s / %2$s</string>
     <string name="notif_download_starting">Starting…</string>
     <string name="notif_action_pause">Pause</string>
@@ -3020,16 +2739,12 @@
     <string name="error_no_jellyfin_session">No active Jellyfin session. Sign in to Jellyfin first.</string>
     <string name="error_server_connect_failed_fmt">Failed to connect to server: %1$s</string>
     <string name="error_login_failed_fmt">Login failed: %1$s</string>
-    <string name="error_abs_server_unreachable">Could not connect. Please verify this is a valid Audiobookshelf server.</string>
-    <string name="error_invalid_username_password">Invalid username or password.</string>
     <string name="error_username_required">Username is required</string>
     <string name="error_failed_load_channels">Failed to load channels</string>
     <string name="error_failed_check_livetv">Failed to check Live TV access</string>
     <string name="error_content_unavailable_server">Content not available on this server</string>
     <string name="error_invalid_person_id">Invalid or missing Person ID</string>
     <string name="error_person_not_found">Person not found</string>
-    <string name="error_server_url_not_available">Server URL not available</string>
-    <string name="error_server_url_required">Server URL is required</string>
     <string name="error_not_valid_jellyfin_fmt">Not a valid Jellyfin server: %1$s</string>
     <string name="error_connect_to_server_fmt">Failed to connect to %1$s: %2$s</string>
     <string name="error_server_not_found_login">Server not found. Please login again.</string>
@@ -3293,7 +3008,6 @@
     <!-- Library Tabs -->
     <string name="music_tab_home">Home</string>
     <string name="nav_home">Home</string>
-    <string name="nav_audiobooks">Audiobooks</string>
     <string name="music_tab_playlists">Playlists</string>
     <string name="music_tab_album_artists">Album Artists</string>
     <string name="music_tab_artists">Artists</string>
@@ -3475,7 +3189,6 @@
     <string name="home_load_failed">Couldn\'t reach your server. Check your connection and try again.</string>
     <string name="item_error_no_route">Your server isn\'t reachable from this network.</string>
     <string name="service_unreachable_fmt">Can\'t reach %1$s. Showing saved content.</string>
-    <string name="service_name_audiobookshelf" translatable="false">Audiobookshelf</string>
     <string name="item_error_offline">This item isn\'t available offline.</string>
     <string name="item_error_connection">Couldn\'t reach your server. Check your connection and try again.</string>
     <string name="item_error_not_found">Item not found.</string>
@@ -3491,12 +3204,6 @@
     <string name="local_network_permission_grant">Grant permission</string>
     <string name="local_network_permission_offline_body">Jellyfin can\'t reach your server because local network access is turned off. Grant it to reconnect.</string>
     <string name="local_network_permission_settings">Open settings</string>
-    <string name="local_network_permission_discovery_body">No servers were found. Grant local network access so Jellyfin can search your network.</string>
-    <string name="error_address_different_audiobookshelf">That address belongs to a different Audiobookshelf server.</string>
-    <string name="error_verify_audiobookshelf_failed">Could not verify Audiobookshelf server at this address.</string>
-    <string name="unverified_address_title">Can\'t confirm this server</string>
-    <string name="unverified_address_message">We reached a server at %1$s, but couldn\'t confirm it\'s the same one you\'re signed in to. Add it anyway?</string>
-    <string name="unverified_address_confirm">Add anyway</string>
 
     <string name="pref_view_logs">View logs</string>
     <string name="pref_view_logs_summary">Watch app activity live</string>
@@ -3601,18 +3308,12 @@
     <string name="media_info_section_video">Video</string>
     <string name="media_info_section_audio">Audio</string>
     <string name="media_info_section_subtitles">Subtitles</string>
-    <string name="media_info_section_book">Book</string>
-    <string name="media_info_section_audio_files">Audio files</string>
     <string name="media_info_section_extras">Also in the file</string>
-    <string name="media_info_section_feed">Feed</string>
     <string name="media_info_label_container">Container</string>
     <string name="media_info_label_size">Size</string>
-    <string name="media_info_label_total_size">Total size</string>
     <string name="media_info_label_bitrate">Bitrate</string>
     <string name="media_info_label_duration">Duration</string>
     <string name="media_info_label_path">Path</string>
-    <string name="media_info_label_folder">Folder</string>
-    <string name="media_info_label_file_name">File name</string>
     <string name="media_info_label_album">Album</string>
     <string name="media_info_label_codec">Codec</string>
     <string name="media_info_label_profile">Profile</string>
@@ -3638,14 +3339,6 @@
     <string name="media_info_label_forced">Forced</string>
     <string name="media_info_label_external">External</string>
     <string name="media_info_label_hearing_impaired">Hearing impaired</string>
-    <string name="media_info_label_format">Format</string>
-    <string name="media_info_label_time_base">Time base</string>
-    <string name="media_info_label_mime_type">MIME type</string>
-    <string name="media_info_label_audio_files">Audio files</string>
-    <string name="media_info_label_library_files">Library files</string>
-    <string name="media_info_label_published">Published</string>
-    <string name="media_info_label_enclosure_type">Enclosure type</string>
-    <string name="media_info_label_enclosure_size">Enclosure size</string>
     <string name="media_info_label_embedded_artwork">Embedded artwork</string>
     <string name="media_info_label_lyrics">Lyrics</string>
     <string name="media_info_group_dolby_vision">Dolby Vision</string>

@@ -279,21 +279,15 @@
     <string name="tab_tv_shows">टीवी शो</string>
     <string name="empty_genre_movies">इस शैली में कोई फ़िल्म नहीं मिली</string>
     <string name="empty_genre_tv">इस शैली में कोई टीवी शो नहीं मिला</string>
-    <string name="empty_genre_audiobooks">इस शैली में कोई ऑडियोबुक नहीं मिली</string>
-    <string name="empty_genre_podcasts">इस शैली में कोई पॉडकास्ट नहीं मिला</string>
     <string name="search_no_results">कोई परिणाम नहीं मिला</string>
     <string name="search_placeholder">फ़िल्में और टीवी शो खोजें</string>
     <string name="cd_clear">स्पष्ट</string>
-    <string name="filter_audiobooks">ऑडियो पुस्तकें</string>
     <string name="explore_genres">शैलियों का अन्वेषण करें</string>
     <plurals name="search_results_count_fmt">
         <item quantity="one">%1$d परिणाम मिले</item>
         <item quantity="other">%1$d परिणाम मिले</item>
     </plurals>
     <string name="cd_watched">देखे</string>
-    <string name="cd_finished">खत्म</string>
-    <string name="media_type_book">किताब</string>
-    <string name="media_type_podcast">पॉडकास्ट</string>
     <string name="appearance_title">उपस्थिति</string>
     <string name="settings_group_theme">विषय</string>
     <string name="pref_theme_mode_title">थीम मोड</string>
@@ -414,10 +408,6 @@
     <string name="label_login_method">लॉगिन विधि</string>
     <string name="login_method_jellyfin">जेलीफ़िन खाता</string>
     <string name="login_method_local">स्थानीय खाता</string>
-    <string name="placeholder_username">उपयोगकर्ता नाम</string>
-    <string name="cd_show_password">पासवर्ड दिखाए</string>
-    <string name="cd_hide_password">पासवर्ड छिपाएं</string>
-    <string name="btn_login">लॉग इन करें</string>
     <string name="licenses_title">ओपन सोर्स लाइसेंस</string>
     <string name="licenses_header_title">मुक्त स्रोत निर्भरताएँ</string>
     <string name="licenses_header_subtitle">यह ऐप निम्नलिखित ओपन सोर्स लाइब्रेरीज़ का उपयोग करता है</string>
@@ -440,9 +430,6 @@
     <string name="offline_mode_no_connection">ऑफ़लाइन (कोई कनेक्शन नहीं)</string>
     <string name="offline_mode_manual">मैन्युअल रूप से सक्षम</string>
     <string name="offline_mode_force">ऑफ़लाइन मोड को बाध्य करें</string>
-    <string name="pref_audiobookshelf">ऑडियोबुकशेल्फ़</string>
-    <string name="audiobookshelf_connect">ऑडियोबुक ब्राउज़ करने के लिए कनेक्ट करें</string>
-    <string name="error_audiobookshelf_logout_failed_fmt">ऑडियोबुकशेल्फ़ से डिस्कनेक्ट करने में विफल: %1$s</string>
     <string name="notification_permission_title">सूचनाएं सक्षम करें</string>
     <string name="notification_permission_message">ऑडियोबुक या पॉडकास्ट चलाने के दौरान आपके नोटिफिकेशन पैनल और लॉक स्क्रीन में मीडिया प्लेयर दिखाने के लिए Jellyfin को नोटिफिकेशन अनुमति की आवश्यकता होती है।\n\nयदि आप बाद में अपना मन बदलते हैं, तो आप इसे ऐप जानकारी → अनुमतियाँ → अधिसूचनाओं से मैन्युअल रूप से सक्षम कर सकते हैं।</string>
     <string name="notification_permission_yes">अनुमति दें</string>

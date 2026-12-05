@@ -3,9 +3,6 @@ package com.makd.afinity.data.database
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
-import com.makd.afinity.data.database.dao.AbsDownloadDao
-import com.makd.afinity.data.database.dao.AudibleRatingDao
-import com.makd.afinity.data.database.dao.AudiobookshelfDao
 import com.makd.afinity.data.database.dao.BookAnnotationDao
 import com.makd.afinity.data.database.dao.BookDao
 import com.makd.afinity.data.database.dao.CustomHomeSectionDao
@@ -39,7 +36,6 @@ import com.makd.afinity.data.database.dao.UserDataDao
 import com.makd.afinity.data.database.dao.VideoDao
 import com.makd.afinity.data.database.dao.WikidataAwardsDao
 import com.makd.afinity.data.database.dao.WikidataFranchiseDao
-import com.makd.afinity.data.database.entities.AbsDownloadEntity
 import com.makd.afinity.data.database.entities.AfinityAudiobookPartDto
 import com.makd.afinity.data.database.entities.AfinityBookDto
 import com.makd.afinity.data.database.entities.AfinityEpisodeDto
@@ -52,14 +48,6 @@ import com.makd.afinity.data.database.entities.AfinityShowDto
 import com.makd.afinity.data.database.entities.AfinitySourceDto
 import com.makd.afinity.data.database.entities.AfinityTrickplayInfoDto
 import com.makd.afinity.data.database.entities.AfinityVideoDto
-import com.makd.afinity.data.database.entities.AudibleRatingEntity
-import com.makd.afinity.data.database.entities.AudiobookshelfAddressEntity
-import com.makd.afinity.data.database.entities.AudiobookshelfBookmarkEntity
-import com.makd.afinity.data.database.entities.AudiobookshelfConfigEntity
-import com.makd.afinity.data.database.entities.AudiobookshelfEpisodeEntity
-import com.makd.afinity.data.database.entities.AudiobookshelfItemEntity
-import com.makd.afinity.data.database.entities.AudiobookshelfLibraryEntity
-import com.makd.afinity.data.database.entities.AudiobookshelfProgressEntity
 import com.makd.afinity.data.database.entities.BookAnnotationEntity
 import com.makd.afinity.data.database.entities.CustomHomeSectionEntity
 import com.makd.afinity.data.database.entities.DeletedItemEntity
@@ -116,17 +104,8 @@ const val AFINITY_DB_VERSION = 94
             AfinitySegmentDto::class,
             AfinityUserDataDto::class,
             DownloadDto::class,
-            AudiobookshelfConfigEntity::class,
-            AudiobookshelfLibraryEntity::class,
-            AudiobookshelfItemEntity::class,
-            AudiobookshelfEpisodeEntity::class,
-            AudiobookshelfProgressEntity::class,
-            AudiobookshelfBookmarkEntity::class,
             ItemMetadataCacheEntity::class,
-            AudiobookshelfAddressEntity::class,
             JellyfinStatsCacheEntity::class,
-            AbsDownloadEntity::class,
-            AudibleRatingEntity::class,
             MusicQueueEntity::class,
             MusicTrackEntity::class,
             MusicAlbumEntity::class,
@@ -184,17 +163,11 @@ abstract class AfinityDatabase : RoomDatabase() {
 
     abstract fun personSectionDao(): PersonSectionDao
 
-    abstract fun audiobookshelfDao(): AudiobookshelfDao
-
     abstract fun itemMetadataCacheDao(): ItemMetadataCacheDao
 
     abstract fun jellyfinStatsDao(): JellyfinStatsDao
 
     abstract fun serverStorageDao(): ServerStorageDao
-
-    abstract fun absDownloadDao(): AbsDownloadDao
-
-    abstract fun audibleRatingDao(): AudibleRatingDao
 
     abstract fun musicQueueDao(): MusicQueueDao
 

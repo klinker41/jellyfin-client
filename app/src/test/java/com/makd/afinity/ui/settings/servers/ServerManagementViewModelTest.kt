@@ -7,7 +7,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import com.makd.afinity.R
-import com.makd.afinity.data.database.dao.AudiobookshelfDao
 import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.manager.Session
 import com.makd.afinity.data.manager.SessionManager
@@ -15,7 +14,6 @@ import com.makd.afinity.data.models.server.ConnectionType
 import com.makd.afinity.data.models.server.Server
 import com.makd.afinity.data.models.server.ServerAddress
 import com.makd.afinity.data.models.user.User
-import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.JellyfinRepository
 import com.makd.afinity.data.repository.PreferencesRepository
@@ -24,13 +22,10 @@ import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.server.ServerRepository
 import com.makd.afinity.testutil.MainDispatcherRule
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
-import com.makd.afinity.util.Locality
-import com.makd.afinity.util.NetworkLocality
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import java.util.UUID
 import javax.inject.Provider
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -82,18 +77,12 @@ class ServerManagementViewModelTest {
                 coEvery { getServerAddresses(server2.id) } returns
                     listOf(ServerAddress(testUuid(11), server2.id, server2.address))
             }
-        val audiobookshelfDao: AudiobookshelfDao =
-            mockk(relaxed = true) {
-                coEvery { getConfig(any(), any()) } returns null
-                coEvery { getAddresses(any(), any()) } returns emptyList()
-            }
         val securePreferencesRepository: SecurePreferencesRepository =
             mockk(relaxed = true) {
                 coEvery { getTmdbApiKey(any(), any()) } returns null
                 coEvery { getMdbListApiKey(any(), any()) } returns null
                 coEvery { getOmdbApiKey(any(), any()) } returns null
                 coEvery { getLastFmApiKey(any(), any()) } returns null
-                coEvery { getCachedAudiobookshelfServerUrl() } returns null
             }
         val preferencesRepository: PreferencesRepository = mockk(relaxed = true)
         val authRepository: AuthRepository =
@@ -104,16 +93,10 @@ class ServerManagementViewModelTest {
             mockk(relaxed = true) {
                 every { currentBaseUrl } returns MutableStateFlow(server1.address)
             }
-        val audiobookshelfRepository: AudiobookshelfRepository = mockk(relaxed = true)
         val jellyfinRepository: JellyfinRepository =
             mockk(relaxed = true) {
                 every { getServerStorageFlow(any()) } returns kotlinx.coroutines.flow.emptyFlow()
                 every { getLibraryStatsFlow(any()) } returns kotlinx.coroutines.flow.emptyFlow()
-            }
-        val networkLocality: NetworkLocality =
-            mockk(relaxed = true) {
-                coEvery { resolve("https://home.example.com") } returns Locality.PUBLIC
-                coEvery { resolve("http://192.168.1.20:8096") } returns Locality.ON_LINK
             }
         private val store = ViewModelStore()
 
@@ -127,15 +110,11 @@ class ServerManagementViewModelTest {
                             sessionManager = sessionManager,
                             offlineModeManager = offlineModeManager,
                             databaseRepository = databaseRepository,
-                            audiobookshelfDao = audiobookshelfDao,
                             securePreferencesRepository = securePreferencesRepository,
                             preferencesRepository = preferencesRepository,
                             authRepository = authRepository,
                             serverRepository = serverRepository,
-                            audiobookshelfRepositoryProvider =
-                                Provider { audiobookshelfRepository },
                             jellyfinRepositoryProvider = Provider { jellyfinRepository },
-                            networkLocality = networkLocality,
                         )
                             as T
                 }
@@ -186,23 +165,6 @@ class ServerManagementViewModelTest {
                 coVerify { h.databaseRepository.deleteServer(h.server2.id) }
                 coVerify { h.databaseRepository.clearServerData(h.server2.id) }
                 coVerify { h.securePreferencesRepository.clearAllServerTokens(h.server2.id) }
-            } finally {
-                h.dispose()
-            }
-        }
-
-    @Test
-    fun `deleteAudiobookshelfAddress deletes address`() =
-        runTest(timeout = 30.seconds) {
-            val h = Harness()
-            try {
-                val vm = h.createViewModel()
-                advanceUntilIdle()
-
-                val absId = UUID.randomUUID()
-                vm.deleteAudiobookshelfAddress(absId)
-                advanceUntilIdle()
-                coVerify { h.audiobookshelfDao.deleteAddress(absId) }
             } finally {
                 h.dispose()
             }

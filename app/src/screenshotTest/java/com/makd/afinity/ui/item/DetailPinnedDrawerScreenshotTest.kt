@@ -276,7 +276,6 @@ fun DetailPinnedDrawerBlurredScrolledScreenshotTest() {
                         isOffline = false,
                         favoritesCount = 2,
                         watchlistCount = 0,
-                        isAudiobookshelfAuthenticated = true,
                         hasLiveTvAccess = true,
                         librariesInDrawer = false,
                         libraries = ScreenshotPreviewFixtures.collections,

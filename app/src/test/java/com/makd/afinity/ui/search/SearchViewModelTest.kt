@@ -8,7 +8,6 @@ import com.makd.afinity.data.models.media.AfinityCollection
 import com.makd.afinity.data.models.music.MusicSearchResults
 import com.makd.afinity.data.models.user.AfinityUserDataDto
 import com.makd.afinity.data.repository.AppDataRepository
-import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
@@ -59,7 +58,6 @@ class SearchViewModelTest {
         val librariesFlow = MutableStateFlow<List<AfinityCollection>>(emptyList())
         val userDataOverlayFlow = MutableStateFlow<Map<UUID, AfinityUserDataDto>>(emptyMap())
         val lastUserDataChangedAtFlow = MutableStateFlow(0L)
-        val absAuthFlow = MutableStateFlow(false)
         val mediaChangesFlow =
             MutableSharedFlow<com.makd.afinity.data.manager.MediaChangeEvent>(
                 extraBufferCapacity = 4,
@@ -120,12 +118,6 @@ class SearchViewModelTest {
                 every { userDataOverlay } returns userDataOverlayFlow
                 every { lastUserDataChangedAt } returns lastUserDataChangedAtFlow
             }
-        val audiobookshelfRepository: AudiobookshelfRepository =
-            mockk(relaxed = true) {
-                every { isAuthenticated } returns absAuthFlow
-                every { currentConfig } returns MutableStateFlow(null)
-                every { getLibrariesFlow() } returns MutableStateFlow(emptyList())
-            }
         val mediaChangeManager: MediaChangeManager = mockk {
             every { mediaChanges } returns mediaChangesFlow
         }
@@ -151,7 +143,6 @@ class SearchViewModelTest {
                 context = context,
                 mediaRepository = mediaRepository,
                 appDataRepository = appDataRepository,
-                audiobookshelfRepository = audiobookshelfRepository,
                 mediaChangeManager = mediaChangeManager,
                 downloadRepository = downloadRepository,
                 userDataRepository = userDataRepository,

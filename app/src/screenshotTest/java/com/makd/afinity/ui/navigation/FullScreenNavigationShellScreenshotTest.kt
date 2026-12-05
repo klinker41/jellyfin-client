@@ -55,7 +55,7 @@ fun NavigationShellFullScreenScreenshotTest() {
                 Destination.HOME,
                 Destination.FAVORITES,
                 Destination.WATCHLIST,
-                Destination.AUDIOBOOKS,
+                Destination.LIVE_TV,
             )
 
         NavigationSuiteScaffold(

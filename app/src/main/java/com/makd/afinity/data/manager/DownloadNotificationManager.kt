@@ -41,9 +41,6 @@ constructor(@param:ApplicationContext private val context: Context) {
     fun cancelActionIntent(downloadId: UUID): PendingIntent =
         actionIntent(DownloadActionReceiver.ACTION_CANCEL, downloadId)
 
-    fun absCancelActionIntent(downloadId: UUID): PendingIntent =
-        actionIntent(DownloadActionReceiver.ACTION_ABS_CANCEL, downloadId)
-
     private fun actionIntent(action: String, downloadId: UUID): PendingIntent {
         val intent =
             Intent(context, DownloadActionReceiver::class.java).apply {

@@ -10,12 +10,9 @@ import com.makd.afinity.cast.CastSessionState
 import com.makd.afinity.data.audiobooks.AudiobookDownloadStore
 import com.makd.afinity.data.audiobooks.JellyfinAudiobookLoader
 import com.makd.afinity.data.manager.SessionManager
-import com.makd.afinity.data.models.audiobookshelf.AudioTrack
-import com.makd.afinity.data.models.audiobookshelf.PlaybackSession
 import com.makd.afinity.data.models.common.CollectionType
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.AfinityImages
-import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.player.ContinueListeningQueue
 import com.makd.afinity.player.LibraryPlaybackSpeedStore
@@ -24,7 +21,6 @@ import com.makd.afinity.player.audiobook.JellyfinAudiobookStarter
 import com.makd.afinity.testutil.MainDispatcherRule
 import com.makd.afinity.testutil.TestMediaFixtures.testCollection
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
-import com.makd.afinity.util.NetworkConnectivityMonitor
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -33,7 +29,6 @@ import java.util.UUID
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -65,23 +60,12 @@ class AudiobookshelfLibrarySpeedTest {
             mockk(relaxed = true) { every { castState } returns castStateFlow }
         val sessionManager: SessionManager =
             mockk(relaxed = true) { every { currentSession } returns MutableStateFlow(null) }
-        val absRepository: AudiobookshelfRepository =
-            mockk(relaxed = true) {
-                every { isAuthenticated } returns MutableStateFlow(true)
-                coEvery { getCachedItem(any()) } returns null
-            }
         val player =
             AudiobookshelfPlayer(
                 context = context,
                 playbackManager = playbackManager,
-                securePreferencesRepository = mockk(relaxed = true),
-                audiobookshelfRepository = absRepository,
                 sessionManager = sessionManager,
-                absSyncScheduler = mockk(relaxed = true),
                 musicPlaybackManager = mockk(relaxed = true),
-                progressSyncer = mockk(relaxed = true),
-                preferencesRepository = mockk(relaxed = true),
-                networkConnectivityMonitor = mockk<NetworkConnectivityMonitor>(relaxed = true),
                 castManager = dagger.Lazy { castManager },
                 jellyfinReporter = mockk<JellyfinAudiobookReporter>(relaxed = true),
                 libraryPlaybackSpeedStore = speedStore,
@@ -89,31 +73,6 @@ class AudiobookshelfLibrarySpeedTest {
                 settings = AudiobookPlayerSettings(context),
             )
     }
-
-    private fun testSession(id: String, libraryId: String, mediaType: String) =
-        PlaybackSession(
-            id = id,
-            userId = "u1",
-            libraryId = libraryId,
-            libraryItemId = "item-$id",
-            mediaType = mediaType,
-            displayTitle = "Title $id",
-            duration = 120.0,
-            playMethod = 0,
-            startTime = 0.0,
-            currentTime = 0.0,
-            startedAt = 1L,
-            updatedAt = 2L,
-            audioTracks =
-                listOf(
-                    AudioTrack(
-                        index = 0,
-                        startOffset = 0.0,
-                        duration = 120.0,
-                        contentUrl = "/audio.mp3",
-                    ),
-                ),
-        )
 
     private fun testAudiobook(id: UUID, parentId: UUID?) =
         AfinityAudiobook(
@@ -145,35 +104,6 @@ class AudiobookshelfLibrarySpeedTest {
             discNumber = null,
             container = "m4b",
         )
-
-    @Test
-    fun `ABS book and podcast libraries store and restore independent playback speeds`() = runTest {
-        val h = Harness(this)
-
-        val bookSession = testSession("s-book", "abs-lib-books", "book")
-        val podcastSession = testSession("s-pod", "abs-lib-podcasts", "podcast")
-
-        // Book library starts at 1.0x and user sets 1.25x
-        val preparedBook1 = h.player.prepareSession(bookSession, "https://abs.example.com")!!
-        assertEquals(1.0f, preparedBook1.playbackSpeed, 0.001f)
-        h.player.setPlaybackSpeed(1.25f)
-        advanceUntilIdle()
-        assertEquals(1.25f, h.playbackManager.playbackState.value.playbackSpeed, 0.001f)
-
-        // Switching to podcast library does NOT inherit book speed; starts at 1.0x and sets 1.8x
-        val preparedPodcast = h.player.prepareSession(podcastSession, "https://abs.example.com")!!
-        assertEquals(1.0f, preparedPodcast.playbackSpeed, 0.001f)
-        assertEquals(1.0f, h.playbackManager.playbackState.value.playbackSpeed, 0.001f)
-        h.player.setPlaybackSpeed(1.8f)
-        advanceUntilIdle()
-
-        // Returning to book library restores 1.25x even after clearSession()
-        h.playbackManager.clearSession()
-        assertEquals(1.0f, h.playbackManager.playbackState.value.playbackSpeed, 0.001f)
-        val preparedBook2 = h.player.prepareSession(bookSession, "https://abs.example.com")!!
-        assertEquals(1.25f, preparedBook2.playbackSpeed, 0.001f)
-        assertEquals(1.25f, h.playbackManager.playbackState.value.playbackSpeed, 0.001f)
-    }
 
     @Test
     fun `Jellyfin audiobook libraries store independent speeds and resolve via ancestors when nested`() =

@@ -8,8 +8,6 @@ import com.makd.afinity.data.manager.DownloadPermissions
 import com.makd.afinity.data.manager.MediaChangeManager
 import com.makd.afinity.data.manager.putFrom
 import com.makd.afinity.data.manager.resolveChangedItems
-import com.makd.afinity.data.models.audiobookshelf.Library
-import com.makd.afinity.data.models.audiobookshelf.LibraryItem
 import com.makd.afinity.data.models.common.CollectionType
 import com.makd.afinity.data.models.download.DownloadInfo
 import com.makd.afinity.data.models.extensions.toAfinityItem
@@ -29,7 +27,6 @@ import com.makd.afinity.data.models.media.UserDataPatch
 import com.makd.afinity.data.models.media.groupedIntoBooks
 import com.makd.afinity.data.models.music.MusicSearchResults
 import com.makd.afinity.data.repository.AppDataRepository
-import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.FieldSets
 import com.makd.afinity.data.repository.auth.AuthRepository
@@ -58,7 +55,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -73,7 +69,6 @@ constructor(
     @param:ApplicationContext private val context: Context,
     private val mediaRepository: MediaRepository,
     private val appDataRepository: AppDataRepository,
-    private val audiobookshelfRepository: AudiobookshelfRepository,
     private val mediaChangeManager: MediaChangeManager,
     private val downloadRepository: DownloadRepository,
     private val userDataRepository: UserDataRepository,
@@ -98,8 +93,6 @@ constructor(
             if (results === state.searchResults && episodes === state.episodeResults) state
             else state.copy(searchResults = results, episodeResults = episodes)
         }
-
-    val isAudiobookshelfAuthenticated = audiobookshelfRepository.isAuthenticated
 
     private val episodeSelection =
         EpisodeSelection(
@@ -134,7 +127,6 @@ constructor(
 
     private var searchJob: Job? = null
     private var episodeSearchJob: Job? = null
-    private var audiobookshelfSearchJob: Job? = null
     private var musicSearchJob: Job? = null
     private var genresJob: Job? = null
 
@@ -161,26 +153,6 @@ constructor(
                     }
                 } else {
                     _uiState.value = SearchUiState()
-                }
-            }
-        }
-
-        viewModelScope.launch {
-            audiobookshelfRepository.currentConfig.collect { config ->
-                _uiState.update { it.copy(audiobookshelfServerUrl = config?.serverUrl) }
-            }
-        }
-
-        viewModelScope.launch {
-            audiobookshelfRepository.getLibrariesFlow().collect { libraries ->
-                _uiState.update { state ->
-                    state.copy(
-                        audiobookshelfLibraries = libraries,
-                        selectedAudiobookshelfLibraryId =
-                            state.selectedAudiobookshelfLibraryId?.takeIf { selected ->
-                                libraries.any { it.id == selected }
-                            },
-                    )
                 }
             }
         }
@@ -223,7 +195,6 @@ constructor(
     private fun cancelAllSearchJobs() {
         searchJob?.cancel()
         episodeSearchJob?.cancel()
-        audiobookshelfSearchJob?.cancel()
         musicSearchJob?.cancel()
     }
 
@@ -284,40 +255,6 @@ constructor(
         }
     }
 
-    fun loadAudiobookshelfGenres() {
-        if (!audiobookshelfRepository.isAuthenticated.value) return
-
-        viewModelScope.launch {
-            try {
-                var libraries = audiobookshelfRepository.getLibrariesFlow().first()
-                if (libraries.isEmpty()) {
-                    libraries =
-                        audiobookshelfRepository.refreshLibraries().getOrDefault(emptyList())
-                }
-                val libraryIds = libraries.map { it.id }
-                audiobookshelfRepository
-                    .getGenres(libraryIds)
-                    .fold(
-                        onSuccess = { genres ->
-                            _uiState.update { it.copy(audiobookshelfGenres = genres) }
-                            Timber.d(
-                                "Loaded ${genres.size} Audiobookshelf genres across ${libraryIds.size} libraries",
-                            )
-                        },
-                        onFailure = { error ->
-                            Timber.e(error, "Failed to load Audiobookshelf genres")
-                            _uiState.update { it.copy(audiobookshelfGenres = emptyList()) }
-                        },
-                    )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to load Audiobookshelf genres")
-                _uiState.update { it.copy(audiobookshelfGenres = emptyList()) }
-            }
-        }
-    }
-
     fun refreshResults() {
         if (_uiState.value.searchQuery.trim().length < 2) return
         viewModelScope.launch { runSearchForCurrentFilter() }
@@ -341,11 +278,9 @@ constructor(
                 _uiState.value.copy(
                     searchResults = emptyList(),
                     episodeResults = emptyList(),
-                    audiobookshelfSearchResults = emptyList(),
                     musicSearchResults = null,
                     isSearching = false,
                     isEpisodeSearching = false,
-                    isAudiobookshelfSearching = false,
                     isMusicSearching = false,
                 )
         }
@@ -360,7 +295,6 @@ constructor(
             _uiState.value.copy(
                 selectedLibrary = library,
                 selectedFilter = resolveFilterFor(library, _uiState.value.selectedFilter),
-                audiobookshelfSearchResults = emptyList(),
                 searchResults = emptyList(),
                 episodeResults = emptyList(),
             )
@@ -643,38 +577,16 @@ constructor(
         _uiState.update {
             it.copy(
                 selectedFilter = filter,
-                selectedLibrary =
-                    if (filter == SearchFilter.AUDIOBOOKS) null else it.selectedLibrary,
                 searchResults = emptyList(),
                 episodeResults = emptyList(),
-                audiobookshelfSearchResults = emptyList(),
                 musicSearchResults = null,
                 isSearching = false,
                 isEpisodeSearching = false,
-                isAudiobookshelfSearching = false,
                 isMusicSearching = false,
             )
         }
 
-        when (filter) {
-            SearchFilter.AUDIOBOOKS -> loadAudiobookshelfGenres()
-            else -> loadGenres()
-        }
-
-        runSearchNow()
-    }
-
-    fun selectAudiobookshelfLibrary(libraryId: String?) {
-        if (_uiState.value.selectedAudiobookshelfLibraryId == libraryId) return
-
-        audiobookshelfSearchJob?.cancel()
-        _uiState.update {
-            it.copy(
-                selectedAudiobookshelfLibraryId = libraryId,
-                audiobookshelfSearchResults = emptyList(),
-                isAudiobookshelfSearching = false,
-            )
-        }
+        loadGenres()
 
         runSearchNow()
     }
@@ -687,7 +599,6 @@ constructor(
 
     private suspend fun runSearchForCurrentFilter() = coroutineScope {
         when (_uiState.value.selectedFilter) {
-            SearchFilter.AUDIOBOOKS -> performAudiobookshelfSearch()
             SearchFilter.MUSIC -> performMusicSearch()
             SearchFilter.EPISODES -> performEpisodeSearch()
             SearchFilter.MOVIES,
@@ -699,92 +610,7 @@ constructor(
                 performSearch()
                 searchJob?.join()
                 launch { performEpisodeSearch() }
-                launch { performAudiobookshelfSearch() }
                 launch { performMusicSearch() }
-            }
-        }
-    }
-
-    fun performAudiobookshelfSearch() {
-        if (!audiobookshelfRepository.isAuthenticated.value) return
-
-        val query = _uiState.value.searchQuery.trim()
-        if (query.isEmpty()) return
-
-        audiobookshelfSearchJob?.cancel()
-        audiobookshelfSearchJob = viewModelScope.launch {
-            try {
-                _uiState.update { it.copy(isAudiobookshelfSearching = true) }
-
-                var libraries = audiobookshelfRepository.getLibrariesFlow().first()
-                if (libraries.isEmpty()) {
-                    Timber.d("No cached libraries, refreshing from server")
-                    libraries =
-                        audiobookshelfRepository.refreshLibraries().getOrDefault(emptyList())
-                }
-
-                val isFocused = _uiState.value.selectedFilter == SearchFilter.AUDIOBOOKS
-                val scopedId = _uiState.value.selectedAudiobookshelfLibraryId
-                val targetLibraries =
-                    if (isFocused && scopedId != null) {
-                        libraries.filter { it.id == scopedId }.ifEmpty { libraries }
-                    } else {
-                        libraries
-                    }
-                val limit = if (isFocused) 12 else 6
-
-                Timber.d(
-                    "Searching ${targetLibraries.size} libraries (limit $limit): ${targetLibraries.map { it.name }}",
-                )
-
-                val results =
-                    targetLibraries
-                        .map { library ->
-                            async {
-                                audiobookshelfRepository
-                                    .searchLibrary(library.id, query, limit)
-                                    .onSuccess { response ->
-                                        Timber.d(
-                                            "Library '${library.name}': ${response.book?.size ?: 0} books, ${response.podcast?.size ?: 0} podcasts",
-                                        )
-                                    }
-                                    .onFailure {
-                                        Timber.w(it, "Search failed for library ${library.name}")
-                                    }
-                                    .getOrNull()
-                            }
-                        }
-                        .awaitAll()
-                        .filterNotNull()
-
-                val items =
-                    withContext(Dispatchers.Default) {
-                        results
-                            .flatMap { response ->
-                                val books = response.book?.map { it.libraryItem } ?: emptyList()
-                                val podcasts =
-                                    response.podcast?.map { it.libraryItem } ?: emptyList()
-                                books + podcasts
-                            }
-                            .distinctBy { it.id }
-                    }
-
-                _uiState.update {
-                    it.copy(audiobookshelfSearchResults = items, isAudiobookshelfSearching = false)
-                }
-                Timber.d("Audiobookshelf search completed: ${items.size} results for '$query'")
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-
-                _uiState.update {
-                    it.copy(
-                        audiobookshelfSearchResults = emptyList(),
-                        isAudiobookshelfSearching = false,
-                    )
-                }
-                Timber.e(e, "Error during Audiobookshelf search")
             }
         }
     }
@@ -823,19 +649,10 @@ data class SearchUiState(
     val libraries: List<AfinityCollection> = emptyList(),
     val selectedLibrary: AfinityCollection? = null,
     val selectedFilter: SearchFilter = SearchFilter.ALL,
-    val audiobookshelfLibraries: List<Library> = emptyList(),
-    val selectedAudiobookshelfLibraryId: String? = null,
     val genres: List<String> = emptyList(),
-    val audiobookshelfGenres: List<String> = emptyList(),
-    val audiobookshelfSearchResults: List<LibraryItem> = emptyList(),
-    val isAudiobookshelfSearching: Boolean = false,
-    val audiobookshelfServerUrl: String? = null,
     val musicSearchResults: MusicSearchResults? = null,
     val isMusicSearching: Boolean = false,
-) {
-    val isAudiobookshelfSearchMode: Boolean
-        get() = selectedFilter == SearchFilter.AUDIOBOOKS
-}
+)
 
 enum class SearchFilter {
     ALL,
@@ -846,5 +663,4 @@ enum class SearchFilter {
     BOOKS,
     VIDEOS,
     MUSIC,
-    AUDIOBOOKS,
 }

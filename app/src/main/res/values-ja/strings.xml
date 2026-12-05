@@ -271,20 +271,14 @@
     <string name="tab_tv_shows">テレビ番組</string>
     <string name="empty_genre_movies">このジャンルの映画は見つかりませんでした</string>
     <string name="empty_genre_tv">このジャンルのテレビ番組は見つかりませんでした</string>
-    <string name="empty_genre_audiobooks">このジャンルのオーディオブックは見つかりませんでした</string>
-    <string name="empty_genre_podcasts">このジャンルのポッドキャストは見つかりませんでした</string>
     <string name="search_no_results">結果が見つかりませんでした</string>
     <string name="search_placeholder">映画やテレビ番組を検索する</string>
     <string name="cd_clear">クリア</string>
-    <string name="filter_audiobooks">オーディオブック</string>
     <string name="explore_genres">ジャンルを調べる</string>
     <plurals name="search_results_count_fmt">
         <item quantity="other">%1$d 結果が見つかりました</item>
     </plurals>
     <string name="cd_watched">見た</string>
-    <string name="cd_finished">終了した</string>
-    <string name="media_type_book">本</string>
-    <string name="media_type_podcast">ポッドキャスト</string>
     <string name="appearance_title">外観</string>
     <string name="settings_group_theme">テーマ</string>
     <string name="pref_theme_mode_title">テーマモード</string>
@@ -404,10 +398,6 @@
     <string name="label_login_method">ログイン方法</string>
     <string name="login_method_jellyfin">ジェリーフィンアカウント</string>
     <string name="login_method_local">ローカルアカウント</string>
-    <string name="placeholder_username">ユーザー名</string>
-    <string name="cd_show_password">パスワードを表示</string>
-    <string name="cd_hide_password">パスワードを隠す</string>
-    <string name="btn_login">ログイン</string>
     <string name="licenses_title">オープンソースライセンス</string>
     <string name="licenses_header_title">オープンソースの依存関係</string>
     <string name="licenses_header_subtitle">このアプリは次のオープンソース ライブラリを使用しています</string>
@@ -430,9 +420,6 @@
     <string name="offline_mode_no_connection">オフライン (接続されていません)</string>
     <string name="offline_mode_manual">手動で有効にする</string>
     <string name="offline_mode_force">強制オフラインモード</string>
-    <string name="pref_audiobookshelf">オーディオブック棚</string>
-    <string name="audiobookshelf_connect">接続してオーディオブックを閲覧する</string>
-    <string name="error_audiobookshelf_logout_failed_fmt">オーディオブックシェルフからの切断に失敗しました: %1$s</string>
     <string name="notification_permission_title">通知を有効にする</string>
     <string name="notification_permission_message">Jellyfin では、オーディオブックまたはポッドキャストの再生中に通知パネルとロック画面にメディア プレーヤーを表示するには、通知権限が必要です。\n\n後で気が変わった場合は、[アプリ情報] → [権限] → [通知] から手動で有効にできます。</string>
     <string name="notification_permission_yes">許可する</string>

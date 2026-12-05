@@ -111,29 +111,14 @@ class DestinationRouteTest {
     }
 
     @Test
-    fun audiobookshelfMediaCategoryAndAuthRoutesFormatProperly() {
-        assertEquals("audiobookshelf/login", Destination.createAudiobookshelfLoginRoute())
-        assertEquals("audiobookshelf/libraries", Destination.createAudiobookshelfLibrariesRoute())
+    fun audiobookshelfPlayerRoutesFormatProperly() {
         assertEquals(
-            "audiobookshelf/series-browse",
-            Destination.createAudiobookshelfSeriesListRoute(),
-        )
-        assertEquals(
-            "audiobookshelf/library/l1/Sci%2FFi",
-            Destination.createAudiobookshelfLibraryRoute("l1", "Sci/Fi"),
-        )
-        assertEquals("audiobookshelf/item/ab1", Destination.createAudiobookshelfItemRoute("ab1"))
-        assertEquals(
-            "audiobookshelf/series/s1/l1/Series%2FOne",
-            Destination.createAudiobookshelfSeriesRoute("s1", "l1", "Series/One"),
-        )
-        assertEquals(
-            "audiobookshelf/genre/Non%2FFiction",
-            Destination.createAudiobookshelfGenreResultsRoute("Non/Fiction"),
+            "audiobookshelf/player/item1?source=jellyfin",
+            Destination.createAudiobookshelfPlayerRoute("item1"),
         )
         assertEquals(
             "audiobookshelf/player/item1",
-            Destination.createAudiobookshelfPlayerRoute("item1"),
+            Destination.createAudiobookshelfPlayerRoute("item1", source = null),
         )
         assertEquals(
             "audiobookshelf/player/item1?source=jellyfin&autoPlay=true",
@@ -144,13 +129,10 @@ class DestinationRouteTest {
             ),
         )
         assertEquals(
-            "audiobookshelf/player/item1?episodeId=ep2&startPosition=42.5&episodeSort=asc&includePlayed=true&source=jellyfin",
+            "audiobookshelf/player/item1?startPosition=42.5&source=jellyfin",
             Destination.createAudiobookshelfPlayerRoute(
                 itemId = "item1",
-                episodeId = "ep2",
                 startPosition = 42.5,
-                episodeSort = "asc",
-                includePlayed = true,
                 source = Destination.AUDIOBOOK_SOURCE_JELLYFIN,
             ),
         )

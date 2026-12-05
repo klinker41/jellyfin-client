@@ -19,7 +19,6 @@ data class AudioWidgetState(
     val isSignedIn: Boolean,
     val isLoaded: Boolean,
     val absItemId: String? = null,
-    val absEpisodeId: String? = null,
     val coverUrl: String? = null,
     val continueItems: List<ContinueItem> = emptyList(),
     val isCasting: Boolean = false,
@@ -30,5 +29,4 @@ data class ContinueItem(
     val title: String,
     val subtitle: String?,
     val absItemId: String? = null,
-    val absEpisodeId: String? = null,
 )

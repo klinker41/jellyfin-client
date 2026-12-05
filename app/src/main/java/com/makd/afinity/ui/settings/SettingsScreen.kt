@@ -118,7 +118,6 @@ fun SettingsScreen(
     onBackClick: () -> Unit,
     onAddAccountClick: (serverUrl: String) -> Unit,
     onControlPanelClick: () -> Unit,
-    onAbsItemClick: (String) -> Unit,
     onAddServerClick: () -> Unit,
     onEditServerClick: (serverId: String) -> Unit,
     modifier: Modifier = Modifier,
@@ -733,7 +732,6 @@ fun SettingsScreen(
                     is SettingsPaneDestination.Downloads ->
                         DownloadSettingsScreen(
                             onBackClick = { scope.launch { navigator.navigateBack() } },
-                            onNavigateToAbsItem = onAbsItemClick,
                         )
                     is SettingsPaneDestination.StorageSettings ->
                         StorageSettingsScreen(

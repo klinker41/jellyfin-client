@@ -1,7 +1,7 @@
 package com.makd.afinity.data.models.media
 
 import androidx.compose.runtime.Immutable
-import com.makd.afinity.data.models.audiobookshelf.BookChapter
+import com.makd.afinity.data.models.audiobook.BookChapter
 import java.time.LocalDateTime
 import java.util.UUID
 import org.jellyfin.sdk.model.api.PersonKind

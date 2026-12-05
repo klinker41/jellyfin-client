@@ -275,20 +275,14 @@
     <string name="tab_tv_shows">Serial TV</string>
     <string name="empty_genre_movies">Tidak ada film yang ditemukan dalam genre ini</string>
     <string name="empty_genre_tv">Tidak ada serial TV yang ditemukan dalam genre ini</string>
-    <string name="empty_genre_audiobooks">Tidak ada buku audio yang ditemukan dalam genre ini</string>
-    <string name="empty_genre_podcasts">Tidak ada podcast yang ditemukan dalam genre ini</string>
     <string name="search_no_results">Tidak ada hasil yang ditemukan</string>
     <string name="search_placeholder">Cari</string>
     <string name="cd_clear">Hapus</string>
-    <string name="filter_audiobooks">Buku Audio</string>
     <string name="explore_genres">Jelajahi Genre</string>
     <plurals name="search_results_count_fmt">
         <item quantity="other">%1$d hasil ditemukan</item>
     </plurals>
     <string name="cd_watched">Sudah Ditonton</string>
-    <string name="cd_finished">Selesai</string>
-    <string name="media_type_book">Buku</string>
-    <string name="media_type_podcast">Podcast</string>
     <string name="appearance_title">Tampilan</string>
     <string name="settings_group_theme">Tema</string>
     <string name="pref_theme_mode_title">Mode Tema</string>
@@ -412,10 +406,6 @@
     <string name="label_login_method">Metode Masuk</string>
     <string name="login_method_jellyfin">Akun Jellyfin</string>
     <string name="login_method_local">Akun Lokal</string>
-    <string name="placeholder_username">Nama Pengguna</string>
-    <string name="cd_show_password">Tampilkan kata sandi</string>
-    <string name="cd_hide_password">Sembunyikan kata sandi</string>
-    <string name="btn_login">Masuk</string>
     <string name="licenses_title">Lisensi Sumber Terbuka</string>
     <string name="licenses_header_title">Dependensi Sumber Terbuka</string>
     <string name="licenses_header_subtitle">Aplikasi ini menggunakan pustaka sumber terbuka berikut</string>
@@ -438,9 +428,6 @@
     <string name="offline_mode_no_connection">Luring (Tidak ada koneksi)</string>
     <string name="offline_mode_manual">Diaktifkan secara manual</string>
     <string name="offline_mode_force">Paksa mode luring</string>
-    <string name="pref_audiobookshelf">Audiobookshelf</string>
-    <string name="audiobookshelf_connect">Hubungkan untuk menjelajahi buku audio</string>
-    <string name="error_audiobookshelf_logout_failed_fmt">Gagal memutuskan koneksi dari Audiobookshelf: %1$s</string>
     <string name="notification_permission_title">Aktifkan Notifikasi</string>
     <string name="notification_permission_message">Jellyfin menggunakan notifikasi untuk kontrol pemutaran musik dan audiobook (layar kunci dan panel notifikasi) serta untuk memberi tahu Anda saat pembaruan aplikasi tersedia.\n\nJika nanti Anda berubah pikiran, Anda dapat mengaktifkannya dari Info Aplikasi → Izin → Notifikasi.</string>
     <string name="notification_permission_yes">Izinkan</string>
@@ -493,7 +480,6 @@
     <string name="pref_cast_hevc_title">Aktifkan HEVC</string>
     <string name="pref_cast_hevc_description">Aktifkan untuk Chromecast Ultra/Google TV</string>
     <string name="pref_cast_max_bitrate_title">Bitrate Maksimum</string>
-    <string name="abs_server_url_placeholder">https://abs.example.com</string>
     <string name="home_upcoming_episodes">Episode Mendatang</string>
     <plurals name="meta_parts_fmt">
         <item quantity="other">%1$d Bagian</item>
@@ -504,26 +490,6 @@
     <string name="skip_mode_disabled">Dinonaktifkan</string>
     <string name="pref_send_logs">Alamat server, token, dan nama pengguna diganti dengan [REDACTED] sebelum file ditulis.</string>
     <string name="pref_send_logs_summary">Alamat server, token, dan nama pengguna diganti dengan [REDACTED] sebelum file ditulis.</string>
-    <string name="abs_connect_title">Hubungkan ke Audiobookshelf</string>
-    <string name="abs_connect_button">Hubungkan</string>
-    <string name="abs_tab_series">Seri</string>
-    <string name="abs_placeholder_server_url">https://abs.example.com</string>
-    <string name="abs_no_libraries_found">Tidak ada pustaka ditemukan</string>
-    <string name="abs_no_items_in_library">Tidak ada item dalam pustaka</string>
-    <string name="abs_no_personalized_content">Tidak ada konten yang dipersonalisasi</string>
-    <string name="abs_no_series_found">Tidak ada seri ditemukan</string>
-    <string name="abs_error_load_item">Gagal memuat item</string>
-    <string name="abs_error_load_series">Gagal memuat seri</string>
-    <string name="abs_included_in_series">Termasuk dalam Seri</string>
-    <string name="abs_sort_episodes_title">Urutkan Episode</string>
-    <string name="abs_sort_pub_date">Tanggal Terbit</string>
-    <string name="abs_sort_title">Judul</string>
-    <string name="abs_sort_season">Musim</string>
-    <string name="abs_sort_episode">Episode</string>
-    <string name="abs_sort_filename">Nama File</string>
-    <string name="abs_narrated_by">Dinarasikan oleh:</string>
-    <string name="abs_label_episodes">EPISODE</string>
-    <string name="abs_label_chapters">BAB</string>
     <string name="abs_now_playing">SEDANG DIPUTAR</string>
     <string name="abs_sleep_timer_title">PENGATUR WAKTU TIDUR</string>
     <string name="abs_sleep_timer_stop">Hentikan Pengatur Waktu</string>
@@ -531,40 +497,20 @@
     <string name="abs_skip_silence">LEWATI KEHENINGAN</string>
     <string name="abs_volume_boost">PENGUATAN VOLUME</string>
     <string name="abs_playback_speed_label">KECEPATAN PEMUTARAN</string>
-    <string name="abs_total_listening_time">TOTAL WAKTU MENDENGARKAN</string>
-    <string name="abs_hours_unit">j</string>
-    <string name="abs_minutes_unit">m</string>
-    <string name="cd_abs_sort">Urutkan</string>
     <string name="cd_abs_playing">Sedang Diputar</string>
     <string name="cd_abs_completed">Selesai</string>
-    <string name="cd_abs_cover">Sampul</string>
-    <string name="cd_abs_cover_fmt">Sampul untuk %1$s</string>
-    <string name="cd_abs_language">Bahasa</string>
-    <string name="cd_abs_explicit">Eksplisit</string>
-    <string name="cd_abs_abridged">Diringkas</string>
-    <string name="cd_abs_open_item_fmt">Buka %1$s</string>
-    <string name="cd_abs_view_series">Lihat seri</string>
-    <string name="cd_abs_downloaded_delete">Diunduh, ketuk untuk menghapus</string>
-    <string name="cd_abs_download_episode">Unduh episode</string>
-    <string name="cd_abs_download">Unduh</string>
     <string name="cd_abs_minimize">Perkecil</string>
     <string name="cd_abs_previous_preset">Preset sebelumnya</string>
     <string name="cd_abs_next_preset">Preset berikutnya</string>
     <string name="abs_finished">Selesai</string>
-    <string name="abs_show_less">Tampilkan Lebih Sedikit</string>
-    <string name="abs_read_more">Baca selengkapnya</string>
-    <string name="abs_overview">Ikhtisar</string>
     <string name="abs_details">Detail</string>
-    <string name="abs_tags">Tag</string>
     <string name="abs_publisher">Penerbit</string>
-    <string name="abs_year">Tahun</string>
     <string name="abs_by_author_fmt">oleh %1$s</string>
     <string name="season_selector_title">Pilih Musim</string>
     <string name="season_all_seasons">Semua Musim</string>
     <string name="season_all_remaining_seasons">Semua Musim yang Tersisa</string>
     <string name="season_n_fmt">Musim %1$d</string>
     <string name="home_downloaded_audiobooks">Buku Audio yang Diunduh</string>
-    <string name="home_downloaded_episodes">Episode yang Diunduh</string>
     <string name="home_genre_top_movies_fmt">Film %1$s Teratas</string>
     <string name="home_genre_top_series_fmt">Seri %1$s Teratas</string>
     <string name="home_best_of_studio_fmt">Terbaik dari %1$s</string>
@@ -572,24 +518,15 @@
     <string name="section_storage_cache">Penyimpanan &amp; cache</string>
     <string name="section_videos">Video</string>
     <string name="section_download_audiobooks">Buku audio</string>
-    <string name="section_download_podcasts">Podcast</string>
     <string name="server_version_fmt">v%1$s</string>
     <string name="server_active_connection">Koneksi Aktif</string>
-    <string name="server_no_alternate_addresses">Tidak ada alamat alternatif yang dikonfigurasi.</string>
     <string name="section_library_overview">Ikhtisar Pustaka</string>
     <string name="section_active_services">Layanan Aktif</string>
-    <string name="section_activity">Aktivitas</string>
-    <string name="section_library_header">Pustaka</string>
     <string name="stat_series">Seri</string>
     <string name="stat_collections">Koleksi</string>
     <string name="role_admin">Admin</string>
     <string name="label_unlimited">Tidak terbatas</string>
     <string name="time_today">Hari ini</string>
-    <string name="time_this_week">Minggu Ini</string>
-    <string name="time_this_month">Bulan Ini</string>
-    <string name="stat_current_streak">Streak Saat Ini</string>
-    <string name="stat_best_streak">Streak Terbaik</string>
-    <string name="stat_days_active">Hari Aktif</string>
     <string name="cd_server_options">Opsi Server</string>
     <string name="cd_manage_addresses">Kelola Alamat</string>
     <string name="cd_add_address">Tambah alamat</string>
@@ -598,19 +535,10 @@
     <plurals name="server_backup_routes_fmt">
         <item quantity="other">+ %1$d rute cadangan</item>
     </plurals>
-    <string name="service_label_abs">ABS</string>
     <string name="service_label_tmdb">TMDB</string>
     <string name="service_label_mdblist">MDBList</string>
     <string name="stat_movies">Film</string>
     <string name="stat_episodes">Episode</string>
-    <string name="stat_items">Item</string>
-    <string name="stat_content">Konten</string>
-    <string name="stat_audiobooks">Buku Audio</string>
-    <string name="stat_podcasts">Podcast</string>
-    <string name="stat_in_progress">Sedang Berlangsung</string>
-    <string name="stat_libraries">Pustaka</string>
-    <string name="abs_days_unit">h</string>
-    <string name="section_audiobooks_podcasts">Buku Audio &amp; Podcast</string>
     <string name="extra_type_theme_song">Lagu Tema</string>
     <string name="extra_type_theme_video">Video Tema</string>
     <string name="cd_episode_list">Daftar Episode</string>
@@ -634,8 +562,6 @@
     <string name="error_content_unavailable_server">Konten tidak tersedia di server ini</string>
     <string name="error_invalid_person_id">ID Orang tidak valid atau tidak ada</string>
     <string name="error_person_not_found">Orang tidak ditemukan</string>
-    <string name="error_server_url_not_available">URL server tidak tersedia</string>
-    <string name="error_server_url_required">URL server wajib diisi</string>
     <string name="error_set_server_url_fmt">Alamat server, token, dan nama pengguna diganti dengan [REDACTED] sebelum file ditulis.</string>
     <string name="error_not_valid_jellyfin_fmt">Bukan server Jellyfin yang valid: %1$s</string>
     <string name="error_connect_to_server_fmt">Gagal terhubung ke %1$s: %2$s</string>
@@ -666,10 +592,8 @@
     <string name="cd_stop_task">Hentikan tugas</string>
     <string name="cd_run_task">Jalankan tugas</string>
     <string name="tab_jellyfin">Jellyfin</string>
-    <string name="tab_abs">ABS</string>
     <string name="server_section_active">Server Aktif</string>
     <string name="server_section_saved">Server Tersimpan</string>
-    <string name="error_address_already_exists">Alamat sudah ada</string>
     <string name="task_never_run">Tidak pernah dijalankan</string>
     <string name="task_just_now">baru saja</string>
     <string name="task_minutes_ago">sekitar %1$dm yang lalu</string>
@@ -681,10 +605,8 @@
     <string name="control_panel_active_only">Hanya tersedia untuk server aktif</string>
     <string name="state_loading_data">Memuat data…</string>
     <string name="action_remove">Hapus</string>
-    <string name="cd_audiobookshelf">Audiobookshelf</string>
     <string name="cd_tmdb">TMDB</string>
     <string name="cd_mdblist">MDBList</string>
-    <string name="duration_hours_fmt">%.0f jam</string>
     <string name="pref_buffer_size_title">Ukuran Buffer Video</string>
     <string name="play_error_missing_source">Tidak ada item yang dapat diputar ditemukan di server</string>
     <string name="pref_show_ratings_title">Tampilkan Rating</string>
@@ -773,7 +695,6 @@
     <string name="build_nightly">Build Nightly</string>
     <string name="media_route_menu_title">Cast</string>
     <string name="pref_cast_max_bitrate_auto">Otomatis (uji jaringan)</string>
-    <string name="abs_action_browse">Telusuri</string>
     <string name="section_download_music">Musik</string>
     <string name="music_tab_home">Beranda</string>
     <string name="music_tab_playlists">Daftar Putar</string>
@@ -897,7 +818,6 @@
     <string name="playback_stats_label_audio_channels">Kanal audio</string>
     <string name="playback_stats_label_sample_rate">Laju sampel</string>
     <string name="playback_stats_value_sample_rate_fmt">%1$s Hz</string>
-    <string name="status_failed">Gagal</string>
     <string name="settings_group_navigation">Navigasi</string>
     <string name="pref_navigation_drawer_title">Menu navigasi</string>
     <string name="pref_navigation_drawer_summary">Gunakan menu navigasi samping alih-alih bilah bawah</string>
@@ -974,7 +894,6 @@
     <string name="section_favorite_artists">Artis favorit</string>
     <string name="section_favorite_songs">Lagu favorit</string>
     <string name="section_favorite_playlists">Daftar putar favorit</string>
-    <string name="abs_recently_added_series">Serial yang baru ditambahkan</string>
     <string name="music_sort_field_name">Nama</string>
     <string name="music_sort_field_album">Album</string>
     <string name="music_sort_field_album_artist">Artis album</string>
@@ -1170,13 +1089,7 @@
     <string name="offline_empty_message">Kami tidak dapat menghubungi server Anda saat ini. Setelah Anda kembali daring, semua yang Anda unduh akan tersedia di sini.</string>
     <string name="websocket_server_restarting">Server sedang dimulai ulang, menyambungkan kembali secara otomatis…</string>
     <string name="websocket_server_shutdown">Server telah dimatikan</string>
-    <string name="error_address_different_audiobookshelf">Alamat tersebut milik server Audiobookshelf yang berbeda.</string>
-    <string name="error_verify_audiobookshelf_failed">Tidak dapat memverifikasi server Audiobookshelf di alamat ini.</string>
-    <string name="unverified_address_title">Tidak dapat mengonfirmasi server ini</string>
-    <string name="unverified_address_message">Kami berhasil menghubungi server di %1$s, tetapi tidak dapat memastikan bahwa server tersebut sama dengan server yang sedang Anda gunakan untuk masuk. Tetap tambahkan?</string>
-    <string name="unverified_address_confirm">Tetap tambahkan</string>
     <string name="cache_section_jellyfin_metadata">Metadata Jellyfin</string>
-    <string name="cache_section_audiobookshelf">Data Audiobookshelf</string>
     <string name="pref_subtitle_mode_title">Mode Subtitle</string>
     <string name="subtitle_mode_follow_server">Ikuti pengaturan server</string>
     <string name="pref_prefer_sdh_title">Utamakan subtitle SDH</string>
@@ -1195,7 +1108,6 @@
     <string name="subtitle_mode_none_hint">Subtitle tidak akan dimuat secara default. Subtitle tetap dapat diaktifkan secara manual saat pemutaran.</string>
     <string name="section_music">Musik</string>
     <string name="filter_all_libraries">Semua pustaka</string>
-    <string name="filter_all_audiobooks">Semua buku audio</string>
     <string name="cd_vpn_connection">Koneksi VPN</string>
     <string name="connection_label_vpn">VPN</string>
     <string name="custom_sections_source_genre">Genre</string>
@@ -1226,8 +1138,6 @@
     <plurals name="season_already_available">
         <item quantity="other">Musim %1$s sudah tersedia</item>
     </plurals>
-    <string name="abs_on_audible">di Audible</string>
-    <string name="abs_books">Buku</string>
     <string name="abs_chapters_header">BAB</string>
     <string name="abs_equalizer_header">EQUALIZER</string>
     <string name="abs_skip_silence_summary">Otomatis lewati bagian senyap</string>
@@ -1280,9 +1190,6 @@
     <string name="music_action_play_instant_mix">Putar Mix Instan</string>
     <string name="music_no_playlists_yet">Belum ada daftar putar. Buat satu di bawah ini.</string>
     <string name="pref_requires_latest_rows">Aktifkan Film Terbaru atau TV Terbaru untuk menggunakan ini</string>
-    <plurals name="episodes_downloaded_fmt">
-        <item quantity="other">%1$d episode diunduh</item>
-    </plurals>
     <plurals name="download_group_episodes_fmt">
         <item quantity="other">%1$d episode · %2$s</item>
     </plurals>
@@ -1335,15 +1242,12 @@
         <item quantity="other">+%1$d pengguna lainnya</item>
     </plurals>
     <string name="notif_channel_downloads">Unduhan</string>
-    <string name="notif_channel_audiobook_downloads">Unduhan Buku Audio</string>
     <string name="notif_downloads_in_progress">Unduhan sedang berlangsung</string>
     <string name="notif_downloads_finished">Unduhan selesai</string>
     <string name="notif_download_complete">Unduhan selesai</string>
     <string name="notif_download_complete_size_fmt">"Unduhan selesai -  %1$s"</string>
     <string name="notif_download_failed">Unduhan gagal</string>
     <string name="notif_download_failed_reason_fmt">Unduhan gagal: %1$s</string>
-    <string name="notif_untitled_audiobook">Buku Audio</string>
-    <string name="notif_track_progress_fmt">Trek %1$d/%2$d</string>
     <string name="notif_download_progress_fmt">%1$s / %2$s</string>
     <string name="notif_download_starting">Memulai…</string>
     <string name="notif_action_pause">Jeda</string>
@@ -1355,7 +1259,6 @@
     <string name="admin_refresh_mode_replace">Ganti semua metadata</string>
     <string name="admin_refresh_mode_replace_desc">Mengunduh ulang semuanya dan menimpa yang ada. Suntingan manual akan hilang.</string>
     <string name="nav_home">Beranda</string>
-    <string name="nav_audiobooks">Buku Audio</string>
     <string name="music_mix_radio_title_fmt">Radio %1$s</string>
     <string name="playlist_entry_episode_fmt">S%1$dE%2$d</string>
     <string name="playlist_entry_kind_movie">Film</string>
@@ -1574,7 +1477,6 @@
     <plurals name="downloads_delete_selected_fmt">
         <item quantity="other">Hapus %1$d item</item>
     </plurals>
-    <string name="downloads_open_item">Buka di perpustakaan</string>
     <string name="downloads_storage_free_fmt">%1$s bebas</string>
     <string name="downloads_sort_recent">Baru-baru ini ditambahkan</string>
     <string name="downloads_sort_largest">Terbesar lebih dahulu</string>
@@ -2371,48 +2273,11 @@
     <string name="abs_sleep_timer_end_of_chapter">Akhir bab</string>
     <string name="abs_sleep_timer_end_of_episode">Akhir episode</string>
     <string name="cd_abs_chapters">Bab</string>
-    <string name="abs_bookmarks_title">Markah</string>
-    <string name="abs_bookmarks_empty">Belum ada markah untuk judul ini.</string>
-    <string name="abs_bookmark_untitled">Markah tanpa judul</string>
-    <string name="abs_bookmark_delete">Hapus markah</string>
-    <string name="abs_bookmark_title_hint">Nama markah</string>
-    <string name="abs_bookmark_add_at_fmt">Tambah markah pada %1$s</string>
-    <string name="cd_abs_bookmarks">Markah</string>
     <string name="abs_skip_silence_title">Lewati keheningan</string>
-    <string name="abs_volume_boost_title">Peningkatan volume</string>
-    <string name="abs_narrators_title">Narator</string>
-    <string name="abs_author_label">Penulis</string>
-    <plurals name="abs_titles_in_library_fmt">
-        <item quantity="other">%1$d judul di perpustakaan Anda</item>
-    </plurals>
-    <plurals name="abs_series_books_fmt">
-        <item quantity="other">%1$d buku</item>
-    </plurals>
-    <string name="abs_more_by_fmt">Lainnya oleh %1$s</string>
     <string name="abs_narrated_by_fmt">Dinarasikan oleh %1$s</string>
     <plurals name="abs_chapters_listened_fmt">
         <item quantity="other">%1$d bab didengarkan</item>
     </plurals>
-    <string name="abs_now_in">Sekarang di</string>
-    <string name="abs_your_listening">Riwayat mendengarkan Anda</string>
-    <string name="abs_listened_label">didengarkan</string>
-    <plurals name="abs_sessions_label">
-        <item quantity="other">sesi</item>
-    </plurals>
-    <string name="abs_last_played_label">terakhir diputar</string>
-    <plurals name="abs_listening_since_fmt">
-        <item quantity="other">Dimulai %2$s · %1$d hari mendengarkan</item>
-    </plurals>
-    <string name="abs_show_sessions">Tampilkan sesi</string>
-    <string name="abs_continue_listening_label">Lanjutkan mendengarkan</string>
-    <string name="abs_latest_episode_label">Episode terbaru</string>
-    <string name="abs_first_episode_label">Episode pertama</string>
-    <string name="abs_next_unplayed_label">Berikutnya yang belum diputar</string>
-    <string name="abs_episode_type_bonus">Bonus</string>
-    <string name="abs_episode_type_trailer">Trailer</string>
-    <string name="abs_play_latest">Putar terbaru</string>
-    <string name="abs_from_episode_one">Dari episode 1</string>
-    <string name="abs_latest_short">Terbaru</string>
     <string name="season_specials">Spesial</string>
     <string name="section_downloads">Unduhan</string>
     <string name="server_unsupported_version">Server ini menjalankan Jellyfin %1$s. Aplikasi ini memerlukan versi %2$s atau yang lebih baru.</string>
@@ -2441,8 +2306,6 @@
     <string name="storage_free_fmt">%1$s tersisa</string>
     <string name="storage_percent_used_fmt">%1$d%%</string>
     <string name="error_unable_open_location">Tidak dapat membuka peta</string>
-    <string name="error_abs_server_unreachable">Tidak dapat terhubung. Silakan verifikasi bahwa ini adalah server Audiobookshelf yang valid.</string>
-    <string name="error_invalid_username_password">Nama pengguna atau kata sandi tidak valid.</string>
     <string name="admin_delete_message_item">Ini akan menghapus item beserta filenya dari server secara permanen.</string>
     <string name="admin_delete_message_children">Ini akan menghapus item, semua yang ada di dalamnya, dan seluruh file terkait dari server secara permanen.</string>
     <string name="admin_delete_message_container">Hanya koleksi atau daftar putar ini yang dihapus. Judul di dalamnya tetap ada di perpustakaan Anda. Ini tidak dapat dibatalkan.</string>
@@ -2542,7 +2405,6 @@
     <string name="local_network_permission_grant">Berikan izin</string>
     <string name="local_network_permission_offline_body">Jellyfin tidak dapat menjangkau server Anda karena akses jaringan lokal dimatikan. Berikan izin untuk terhubung kembali.</string>
     <string name="local_network_permission_settings">Buka pengaturan</string>
-    <string name="local_network_permission_discovery_body">Tidak ada server yang ditemukan. Berikan akses jaringan lokal agar Jellyfin dapat mencari jaringan Anda.</string>
     <string name="pref_view_logs">Lihat log</string>
     <string name="pref_view_logs_summary">Tonton aktivitas aplikasi secara langsung</string>
     <string name="library_filter_audio_language">Bahasa audio</string>

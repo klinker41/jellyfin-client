@@ -1,6 +1,5 @@
 package com.makd.afinity.ui.settings.servers
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -10,15 +9,12 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
@@ -49,7 +45,6 @@ import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
-import com.makd.afinity.data.models.server.ConnectionType
 import com.makd.afinity.ui.components.AfinityActionMenu
 import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.connectionIndicatorColor
@@ -234,31 +229,6 @@ fun ServerCard(
 
             Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                 Column(
-                    modifier = Modifier.widthIn(min = 64.dp).width(IntrinsicSize.Max),
-                    verticalArrangement = Arrangement.spacedBy(lineGap),
-                ) {
-                    ServiceChip(
-                        label = stringResource(R.string.service_label_abs),
-                        activeColor = AudiobookshelfColor,
-                        addressType =
-                            serverWithCount.audiobookshelfConnectionType ?: ConnectionType.REMOTE,
-                        isActive = status.audiobookshelfConfigured,
-                        modifier = Modifier.fillMaxWidth().height(lineHeight),
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(12.dp))
-                Box(
-                    modifier =
-                        Modifier.fillMaxHeight()
-                            .width(1.dp)
-                            .background(
-                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.12f),
-                            ),
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(lineGap),
                 ) {
@@ -304,58 +274,6 @@ fun ServerCard(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun ServiceChip(
-    label: String,
-    activeColor: Color,
-    addressType: ConnectionType,
-    isActive: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val connIcon = connectionTypeIcon(addressType)
-    val contentColor =
-        if (isActive) activeColor else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-    val bgColor =
-        if (isActive) activeColor.copy(alpha = 0.12f)
-        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.05f)
-    val borderColor =
-        if (isActive) activeColor.copy(alpha = 0.2f)
-        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.1f)
-
-    Surface(
-        shape = RoundedCornerShape(6.dp),
-        color = bgColor,
-        border = BorderStroke(1.dp, borderColor),
-        modifier = modifier,
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp),
-        ) {
-            Text(
-                text = label.uppercase(),
-                style =
-                    MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 9.sp,
-                        lineHeight = 12.sp,
-                        fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.Bold,
-                        letterSpacing = 0.5.sp,
-                    ),
-                color = contentColor,
-                maxLines = 1,
-            )
-            Spacer(modifier = Modifier.width(4.dp))
-            Icon(
-                painter = painterResource(id = connIcon),
-                contentDescription = addressType.name,
-                tint = contentColor.copy(alpha = if (isActive) 0.8f else 0.5f),
-                modifier = Modifier.size(10.dp),
-            )
         }
     }
 }

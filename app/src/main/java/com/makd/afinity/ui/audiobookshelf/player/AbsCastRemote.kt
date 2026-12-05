@@ -8,7 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -16,7 +15,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackState
 import com.makd.afinity.ui.audiobookshelf.player.components.formatSpeed
-import com.makd.afinity.ui.audiobookshelf.withAbsWidth
 import com.makd.afinity.ui.components.formatClock
 import com.makd.afinity.ui.components.formatTimeLeftSeconds
 import com.makd.afinity.ui.player.cast.CastInfoBottomSheet
@@ -35,12 +33,9 @@ fun AbsCastRemote(
     viewModel: AudiobookshelfPlayerViewModel,
     playbackState: AudiobookshelfPlaybackState,
     accentColor: Color,
-    hasBookmarks: Boolean,
-    showBookmarks: Boolean,
     onNavigateBack: () -> Unit,
     onOpenMore: () -> Unit,
     onOpenChapters: () -> Unit,
-    onOpenBookmarks: () -> Unit,
     onOpenSleepTimer: () -> Unit,
     onOpenSpeed: () -> Unit,
 ) {
@@ -50,11 +45,7 @@ fun AbsCastRemote(
     val seekForwardStep by viewModel.seekForwardStep.collectAsStateWithLifecycle()
     var showDeviceSheet by remember { mutableStateOf(false) }
 
-    val windowWidthPx = LocalWindowInfo.current.containerSize.width
-    val coverUrl =
-        remember(playbackState.coverUrl, windowWidthPx) {
-            playbackState.coverUrl?.withAbsWidth(windowWidthPx)
-        }
+    val coverUrl = playbackState.coverUrl
 
     val chapters = playbackState.chapters
     val chapterIndex = playbackState.currentChapterIndex
@@ -134,19 +125,6 @@ fun AbsCastRemote(
                 onClick = onOpenChapters,
                 accentColor = accentColor,
             )
-            if (showBookmarks) {
-                CastRemoteAction(
-                    painter =
-                        painterResource(
-                            if (hasBookmarks) R.drawable.ic_bookmark_filled
-                            else R.drawable.ic_bookmark,
-                        ),
-                    label = stringResource(R.string.cd_abs_bookmarks),
-                    onClick = onOpenBookmarks,
-                    accentColor = accentColor,
-                    active = hasBookmarks,
-                )
-            }
             CastRemoteAction(
                 painter =
                     painterResource(

@@ -15,8 +15,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.makd.afinity.R
-import com.makd.afinity.data.models.audiobookshelf.AbsDownloadInfo
-import com.makd.afinity.data.models.audiobookshelf.AbsDownloadStatus
 import com.makd.afinity.data.models.download.DownloadInfo
 import com.makd.afinity.data.models.download.DownloadStatus
 import com.makd.afinity.util.formatFileSize
@@ -45,18 +43,6 @@ fun DownloadInfo.singleDownloadConfirm(title: String): DownloadConfirm? =
 
 fun DownloadInfo.matches(confirm: DownloadConfirm): Boolean =
     (status == DownloadStatus.COMPLETED) == (confirm.kind == DownloadConfirmKind.DELETE)
-
-fun AbsDownloadInfo.singleDownloadConfirm(title: String): DownloadConfirm? =
-    when {
-        status == AbsDownloadStatus.COMPLETED ->
-            DownloadConfirm(DownloadConfirmKind.DELETE, title, 1, totalBytes)
-        status == AbsDownloadStatus.DOWNLOADING && episodeId == null ->
-            DownloadConfirm(DownloadConfirmKind.CANCEL, title, 1, bytesDownloaded)
-        else -> null
-    }
-
-fun AbsDownloadInfo.matches(confirm: DownloadConfirm): Boolean =
-    (status == AbsDownloadStatus.COMPLETED) == (confirm.kind == DownloadConfirmKind.DELETE)
 
 @Composable
 fun DownloadConfirmDialog(confirm: DownloadConfirm, onConfirm: () -> Unit, onDismiss: () -> Unit) {

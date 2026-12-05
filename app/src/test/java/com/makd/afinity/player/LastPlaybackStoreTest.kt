@@ -9,7 +9,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -59,32 +58,23 @@ class LastPlaybackStoreTest {
         }
 
     @Test
-    fun `recordAbs and recordJellyfinAudiobook overwrite active engine without corrupting each other`() =
+    fun `recordMusic and recordJellyfinAudiobook overwrite active engine without corrupting music position`() =
         runTest {
             val store = createStore()
-            val key = LastPlaybackStore.sessionKey("abs-1", testUuid(2))
+            val key = LastPlaybackStore.sessionKey("srv-1", testUuid(2))
 
             store.recordMusic(key, 15_000L)
             store.awaitSnapshot { it.last == LastPlayback.Music(key, 15_000L) }
 
-            store.recordAbs(key, itemId = "book-1", episodeId = "ep-9")
-            store.awaitSnapshot { it.last == LastPlayback.Abs(key, "book-1", "ep-9") }
-            assertEquals(LastPlayback.Abs(key, "book-1", "ep-9"), store.read())
+            store.recordJellyfinAudiobook(key, itemId = "jf-book-3")
+            store.awaitSnapshot { it.last == LastPlayback.JellyfinAudiobook(key, "jf-book-3") }
+            assertEquals(LastPlayback.JellyfinAudiobook(key, "jf-book-3"), store.read())
 
             // When active engine is not MUSIC, recordMusicPosition leaves the active engine intact
             store.recordMusicPosition(99_000L)
             store.recordDisplay("Barrier", null, null)
             store.awaitSnapshot { it.display?.title == "Barrier" }
-            assertEquals(LastPlayback.Abs(key, "book-1", "ep-9"), store.read())
-            assertEquals(15_000L, store.readMusicPosition())
-
-            // Clearing episodeId removes the stored episode key
-            store.recordAbs(key, itemId = "book-2", episodeId = null)
-            store.awaitSnapshot { it.last == LastPlayback.Abs(key, "book-2", null) }
-            assertNull((store.read() as LastPlayback.Abs).episodeId)
-
-            store.recordJellyfinAudiobook(key, itemId = "jf-book-3")
-            store.awaitSnapshot { it.last == LastPlayback.JellyfinAudiobook(key, "jf-book-3") }
             assertEquals(LastPlayback.JellyfinAudiobook(key, "jf-book-3"), store.read())
+            assertEquals(15_000L, store.readMusicPosition())
         }
 }

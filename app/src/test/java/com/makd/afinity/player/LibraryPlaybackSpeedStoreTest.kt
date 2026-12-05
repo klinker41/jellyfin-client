@@ -32,20 +32,14 @@ class LibraryPlaybackSpeedStoreTest {
         val dataStore = createDataStore()
         val store = LibraryPlaybackSpeedStore(dataStore, backgroundScope)
 
-        val absBookKey = LibraryPlaybackSpeedStore.absLibraryKey("lib-books", "book")
-        val absPodcastKey = LibraryPlaybackSpeedStore.absLibraryKey("lib-podcasts", "podcast")
         val jfBookKey = LibraryPlaybackSpeedStore.jellyfinAudiobookKey(testUuid(10))
         val jfPodcastKey1 = LibraryPlaybackSpeedStore.jellyfinPodcastKey(testUuid(20))
         val jfPodcastKey2 = LibraryPlaybackSpeedStore.jellyfinPodcastKey(testUuid(21))
 
-        assertEquals(1.0f, store.getSpeed(absBookKey), 0.001f)
-        assertEquals(1.0f, store.getSpeed(absPodcastKey), 0.001f)
         assertEquals(1.0f, store.getSpeed(jfBookKey), 0.001f)
         assertEquals(1.0f, store.getSpeed(jfPodcastKey1), 0.001f)
         assertEquals(1.0f, store.getSpeed(jfPodcastKey2), 0.001f)
 
-        store.setSpeed(absBookKey, 1.25f)
-        store.saveSpeed(absPodcastKey, 1.75f)
         store.setSpeed(jfBookKey, 1.15f)
         store.saveSpeed(jfPodcastKey1, 1.5f)
         store.setSpeed(jfPodcastKey2, 2.0f)
@@ -53,8 +47,6 @@ class LibraryPlaybackSpeedStoreTest {
 
         // Fresh store instance reading the same persisted DataStore
         val reloaded = LibraryPlaybackSpeedStore(dataStore, backgroundScope)
-        assertEquals(1.25f, reloaded.getSpeed(absBookKey), 0.001f)
-        assertEquals(1.75f, reloaded.getSpeed(absPodcastKey), 0.001f)
         assertEquals(1.15f, reloaded.getSpeed(jfBookKey), 0.001f)
         assertEquals(1.5f, reloaded.getSpeed(jfPodcastKey1), 0.001f)
         assertEquals(2.0f, reloaded.getSpeed(jfPodcastKey2), 0.001f)
@@ -64,7 +56,7 @@ class LibraryPlaybackSpeedStoreTest {
     fun `speeds are clamped to supported range and reset to 1_0f removes override`() = runTest {
         val dataStore = createDataStore()
         val store = LibraryPlaybackSpeedStore(dataStore, backgroundScope)
-        val key = LibraryPlaybackSpeedStore.absLibraryKey("lib-1", "book")
+        val key = LibraryPlaybackSpeedStore.jellyfinAudiobookKey(testUuid(1))
 
         store.setSpeed(key, 0.1f)
         assertEquals(LibraryPlaybackSpeedStore.MIN_SPEED, store.getSpeed(key), 0.001f)

@@ -60,18 +60,14 @@ import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.models.music.RepeatMode
 import com.makd.afinity.data.models.player.SeekStep
 import com.makd.afinity.data.repository.PreferencesRepository
-import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.music.MusicRepository
 import com.makd.afinity.player.audiobook.JellyfinAudiobookReporter
 import com.makd.afinity.player.audiobook.JellyfinAudiobookStarter
-import com.makd.afinity.player.audiobookshelf.AbsPlaybackStarter
 import com.makd.afinity.player.audiobookshelf.AudiobookPlayerSettings
-import com.makd.afinity.player.audiobookshelf.AudiobookSource
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfEqualizerManager
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackManager
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
-import com.makd.afinity.player.audiobookshelf.AudiobookshelfProgressSyncer
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfSkipSilenceManager
 import com.makd.afinity.player.music.MusicEqualizerManager
 import com.makd.afinity.player.music.MusicPlaybackManager
@@ -127,7 +123,6 @@ class AudioService : MediaLibraryService() {
         const val COMMAND_RESUME_MUSIC = "action_resume_music"
         const val COMMAND_PLAY_ABS_ITEM = "action_play_abs_item"
         const val ARG_ITEM_ID = "item_id"
-        const val ARG_EPISODE_ID = "episode_id"
         private const val COMMAND_SHUFFLE = "action_shuffle"
         private const val COMMAND_REPEAT = "action_repeat"
         private const val SHUFFLE_ALL_TRACK_COUNT = 200
@@ -155,7 +150,6 @@ class AudioService : MediaLibraryService() {
 
     @Inject lateinit var absPlaybackManager: AudiobookshelfPlaybackManager
     @Inject lateinit var absPlayer: AudiobookshelfPlayer
-    @Inject lateinit var absProgressSyncer: AudiobookshelfProgressSyncer
     @Inject lateinit var absEqualizerManager: AudiobookshelfEqualizerManager
     @Inject lateinit var absSkipSilenceManager: AudiobookshelfSkipSilenceManager
     @Inject lateinit var audiobookPlayerSettings: AudiobookPlayerSettings
@@ -164,12 +158,10 @@ class AudioService : MediaLibraryService() {
     @Inject lateinit var musicQueueManager: MusicQueueManager
     @Inject lateinit var musicProgressReporter: MusicProgressReporter
     @Inject lateinit var radioManager: RadioManager
-    @Inject lateinit var securePreferencesRepository: SecurePreferencesRepository
     @Inject lateinit var preferencesRepository: PreferencesRepository
     @Inject lateinit var sessionManager: SessionManager
     @Inject lateinit var authRepository: AuthRepository
     @Inject lateinit var lastPlaybackStore: LastPlaybackStore
-    @Inject lateinit var absPlaybackStarter: AbsPlaybackStarter
     @Inject lateinit var jellyfinAudiobookStarter: JellyfinAudiobookStarter
     @Inject lateinit var jellyfinAudiobookReporter: JellyfinAudiobookReporter
     @Inject lateinit var musicRepository: MusicRepository
@@ -348,13 +340,7 @@ class AudioService : MediaLibraryService() {
                 .setLoadControl(loadControl)
                 .setMediaSourceFactory(
                     DefaultMediaSourceFactory(
-                            DynamicDataSourceFactory(
-                                applicationContext,
-                                sessionManager,
-                                securePreferencesRepository,
-                                activeEngineRef,
-                                audiobookSource = { absPlaybackManager.playbackState.value.source },
-                            ),
+                            DynamicDataSourceFactory(applicationContext, sessionManager),
                         )
                         .setLoadErrorHandlingPolicy(retryPolicy),
                 )
@@ -462,7 +448,6 @@ class AudioService : MediaLibraryService() {
     private fun switchToMusic() {
         if (activeEngine == ActiveEngine.MUSIC) return
         Timber.d("AudioService: switching to Music engine")
-        absProgressSyncer.stopSyncing()
         endJellyfinAudiobook()
         activeEngine = ActiveEngine.MUSIC
         isPlayingJellyfinPodcast = false
@@ -539,23 +524,10 @@ class AudioService : MediaLibraryService() {
     private class DynamicDataSourceFactory(
         private val context: Context,
         private val sessionManager: SessionManager,
-        private val securePreferencesRepository: SecurePreferencesRepository,
-        private val activeEngineRef: AtomicReference<ActiveEngine>,
-        private val audiobookSource: () -> AudiobookSource,
     ) : DataSource.Factory {
         override fun createDataSource(): DataSource {
-            val engine = activeEngineRef.get()
-            val headers =
-                when {
-                    engine == ActiveEngine.ABS && audiobookSource() == AudiobookSource.ABS -> {
-                        val token = securePreferencesRepository.getCachedAudiobookshelfToken()
-                        if (token != null) mapOf("Authorization" to "Bearer $token") else emptyMap()
-                    }
-                    else -> {
-                        val token = sessionManager.getCurrentApiClient()?.accessToken ?: ""
-                        mapOf("Authorization" to "MediaBrowser Token=\"$token\"")
-                    }
-                }
+            val token = sessionManager.getCurrentApiClient()?.accessToken ?: ""
+            val headers = mapOf("Authorization" to "MediaBrowser Token=\"$token\"")
             val httpFactory =
                 DefaultHttpDataSource.Factory()
                     .setAllowCrossProtocolRedirects(true)
@@ -634,13 +606,6 @@ class AudioService : MediaLibraryService() {
                         if (isJellyfinAudiobook()) {
                             if (isPlaying) startPositionUpdates() else stopPositionUpdates()
                             jellyfinAudiobookReporter.onLocalPlayingChanged(isPlaying)
-                        } else if (isPlaying) {
-                            startPositionUpdates()
-                            absProgressSyncer.startSyncing()
-                        } else {
-                            stopPositionUpdates()
-                            serviceScope.launch { absProgressSyncer.syncNow() }
-                            absProgressSyncer.stopSyncing()
                         }
                     }
                     ActiveEngine.MUSIC -> {
@@ -1184,8 +1149,7 @@ class AudioService : MediaLibraryService() {
                             ?: return Futures.immediateFuture(
                                 SessionResult(SessionError.ERROR_BAD_VALUE),
                             )
-                    val episodeId = args.getString(ARG_EPISODE_ID)
-                    serviceScope.launch { playResolved { resumeAudiobookItem(itemId, episodeId) } }
+                    serviceScope.launch { playResolved { resumeAudiobookItem(itemId) } }
                     return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
                 }
                 COMMAND_REWIND -> {
@@ -1274,22 +1238,13 @@ class AudioService : MediaLibraryService() {
         if (last.sessionKey != currentSessionKey()) return null
         return when (last) {
             is LastPlayback.Music -> resumeMusic(last.positionMs)
-            is LastPlayback.Abs -> resumeAbs(last.itemId, last.episodeId)
             is LastPlayback.JellyfinAudiobook -> resumeJellyfinAudiobook(last.itemId)
         }
     }
 
     private suspend fun resumeAudiobookItem(
         itemId: String,
-        episodeId: String?,
-    ): MediaSession.MediaItemsWithStartPosition? {
-        val last = lastPlaybackStore.read()
-        return if (last is LastPlayback.JellyfinAudiobook && last.itemId == itemId) {
-            resumeJellyfinAudiobook(itemId)
-        } else {
-            resumeAbs(itemId, episodeId)
-        }
-    }
+    ): MediaSession.MediaItemsWithStartPosition? = resumeJellyfinAudiobook(itemId)
 
     private suspend fun resumeJellyfinAudiobook(
         itemId: String,
@@ -1306,15 +1261,14 @@ class AudioService : MediaLibraryService() {
     }
 
     private fun isJellyfinAudiobook(): Boolean =
-        activeEngine == ActiveEngine.ABS &&
-            absPlaybackManager.playbackState.value.source == AudiobookSource.JELLYFIN
+        activeEngine == ActiveEngine.ABS && absPlaybackManager.playbackState.value.sessionId != null
 
     private fun endJellyfinAudiobook() {
         if (activeEngine == ActiveEngine.ABS) {
             exoPlayer?.takeIf { it.mediaItemCount > 0 }?.let(::updateAbsPosition)
         }
         val state = absPlaybackManager.playbackState.value
-        if (state.source == AudiobookSource.JELLYFIN && state.sessionId != null) {
+        if (state.sessionId != null) {
             jellyfinAudiobookReporter.end(state.currentTime)
         }
     }
@@ -1327,21 +1281,6 @@ class AudioService : MediaLibraryService() {
             queue.mediaItems,
             queue.startIndex,
             positionMs,
-        )
-    }
-
-    private suspend fun resumeAbs(
-        itemId: String,
-        episodeId: String?,
-    ): MediaSession.MediaItemsWithStartPosition? {
-        musicPlaybackManager.updateTrack(null)
-        switchToAbs()
-        val prepared = absPlaybackStarter.prepareForResumption(itemId, episodeId) ?: return null
-        exoPlayer?.setPlaybackSpeed(prepared.playbackSpeed)
-        return MediaSession.MediaItemsWithStartPosition(
-            prepared.mediaItems,
-            prepared.startIndex,
-            prepared.startPositionMs,
         )
     }
 
@@ -1442,11 +1381,7 @@ class AudioService : MediaLibraryService() {
         val state = absPlaybackManager.playbackState.value
         val itemId = state.itemId ?: return
         val sessionKey = currentSessionKey() ?: return
-        if (state.source == AudiobookSource.JELLYFIN) {
-            lastPlaybackStore.recordJellyfinAudiobook(sessionKey, itemId)
-        } else {
-            lastPlaybackStore.recordAbs(sessionKey, itemId, state.episodeId)
-        }
+        lastPlaybackStore.recordJellyfinAudiobook(sessionKey, itemId)
     }
 
     private fun startContinueListeningJumpListener() {

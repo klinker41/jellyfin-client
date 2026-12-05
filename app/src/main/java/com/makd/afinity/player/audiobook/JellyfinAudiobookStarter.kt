@@ -5,7 +5,7 @@ import androidx.core.net.toUri
 import androidx.media3.common.util.UnstableApi
 import com.makd.afinity.data.audiobooks.AudiobookDownloadStore
 import com.makd.afinity.data.audiobooks.JellyfinAudiobookLoader
-import com.makd.afinity.data.models.audiobookshelf.AudioTrack
+import com.makd.afinity.data.models.audiobook.AudioTrack
 import com.makd.afinity.data.models.common.CollectionType
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.timeline

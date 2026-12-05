@@ -3,7 +3,6 @@ package com.makd.afinity.cast
 import android.os.SystemClock
 import com.makd.afinity.player.LibraryPlaybackSpeedStore
 import com.makd.afinity.player.audiobook.JellyfinAudiobookReporter
-import com.makd.afinity.player.audiobookshelf.AudiobookSource
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackManager
 import com.makd.afinity.player.music.MusicPlaybackManager
 import com.makd.afinity.player.music.MusicQueueManager
@@ -103,7 +102,7 @@ constructor(
         playbackManager.updatePosition(seconds)
         playbackManager.updatePlayingState(state.isPlaying)
         playbackManager.updateBufferingState(state.isBuffering)
-        if (playbackManager.playbackState.value.source == AudiobookSource.JELLYFIN) {
+        if (playbackManager.playbackState.value.sessionId != null) {
             jellyfinAudiobookReporter.get().onCastProgress(seconds, state.isPlaying)
         }
     }

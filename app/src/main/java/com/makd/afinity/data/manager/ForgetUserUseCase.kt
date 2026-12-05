@@ -2,7 +2,6 @@ package com.makd.afinity.data.manager
 
 import com.makd.afinity.data.database.dao.ServerDatabaseDao
 import com.makd.afinity.data.repository.SecurePreferencesRepository
-import com.makd.afinity.data.repository.audiobookshelf.AbsDownloadRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
 import java.util.UUID
@@ -20,7 +19,6 @@ class ForgetUserUseCase
 constructor(
     private val serverDatabaseDao: ServerDatabaseDao,
     private val downloadRepository: DownloadRepository,
-    private val absDownloadRepository: AbsDownloadRepository,
     private val securePreferencesRepository: SecurePreferencesRepository,
     private val sessionManager: SessionManager,
     private val authRepository: AuthRepository,
@@ -42,19 +40,11 @@ constructor(
                     }
                 }
 
-                serverDatabaseDao.getAbsDownloadIdsForUser(serverId, userId.toString()).forEach { id
-                    ->
-                    absDownloadRepository.deleteDownload(id).onFailure {
-                        Timber.w(it, "Failed to delete Audiobookshelf download $id")
-                    }
-                }
-
                 authRepository.revokeToken(serverId, userId).onFailure {
                     Timber.w(it, "Failed to revoke token for $userId on server $serverId")
                 }
 
                 securePreferencesRepository.clearServerUserToken(serverId, userId)
-                securePreferencesRepository.clearAudiobookshelfAuthForUser(serverId, userId)
 
                 serverDatabaseDao.clearAllDataForUser(serverId, userId)
                 Timber.i("Forgot account $userId on server $serverId")

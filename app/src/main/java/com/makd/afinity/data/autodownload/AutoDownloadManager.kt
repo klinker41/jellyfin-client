@@ -16,7 +16,6 @@ import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.storage.VolumeUnavailableException
 import com.makd.afinity.data.store.ItemStore
 import com.makd.afinity.di.ApplicationScope
-import com.makd.afinity.player.audiobookshelf.AudiobookSource
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackManager
 import com.makd.afinity.player.music.MusicPlaybackManager
 import java.util.UUID
@@ -691,7 +690,7 @@ internal constructor(
     private fun isItemActiveInPlayback(itemId: UUID): Boolean {
         if (musicPlaybackManager.state.value.currentTrack?.id == itemId) return true
         val absState = audiobookshelfPlaybackManager.playbackState.value
-        if (absState.source == AudiobookSource.JELLYFIN && absState.sessionId != null) {
+        if (absState.sessionId != null) {
             if (itemId in absState.jellyfinPartIds || absState.itemId == itemId.toString()) {
                 return true
             }

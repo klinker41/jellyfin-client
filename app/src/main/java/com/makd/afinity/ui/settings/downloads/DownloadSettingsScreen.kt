@@ -39,7 +39,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -72,8 +71,6 @@ import androidx.compose.ui.unit.max
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
-import com.makd.afinity.data.models.audiobookshelf.AbsDownloadInfo
-import com.makd.afinity.data.models.audiobookshelf.AbsDownloadStatus
 import com.makd.afinity.data.models.download.DownloadInfo
 import com.makd.afinity.data.models.download.DownloadStatus
 import com.makd.afinity.data.models.player.MusicQuality
@@ -97,13 +94,10 @@ import com.makd.afinity.ui.components.DownloadListItemRow
 import com.makd.afinity.ui.components.DownloadProgressBar
 import com.makd.afinity.ui.components.EmptyState
 import com.makd.afinity.ui.components.afinityDialogProperties
-import com.makd.afinity.ui.components.formatRuntimeSeconds
 import com.makd.afinity.ui.components.singleDownloadConfirm
 import com.makd.afinity.ui.downloads.DownloadCatalogEntry
-import com.makd.afinity.ui.downloads.DownloadCatalogRef
 import com.makd.afinity.ui.downloads.DownloadCategory
 import com.makd.afinity.ui.downloads.DownloadsViewModel
-import com.makd.afinity.ui.downloads.absChildrenOf
 import com.makd.afinity.ui.downloads.components.DownloadStorageStrip
 import com.makd.afinity.ui.downloads.components.downloadCatalogSections
 import com.makd.afinity.ui.downloads.jellyfinChildrenOf
@@ -117,9 +111,8 @@ import kotlin.math.ceil
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DownloadSettingsScreen(
-    modifier: Modifier = Modifier,
     onBackClick: () -> Unit,
-    onNavigateToAbsItem: (libraryItemId: String) -> Unit = {},
+    modifier: Modifier = Modifier,
     viewModel: DownloadsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -153,12 +146,6 @@ fun DownloadSettingsScreen(
         pendingDownloadConfirm = confirm to { viewModel.deleteDownload(downloadId) }
     }
 
-    fun deleteAbsChild(downloadId: UUID) {
-        val download = uiState.absCompletedDownloads.find { it.id == downloadId } ?: return
-        val confirm = download.singleDownloadConfirm(download.title) ?: return
-        pendingDownloadConfirm = confirm to { viewModel.deleteAbsDownload(downloadId) }
-    }
-
     fun cancelActive(downloadId: UUID) {
         val confirm =
             uiState.activeDownloads
@@ -172,23 +159,6 @@ fun DownloadSettingsScreen(
         val action: () -> Unit = {
             if (uiState.activeDownloads.any { it.id == downloadId }) {
                 viewModel.cancelDownload(downloadId)
-            }
-        }
-        pendingDownloadConfirm = confirm to action
-    }
-
-    fun cancelAbsActive(downloadId: UUID) {
-        val confirm =
-            uiState.absActiveDownloads
-                .find { it.id == downloadId }
-                ?.let { it.singleDownloadConfirm(it.title) }
-        if (confirm == null) {
-            viewModel.cancelAbsDownload(downloadId)
-            return
-        }
-        val action: () -> Unit = {
-            if (uiState.absActiveDownloads.any { it.id == downloadId }) {
-                viewModel.cancelAbsDownload(downloadId)
             }
         }
         pendingDownloadConfirm = confirm to action
@@ -221,24 +191,14 @@ fun DownloadSettingsScreen(
             remember(entry.key, uiState.completedDownloads) {
                 jellyfinChildrenOf(entry, uiState.completedDownloads)
             }
-        val absChildren =
-            remember(entry.key, uiState.absCompletedDownloads) {
-                absChildrenOf(entry, uiState.absCompletedDownloads)
-            }
 
         DownloadGroupSheet(
             entry = entry,
             jellyfinChildren = jellyfinChildren,
-            absChildren = absChildren,
             volumeStats = uiState.volumeStorageStats,
             formatSize = viewModel::formatStorageSize,
             onDeleteAll = { pendingEntryDelete = entry },
             onDeleteChild = ::deleteChild,
-            onDeleteAbsChild = ::deleteAbsChild,
-            onOpenAbsItem = { libraryItemId ->
-                selectedEntry = null
-                onNavigateToAbsItem(libraryItemId)
-            },
             onDismiss = { selectedEntry = null },
         )
     }
@@ -399,7 +359,7 @@ fun DownloadSettingsScreen(
                 )
             }
 
-            val allActiveCount = uiState.activeDownloads.size + uiState.absActiveDownloads.size
+            val allActiveCount = uiState.activeDownloads.size
             if (allActiveCount > 0) {
                 item(key = "active_header", span = { GridItemSpan(maxLineSpan) }) {
                     SectionHeader(
@@ -420,19 +380,6 @@ fun DownloadSettingsScreen(
                         onPause = viewModel::pauseDownload,
                         onResume = viewModel::resumeDownload,
                         onCancel = ::cancelActive,
-                        formatSize = viewModel::formatStorageSize,
-                    )
-                }
-
-                items(
-                    uiState.absActiveDownloads.reversed(),
-                    key = { "abs_active_${it.id}" },
-                    span = { GridItemSpan(maxLineSpan) },
-                ) { download ->
-                    AbsActiveDownloadCard(
-                        download = download,
-                        speedBps = uiState.absDownloadSpeeds[download.id],
-                        onCancel = ::cancelAbsActive,
                         formatSize = viewModel::formatStorageSize,
                     )
                 }
@@ -579,25 +526,15 @@ private fun DownloadSelectionBar(
 private fun DownloadGroupSheet(
     entry: DownloadCatalogEntry,
     jellyfinChildren: List<DownloadInfo>,
-    absChildren: List<AbsDownloadInfo>,
     volumeStats: List<DownloadsViewModel.VolumeStorageStats>,
     formatSize: (Long) -> String,
     onDeleteAll: () -> Unit,
     onDeleteChild: (UUID) -> Unit,
-    onDeleteAbsChild: (UUID) -> Unit,
-    onOpenAbsItem: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val childCount = jellyfinChildren.size + absChildren.size
+    val childCount = jellyfinChildren.size
 
     LaunchedEffect(entry.key, childCount) { if (entry.isGroup && childCount == 0) onDismiss() }
-
-    val absLibraryItemId =
-        when (val ref = entry.ref) {
-            is DownloadCatalogRef.AbsBook -> ref.libraryItemId
-            is DownloadCatalogRef.AbsPodcast -> ref.libraryItemId
-            else -> null
-        }
 
     AfinityModalBottomSheet(onDismissRequest = onDismiss) {
         Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
@@ -680,12 +617,6 @@ private fun DownloadGroupSheet(
                             else stringResource(R.string.action_delete),
                     )
                 }
-
-                absLibraryItemId?.let { libraryItemId ->
-                    OutlinedButton(onClick = { onOpenAbsItem(libraryItemId) }) {
-                        Text(stringResource(R.string.downloads_open_item))
-                    }
-                }
             }
 
             if (entry.isGroup) {
@@ -727,15 +658,6 @@ private fun DownloadGroupSheet(
                                 formatSize = formatSize,
                             )
                         }
-                    }
-
-                    items(absChildren, key = { "sheet_abs_${it.id}" }) { download ->
-                        AbsCompletedDownloadRow(
-                            download = download,
-                            onClick = { onOpenAbsItem(download.libraryItemId) },
-                            onDelete = onDeleteAbsChild,
-                            formatSize = formatSize,
-                        )
                     }
                 }
             }
@@ -1265,178 +1187,6 @@ fun EmptyDownloadsState() {
 }
 
 @Composable
-fun AbsActiveDownloadCard(
-    download: AbsDownloadInfo,
-    speedBps: Long?,
-    onCancel: (UUID) -> Unit,
-    formatSize: (Long) -> String,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 4.dp,
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AsyncImage(
-                imageUrl = download.coverUrl,
-                contentDescription = download.title,
-                modifier = Modifier.width(64.dp).aspectRatio(1f).clip(RoundedCornerShape(12.dp)),
-                contentScale = ContentScale.Crop,
-                targetWidth = 64.dp,
-                targetHeight = 64.dp,
-            )
-
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = download.title,
-                            style =
-                                MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (!download.authorName.isNullOrBlank()) {
-                            Text(
-                                text = download.authorName,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-
-                    IconButton(
-                        onClick = { onCancel(download.id) },
-                        modifier = Modifier.size(36.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_cancel),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                DownloadProgressBar(
-                    progress = { download.progress },
-                    active = download.status == AbsDownloadStatus.DOWNLOADING,
-                    color =
-                        if (download.status == AbsDownloadStatus.FAILED)
-                            MaterialTheme.colorScheme.error
-                        else MaterialTheme.colorScheme.primary,
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    val statusText =
-                        when (download.status) {
-                            AbsDownloadStatus.QUEUED ->
-                                stringResource(R.string.download_status_queued).uppercase()
-                            AbsDownloadStatus.DOWNLOADING ->
-                                stringResource(
-                                        R.string.notif_track_progress_fmt,
-                                        download.tracksDownloaded,
-                                        download.tracksTotal,
-                                    )
-                                    .uppercase()
-                            AbsDownloadStatus.FAILED ->
-                                stringResource(R.string.status_failed).uppercase()
-                            else -> ""
-                        }
-                    Text(
-                        text = statusText,
-                        style =
-                            MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color =
-                            if (download.status == AbsDownloadStatus.FAILED)
-                                MaterialTheme.colorScheme.error
-                            else MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-
-                    val speedText =
-                        if (
-                            download.status == AbsDownloadStatus.DOWNLOADING &&
-                                speedBps != null &&
-                                speedBps > 0
-                        ) {
-                            " • ${formatSize(speedBps)}/s"
-                        } else {
-                            ""
-                        }
-
-                    Text(
-                        text = formatSize(download.bytesDownloaded) + speedText,
-                        style =
-                            MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Medium,
-                            ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun AbsCompletedDownloadRow(
-    download: AbsDownloadInfo,
-    onClick: () -> Unit = {},
-    onDelete: (UUID) -> Unit,
-    formatSize: (Long) -> String,
-) {
-    val durationStr = download.duration.takeIf { it > 0 }?.let { formatRuntimeSeconds(it) }
-    val subtitleText = buildString {
-        if (!download.authorName.isNullOrBlank()) append("${download.authorName} • ")
-        if (durationStr != null) append("$durationStr • ")
-        append(formatSize(download.bytesDownloaded))
-    }
-
-    DownloadListItemRow(
-        imageUrl = download.coverUrl,
-        title = download.title,
-        onClick = onClick,
-        onDelete = { onDelete(download.id) },
-    ) {
-        Text(
-            text = subtitleText,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
 fun ImageCacheSettingsCard(
     isCacheEnabled: Boolean,
     cacheSizeMb: Float,
@@ -1725,5 +1475,4 @@ private fun CacheSection.labelRes(): Int =
         CacheSection.VIDEO -> R.string.cache_store_video
         CacheSection.NETWORK -> R.string.cache_store_network
         CacheSection.JELLYFIN_METADATA -> R.string.cache_section_jellyfin_metadata
-        CacheSection.AUDIOBOOKSHELF -> R.string.cache_section_audiobookshelf
     }

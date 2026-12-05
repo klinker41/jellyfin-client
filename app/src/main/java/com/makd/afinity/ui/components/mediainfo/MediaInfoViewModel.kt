@@ -4,11 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.manager.SessionManager
-import com.makd.afinity.data.models.audiobookshelf.AudioTrack
 import com.makd.afinity.data.models.media.AfinitySource
 import com.makd.afinity.data.models.media.AfinitySourceType
 import com.makd.afinity.data.models.media.toAfinitySource
-import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.FieldSets
 import com.makd.afinity.data.repository.media.MediaRepository
@@ -39,7 +37,6 @@ class MediaInfoViewModel
 constructor(
     private val mediaRepository: MediaRepository,
     private val databaseRepository: DatabaseRepository,
-    private val audiobookshelfRepository: AudiobookshelfRepository,
     private val offlineModeManager: OfflineModeManager,
     sessionManager: SessionManager,
 ) : ViewModel() {
@@ -52,14 +49,7 @@ constructor(
     private val _sources = MutableStateFlow<MediaInfoSources>(MediaInfoSources.Loading)
     val sources: StateFlow<MediaInfoSources> = _sources.asStateFlow()
 
-    private val _isAudiobookshelfAdmin = MutableStateFlow(false)
-    val isAudiobookshelfAdmin: StateFlow<Boolean> = _isAudiobookshelfAdmin.asStateFlow()
-
-    private val _downloadedTracks = MutableStateFlow<List<AudioTrack>>(emptyList())
-    val downloadedTracks: StateFlow<List<AudioTrack>> = _downloadedTracks.asStateFlow()
-
     private var sourcesJob: Job? = null
-    private var audiobookshelfJob: Job? = null
 
     fun loadSources(itemId: UUID) {
         sourcesJob?.cancel()
@@ -81,16 +71,6 @@ constructor(
                     }
             _sources.value =
                 if (sources.isEmpty()) MediaInfoSources.Failed else MediaInfoSources.Ready(sources)
-        }
-    }
-
-    fun loadAudiobookshelf(itemId: String, episodeId: String?) {
-        audiobookshelfJob?.cancel()
-        _downloadedTracks.value = emptyList()
-        audiobookshelfJob = viewModelScope.launch {
-            _downloadedTracks.value =
-                audiobookshelfRepository.getDownloadedTracks(itemId, episodeId)
-            _isAudiobookshelfAdmin.value = audiobookshelfRepository.isCurrentUserAdmin()
         }
     }
 }

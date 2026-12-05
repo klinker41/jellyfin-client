@@ -42,12 +42,6 @@ enum class Destination(
         titleRes = R.string.watchlist_title,
         selectedIconRes = R.drawable.ic_bookmarks_filled,
         unselectedIconRes = R.drawable.ic_bookmarks,
-    ),
-    AUDIOBOOKS(
-        route = "audiobookshelf/libraries",
-        titleRes = R.string.nav_audiobooks,
-        selectedIconRes = R.drawable.ic_books_filled,
-        unselectedIconRes = R.drawable.ic_books,
     );
 
     companion object {
@@ -218,70 +212,19 @@ enum class Destination(
         fun createPlaylistRoute(playlistId: String, audioOnly: Boolean = false): String =
             "playlist/$playlistId?audioOnly=$audioOnly"
 
-        const val AUDIOBOOKSHELF_LOGIN_ROUTE = "audiobookshelf/login"
-        const val AUDIOBOOKSHELF_LIBRARIES_ROUTE = "audiobookshelf/libraries"
-        const val AUDIOBOOKSHELF_SERIES_LIST_ROUTE = "audiobookshelf/series-browse"
-        const val AUDIOBOOKSHELF_LIBRARY_ROUTE = "audiobookshelf/library/{libraryId}/{libraryName}"
-
-        const val AUDIOBOOKSHELF_REWIND_ROUTE = "audiobookshelf/rewind/{year}"
-
-        const val AUDIOBOOKSHELF_ITEM_ROUTE = "audiobookshelf/item/{itemId}"
-        const val AUDIOBOOKSHELF_SERIES_ROUTE =
-            "audiobookshelf/series/{seriesId}/{libraryId}/{seriesName}"
-        const val AUDIOBOOKSHELF_GENRE_RESULTS_ROUTE = "audiobookshelf/genre/{genre}"
         const val AUDIOBOOKSHELF_PLAYER_ROUTE =
-            "audiobookshelf/player/{itemId}?episodeId={episodeId}&startPosition={startPosition}&episodeSort={episodeSort}&includePlayed={includePlayed}&source={source}&autoPlay={autoPlay}"
+            "audiobookshelf/player/{itemId}?startPosition={startPosition}&source={source}&autoPlay={autoPlay}"
 
         const val AUDIOBOOK_SOURCE_JELLYFIN = "jellyfin"
 
-        fun createAudiobookshelfLoginRoute(): String {
-            return AUDIOBOOKSHELF_LOGIN_ROUTE
-        }
-
-        fun createAudiobookshelfLibrariesRoute(): String {
-            return AUDIOBOOKSHELF_LIBRARIES_ROUTE
-        }
-
-        fun createAudiobookshelfSeriesListRoute(): String {
-            return AUDIOBOOKSHELF_SERIES_LIST_ROUTE
-        }
-
-        fun createAudiobookshelfLibraryRoute(libraryId: String, libraryName: String): String {
-            return "audiobookshelf/library/$libraryId/${libraryName.replace("/", "%2F")}"
-        }
-
-        fun createAudiobookshelfRewindRoute(year: Int): String = "audiobookshelf/rewind/$year"
-
-        fun createAudiobookshelfItemRoute(itemId: String): String {
-            return "audiobookshelf/item/$itemId"
-        }
-
-        fun createAudiobookshelfSeriesRoute(
-            seriesId: String,
-            libraryId: String,
-            seriesName: String,
-        ): String {
-            return "audiobookshelf/series/$seriesId/$libraryId/${seriesName.replace("/", "%2F")}"
-        }
-
-        fun createAudiobookshelfGenreResultsRoute(genre: String): String {
-            return "audiobookshelf/genre/${genre.replace("/", "%2F")}"
-        }
-
         fun createAudiobookshelfPlayerRoute(
             itemId: String,
-            episodeId: String? = null,
             startPosition: Double? = null,
-            episodeSort: String? = null,
-            includePlayed: Boolean = false,
-            source: String? = null,
+            source: String? = AUDIOBOOK_SOURCE_JELLYFIN,
             autoPlay: Boolean = false,
         ): String {
             val params = buildList {
-                if (episodeId != null) add("episodeId=$episodeId")
                 if (startPosition != null) add("startPosition=$startPosition")
-                if (episodeSort != null) add("episodeSort=$episodeSort")
-                if (includePlayed) add("includePlayed=true")
                 if (source != null) add("source=$source")
                 if (autoPlay) add("autoPlay=true")
             }

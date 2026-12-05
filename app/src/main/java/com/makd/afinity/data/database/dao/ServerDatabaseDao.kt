@@ -302,41 +302,11 @@ abstract class ServerDatabaseDao {
     @Query("SELECT * FROM downloads WHERE serverId = :serverId AND userId = :userId")
     abstract suspend fun getDownloadsForUser(serverId: String, userId: UUID): List<DownloadDto>
 
-    @Query(
-        "SELECT id FROM abs_downloads WHERE jellyfinServerId = :serverId AND jellyfinUserId = :userId",
-    )
-    abstract suspend fun getAbsDownloadIdsForUser(serverId: String, userId: String): List<UUID>
-
     @Query("DELETE FROM userdata WHERE userId = :userId AND serverId = :serverId")
     abstract suspend fun deleteUserDataForUser(userId: UUID, serverId: String)
 
     @Query("DELETE FROM downloads WHERE serverId = :serverId AND userId = :userId")
     abstract suspend fun deleteDownloadsForUser(serverId: String, userId: UUID)
-
-    @Query(
-        "DELETE FROM abs_downloads WHERE jellyfinServerId = :serverId AND jellyfinUserId = :userId",
-    )
-    abstract suspend fun deleteAbsDownloadsForUser(serverId: String, userId: String)
-
-    @Query(
-        "DELETE FROM audiobookshelf_config WHERE jellyfinServerId = :serverId AND jellyfinUserId = :userId",
-    )
-    abstract suspend fun deleteAudiobookshelfConfigForUser(serverId: String, userId: String)
-
-    @Query(
-        "DELETE FROM audiobookshelf_libraries WHERE jellyfinServerId = :serverId AND jellyfinUserId = :userId",
-    )
-    abstract suspend fun deleteAudiobookshelfLibrariesForUser(serverId: String, userId: String)
-
-    @Query(
-        "DELETE FROM audiobookshelf_items WHERE jellyfinServerId = :serverId AND jellyfinUserId = :userId",
-    )
-    abstract suspend fun deleteAudiobookshelfItemsForUser(serverId: String, userId: String)
-
-    @Query(
-        "DELETE FROM audiobookshelf_progress WHERE jellyfinServerId = :serverId AND jellyfinUserId = :userId",
-    )
-    abstract suspend fun deleteAudiobookshelfProgressForUser(serverId: String, userId: String)
 
     @Query("DELETE FROM music_tracks WHERE serverId = :serverId AND userId = :userId")
     abstract suspend fun deleteMusicTracksForUser(serverId: String, userId: String)
@@ -357,11 +327,6 @@ abstract class ServerDatabaseDao {
         val userIdText = userId.toString()
         deleteUserDataForUser(userId, serverId)
         deleteDownloadsForUser(serverId, userId)
-        deleteAbsDownloadsForUser(serverId, userIdText)
-        deleteAudiobookshelfConfigForUser(serverId, userIdText)
-        deleteAudiobookshelfLibrariesForUser(serverId, userIdText)
-        deleteAudiobookshelfItemsForUser(serverId, userIdText)
-        deleteAudiobookshelfProgressForUser(serverId, userIdText)
         deleteMusicTracksForUser(serverId, userIdText)
         deleteMusicAlbumsForUser(serverId, userIdText)
         deleteMusicLyricsForUser(serverId, userIdText)

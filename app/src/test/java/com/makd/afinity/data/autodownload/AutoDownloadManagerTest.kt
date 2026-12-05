@@ -18,7 +18,6 @@ import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.storage.VolumeUnavailableException
 import com.makd.afinity.data.store.ItemStore
-import com.makd.afinity.player.audiobookshelf.AudiobookSource
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackManager
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackState
 import com.makd.afinity.player.music.MusicPlaybackManager
@@ -754,7 +753,6 @@ class AutoDownloadManagerTest {
             h.musicPlaybackState.value = MusicPlaybackState(currentTrack = testTrack(id = podId))
             h.absPlaybackState.value =
                 AudiobookshelfPlaybackState(
-                    source = AudiobookSource.JELLYFIN,
                     sessionId = "jf-session",
                     itemId = bookPart1.toString(),
                     jellyfinPartIds = listOf(bookPart1, bookPart2),

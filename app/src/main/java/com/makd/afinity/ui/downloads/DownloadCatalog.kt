@@ -1,7 +1,6 @@
 package com.makd.afinity.ui.downloads
 
 import com.makd.afinity.data.audiobooks.AUDIOBOOK_DOWNLOAD_TYPE
-import com.makd.afinity.data.models.audiobookshelf.AbsDownloadInfo
 import com.makd.afinity.data.models.download.DownloadInfo
 import java.util.UUID
 
@@ -12,7 +11,6 @@ enum class DownloadCategory {
     BOOK,
     MUSIC,
     AUDIOBOOK,
-    PODCAST,
 }
 
 data class DownloadCategoryUsage(
@@ -33,10 +31,6 @@ sealed interface DownloadCatalogRef {
     data class JellyfinSeries(val seriesId: String) : DownloadCatalogRef
 
     data class MusicAlbum(val albumId: String) : DownloadCatalogRef
-
-    data class AbsBook(val libraryItemId: String) : DownloadCatalogRef
-
-    data class AbsPodcast(val libraryItemId: String) : DownloadCatalogRef
 }
 
 data class DownloadCatalogEntry(
@@ -58,7 +52,6 @@ data class DownloadCatalogEntry(
 
 fun buildDownloadCatalog(
     jellyfinDownloads: List<DownloadInfo>,
-    absDownloads: List<AbsDownloadInfo>,
     unavailableVolumeIds: Set<String>,
 ): List<DownloadCatalogEntry> {
     val entries = mutableListOf<DownloadCatalogEntry>()
@@ -187,48 +180,6 @@ fun buildDownloadCatalog(
                 )
         }
 
-    val (podcastEpisodes, books) = absDownloads.partition { it.episodeId != null }
-
-    books.forEach { download ->
-        entries +=
-            DownloadCatalogEntry(
-                key = "abs_${download.libraryItemId}",
-                ref = DownloadCatalogRef.AbsBook(download.libraryItemId),
-                category = DownloadCategory.AUDIOBOOK,
-                title = download.title,
-                subtitle = download.authorName,
-                imageUrl = download.coverUrl,
-                sizeBytes = download.totalBytes,
-                childCount = 0,
-                isAvailable = true,
-                createdAt = download.createdAt,
-                childIds = listOf(download.id),
-            )
-    }
-
-    podcastEpisodes
-        .groupBy { it.libraryItemId }
-        .forEach { (libraryItemId, group) ->
-            val first = group.minByOrNull { it.createdAt } ?: return@forEach
-            val podcastName =
-                group.firstNotNullOfOrNull { it.authorName?.takeIf { name -> name.isNotBlank() } }
-                    ?: first.title
-            entries +=
-                DownloadCatalogEntry(
-                    key = "abs_podcast_$libraryItemId",
-                    ref = DownloadCatalogRef.AbsPodcast(libraryItemId),
-                    category = DownloadCategory.PODCAST,
-                    title = podcastName,
-                    subtitle = null,
-                    imageUrl = group.firstNotNullOfOrNull { it.coverUrl } ?: first.coverUrl,
-                    sizeBytes = group.sumOf { it.totalBytes },
-                    childCount = group.size,
-                    isAvailable = true,
-                    createdAt = group.maxOf { it.createdAt },
-                    childIds = group.map { it.id },
-                )
-        }
-
     return entries
 }
 
@@ -236,24 +187,12 @@ fun jellyfinChildrenOf(
     entry: DownloadCatalogEntry,
     downloads: List<DownloadInfo>,
 ): List<DownloadInfo> {
-    if (entry.ref is DownloadCatalogRef.AbsBook || entry.ref is DownloadCatalogRef.AbsPodcast) {
-        return emptyList()
-    }
     val ids = entry.childIds.toSet()
     return downloads
         .filter { it.id in ids }
         .sortedWith(
             compareBy({ it.seasonNumber ?: Int.MAX_VALUE }, { it.episodeNumber ?: Int.MAX_VALUE }),
         )
-}
-
-fun absChildrenOf(
-    entry: DownloadCatalogEntry,
-    downloads: List<AbsDownloadInfo>,
-): List<AbsDownloadInfo> {
-    if (entry.ref !is DownloadCatalogRef.AbsPodcast) return emptyList()
-    val ids = entry.childIds.toSet()
-    return downloads.filter { it.id in ids }.sortedByDescending { it.publishedAt ?: it.createdAt }
 }
 
 fun List<DownloadCatalogEntry>.sortedForCatalog(sort: DownloadSort): List<DownloadCatalogEntry> =

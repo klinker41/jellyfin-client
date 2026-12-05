@@ -29,7 +29,6 @@ import com.makd.afinity.data.models.HomeSectionType
 import com.makd.afinity.data.models.MovieSection
 import com.makd.afinity.data.models.PersonFromMovieSection
 import com.makd.afinity.data.models.PersonSection
-import com.makd.afinity.data.models.audiobookshelf.AbsDownloadInfo
 import com.makd.afinity.data.models.common.SortBy
 import com.makd.afinity.data.models.download.DownloadInfo
 import com.makd.afinity.data.models.extensions.toAfinityItem
@@ -53,7 +52,6 @@ import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.podcasts.ContinueListeningEntry
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.DatabaseRepository
-import com.makd.afinity.data.repository.audiobookshelf.AbsDownloadRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.download.JellyfinDownloadRepository
@@ -109,7 +107,6 @@ constructor(
     private val userDataRepository: UserDataRepository,
     private val databaseRepository: DatabaseRepository,
     private val downloadRepository: DownloadRepository,
-    private val absDownloadRepository: AbsDownloadRepository,
     private val storageLocationProvider: StorageLocationProvider,
     private val offlineModeManager: OfflineModeManager,
     private val authRepository: AuthRepository,
@@ -537,10 +534,9 @@ constructor(
                     if (isOffline && userId != null) {
                         combine(
                                 downloadRepository.getCompletedDownloadsFlow(),
-                                absDownloadRepository.getCompletedDownloadsFlow(),
                                 databaseRepository.getAllMusicTracksFlowByUser(userId),
                                 databaseRepository.getAllUserDataFlow(userId),
-                            ) { _, _, _, _ ->
+                            ) { _, _, _ ->
                                 userId
                             }
                             .debounce(300.milliseconds)
@@ -765,26 +761,6 @@ constructor(
 
             Timber.d("Found ${offlineNextUp.size} next up episodes offline")
 
-            val absCompleted = absDownloadRepository.getCompletedDownloadsFlow().first()
-            val downloadedAudiobooks = absCompleted.filter { it.mediaType == "book" }
-            val downloadedPodcastEpisodes =
-                absCompleted
-                    .filter { it.mediaType == "podcast" }
-                    .groupBy { it.libraryItemId }
-                    .map { (_, episodes) ->
-                        val rep = episodes.maxByOrNull { it.updatedAt }!!
-                        val count = episodes.size
-                        rep.copy(
-                            title = rep.authorName?.takeIf { it.isNotBlank() } ?: rep.title,
-                            authorName =
-                                context.resources.getQuantityString(
-                                    R.plurals.episodes_downloaded_fmt,
-                                    count,
-                                    count,
-                                ),
-                        )
-                    }
-
             val unavailableMovieIds =
                 downloadedMovies.map { it.id }.filter { isItemUnavailable(it) }.toSet()
             val unavailableShowIds =
@@ -846,8 +822,6 @@ constructor(
                     offlineNextUp = offlineNextUp.distinctItems(),
                     offlineContinueReading = offlineContinueReading.distinctItems(),
                     offlineContinueListening = offlineContinueListening.distinctItems(),
-                    downloadedAudiobooks = downloadedAudiobooks,
-                    downloadedPodcastEpisodes = downloadedPodcastEpisodes,
                     downloadedMusicAlbums = downloadedMusicAlbums,
                     downloadedMusicTracks = downloadedMusicTracks,
                     unavailableDownloadIds = unavailableDownloadIds,
@@ -1146,8 +1120,6 @@ data class HomeUiState(
     val downloadedVideos: List<AfinityItem> = emptyList(),
     val downloadedBooks: List<AfinityBook> = emptyList(),
     val downloadedJellyfinAudiobooks: List<AfinityAudiobook> = emptyList(),
-    val downloadedAudiobooks: List<AbsDownloadInfo> = emptyList(),
-    val downloadedPodcastEpisodes: List<AbsDownloadInfo> = emptyList(),
     val downloadedMusicAlbums: List<AfinityAlbum> = emptyList(),
     val downloadedMusicTracks: List<AfinityTrack> = emptyList(),
     val unavailableDownloadIds: Set<UUID> = emptySet(),

@@ -537,8 +537,6 @@ private fun buildDownloadedRowKeys(uiState: HomeUiState): List<String> =
             if (uiState.downloadedJellyfinAudiobooks.isNotEmpty()) {
                 add("downloaded_jellyfin_audiobooks")
             }
-            if (uiState.downloadedAudiobooks.isNotEmpty()) add("downloaded_audiobooks")
-            if (uiState.downloadedPodcastEpisodes.isNotEmpty()) add("downloaded_podcasts")
             if (uiState.downloadedMusicAlbums.isNotEmpty()) add("downloaded_music_albums")
             if (uiState.downloadedMusicTracks.isNotEmpty()) add("downloaded_music_tracks")
         }
