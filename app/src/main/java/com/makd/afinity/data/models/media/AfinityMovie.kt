@@ -4,8 +4,6 @@ import androidx.compose.runtime.Immutable
 import com.makd.afinity.data.database.dao.ServerDatabaseDao
 import com.makd.afinity.data.models.extensions.toAfinityImages
 import com.makd.afinity.data.models.extensions.toAfinityPerson
-import com.makd.afinity.data.models.mdblist.MdbListRating
-import com.makd.afinity.data.models.tmdb.TmdbReview
 import java.time.LocalDateTime
 import java.util.UUID
 import org.jellyfin.sdk.model.api.BaseItemDto
@@ -44,8 +42,6 @@ data class AfinityMovie(
     override val trickplayInfo: Map<String, List<AfinityTrickplayInfo>>?,
     override val providerIds: Map<String, String>?,
     override val externalUrls: List<AfinityExternalUrl>?,
-    val tmdbReviews: List<TmdbReview> = emptyList(),
-    val mdbRatings: List<MdbListRating> = emptyList(),
     val partCount: Int? = null,
 ) : AfinityItem, AfinitySources
 
@@ -88,8 +84,6 @@ suspend fun BaseItemDto.toAfinityMovie(
         trickplayInfo = trickplay?.toAfinityTrickplayInfoMap(),
         providerIds = providerIds?.mapNotNull { (key, value) -> value?.let { key to it } }?.toMap(),
         externalUrls = externalUrls?.map { it.toAfinityExternalUrl() },
-        tmdbReviews = emptyList(),
-        mdbRatings = emptyList(),
         partCount = partCount,
     )
 }

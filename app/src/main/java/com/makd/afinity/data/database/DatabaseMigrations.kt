@@ -1937,8 +1937,18 @@ object DatabaseMigrations {
                         "audiobookshelf_addresses",
                         "abs_downloads",
                         "audible_ratings",
+                        "item_metadata_cache",
+                        "lastfm_artist_cache",
+                        "lastfm_popular_cache",
+                        "wikidata_awards_cache",
+                        "wikidata_franchise_titles",
+                        "wikidata_franchise_entities",
                     )
                     .forEach { table -> db.execSQL("DROP TABLE IF EXISTS `$table`") }
+                db.execSQL("ALTER TABLE movies DROP COLUMN tmdbReviews")
+                db.execSQL("ALTER TABLE movies DROP COLUMN mdbRatings")
+                db.execSQL("ALTER TABLE shows DROP COLUMN tmdbReviews")
+                db.execSQL("ALTER TABLE shows DROP COLUMN mdbRatings")
             }
         }
 

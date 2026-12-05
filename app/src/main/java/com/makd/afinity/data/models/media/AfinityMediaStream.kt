@@ -2,7 +2,6 @@ package com.makd.afinity.data.models.media
 
 import androidx.compose.runtime.Immutable
 import com.makd.afinity.data.database.entities.AfinityMediaStreamDto
-import com.makd.afinity.data.repository.subtitles.externalSubtitleFileName
 import org.jellyfin.sdk.model.api.MediaStream
 import org.jellyfin.sdk.model.api.MediaStreamType
 import org.jellyfin.sdk.model.api.VideoRangeType
@@ -190,3 +189,6 @@ fun AfinityMediaStreamDto.toAfinityMediaStream(): AfinityMediaStream {
         dvBlSignalCompatibilityId = dvBlSignalCompatibilityId,
     )
 }
+
+private fun externalSubtitleFileName(path: String?): String? =
+    path?.substringAfterLast('/')?.substringAfterLast('\\')?.takeIf { it.isNotBlank() }

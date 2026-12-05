@@ -402,7 +402,6 @@
     <string name="error_load_servers_failed">Gagal memuat server</string>
     <string name="error_delete_active_server">Tidak dapat menghapus server yang sedang aktif. Harap beralih ke server lain terlebih dahulu.</string>
     <string name="error_delete_server_failed">Gagal menghapus server</string>
-    <string name="action_not_now">Nanti Saja</string>
     <string name="label_login_method">Metode Masuk</string>
     <string name="login_method_jellyfin">Akun Jellyfin</string>
     <string name="login_method_local">Akun Lokal</string>
@@ -521,7 +520,6 @@
     <string name="server_version_fmt">v%1$s</string>
     <string name="server_active_connection">Koneksi Aktif</string>
     <string name="section_library_overview">Ikhtisar Pustaka</string>
-    <string name="section_active_services">Layanan Aktif</string>
     <string name="stat_series">Seri</string>
     <string name="stat_collections">Koleksi</string>
     <string name="role_admin">Admin</string>
@@ -535,8 +533,6 @@
     <plurals name="server_backup_routes_fmt">
         <item quantity="other">+ %1$d rute cadangan</item>
     </plurals>
-    <string name="service_label_tmdb">TMDB</string>
-    <string name="service_label_mdblist">MDBList</string>
     <string name="stat_movies">Film</string>
     <string name="stat_episodes">Episode</string>
     <string name="extra_type_theme_song">Lagu Tema</string>
@@ -550,7 +546,6 @@
     <string name="unknown_episode">Episode Tidak Diketahui</string>
     <string name="unknown_device">Perangkat Tidak Diketahui</string>
     <string name="cd_rotten_tomatoes_rating">Rating Rotten Tomatoes</string>
-    <string name="action_read_more">Baca selengkapnya</string>
     <string name="error_no_trailer">Tidak ada trailer yang tersedia</string>
     <string name="error_unable_open_trailer">Tidak dapat membuka trailer</string>
     <string name="notif_channel_downloads_desc">Tugas unduhan latar belakang</string>
@@ -605,8 +600,6 @@
     <string name="control_panel_active_only">Hanya tersedia untuk server aktif</string>
     <string name="state_loading_data">Memuat data…</string>
     <string name="action_remove">Hapus</string>
-    <string name="cd_tmdb">TMDB</string>
-    <string name="cd_mdblist">MDBList</string>
     <string name="pref_buffer_size_title">Ukuran Buffer Video</string>
     <string name="play_error_missing_source">Tidak ada item yang dapat diputar ditemukan di server</string>
     <string name="pref_show_ratings_title">Tampilkan Rating</string>
@@ -1170,7 +1163,6 @@
         <item quantity="other">%1$d anggota</item>
     </plurals>
     <string name="cd_flag">Bendera</string>
-    <string name="cd_rating">Peringkat</string>
     <string name="cd_included">Disertakan</string>
     <string name="cd_mask_overlay">Overlay topeng</string>
     <string name="cd_start_radio">Mulai Radio</string>
@@ -1179,9 +1171,6 @@
     <string name="cd_subtitles">Subtitel</string>
     <string name="unit_minutes_short">mnt</string>
     <string name="unit_decibels_fmt">%1$s dB</string>
-    <string name="reviews_title">Ulasan</string>
-    <string name="rt_certified_fresh">Certified Fresh</string>
-    <string name="rt_verified_hot">Verified Hot</string>
     <string name="favorites_albums">Album Favorit</string>
     <string name="favorites_artists">Artis Favorit</string>
     <string name="favorites_songs">Lagu Favorit</string>
@@ -1199,48 +1188,7 @@
     <string name="pref_ass_render_off">Mati (teks biasa)</string>
     <string name="pref_ass_render_cues">Standar</string>
     <string name="pref_ass_render_overlay">Animasi halus (eksperimental)</string>
-    <string name="section_awards">Penghargaan</string>
-    <plurals name="awards_wins_fmt">
-        <item quantity="other">%1$d kemenangan</item>
-    </plurals>
-    <plurals name="awards_nominations_fmt">
-        <item quantity="other">%1$d nominasi</item>
-    </plurals>
-    <string name="awards_summary_fmt">%1$s · %2$s</string>
-    <string name="awards_result_won">MENANG</string>
-    <string name="awards_result_nominated">NOM</string>
-    <plurals name="awards_show_all_fmt">
-        <item quantity="other">Tampilkan semua %1$d penghargaan</item>
-    </plurals>
-    <string name="cd_awards_open">Buka penghargaan</string>
-    <string name="wikidata_connect_sends_title">Apa yang dikirim Jellyfin</string>
-    <string name="wikidata_connect_never_title">Apa yang tidak pernah dikirim</string>
-    <string name="pref_show_awards_title">Tampilkan penghargaan</string>
-    <string name="pref_show_awards_summary">Spanduk penghargaan dan riwayat kemenangan di layar detail</string>
-    <string name="awards_headline_won_fmt">Memenangkan %1$s</string>
-    <string name="awards_headline_nominated_fmt">Dinominasikan untuk %1$s</string>
-    <plurals name="awards_body_oscar_fmt">
-        <item quantity="other">%1$d Oscar</item>
-    </plurals>
-    <plurals name="awards_body_emmy_fmt">
-        <item quantity="other">%1$d Emmy</item>
-    </plurals>
-    <plurals name="awards_body_golden_globe_fmt">
-        <item quantity="other">%1$d Golden Globe</item>
-    </plurals>
-    <plurals name="awards_body_bafta_fmt">
-        <item quantity="other">%1$d BAFTA</item>
-    </plurals>
-    <plurals name="awards_body_sag_fmt">
-        <item quantity="other">%1$d SAG Awards</item>
-    </plurals>
-    <plurals name="awards_body_critics_choice_fmt">
-        <item quantity="other">%1$d Critics\' Choice Awards</item>
-    </plurals>
     <string name="season_no_info">Tidak ada informasi musim yang tersedia. Semua musim akan diminta.</string>
-    <plurals name="server_more_users">
-        <item quantity="other">+%1$d pengguna lainnya</item>
-    </plurals>
     <string name="notif_channel_downloads">Unduhan</string>
     <string name="notif_downloads_in_progress">Unduhan sedang berlangsung</string>
     <string name="notif_downloads_finished">Unduhan selesai</string>
@@ -1315,24 +1263,6 @@
     <string name="detail_fact_audio">Audio</string>
     <string name="detail_fact_subtitles">Subtitel</string>
     <string name="detail_fact_links">Tautan</string>
-    <string name="where_to_watch_title">Tempat Menonton</string>
-    <string name="where_to_watch_stream">Streaming</string>
-    <string name="where_to_watch_rent_or_buy">Sewa atau beli</string>
-    <string name="where_to_watch_stream_on">Streaming di</string>
-    <string name="where_to_watch_rent_or_buy_on">Sewa atau beli di</string>
-    <string name="where_to_watch_free">Gratis</string>
-    <string name="where_to_watch_ads">Dengan iklan</string>
-    <string name="where_to_watch_rent">Sewa</string>
-    <string name="where_to_watch_buy">Beli</string>
-    <string name="where_to_watch_rent_and_buy">Sewa · Beli</string>
-    <plurals name="where_to_watch_more_rent_or_buy">
-        <item quantity="other">+%1$d untuk disewa atau dibeli</item>
-    </plurals>
-    <plurals name="where_to_watch_more">
-        <item quantity="other">+%1$d lainnya</item>
-    </plurals>
-    <string name="where_to_watch_attribution">Data oleh JustWatch</string>
-    <string name="where_to_watch_all_options">Semua opsi</string>
     <plurals name="genres_prefix">
         <item quantity="other">Genre: %1$s</item>
     </plurals>
@@ -1505,8 +1435,6 @@
     <string name="pref_group_audio_players">Musik dan buku audio</string>
     <string name="pref_music_swipe_skip_title">Usap untuk mengubah trek</string>
     <string name="pref_music_swipe_skip_summary">Usap sampul ke kiri atau kanan di pemutar musik</string>
-    <string name="pref_lastfm_popular_sort_title">Trek populer oleh Last.fm</string>
-    <string name="pref_lastfm_popular_sort_summary">Matikan untuk mengurutkan berdasarkan jumlah pemutaran Anda</string>
     <string name="pref_abs_swipe_skip_title">Usap untuk mengubah bab</string>
     <string name="pref_abs_swipe_skip_summary">Usap sampul ke kiri atau kanan di pemutar buku audio; podcast mengubah episode</string>
     <string name="pref_swap_gesture_indicators_title">Tukar indikator gestur</string>
@@ -2393,8 +2321,6 @@
     <string name="music_section_more_from_fmt">Lainnya dari %1$s</string>
     <string name="music_section_more_like_this">Lainnya yang serupa</string>
     <string name="music_nav_album_artists">Artis Album</string>
-    <string name="cd_music_hot_track">Lagu populer</string>
-    <string name="lastfm_attribution">Data popularitas dari Last.fm</string>
     <string name="item_error_no_route">Server Anda tidak dapat dijangkau dari jaringan ini.</string>
     <string name="service_unreachable_fmt">Tidak dapat menjangkau %1$s. Menampilkan konten yang tersimpan.</string>
     <string name="offline_no_route_title">Server tidak dapat dijangkau di sini</string>

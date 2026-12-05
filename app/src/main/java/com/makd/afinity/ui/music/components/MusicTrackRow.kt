@@ -27,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -56,12 +55,11 @@ import com.makd.afinity.ui.item.components.StorageLocationDialog
 @Composable
 fun MusicTrackRow(
     track: AfinityTrack,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isPlaying: Boolean = false,
     trackNumber: Int? = null,
-    isHot: Boolean = false,
     showAlbumArt: Boolean = true,
-    onClick: () -> Unit,
     onInstantMix: (() -> Unit)? = null,
     onStartRadio: (() -> Unit)? = null,
     onAddNext: (() -> Unit)? = null,
@@ -162,50 +160,28 @@ fun MusicTrackRow(
             }
             Spacer(modifier = Modifier.width(12.dp))
         } else if (trackNumber != null) {
-            if (isHot) {
-                Box(modifier = Modifier.width(28.dp), contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_flame_hot_outline),
-                        contentDescription = stringResource(R.string.cd_music_hot_track),
-                        tint = Color.Unspecified,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            } else {
-                Text(
-                    text = trackNumber.toString(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color =
-                        if (isPlaying) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.width(28.dp),
-                )
-            }
+            Text(
+                text = trackNumber.toString(),
+                style = MaterialTheme.typography.bodyMedium,
+                color =
+                    if (isPlaying) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.width(28.dp),
+            )
             Spacer(modifier = Modifier.width(12.dp))
         }
 
         Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = track.name,
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                    color =
-                        if (isPlaying) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (isHot && (showAlbumArt || trackNumber == null)) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_flame_hot_outline),
-                        contentDescription = stringResource(R.string.cd_music_hot_track),
-                        tint = Color.Unspecified,
-                        modifier = Modifier.padding(start = 4.dp).size(15.dp),
-                    )
-                }
-            }
+            Text(
+                text = track.name,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                color =
+                    if (isPlaying) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             val subtitle =
                 listOfNotNull(
                         track.artist ?: track.artists.firstOrNull(),

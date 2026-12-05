@@ -1,16 +1,8 @@
 package com.makd.afinity.data.models.media
 
 import com.makd.afinity.data.models.common.CollectionType
-import com.makd.afinity.data.models.mdblist.MdbListRatingBadges
 import com.makd.afinity.data.models.player.MusicQuality
-import com.makd.afinity.data.models.tmdb.TmdbRegionProviders
-import com.makd.afinity.data.models.tmdb.TmdbWatchProvider
-import com.makd.afinity.data.models.tmdb.TmdbWatchProvidersResponse
 import com.makd.afinity.data.models.user.AfinityUserDataDto
-import com.makd.afinity.data.models.wikidata.AwardResult
-import com.makd.afinity.data.models.wikidata.WikidataAward
-import com.makd.afinity.data.models.wikidata.WikidataAwards
-import com.makd.afinity.data.models.wikidata.WikidataSubjectType
 import com.makd.afinity.testutil.TestMediaFixtures.mockUserItemDataDto
 import com.makd.afinity.testutil.TestMediaFixtures.testAlbum
 import com.makd.afinity.testutil.TestMediaFixtures.testArtist
@@ -161,7 +153,7 @@ class MediaModelsTest {
     }
 
     @Test
-    fun chapterImageUrlCollectionTypeMusicQualityAwardsAndProvidersWorkCleanly() {
+    fun chapterImageUrlCollectionTypeAndMusicQualityWorkCleanly() {
         val id = testUuid(1)
         assertEquals(
             "/local/ch1.jpg",
@@ -184,36 +176,5 @@ class MediaModelsTest {
         assertEquals(MusicQuality.ORIGINAL_BITRATE, MusicQuality.ORIGINAL.streamingBitrate)
         assertEquals(134_400, MusicQuality.fromBitrate(128_000).streamingBitrate)
         assertEquals(7, MusicQuality.options().size)
-
-        val awards =
-            WikidataAwards(
-                awards =
-                    listOf(
-                        WikidataAward("Oscar", AwardResult.WON, 2024),
-                        WikidataAward("BAFTA", AwardResult.NOMINATED, 2024),
-                    ),
-                confirmed = true,
-            )
-        assertEquals(1, awards.wins)
-        assertEquals(1, awards.nominations)
-        assertTrue(awards.found)
-        assertEquals(WikidataSubjectType.TV, WikidataSubjectType.fromValue("tv"))
-        assertNull(WikidataSubjectType.fromValue("album"))
-
-        assertFalse(MdbListRatingBadges().hasAny)
-        assertTrue(MdbListRatingBadges(certifiedFresh = true).hasAny)
-
-        val provider = TmdbWatchProvider(8, "Netflix", "/nf.png")
-        assertEquals("https://image.tmdb.org/t/p/w154/nf.png", provider.logoUrl())
-        val response =
-            TmdbWatchProvidersResponse(
-                results =
-                    mapOf(
-                        "US" to TmdbRegionProviders(flatrate = listOf(provider)),
-                        "FR" to TmdbRegionProviders(),
-                    ),
-            )
-        assertEquals("US", response.forRegion("US")?.region)
-        assertNull(response.forRegion("FR"))
     }
 }

@@ -330,54 +330,6 @@ constructor(@param:ApplicationContext private val context: Context) : SecurePref
         Timber.d("Cleared all tokens for server=$serverId")
     }
 
-    override suspend fun saveTmdbApiKey(serverId: String, userId: String, apiKey: String) {
-        context.dataStore.edit { prefs ->
-            val tmdbKey = stringPreferencesKey("tmdb_api_key_${serverId}_$userId")
-            prefs[tmdbKey] = encrypt(apiKey)
-        }
-    }
-
-    override suspend fun getTmdbApiKey(serverId: String, userId: String): String? {
-        val tmdbKey = stringPreferencesKey("tmdb_api_key_${serverId}_$userId")
-        return getDecryptedString(tmdbKey)
-    }
-
-    override suspend fun saveMdbListApiKey(serverId: String, userId: String, apiKey: String) {
-        context.dataStore.edit { prefs ->
-            val mdbKey = stringPreferencesKey("mdblist_api_key_${serverId}_$userId")
-            prefs[mdbKey] = encrypt(apiKey)
-        }
-    }
-
-    override suspend fun getMdbListApiKey(serverId: String, userId: String): String? {
-        val mdbKey = stringPreferencesKey("mdblist_api_key_${serverId}_$userId")
-        return getDecryptedString(mdbKey)
-    }
-
-    override suspend fun saveOmdbApiKey(serverId: String, userId: String, apiKey: String) {
-        context.dataStore.edit { prefs ->
-            val omdbKey = stringPreferencesKey("omdb_api_key_${serverId}_$userId")
-            prefs[omdbKey] = encrypt(apiKey)
-        }
-    }
-
-    override suspend fun getOmdbApiKey(serverId: String, userId: String): String? {
-        val omdbKey = stringPreferencesKey("omdb_api_key_${serverId}_$userId")
-        return getDecryptedString(omdbKey)
-    }
-
-    override suspend fun saveLastFmApiKey(serverId: String, userId: String, apiKey: String) {
-        context.dataStore.edit { prefs ->
-            val lastFmKey = stringPreferencesKey("lastfm_api_key_${serverId}_$userId")
-            prefs[lastFmKey] = encrypt(apiKey)
-        }
-    }
-
-    override suspend fun getLastFmApiKey(serverId: String, userId: String): String? {
-        val lastFmKey = stringPreferencesKey("lastfm_api_key_${serverId}_$userId")
-        return getDecryptedString(lastFmKey)
-    }
-
     override fun getCachedJellyfinToken(): String? = cachedJellyfinToken
 
     override fun getCachedJellyfinServerUrl(): String? = cachedJellyfinServerUrl

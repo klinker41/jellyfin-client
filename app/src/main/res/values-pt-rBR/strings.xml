@@ -404,7 +404,6 @@
     <string name="error_load_servers_failed">Falha ao carregar servidores</string>
     <string name="error_delete_active_server">Não é possível excluir o servidor atualmente ativo. Por favor, mude para outro servidor primeiro.</string>
     <string name="error_delete_server_failed">Falha ao excluir servidor</string>
-    <string name="action_not_now">Agora não</string>
     <string name="label_login_method">Método de login</string>
     <string name="login_method_jellyfin">Conta Jellyfin</string>
     <string name="login_method_local">Conta local</string>

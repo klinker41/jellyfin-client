@@ -18,22 +18,14 @@ import com.makd.afinity.data.models.media.AfinitySegmentType
 import com.makd.afinity.data.models.player.SkipMode
 import com.makd.afinity.data.models.server.ConnectionType
 import com.makd.afinity.data.models.server.Server
-import com.makd.afinity.data.models.subtitles.DeviceSubtitleStats
 import com.makd.afinity.data.models.user.User
-import com.makd.afinity.data.network.LastFmApiService
-import com.makd.afinity.data.network.MdbListApiService
-import com.makd.afinity.data.network.OmdbApiService
-import com.makd.afinity.data.network.TmdbApiService
 import com.makd.afinity.data.repository.AppDataRepository
-import com.makd.afinity.data.repository.DeletedItemsRepository
 import com.makd.afinity.data.repository.PreferencesRepository
-import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.admin.ServerAdminRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.home.HomeLayoutPreferencesRepository
 import com.makd.afinity.data.repository.server.ServerRepository
-import com.makd.afinity.data.repository.subtitles.DeviceSubtitleStore
 import com.makd.afinity.player.audiobookshelf.AudiobookPlayerSettings
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
 import com.makd.afinity.testutil.MainDispatcherRule
@@ -49,7 +41,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import okhttp3.ResponseBody.Companion.toResponseBody
 import org.jellyfin.sdk.model.api.InstallationInfo
 import org.jellyfin.sdk.model.api.PluginInfo
 import org.jellyfin.sdk.model.api.PluginStatus
@@ -61,7 +52,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import retrofit2.Response
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
@@ -92,7 +82,6 @@ class SettingsViewModelTest {
         val hiddenRowsFlow = MutableStateFlow<Set<HomeRow>>(emptySet())
         val offlineModeFlow = MutableStateFlow(false)
         val networkAvailableFlow = MutableStateFlow(true)
-        val subtitleChangesFlow = MutableStateFlow(0L)
 
         val context: Context =
             mockk(relaxed = true) {
@@ -104,13 +93,10 @@ class SettingsViewModelTest {
         val preferencesRepository: PreferencesRepository =
             mockk(relaxed = true) {
                 every { getShowRatingsFlow() } returns MutableStateFlow(true)
-                every { getShowAwardsFlow() } returns MutableStateFlow(true)
                 every { getOriginalImagesFlow() } returns MutableStateFlow(false)
                 every { getThemeMusicEnabledFlow() } returns MutableStateFlow(false)
                 every { getThemeMusicVolumeFlow() } returns MutableStateFlow(50)
                 every { getThemeMusicOnMobileDataFlow() } returns MutableStateFlow(false)
-                every { getWikidataEnabledFlow(any(), any()) } returns MutableStateFlow(true)
-                every { getSubtitleDbEnabledFlow(any(), any()) } returns MutableStateFlow(true)
                 every { getCombineLibrarySectionsFlow() } returns MutableStateFlow(false)
                 every { getHomeSortByDateAddedFlow() } returns MutableStateFlow(true)
                 every { getMergeContinueWatchingNextUpFlow() } returns MutableStateFlow(false)
@@ -133,7 +119,6 @@ class SettingsViewModelTest {
                 every { getPipBackgroundPlayFlow() } returns MutableStateFlow(true)
                 every { getOfflineModeFlow() } returns offlineModeFlow
             }
-        val securePreferencesRepository: SecurePreferencesRepository = mockk(relaxed = true)
         val appDataRepository: AppDataRepository =
             mockk(relaxed = true) {
                 every { userProfileImageUrl } returns
@@ -159,10 +144,6 @@ class SettingsViewModelTest {
             every { isNetworkAvailable } returns networkAvailableFlow
         }
         val audiobookshelfPlayer: AudiobookshelfPlayer = mockk(relaxed = true)
-        val tmdbApiService: TmdbApiService = mockk(relaxed = true)
-        val mdbListApiService: MdbListApiService = mockk(relaxed = true)
-        val omdbApiService: OmdbApiService = mockk(relaxed = true)
-        val lastFmApiService: LastFmApiService = mockk(relaxed = true)
         val downloadRepository: DownloadRepository =
             mockk(relaxed = true) {
                 every { getCompletedDownloadsFlow() } returns jellyfinDownloadsFlow
@@ -173,13 +154,6 @@ class SettingsViewModelTest {
                 every { plugins } returns pluginsFlow
                 every { scheduledTasks } returns scheduledTasksFlow
             }
-        val deviceSubtitleStore: DeviceSubtitleStore =
-            mockk(relaxed = true) {
-                every { changes } returns subtitleChangesFlow
-                coEvery { stats(any()) } returns DeviceSubtitleStats(3, 4096L)
-            }
-        val deletedItemsRepository: DeletedItemsRepository =
-            mockk(relaxed = true) { coEvery { deletedIds() } returns emptySet() }
         val audiobookPlayerSettings: AudiobookPlayerSettings = mockk(relaxed = true)
 
         val viewModel =
@@ -187,7 +161,6 @@ class SettingsViewModelTest {
                 context = context,
                 authRepository = authRepository,
                 preferencesRepository = preferencesRepository,
-                securePreferencesRepository = securePreferencesRepository,
                 appDataRepository = appDataRepository,
                 homeLayoutPreferencesRepository = homeLayoutPreferencesRepository,
                 serverRepository = serverRepository,
@@ -196,14 +169,8 @@ class SettingsViewModelTest {
                 networkConnectivityMonitor = networkConnectivityMonitor,
                 audiobookshelfPlayer = audiobookshelfPlayer,
                 audiobookPlayerSettings = audiobookPlayerSettings,
-                tmdbApiService = tmdbApiService,
-                mdbListApiService = mdbListApiService,
-                omdbApiService = omdbApiService,
-                lastFmApiService = lastFmApiService,
                 downloadRepository = downloadRepository,
                 adminRepository = adminRepository,
-                deviceSubtitleStore = deviceSubtitleStore,
-                deletedItemsRepository = deletedItemsRepository,
             )
     }
 
@@ -273,37 +240,6 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun `validateAndSaveTmdbKey persists valid keys and surfaces error on invalid response`() =
-        runTest {
-            val harness = Harness()
-            coEvery { harness.tmdbApiService.validateApiKey("good-key") } returns
-                Response.success(mockk(relaxed = true))
-            coEvery { harness.tmdbApiService.validateApiKey("bad-key") } returns
-                Response.error(401, "Unauthorized".toResponseBody(null))
-
-            var saved = false
-            harness.viewModel.validateAndSaveTmdbKey("good-key") { saved = true }
-            advanceUntilIdle()
-
-            assertTrue(saved)
-            assertEquals("good-key", harness.viewModel.tmdbApiKey.value)
-            coVerify {
-                harness.securePreferencesRepository.saveTmdbApiKey(
-                    "srv-1",
-                    harness.userId.toString(),
-                    "good-key",
-                )
-            }
-
-            harness.viewModel.validateAndSaveTmdbKey("bad-key") {}
-            advanceUntilIdle()
-            assertEquals(
-                "Invalid TMDB API Key",
-                harness.viewModel.uiState.value.tmdbKeyValidationError,
-            )
-        }
-
-    @Test
     fun `logout clears app data, auth, and stops audiobook player`() = runTest {
         val harness = Harness()
 
@@ -356,7 +292,6 @@ class SettingsViewModelTest {
                     context = harness.context,
                     authRepository = harness.authRepository,
                     preferencesRepository = harness.preferencesRepository,
-                    securePreferencesRepository = harness.securePreferencesRepository,
                     appDataRepository = harness.appDataRepository,
                     homeLayoutPreferencesRepository = harness.homeLayoutPreferencesRepository,
                     serverRepository = harness.serverRepository,
@@ -365,14 +300,8 @@ class SettingsViewModelTest {
                     networkConnectivityMonitor = harness.networkConnectivityMonitor,
                     audiobookshelfPlayer = harness.audiobookshelfPlayer,
                     audiobookPlayerSettings = harness.audiobookPlayerSettings,
-                    tmdbApiService = harness.tmdbApiService,
-                    mdbListApiService = harness.mdbListApiService,
-                    omdbApiService = harness.omdbApiService,
-                    lastFmApiService = harness.lastFmApiService,
                     downloadRepository = harness.downloadRepository,
                     adminRepository = harness.adminRepository,
-                    deviceSubtitleStore = harness.deviceSubtitleStore,
-                    deletedItemsRepository = harness.deletedItemsRepository,
                 )
 
             assertTrue(vm.navigationDrawerEnabled.value)

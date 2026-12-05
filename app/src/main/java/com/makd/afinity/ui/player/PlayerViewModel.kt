@@ -52,7 +52,6 @@ import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.livetv.AfinityChannel
 import com.makd.afinity.data.models.livetv.ChannelType
 import com.makd.afinity.data.models.livetv.LiveTvPlaybackInfo
-import com.makd.afinity.data.models.mdblist.MdbListRating
 import com.makd.afinity.data.models.media.AfinityChapter
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityImages
@@ -80,22 +79,15 @@ import com.makd.afinity.data.models.player.StreamDecision
 import com.makd.afinity.data.models.player.VideoQuality
 import com.makd.afinity.data.models.player.VideoZoomMode
 import com.makd.afinity.data.models.server.ConnectionType
-import com.makd.afinity.data.models.subtitles.DeviceSubtitle
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.admin.ServerAdminRepository
 import com.makd.afinity.data.repository.download.JellyfinDownloadRepository
 import com.makd.afinity.data.repository.media.MediaRepository
-import com.makd.afinity.data.repository.metadata.ItemRatingsLoader
 import com.makd.afinity.data.repository.playback.PlaybackRepository
 import com.makd.afinity.data.repository.playback.TranscodingUrl
 import com.makd.afinity.data.repository.segments.SegmentsRepository
 import com.makd.afinity.data.repository.server.ServerRepository
-import com.makd.afinity.data.repository.subtitles.AddedSubtitle
-import com.makd.afinity.data.repository.subtitles.DeviceSubtitleStore
-import com.makd.afinity.data.repository.subtitles.SubtitleLanguageCodes
-import com.makd.afinity.data.repository.subtitles.SubtitleScope
-import com.makd.afinity.data.repository.subtitles.SubtitleSearchRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.websocket.JellyfinWebSocketManager
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
@@ -152,7 +144,6 @@ import org.jellyfin.sdk.model.serializer.toUUIDOrNull
 import timber.log.Timber
 
 private const val MAX_PENDING_TRACK_ATTEMPTS = 10
-private const val DEVICE_SUBTITLE_IDENTITY_TIMEOUT_MS = 2_000L
 private const val TICKS_PER_MILLISECOND = 10_000L
 private const val REMOTE_SEEK_STEP_MS = 30_000L
 private const val REMOTE_VOLUME_STEP = 10
@@ -170,7 +161,6 @@ constructor(
     private val playbackStateManager: PlaybackStateManager,
     val castManager: CastManager,
     private val mediaRepository: MediaRepository,
-    private val itemRatingsLoader: ItemRatingsLoader,
     private val segmentsRepository: SegmentsRepository,
     private val preferencesRepository: PreferencesRepository,
     private val playlistManager: PlaylistManager,
@@ -186,8 +176,6 @@ constructor(
     private val networkConnectivityMonitor: NetworkConnectivityMonitor,
     private val serverRepository: ServerRepository,
     private val serverAdminRepository: ServerAdminRepository,
-    private val subtitleSearchRepository: SubtitleSearchRepository,
-    private val deviceSubtitleStore: DeviceSubtitleStore,
     private val userDataRepository: UserDataRepository,
 ) : ViewModel(), Player.Listener {
 
@@ -279,8 +267,6 @@ constructor(
     private var pendingAudioStreamIndex: Int? = null
     private var pendingSubtitleStreamIndex: Int? = null
     private var sideLoadedSubtitleUris: Map<Int, String> = emptyMap()
-    private var deviceSubtitles: Map<Int, DeviceSubtitle> = emptyMap()
-    private var pendingDeviceSubtitleFile: String? = null
     private var pendingTrackResolveAttempts = 0
     private var currentItem: AfinityItem? = null
     val currentPlayingItemId: UUID?
@@ -538,8 +524,7 @@ constructor(
                 serverBaseUrl = serverBaseUrl,
                 mediaSourceId = mediaSource.id,
                 audioStreamIndex = _uiState.value.audioStreamIndex,
-                subtitleStreamIndex =
-                    TrackMapping.serverSubtitleIndex(_uiState.value.subtitleStreamIndex),
+                subtitleStreamIndex = _uiState.value.subtitleStreamIndex,
                 startPositionMs = startPositionMs,
                 maxBitrate = maxBitrate,
                 enableHevc = enableHevc,
@@ -661,8 +646,7 @@ constructor(
                                     ?: item.sources.firstOrNull()
                             val jfAudioIndex = _uiState.value.audioStreamIndex
                             val jfSubIndex =
-                                TrackMapping.serverSubtitleIndex(_uiState.value.subtitleStreamIndex)
-                                    ?: TrackSelection.NO_SUBTITLE
+                                _uiState.value.subtitleStreamIndex ?: TrackSelection.NO_SUBTITLE
 
                             val livePlaybackInfo = currentLivePlaybackInfo
                             playbackRepository.reportPlaybackProgress(
@@ -1240,7 +1224,6 @@ constructor(
                     switchToTrack(event.trackType, event.index, userInitiated = true)
                     if (event.trackType == C.TRACK_TYPE_TEXT) {
                         updateUiState { it.copy(subtitleUserSelected = true) }
-                        rememberDeviceSubtitleSelection(event.index)
                     } else if (event.trackType == C.TRACK_TYPE_AUDIO && event.index >= 0) {
                         autoUpdateSubtitleForAudio(event.index)
                     }
@@ -1453,8 +1436,6 @@ constructor(
                         subtitleStreamIndex = event.subtitleStreamIndex,
                     )
                 }
-
-                is PlayerEvent.SubtitleAdded -> applyAddedSubtitle(event.added)
 
                 is PlayerEvent.SetSleepTimer -> setSleepTimer(event.mode)
 
@@ -1903,218 +1884,6 @@ constructor(
         )
     }
 
-    private suspend fun loadDeviceSubtitles(
-        item: AfinityItem,
-        scope: SubtitleScope?,
-        allowReattach: Boolean = true,
-    ): Map<Int, DeviceSubtitle> {
-        if (scope == null) return emptyMap()
-        return try {
-            val direct = deviceSubtitleStore.list(scope, item.id, null)
-            val subtitles =
-                if (direct.isEmpty() && allowReattach && deviceSubtitleStore.hasAnyFolder(scope)) {
-                    val identity =
-                        withTimeoutOrNull(DEVICE_SUBTITLE_IDENTITY_TIMEOUT_MS) {
-                            subtitleSearchRepository.identity(item)
-                        }
-                    if (identity == null) direct
-                    else deviceSubtitleStore.list(scope, item.id, identity)
-                } else {
-                    direct
-                }
-            subtitles
-                .sortedBy { it.meta.savedAtMs }
-                .mapIndexed { ordinal, subtitle ->
-                    TrackMapping.deviceSubtitleIndex(ordinal) to subtitle
-                }
-                .toMap()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.w(e, "Failed to load device subtitles")
-            emptyMap()
-        }
-    }
-
-    private suspend fun lastSelectedDeviceSubtitle(scope: SubtitleScope, itemId: UUID): String? =
-        try {
-            deviceSubtitleStore.lastSelected(scope, itemId)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.w(e, "Failed to read the last device subtitle")
-            null
-        }
-
-    private suspend fun serverAddedSubtitleFiles(scope: SubtitleScope, itemId: UUID): Set<String> =
-        try {
-            deviceSubtitleStore.serverAdded(scope, itemId).map { it.fileName }.toSet()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.w(e, "Failed to read added server subtitles")
-            emptySet()
-        }
-
-    private fun subtitleSourceLabel(language: String): String =
-        context.getString(
-            R.string.player_subtitle_source_label_fmt,
-            language
-                .takeIf { it.isNotBlank() && !it.equals("und", ignoreCase = true) }
-                ?.let { subtitleLanguageDisplayName(it) }
-                ?: context.getString(R.string.track_unknown),
-        )
-
-    private fun deviceSubtitleUri(subtitle: DeviceSubtitle): String =
-        "file://${subtitle.file.absolutePath}"
-
-    private fun deviceSubtitleTracks(
-        item: AfinityItem,
-        device: Map<Int, DeviceSubtitle>,
-    ): Map<Int, LocalSubtitleTrack> = device.mapValues { (_, subtitle) ->
-        LocalSubtitleTrack(
-            fileName = subtitle.meta.fileName,
-            label = subtitleSourceLabel(subtitle.meta.language),
-            origin =
-                if (deviceSubtitleStore.mayBeOutOfSync(subtitle.meta, item.runtimeTicks)) {
-                    LocalSubtitleOrigin.DEVICE_OUT_OF_SYNC
-                } else {
-                    LocalSubtitleOrigin.DEVICE
-                },
-        )
-    }
-
-    private fun localSubtitleTracks(
-        item: AfinityItem,
-        device: Map<Int, DeviceSubtitle>,
-        serverSubtitles: List<AfinityMediaStream>,
-        serverAddedFiles: Set<String>,
-    ): Map<Int, LocalSubtitleTrack> {
-        val serverTracks =
-            serverSubtitles
-                .filter { it.isExternal }
-                .mapNotNull { stream ->
-                    val fileName =
-                        stream.fileName?.takeIf { it in serverAddedFiles } ?: return@mapNotNull null
-                    stream.index to
-                        LocalSubtitleTrack(
-                            fileName = fileName,
-                            label = subtitleSourceLabel(stream.language),
-                            origin = LocalSubtitleOrigin.SERVER_ADDED,
-                        )
-                }
-                .toMap()
-        return deviceSubtitleTracks(item, device) + serverTracks
-    }
-
-    private fun deviceSubtitleConfigurations(
-        device: Map<Int, DeviceSubtitle>,
-    ): List<MediaItem.SubtitleConfiguration> = device.map { (index, subtitle) ->
-        MediaItem.SubtitleConfiguration.Builder(deviceSubtitleUri(subtitle).toUri())
-            .setId(TrackMapping.sideLoadedId(index))
-            .setLabel(subtitleSourceLabel(subtitle.meta.language))
-            .setMimeType(subtitleMimeType(subtitle.meta.format) ?: MimeTypes.APPLICATION_SUBRIP)
-            .setLanguage(SubtitleLanguageCodes.toLanguageTag(subtitle.meta.language))
-            .build()
-    }
-
-    private fun rememberDeviceSubtitleSelection(index: Int) {
-        val itemId = currentItem?.id ?: return
-        val scope = subtitleSearchRepository.currentScope() ?: return
-        if (deviceSubtitles.isEmpty()) return
-        val fileName = deviceSubtitles[index]?.meta?.fileName
-        viewModelScope.launch {
-            try {
-                deviceSubtitleStore.setLastSelected(scope, itemId, fileName)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.w(e, "Failed to remember the device subtitle")
-            }
-        }
-    }
-
-    private suspend fun applyAddedSubtitle(added: AddedSubtitle) {
-        val item = currentItem ?: return
-        when (added) {
-            is AddedSubtitle.OnDevice -> addDeviceSubtitleToPlayback(item, added.subtitle)
-            is AddedSubtitle.OnServer -> reloadWithServerSubtitle(item, added.fileName)
-        }
-    }
-
-    private suspend fun addDeviceSubtitleToPlayback(item: AfinityItem, subtitle: DeviceSubtitle) {
-        val fileName = subtitle.meta.fileName
-        val scope = subtitleSearchRepository.currentScope()
-        if (scope != null) {
-            try {
-                deviceSubtitleStore.setLastSelected(scope, item.id, fileName)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.w(e, "Failed to remember the device subtitle")
-            }
-        }
-        pendingDeviceSubtitleFile = fileName
-        reloadAtCurrentPosition()
-    }
-
-    private suspend fun reloadWithServerSubtitle(item: AfinityItem, fileName: String?) {
-        val state = _uiState.value
-        val refreshed =
-            withContext(Dispatchers.IO) { mediaRepository.getItemById(item.id) }
-                ?: run {
-                    Timber.w("Could not refresh the item after adding a subtitle")
-                    return
-                }
-        val sourceId = state.currentMediaSourceId
-        val oldStreams = item.sources.firstOrNull { it.id == sourceId }?.mediaStreams.orEmpty()
-        val newStreams =
-            refreshed.sources.firstOrNull { it.id == sourceId }?.mediaStreams
-                ?: run {
-                    Timber.w("Refreshed item has no source $sourceId")
-                    return
-                }
-        val audioIndex =
-            remapStreamIndex(oldStreams, newStreams, state.audioStreamIndex, MediaStreamType.AUDIO)
-        val subtitleIndex =
-            fileName?.let { name ->
-                newStreams
-                    .firstOrNull {
-                        it.type == MediaStreamType.SUBTITLE && it.isExternal && it.fileName == name
-                    }
-                    ?.index
-            }
-                ?: remapStreamIndex(
-                    oldStreams,
-                    newStreams,
-                    state.subtitleStreamIndex,
-                    MediaStreamType.SUBTITLE,
-                )
-        currentItem = refreshed
-        reloadAtCurrentPosition(audioStreamIndex = audioIndex, subtitleStreamIndex = subtitleIndex)
-    }
-
-    private fun remapStreamIndex(
-        oldStreams: List<AfinityMediaStream>,
-        newStreams: List<AfinityMediaStream>,
-        index: Int?,
-        type: MediaStreamType,
-    ): Int? {
-        if (index == null || index < 0 || TrackMapping.isDeviceSubtitleIndex(index)) return index
-        val oldStream =
-            oldStreams.firstOrNull { it.index == index && it.type == type } ?: return index
-        val newOfType = newStreams.filter { it.type == type }
-        if (oldStream.isExternal) {
-            val name = oldStream.fileName ?: return index
-            return newOfType.firstOrNull { it.isExternal && it.fileName == name }?.index ?: index
-        }
-        val ordinal =
-            oldStreams
-                .filter { it.type == type && !it.isExternal }
-                .indexOfFirst { it.index == index }
-        return newOfType.filter { !it.isExternal }.getOrNull(ordinal)?.index ?: index
-    }
-
     private fun serverSubtitleStreamIndex(
         selectedIndex: Int?,
         subtitleStreams: List<AfinityMediaStream>,
@@ -2313,27 +2082,6 @@ constructor(
             val subtitleStreams =
                 mediaSource.mediaStreams.filter { it.type == MediaStreamType.SUBTITLE }
 
-            val subtitleScope = subtitleSearchRepository.currentScope()
-            val requestedDeviceFile =
-                pendingDeviceSubtitleFile
-                    ?: subtitleStreamIndex?.let { deviceSubtitles[it]?.meta?.fileName }
-            pendingDeviceSubtitleFile = null
-            val loadedDeviceSubtitles =
-                loadDeviceSubtitles(fullItem, subtitleScope, allowReattach = !useLocalSource)
-            deviceSubtitles = loadedDeviceSubtitles
-            val deviceSubtitleFile =
-                requestedDeviceFile
-                    ?: if (subtitleStreamIndex == null && subtitleScope != null) {
-                        lastSelectedDeviceSubtitle(subtitleScope, fullItem.id)
-                    } else {
-                        null
-                    }
-            val deviceSubtitleTarget = deviceSubtitleFile?.let { file ->
-                loadedDeviceSubtitles.entries.firstOrNull { it.value.meta.fileName == file }?.key
-            }
-            val serverAddedFiles =
-                subtitleScope?.let { serverAddedSubtitleFiles(it, fullItem.id) }.orEmpty()
-
             val isResuming = startPositionMs > 0
 
             val trackSelection =
@@ -2347,8 +2095,7 @@ constructor(
                     requestedAudioStreamIndex =
                         audioStreamIndex ?: serverSavedAudioIndex.takeIf { isResuming },
                     requestedSubtitleStreamIndex =
-                        TrackMapping.serverSubtitleIndex(subtitleStreamIndex)
-                            ?: serverSavedSubtitleIndex.takeIf { isResuming },
+                        subtitleStreamIndex ?: serverSavedSubtitleIndex.takeIf { isResuming },
                     serverDefaultAudioStreamIndex = serverSavedAudioIndex,
                     serverDefaultSubtitleStreamIndex = serverSavedSubtitleIndex,
                     playDefaultAudioTrack = resolvePlayDefaultAudioTrack(),
@@ -2359,12 +2106,11 @@ constructor(
 
             val targetAudioStreamIndex = audioPosition?.let { audioStreams.getOrNull(it)?.index }
             val targetSubtitleStreamIndex =
-                deviceSubtitleTarget
-                    ?: if (subtitlePosition == TrackSelection.NO_SUBTITLE) {
-                        TrackSelection.NO_SUBTITLE
-                    } else {
-                        subtitleStreams.getOrNull(subtitlePosition)?.index
-                    }
+                if (subtitlePosition == TrackSelection.NO_SUBTITLE) {
+                    TrackSelection.NO_SUBTITLE
+                } else {
+                    subtitleStreams.getOrNull(subtitlePosition)?.index
+                }
 
             pendingAudioStreamIndex = targetAudioStreamIndex
             pendingSubtitleStreamIndex = targetSubtitleStreamIndex
@@ -2377,13 +2123,6 @@ constructor(
                     audioStreamIndex = targetAudioStreamIndex,
                     subtitleStreamIndex = targetSubtitleStreamIndex,
                     subtitleUserSelected = false,
-                    localSubtitleTracks =
-                        localSubtitleTracks(
-                            fullItem,
-                            loadedDeviceSubtitles,
-                            subtitleStreams,
-                            serverAddedFiles,
-                        ),
                     availableSources = fullItem.sources,
                     currentMediaSourceId = actualMediaSourceId,
                     videoQuality = quality,
@@ -2397,11 +2136,8 @@ constructor(
                             )
                         },
                     isQualityLocked = !allowTranscoding,
-                    mdbRatings = emptyList(),
-                    omdbAwards = null,
                 )
             }
-            loadItemRatings(fullItem)
             currentSessionId = playbackInfo?.playSessionId ?: UUID.randomUUID().toString()
             currentLivePlaybackInfo = null
             Timber.d(
@@ -2438,8 +2174,7 @@ constructor(
                                     itemId = fullItem.id,
                                     mediaSourceId = actualMediaSourceId,
                                     audioStreamIndex = targetAudioStreamIndex,
-                                    subtitleStreamIndex =
-                                        TrackMapping.serverSubtitleIndex(targetSubtitleStreamIndex),
+                                    subtitleStreamIndex = targetSubtitleStreamIndex,
                                     playSessionId = currentSessionId,
                                 )
                                 ?.let { StreamDecision.DirectPlay(it) }
@@ -2488,7 +2223,7 @@ constructor(
                     viewModelScope.launch(Dispatchers.IO) { reportPlaybackStart(fullItem) }
 
                 val externalSubtitles =
-                    (if (useLocalSource) {
+                    if (useLocalSource) {
                         val itemDir = downloadRepository.getItemDownloadDirectory(fullItem.id)
                         val subtitlesDir = java.io.File(itemDir, "subtitles")
                         if (subtitlesDir.exists()) {
@@ -2593,7 +2328,7 @@ constructor(
                                     null
                                 }
                             }
-                    }) + deviceSubtitleConfigurations(loadedDeviceSubtitles)
+                    }
 
                 sideLoadedSubtitleUris =
                     externalSubtitles
@@ -2779,13 +2514,11 @@ constructor(
                 )
             }
 
-            deviceSubtitles = emptyMap()
             updateUiState {
                 it.copy(
                     isLoading = false,
                     isLiveChannel = true,
                     currentItem = channelItem,
-                    localSubtitleTracks = emptyMap(),
                 )
             }
         } catch (e: CancellationException) {
@@ -2813,16 +2546,6 @@ constructor(
             val localDir = mediaRepository.getTrickplayLocalDir(item.id, mediaSourceId)
             if (currentItem?.id != item.id) return@launch
             trickplayLoader.start(item.id, mediaSourceId, info, localDir) { player.currentPosition }
-        }
-    }
-
-    private fun loadItemRatings(item: AfinityItem) {
-        viewModelScope.launch {
-            val ratings = runCatching { itemRatingsLoader.load(item) }.getOrNull() ?: return@launch
-            if (currentItem?.id != item.id) return@launch
-            updateUiState {
-                it.copy(mdbRatings = ratings.mdbRatings, omdbAwards = ratings.omdbAwards)
-            }
         }
     }
 
@@ -3109,7 +2832,6 @@ constructor(
 
     private fun autoUpdateSubtitleForAudio(audioStreamIndex: Int) {
         if (_uiState.value.subtitleUserSelected) return
-        if (TrackMapping.isDeviceSubtitleIndex(_uiState.value.subtitleStreamIndex)) return
 
         val sourceId = _uiState.value.currentMediaSourceId ?: return
         val source =
@@ -3171,9 +2893,7 @@ constructor(
                 val source =
                     item.sources.firstOrNull { it.id == sourceId } ?: item.sources.firstOrNull()
                 val jfAudioIndex = _uiState.value.audioStreamIndex
-                val jfSubIndex =
-                    TrackMapping.serverSubtitleIndex(_uiState.value.subtitleStreamIndex)
-                        ?: TrackSelection.NO_SUBTITLE
+                val jfSubIndex = _uiState.value.subtitleStreamIndex ?: TrackSelection.NO_SUBTITLE
 
                 playbackRepository.reportPlaybackStart(
                     itemId = item.id,
@@ -4172,7 +3892,6 @@ constructor(
         val seekPreviewPosition: Long = 0L,
         val playbackSpeed: Float = 1f,
         val sideLoadedSubtitleUris: Map<Int, String> = emptyMap(),
-        val localSubtitleTracks: Map<Int, LocalSubtitleTrack> = emptyMap(),
         val audioStreamIndex: Int? = null,
         val subtitleStreamIndex: Int? = null,
         val subtitleUserSelected: Boolean = false,
@@ -4215,8 +3934,6 @@ constructor(
         val isControlsVisible: Boolean = true,
         val videoZoomMode: VideoZoomMode = VideoZoomMode.FIT,
         val videoAspectRatio: Float = 0f,
-        val mdbRatings: List<MdbListRating> = emptyList(),
-        val omdbAwards: String? = null,
         val resolvedOrientation: Int = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED,
         val logoAutoHide: Boolean = false,
         val swapGestureIndicators: Boolean = false,

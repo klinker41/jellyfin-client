@@ -21,7 +21,6 @@ import com.makd.afinity.data.models.PersonSectionType
 import com.makd.afinity.data.models.PersonWithCount
 import com.makd.afinity.data.models.common.SortBy
 import com.makd.afinity.data.models.extensions.toAfinityItem
-import com.makd.afinity.data.models.franchise.FranchiseCard
 import com.makd.afinity.data.models.media.AfinityBoxSet
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
@@ -32,8 +31,6 @@ import com.makd.afinity.data.models.media.withBaseUrl
 import com.makd.afinity.data.repository.FieldSets
 import com.makd.afinity.data.repository.GenreRepository
 import com.makd.afinity.data.repository.PeopleRepository
-import com.makd.afinity.data.repository.PreferencesRepository
-import com.makd.afinity.data.repository.franchise.FranchiseRepository
 import com.makd.afinity.data.repository.media.LibraryIndexRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.di.ApplicationScope
@@ -45,7 +42,6 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.random.Random
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
@@ -78,7 +74,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
@@ -102,9 +97,7 @@ constructor(
     private val customHomeSectionsRepository: CustomHomeSectionsRepository,
     private val homeLayoutPreferencesRepository: HomeLayoutPreferencesRepository,
     private val backgroundWorkQueue: BackgroundWorkQueue,
-    private val franchiseRepository: FranchiseRepository,
     private val libraryIndexRepository: LibraryIndexRepository,
-    private val preferencesRepository: PreferencesRepository,
     private val okHttpClient: OkHttpClient,
     @ApplicationScope private val scope: CoroutineScope,
 ) {
@@ -143,12 +136,6 @@ constructor(
     private val _popularStudiosLoaded = MutableStateFlow(false)
     val popularStudiosLoaded: StateFlow<Boolean> = _popularStudiosLoaded.asStateFlow()
 
-    private val _franchises = MutableStateFlow<List<FranchiseCard>>(emptyList())
-    val franchises: StateFlow<List<FranchiseCard>> = _franchises.asStateFlow()
-
-    private val _franchisesLoaded = MutableStateFlow(false)
-    val franchisesLoaded: StateFlow<Boolean> = _franchisesLoaded.asStateFlow()
-
     private data class FilledRowsRecord(val sessionKey: String?, val rows: Set<HomeRow>)
 
     private val filledRowsRecord = MutableStateFlow(FilledRowsRecord(null, emptySet()))
@@ -164,8 +151,6 @@ constructor(
             .stateIn(scope, SharingStarted.Eagerly, emptySet())
 
     private val filledRowsMutex = Mutex()
-
-    private var franchisesJob: Job? = null
 
     private var criticsChoiceJob: Job? = null
 
@@ -225,37 +210,8 @@ constructor(
                 val shown = before - hidden
                 if (HomeRow.WATCH_AGAIN in shown) ensureWatchAgain(force = false)
                 if (HomeRow.CRITICS_CHOICE in shown) ensureCriticsChoice(force = false)
-                if (HomeRow.FRANCHISES in shown) ensureFranchises(force = false)
                 if (HomeRow.POPULAR_STUDIOS in shown) ensurePopularStudios(force = false)
             }
-        }
-
-        scope.launch {
-            sessionManager.currentSession
-                .map { session ->
-                    session
-                        ?.takeIf { it.serverId.isNotBlank() }
-                        ?.let { it.serverId to it.userId.toString() }
-                }
-                .distinctUntilChanged()
-                .flatMapLatest { scopeIds ->
-                    if (scopeIds == null) emptyFlow()
-                    else
-                        preferencesRepository
-                            .getWikidataEnabledFlow(scopeIds.first, scopeIds.second)
-                            .distinctUntilChanged()
-                            .drop(1)
-                }
-                .collect { enabled ->
-                    if (enabled) {
-                        ensureFranchises(force = false)
-                    } else {
-                        franchisesJob?.cancel()
-                        _franchises.value = emptyList()
-                        _franchisesLoaded.value = true
-                        recordRowFilled(HomeRow.FRANCHISES, filled = false)
-                    }
-                }
         }
 
         scope.launch(Dispatchers.IO) {
@@ -597,7 +553,6 @@ constructor(
         seasonRecheck.update { it + 1 }
         ensureWatchAgain(force)
         ensureCriticsChoice(force)
-        ensureFranchises(force)
         ensurePopularStudios(force)
         val sk = sessionKey() ?: return
         if (!force && sk == layoutSessionKey && _layout.value.isNotEmpty()) return
@@ -753,43 +708,6 @@ constructor(
             }
     }
 
-    private fun ensureFranchises(force: Boolean) {
-        if (sessionKey() == null) return
-        if (!force && _franchises.value.isNotEmpty()) return
-        if (!force && franchisesJob?.isActive == true) return
-
-        franchisesJob?.cancel()
-        franchisesJob =
-            scope.launch(Dispatchers.IO) {
-                try {
-                    if (isRowHidden(HomeRow.FRANCHISES)) {
-                        _franchisesLoaded.value = true
-                        return@launch
-                    }
-                    val all = franchiseRepository.franchisesOrNull()
-                    if (all == null) {
-                        _franchisesLoaded.value = true
-                        if (!isWikidataEnabled()) {
-                            recordRowFilled(HomeRow.FRANCHISES, filled = false)
-                        }
-                        return@launch
-                    }
-                    val picked = presentationSample(FRANCHISES_KEY, all, FRANCHISES_ROW_SIZE)
-                    val cards =
-                        if (picked.isEmpty()) emptyList()
-                        else franchiseRepository.cards(picked, presentationSeed)
-                    _franchises.value = cards
-                    _franchisesLoaded.value = true
-                    recordRowFilled(HomeRow.FRANCHISES, cards.isNotEmpty())
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Timber.e(e, "Failed to load franchises")
-                    _franchisesLoaded.value = true
-                }
-            }
-    }
-
     private suspend fun applyToggleChange(
         before: DiscoveryConfig,
         after: DiscoveryConfig,
@@ -824,18 +742,6 @@ constructor(
 
     private fun toggleDescriptor(section: DiscoverySection): HomeSectionDescriptor? =
         when (section) {
-            DiscoverySection.TOP_IMDB_MOVIES ->
-                HomeSectionDescriptor(
-                    key = TOP_IMDB_MOVIES_KEY,
-                    type = HomeSectionType.TOP_IMDB_MOVIES,
-                    title = context.getString(R.string.discovery_section_top_imdb_movies),
-                )
-            DiscoverySection.TOP_IMDB_SHOWS ->
-                HomeSectionDescriptor(
-                    key = TOP_IMDB_SHOWS_KEY,
-                    type = HomeSectionType.TOP_IMDB_SHOWS,
-                    title = context.getString(R.string.discovery_section_top_imdb_shows),
-                )
             DiscoverySection.TRENDING_MOVIES ->
                 HomeSectionDescriptor(
                     key = TRENDING_MOVIES_KEY,
@@ -853,11 +759,6 @@ constructor(
 
     private suspend fun isRowHidden(row: HomeRow): Boolean =
         row in homeLayoutPreferencesRepository.getHiddenRows()
-
-    private suspend fun isWikidataEnabled(): Boolean {
-        val session = sessionManager.currentSession.value ?: return false
-        return preferencesRepository.getWikidataEnabled(session.serverId, session.userId.toString())
-    }
 
     fun onSectionVisible(descriptorKey: String) {
         visibleSectionKeys.add(descriptorKey)
@@ -1056,7 +957,6 @@ constructor(
         seasonRecheck.update { it + 1 }
         ensureWatchAgain(force = true)
         ensureCriticsChoice(force = true)
-        ensureFranchises(force = false)
         ensurePopularStudios(force = true)
         refreshPinnedSections(reason)
         refreshDiscoverySections(reason)
@@ -1228,10 +1128,6 @@ constructor(
         popularStudiosJob?.cancel()
         _popularStudios.value = emptyList()
         _popularStudiosLoaded.value = false
-        franchisesJob?.cancel()
-        _franchises.value = emptyList()
-        _franchisesLoaded.value = false
-        franchiseRepository.clear()
     }
 
     private fun patchContent(
@@ -1347,10 +1243,6 @@ constructor(
                 )
             HomeSectionType.WATCH_AGAIN -> hydrateWatchAgain(descriptor, bypassCache)
             HomeSectionType.CRITICS_CHOICE -> hydrateCriticsChoice(descriptor, bypassCache)
-            HomeSectionType.TOP_IMDB_MOVIES ->
-                hydrateRankedList(descriptor, RankedList.IMDB_TOP_MOVIES, bypassCache)
-            HomeSectionType.TOP_IMDB_SHOWS ->
-                hydrateRankedList(descriptor, RankedList.IMDB_TOP_SHOWS, bypassCache)
             HomeSectionType.TRENDING_MOVIES ->
                 hydrateRankedList(descriptor, RankedList.TRENDING_MOVIES, bypassCache)
             HomeSectionType.TRENDING_SHOWS ->
@@ -1673,11 +1565,7 @@ constructor(
                 okHttpClient.newCall(Request.Builder().url(list.url).build()).execute().use {
                     response ->
                     if (response.isSuccessful) {
-                        val body = response.body.string()
-                        when (list.format) {
-                            RankedListFormat.MDBLIST -> parseMdbListTopIds(body)
-                            RankedListFormat.CINEMETA -> parseCinemetaIds(body)
-                        }
+                        parseCinemetaIds(response.body.string())
                     } else {
                         Timber.w("Ranked list ${list.name} returned HTTP ${response.code}")
                         null
@@ -1698,20 +1586,6 @@ constructor(
                 .distinct()
         } catch (e: IllegalArgumentException) {
             Timber.w(e, "Failed to parse Cinemeta catalog")
-            null
-        }
-
-    private fun parseMdbListTopIds(rawJson: String): List<String>? =
-        try {
-            json
-                .decodeFromString<List<MdbListTopItem>>(rawJson)
-                .sortedBy { it.rank ?: Int.MAX_VALUE }
-                .mapNotNull { item ->
-                    item.imdbId?.takeIf { it.isNotBlank() }?.let(::normalizeImdbId)
-                }
-                .distinct()
-        } catch (e: IllegalArgumentException) {
-            Timber.w(e, "Failed to parse IMDb top list")
             null
         }
 
@@ -2288,8 +2162,6 @@ constructor(
                         it.type == HomeSectionType.ACTOR_FROM_MOVIE ||
                         it.type == HomeSectionType.DIRECTOR_FROM_MOVIE ||
                         it.type == HomeSectionType.WRITER_FROM_MOVIE ||
-                        it.type == HomeSectionType.TOP_IMDB_MOVIES ||
-                        it.type == HomeSectionType.TOP_IMDB_SHOWS ||
                         it.type == HomeSectionType.TRENDING_MOVIES ||
                         it.type == HomeSectionType.TRENDING_SHOWS
                 }
@@ -2477,8 +2349,6 @@ private data class CachedStudio(
 }
 
 private const val POPULAR_STUDIOS_POOL = 20
-private const val FRANCHISES_KEY = "franchises"
-private const val FRANCHISES_ROW_SIZE = 20
 private const val MIN_POPULAR_STUDIOS = 3
 private val POPULAR_STUDIOS_TYPES = listOf("MOVIE", "SERIES")
 private const val MIN_CRITICS_RATING = 6.5f
@@ -2493,61 +2363,30 @@ private const val CRITICS_ROW_SIZE = 10
 private const val SIMILAR_POOL = 50
 private const val PERSON_POOL = 50
 
-@Serializable
-private data class MdbListTopItem(
-    val rank: Int? = null,
-    @SerialName("imdb_id") val imdbId: String? = null,
-    val title: String? = null,
-)
-
 @Serializable private data class CinemetaCatalog(val metas: List<CinemetaMeta> = emptyList())
 
 @Serializable private data class CinemetaMeta(val id: String? = null)
-
-private enum class RankedListFormat {
-    MDBLIST,
-    CINEMETA,
-}
 
 private enum class RankedList(
     val url: String,
     val idsCacheKey: String,
     val itemType: BaseItemKind,
     val ttl: Duration,
-    val format: RankedListFormat,
 ) {
-    IMDB_TOP_MOVIES(
-        "https://mdblist.com/lists/snoak/imdb-top-250-movies/json",
-        "imdb_top_movies_ids",
-        BaseItemKind.MOVIE,
-        7.days,
-        RankedListFormat.MDBLIST,
-    ),
-    IMDB_TOP_SHOWS(
-        "https://mdblist.com/lists/snoak/imdb-top-250-shows/json",
-        "imdb_top_shows_ids",
-        BaseItemKind.SERIES,
-        7.days,
-        RankedListFormat.MDBLIST,
-    ),
     TRENDING_MOVIES(
         "https://cinemeta-catalogs.strem.io/top/catalog/movie/top.json",
         "trending_movies_ids",
         BaseItemKind.MOVIE,
         12.hours,
-        RankedListFormat.CINEMETA,
     ),
     TRENDING_SHOWS(
         "https://cinemeta-catalogs.strem.io/top/catalog/series/top.json",
         "trending_shows_ids",
         BaseItemKind.SERIES,
         12.hours,
-        RankedListFormat.CINEMETA,
     ),
 }
 
-private const val TOP_IMDB_MOVIES_KEY = "top_imdb_movies"
-private const val TOP_IMDB_SHOWS_KEY = "top_imdb_shows"
 private const val TRENDING_MOVIES_KEY = "trending_movies"
 private const val TRENDING_SHOWS_KEY = "trending_shows"
 private const val RANKED_ROW_SIZE = 15

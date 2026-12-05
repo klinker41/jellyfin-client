@@ -106,8 +106,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -120,13 +118,11 @@ import com.makd.afinity.data.models.media.AfinityMediaStream
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.data.models.media.AfinityShow
-import com.makd.afinity.data.models.media.AfinitySourceType
 import com.makd.afinity.data.models.media.hdrLabel
 import com.makd.afinity.data.models.media.isDolbyVision
 import com.makd.afinity.data.models.player.PlayerEvent
 import com.makd.afinity.data.models.player.VideoQuality
 import com.makd.afinity.data.models.syncplay.SyncPlayMemberInfo
-import com.makd.afinity.navigation.LocalShowAwards
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.player.common.TrackMapping
 import com.makd.afinity.ui.components.AfinityBadge
@@ -135,15 +131,9 @@ import com.makd.afinity.ui.components.formatClock
 import com.makd.afinity.ui.components.formatRuntimeTicks
 import com.makd.afinity.ui.components.ratings.communityRatingOf
 import com.makd.afinity.ui.components.ratings.criticRatingOf
-import com.makd.afinity.ui.components.ratings.displayPriority
-import com.makd.afinity.ui.components.ratings.excludingSupersededBy
-import com.makd.afinity.ui.components.ratings.toDisplay
 import com.makd.afinity.ui.components.windowWidthDp
-import com.makd.afinity.ui.item.components.shared.omdbAwardsHeadline
 import com.makd.afinity.ui.livetv.components.LiveBadge
-import com.makd.afinity.ui.player.LocalSubtitleOrigin
 import com.makd.afinity.ui.player.PlayerViewModel
-import com.makd.afinity.ui.player.SubtitleSearchViewModel
 import com.makd.afinity.ui.player.toLocalizedLanguageName
 import com.makd.afinity.ui.theme.focusOutline
 import com.makd.afinity.ui.utils.LocalIsTelevision
@@ -200,7 +190,6 @@ fun PlayerControls(
     onShowControls: () -> Unit = {},
     onKeepControlsVisible: () -> Unit = {},
     seekBarAnchor: SeekBarAnchor? = null,
-    subtitleSearchViewModel: SubtitleSearchViewModel = hiltViewModel(),
 ) {
     var showTrackPanel by remember { mutableStateOf(false) }
     var showQualityPanel by remember { mutableStateOf(false) }
@@ -209,29 +198,9 @@ fun PlayerControls(
     var showChapterSwitcher by remember { mutableStateOf(false) }
     var showMembersPopup by remember { mutableStateOf(false) }
     var showSleepTimerPanel by remember { mutableStateOf(false) }
-    var showSubtitleSearchPanel by remember { mutableStateOf(false) }
-
-    val subtitleSearchAvailable by subtitleSearchViewModel.available.collectAsStateWithLifecycle()
-    val subtitleSearchState by subtitleSearchViewModel.uiState.collectAsStateWithLifecycle()
-    val canSearchSubtitles =
-        subtitleSearchAvailable &&
-            !uiState.isCasting &&
-            !uiState.isLiveChannel &&
-            uiState.currentItem != null
 
     LaunchedEffect(uiState.sleepTimerExpired) {
         if (uiState.sleepTimerExpired) showSleepTimerPanel = false
-    }
-
-    LaunchedEffect(uiState.currentItem?.id) { showSubtitleSearchPanel = false }
-
-    LaunchedEffect(canSearchSubtitles) { if (!canSearchSubtitles) showSubtitleSearchPanel = false }
-
-    LaunchedEffect(subtitleSearchViewModel) {
-        subtitleSearchViewModel.added.collect { added ->
-            showSubtitleSearchPanel = false
-            onPlayerEvent(PlayerEvent.SubtitleAdded(added))
-        }
     }
 
     val pauseDetailsEligible =
@@ -271,7 +240,6 @@ fun PlayerControls(
             (showChapterSwitcher && uiState.chapters.isNotEmpty() && uiState.currentItem != null) ||
             (showMembersPopup && isSyncPlay) ||
             showSleepTimerPanel ||
-            showSubtitleSearchPanel ||
             showPauseDetails ||
             (uiState.sleepTimerExpired && !uiState.isInPictureInPictureMode)
     DisposableEffect(isPanelOpen) {
@@ -370,23 +338,16 @@ fun PlayerControls(
 
     val noneText = stringResource(R.string.track_none)
     val trackFmt = stringResource(R.string.track_number_fmt)
-    val onDeviceText = stringResource(R.string.player_subtitle_on_device)
-    val outOfSyncText = stringResource(R.string.player_subtitle_out_of_sync)
-    val onServerText = stringResource(R.string.player_subtitle_on_server)
 
     val subtitleStreamOptions =
         remember(
             currentItem,
             uiState.currentMediaSourceId,
             uiState.sideLoadedSubtitleUris,
-            uiState.localSubtitleTracks,
             player.currentTracks,
             noneText,
             trackFmt,
             trackTags,
-            onDeviceText,
-            outOfSyncText,
-            onServerText,
         ) {
             val currentSource =
                 currentItem?.sources?.firstOrNull { it.id == uiState.currentMediaSourceId }
@@ -470,27 +431,20 @@ fun PlayerControls(
                                 }
                         }
 
-                    val localTrack = uiState.localSubtitleTracks[streamIndex]
                     options.add(
                         SubtitleStreamOption(
                             stream = serverStream,
-                            displayName = localTrack?.label ?: displayName,
+                            displayName = displayName,
                             isDefault = trackGroup.isSelected,
                             index = streamIndex,
                             isNone = false,
                             secondaryName =
-                                when (localTrack?.origin) {
-                                    LocalSubtitleOrigin.DEVICE -> onDeviceText
-                                    LocalSubtitleOrigin.DEVICE_OUT_OF_SYNC -> outOfSyncText
-                                    LocalSubtitleOrigin.SERVER_ADDED -> onServerText
-                                    null ->
-                                        subtitleSecondaryLabel(
-                                            stream = serverStream,
-                                            formatLabel = format.label,
-                                            formatMimeType = format.sampleMimeType,
-                                            primaryLabel = displayName,
-                                        )
-                                },
+                                subtitleSecondaryLabel(
+                                    stream = serverStream,
+                                    formatLabel = format.label,
+                                    formatMimeType = format.sampleMimeType,
+                                    primaryLabel = displayName,
+                                ),
                         ),
                     )
                 }
@@ -958,8 +912,6 @@ fun PlayerControls(
                             when {
                                 trackType == C.TRACK_TYPE_AUDIO -> true
                                 trackType != C.TRACK_TYPE_TEXT -> false
-                                TrackMapping.isDeviceSubtitleIndex(index) ->
-                                    uiState.burnedInSubtitleIndex != null
                                 subtitleOption?.stream?.index?.let {
                                     it in uiState.clientRenderedSubtitles
                                 } == true -> false
@@ -981,47 +933,6 @@ fun PlayerControls(
                     }
                 },
                 onDismiss = { showTrackPanel = false },
-                onSearchOnline =
-                    if (canSearchSubtitles) {
-                        {
-                            val item = uiState.currentItem
-                            val source =
-                                item.sources.firstOrNull { it.id == uiState.currentMediaSourceId }
-                                    ?: item.sources.firstOrNull()
-                            val audioLanguages =
-                                source
-                                    ?.mediaStreams
-                                    ?.filter { it.type == MediaStreamType.AUDIO }
-                                    ?.map { it.language }
-                                    .orEmpty()
-                            subtitleSearchViewModel.open(
-                                item = item,
-                                audioLanguages = audioLanguages,
-                                playingDownload = source?.type == AfinitySourceType.LOCAL,
-                            )
-                            showTrackPanel = false
-                            showSubtitleSearchPanel = true
-                        }
-                    } else {
-                        null
-                    },
-            )
-        }
-
-        if (showSubtitleSearchPanel) {
-            SubtitleSearchPanel(
-                state = subtitleSearchState,
-                onBack = {
-                    showSubtitleSearchPanel = false
-                    showTrackPanel = true
-                },
-                onDismiss = { showSubtitleSearchPanel = false },
-                onEnableSubtitleDb = subtitleSearchViewModel::enableSubtitleDb,
-                onSelectLanguage = subtitleSearchViewModel::selectLanguage,
-                onLoadAllLanguages = subtitleSearchViewModel::loadAllLanguages,
-                onAdd = subtitleSearchViewModel::add,
-                onRemove = subtitleSearchViewModel::remove,
-                onRetry = subtitleSearchViewModel::retry,
             )
         }
 
@@ -2107,7 +2018,6 @@ private fun TrackPanel(
     currentSubtitleIndex: Int,
     onSelectTrack: (Int, Int) -> Unit,
     onDismiss: () -> Unit,
-    onSearchOnline: (() -> Unit)? = null,
 ) {
     val qualityAvailable = uiState.availableQualities.size > 1 && !uiState.isLiveChannel
     val reasonText =
@@ -2203,19 +2113,6 @@ private fun TrackPanel(
                                     } else {
                                         option.secondaryName
                                     },
-                            )
-                        }
-                        if (onSearchOnline != null) {
-                            HorizontalDivider(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant,
-                            )
-                            TrackActionRow(
-                                iconRes = R.drawable.ic_search,
-                                label = stringResource(R.string.subtitle_search_entry),
-                                secondaryLabel =
-                                    stringResource(R.string.subtitle_search_entry_summary),
-                                onClick = onSearchOnline,
                             )
                         }
                     }
@@ -2508,51 +2405,6 @@ private fun TrackRow(
     }
 }
 
-@Composable
-private fun TrackActionRow(
-    iconRes: Int,
-    label: String,
-    secondaryLabel: String?,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .focusOutline(RoundedCornerShape(12.dp), focusedScale = 1.02f)
-                .clip(RoundedCornerShape(12.dp))
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            painter = painterResource(id = iconRes),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(20.dp),
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (!secondaryLabel.isNullOrBlank()) {
-                Text(
-                    text = secondaryLabel,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
 @OptIn(UnstableApi::class, ExperimentalLayoutApi::class)
 @Composable
 private fun PauseDetailsOverlay(
@@ -2663,19 +2515,13 @@ private fun PauseDetailsOverlay(
 
     val showRatings = LocalShowRatings.current
     val ratingChips =
-        remember(uiState.mdbRatings, communityRating, criticRating, showRatings) {
+        remember(communityRating, criticRating, showRatings) {
             if (!showRatings) {
                 emptyList()
             } else {
-                (listOfNotNull(communityRatingOf(communityRating), criticRatingOf(criticRating)) +
-                        uiState.mdbRatings.excludingSupersededBy(criticRating).sortedBy {
-                            it.displayPriority()
-                        })
-                    .mapNotNull { it.toDisplay() }
+                listOfNotNull(communityRatingOf(communityRating), criticRatingOf(criticRating))
             }
         }
-    val awardsHighlight =
-        if (LocalShowAwards.current) omdbAwardsHeadline(uiState.omdbAwards) else null
 
     BoxWithConstraints(
         modifier =
@@ -2703,7 +2549,6 @@ private fun PauseDetailsOverlay(
         val compact = maxHeight < PauseCompactHeight
         val isWide = maxWidth >= 600.dp
         val shownCast = if (compact) cast.take(2) else cast
-        val compactAwards = compact && awardsHighlight != null && ratingChips.isNotEmpty()
         Column(
             modifier =
                 Modifier.fillMaxSize()
@@ -2798,32 +2643,16 @@ private fun PauseDetailsOverlay(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
-                                    if (display.iconRes != null) {
-                                        Icon(
-                                            painter = painterResource(id = display.iconRes),
-                                            contentDescription = display.sourceName,
-                                            tint = Color.Unspecified,
-                                            modifier = Modifier.size(16.dp),
-                                        )
-                                    } else {
-                                        PauseMetaText(
-                                            display.sourceName,
-                                            Color.White.copy(alpha = 0.5f),
-                                        )
-                                    }
+                                    Icon(
+                                        painter = painterResource(id = display.iconRes),
+                                        contentDescription = display.sourceName,
+                                        tint = Color.Unspecified,
+                                        modifier = Modifier.size(16.dp),
+                                    )
                                     PauseMetaText(display.score, metaColor)
                                 }
                             }
-                            if (compactAwards) {
-                                PauseAwardsHighlight(awardsHighlight)
-                            }
                         }
-                    }
-                    if (awardsHighlight != null && !compactAwards) {
-                        PauseAwardsHighlight(
-                            text = awardsHighlight,
-                            modifier = Modifier.padding(top = if (compact) 6.dp else 10.dp),
-                        )
                     }
                     if (directors.isNotEmpty()) {
                         Text(
@@ -2999,38 +2828,6 @@ private fun PauseMetaText(
     fontWeight: FontWeight = FontWeight.Normal,
 ) {
     Text(text = text, color = color, fontSize = 13.sp, fontWeight = fontWeight, maxLines = 1)
-}
-
-@Composable
-private fun PauseAwardsHighlight(text: String, modifier: Modifier = Modifier) {
-    val goldAccent = Color(0xFFD4AF37)
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Icon(
-            painter = painterResource(id = R.drawable.ic_laurel),
-            contentDescription = null,
-            tint = goldAccent,
-            modifier = Modifier.size(20.dp),
-        )
-        Text(
-            text = text.uppercase(),
-            color = goldAccent,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Icon(
-            painter = painterResource(id = R.drawable.ic_laurel),
-            contentDescription = null,
-            tint = goldAccent,
-            modifier = Modifier.size(20.dp),
-        )
-    }
 }
 
 @Composable

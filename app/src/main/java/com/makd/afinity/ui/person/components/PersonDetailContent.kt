@@ -57,8 +57,6 @@ import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityMusicVideo
 import com.makd.afinity.data.models.media.AfinityPersonDetail
 import com.makd.afinity.data.models.media.AfinityShow
-import com.makd.afinity.data.models.wikidata.WikidataAwards
-import com.makd.afinity.navigation.LocalShowAwards
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.BackdropStyle
 import com.makd.afinity.ui.components.CardRow
@@ -76,9 +74,7 @@ import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.components.backdropChainOf
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.windowWidthDp
-import com.makd.afinity.ui.item.components.shared.AwardsSectionStyle
 import com.makd.afinity.ui.item.components.shared.OverviewSection
-import com.makd.afinity.ui.item.components.shared.WikidataAwardsSection
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
 import com.makd.afinity.ui.utils.IntentUtils
@@ -93,7 +89,6 @@ fun PersonDetailContent(
     musicVideos: List<AfinityMusicVideo>,
     onItemClick: (AfinityItem) -> Unit,
     onToggleFavorite: () -> Unit,
-    awards: WikidataAwards?,
     widthSizeClass: WindowWidthSizeClass,
     modifier: Modifier = Modifier,
     lazyListState: LazyListState = rememberLazyListState(),
@@ -111,7 +106,6 @@ fun PersonDetailContent(
             musicVideos = musicVideos,
             onItemClick = onItemClick,
             onToggleFavorite = onToggleFavorite,
-            awards = awards,
             modifier = modifier,
             lazyListState = lazyListState,
             adminActions = adminActions,
@@ -126,7 +120,6 @@ fun PersonDetailContent(
             musicVideos = musicVideos,
             onItemClick = onItemClick,
             onToggleFavorite = onToggleFavorite,
-            awards = awards,
             widthSizeClass = widthSizeClass,
             modifier = modifier,
             lazyListState = lazyListState,
@@ -145,7 +138,6 @@ private fun LandscapePersonDetailContent(
     musicVideos: List<AfinityMusicVideo>,
     onItemClick: (AfinityItem) -> Unit,
     onToggleFavorite: () -> Unit,
-    awards: WikidataAwards?,
     modifier: Modifier = Modifier,
     lazyListState: LazyListState = rememberLazyListState(),
     adminActions: List<DetailMenuAction> = emptyList(),
@@ -211,7 +203,6 @@ private fun LandscapePersonDetailContent(
                         musicVideos = musicVideos,
                         onItemClick = onItemClick,
                         cardWidth = WindowWidthSizeClass.Compact.portraitWidth,
-                        awards = awards,
                     )
                 }
             }
@@ -230,7 +221,6 @@ private fun PortraitPersonDetailContent(
     musicVideos: List<AfinityMusicVideo>,
     onItemClick: (AfinityItem) -> Unit,
     onToggleFavorite: () -> Unit,
-    awards: WikidataAwards?,
     widthSizeClass: WindowWidthSizeClass,
     modifier: Modifier = Modifier,
     lazyListState: LazyListState = rememberLazyListState(),
@@ -277,7 +267,6 @@ private fun PortraitPersonDetailContent(
                 musicVideos = musicVideos,
                 onItemClick = onItemClick,
                 cardWidth = cardWidth,
-                awards = awards,
             )
         },
         items = {},
@@ -294,7 +283,6 @@ private fun PersonSharedContentBlocks(
     musicVideos: List<AfinityMusicVideo>,
     onItemClick: (AfinityItem) -> Unit,
     cardWidth: Dp,
-    awards: WikidataAwards?,
 ) {
     if (person.overview.isNotBlank()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -305,10 +293,6 @@ private fun PersonSharedContentBlocks(
             )
             OverviewSection(overview = person.overview)
         }
-    }
-
-    if (awards != null && LocalShowAwards.current) {
-        WikidataAwardsSection(awards = awards, style = AwardsSectionStyle.OPEN_LIST)
     }
 
     if (movies.isNotEmpty()) {

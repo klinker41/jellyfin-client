@@ -79,7 +79,6 @@ import com.makd.afinity.ui.item.components.shared.OverviewSection
 import com.makd.afinity.ui.music.components.AddToPlaylistDialog
 import com.makd.afinity.ui.music.components.AddToPlaylistResult
 import com.makd.afinity.ui.music.components.AddToPlaylistViewModel
-import com.makd.afinity.ui.music.components.LastFmAttribution
 import com.makd.afinity.ui.music.components.MusicAdminDialogs
 import com.makd.afinity.ui.music.components.MusicAdminRequest
 import com.makd.afinity.ui.music.components.MusicAdminViewModel
@@ -428,7 +427,6 @@ fun MusicAlbumScreen(
                     track = track,
                     isPlaying = track.id == playbackState.currentTrack?.id,
                     trackNumber = track.indexNumber,
-                    isHot = track.id in uiState.hotTrackIds,
                     showAlbumArt = false,
                     onClick = {
                         if (uiState.isPodcast) {
@@ -481,12 +479,6 @@ fun MusicAlbumScreen(
                     downloadInfo = uiState.trackDownloadInfos[track.id],
                     adminActions = if (isOffline) null else trackAdminActions,
                 )
-            }
-        }
-
-        if (uiState.hotTrackIds.isNotEmpty()) {
-            item(key = "lastfm_attribution") {
-                LastFmAttribution(artistName = uiState.album?.artist)
             }
         }
 

@@ -8,7 +8,6 @@ import com.makd.afinity.data.models.player.MusicQuality
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
-import com.makd.afinity.data.repository.lastfm.LastFmRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.music.MusicRepository
 import com.makd.afinity.data.store.ItemStore
@@ -83,7 +82,6 @@ class MusicAlbumViewModelTest {
             appDataRepository = mockk<AppDataRepository>(relaxed = true),
             downloadPermissions = downloadPermissions,
             itemStore = ItemStore(),
-            lastFmRepository = mockk<LastFmRepository>(relaxed = true),
             offlineModeManager = offlineModeManager,
             networkMonitor = networkMonitor,
             mediaRepository = mockk<MediaRepository>(relaxed = true),

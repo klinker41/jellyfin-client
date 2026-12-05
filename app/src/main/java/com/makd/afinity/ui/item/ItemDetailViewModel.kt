@@ -37,8 +37,6 @@ import com.makd.afinity.data.models.extensions.toAfinitySeason
 import com.makd.afinity.data.models.extensions.toAfinityTrack
 import com.makd.afinity.data.models.extensions.toAfinityVideo
 import com.makd.afinity.data.models.extensions.toAfinityVideoPlaylist
-import com.makd.afinity.data.models.mdblist.MdbListRating
-import com.makd.afinity.data.models.mdblist.MdbListRatingBadges
 import com.makd.afinity.data.models.media.AfinityBoxSet
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
@@ -59,10 +57,6 @@ import com.makd.afinity.data.models.music.AfinityAlbum
 import com.makd.afinity.data.models.music.AfinityArtist
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.models.player.VideoQuality
-import com.makd.afinity.data.models.tmdb.TmdbRegionProviders
-import com.makd.afinity.data.models.tmdb.TmdbReview
-import com.makd.afinity.data.models.wikidata.WikidataAwards
-import com.makd.afinity.data.models.wikidata.WikidataSubjectType
 import com.makd.afinity.data.paging.EpisodesPagingSource
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.DatabaseRepository
@@ -72,11 +66,8 @@ import com.makd.afinity.data.repository.admin.AdminRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.media.MediaRepository
-import com.makd.afinity.data.repository.metadata.ItemMetadataFetcher
 import com.makd.afinity.data.repository.music.MusicRepository
-import com.makd.afinity.data.repository.server.ServerRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
-import com.makd.afinity.data.repository.wikidata.WikidataAwardsRepository
 import com.makd.afinity.data.storage.StorageLocationProvider
 import com.makd.afinity.data.storage.StorageVolumeInfo
 import com.makd.afinity.data.store.ItemStore
@@ -141,7 +132,6 @@ constructor(
     private val userDataRepository: UserDataRepository,
     private val mediaRepository: MediaRepository,
     private val sessionManager: SessionManager,
-    private val itemMetadataFetcher: ItemMetadataFetcher,
     private val downloadRepository: DownloadRepository,
     private val databaseRepository: DatabaseRepository,
     private val offlineModeManager: OfflineModeManager,
@@ -150,7 +140,6 @@ constructor(
     private val adminChangeBroadcaster: AdminChangeBroadcaster,
     private val adminRepository: AdminRepository,
     private val mediaChangeManager: MediaChangeManager,
-    private val serverRepository: ServerRepository,
     private val itemDownloadDelegate: ItemDownloadDelegate,
     private val itemUserDataDelegate: ItemUserDataDelegate,
     private val preferencesRepository: PreferencesRepository,
@@ -159,7 +148,6 @@ constructor(
     private val downloadPermissions: DownloadPermissions,
     private val itemStore: ItemStore,
     private val queryInvalidator: QueryInvalidator,
-    private val wikidataAwardsRepository: WikidataAwardsRepository,
     private val musicRepository: MusicRepository,
     val themeMusicPlayer: ThemeMusicPlayer,
     savedStateHandle: SavedStateHandle,
@@ -327,24 +315,6 @@ constructor(
                             _uiState.value.nextEpisode == null
                     ) {
                         fetchNextEpisodeFor(item)
-                    }
-                    if (
-                        _uiState.value.wikidataAwards == null &&
-                            !_uiState.value.isLoadingWikidataAwards
-                    ) {
-                        loadWikidataAwards(item, hasInternet = true)
-                    }
-                    if (item !is AfinityMovie && item !is AfinityShow) return@collect
-                    val s = _uiState.value
-                    if (
-                        !s.isLoadingReviews &&
-                            s.tmdbReviews.isEmpty() &&
-                            s.mdbRatings.isEmpty() &&
-                            !s.mdbRatingBadges.hasAny &&
-                            s.omdbAwards == null &&
-                            s.watchProviders == null
-                    ) {
-                        loadReviewsAndRatings(item)
                     }
                 }
         }
@@ -1152,38 +1122,8 @@ constructor(
                             fetchNextEpisodeFor(item)
                         }
                     }
-                    if (item is AfinityMovie || item is AfinityShow || item is AfinitySeason) {
-                        launch { loadWikidataAwards(item, hasInternet) }
-                    }
                     if (!isOffline && (item is AfinityMovie || item is AfinityShow)) {
                         launch { loadRelatedRows(item) }
-                    }
-                    if (item is AfinityMovie || item is AfinityShow) {
-                        if (hasInternet) {
-                            launch { loadReviewsAndRatings(item) }
-                        } else {
-                            val offlineSession = sessionManager.currentSession.value
-                            val cachedMetadata =
-                                if (offlineSession != null) {
-                                    databaseRepository.getItemMetadata(
-                                        item.id,
-                                        offlineSession.serverId,
-                                        offlineSession.userId.toString(),
-                                    )
-                                } else null
-                            if (cachedMetadata != null) {
-                                _uiState.update { state ->
-                                    state.copy(
-                                        tmdbReviews = cachedMetadata.tmdbReviews,
-                                        mdbRatings = cachedMetadata.mdbRatings,
-                                        mdbRatingBadges = cachedMetadata.mdbRatingBadges,
-                                        omdbAwards = cachedMetadata.omdbAwards,
-                                        watchProviders = cachedMetadata.watchProviders,
-                                        isRatingsFromCache = true,
-                                    )
-                                }
-                            }
-                        }
                     }
 
                     if (!isOffline) {
@@ -1545,133 +1485,6 @@ constructor(
             throw e
         } catch (_: Exception) {
             null
-        }
-    }
-
-    private suspend fun loadWikidataAwards(item: AfinityItem, hasInternet: Boolean) {
-        val session = sessionManager.currentSession.value
-        if (
-            session == null ||
-                !preferencesRepository.getShowAwards() ||
-                !preferencesRepository.getWikidataEnabled(
-                    session.serverId,
-                    session.userId.toString(),
-                )
-        ) {
-            _uiState.update { it.copy(wikidataAwards = null, isLoadingWikidataAwards = false) }
-            return
-        }
-
-        val subject = wikidataSubjectFor(item)
-        val tmdbId = subject?.second
-        if (subject == null || tmdbId == null) {
-            _uiState.update { it.copy(wikidataAwards = null, isLoadingWikidataAwards = false) }
-            return
-        }
-
-        _uiState.update { it.copy(isLoadingWikidataAwards = true) }
-
-        val awards =
-            if (hasInternet) wikidataAwardsRepository.getAwards(subject.first, tmdbId)
-            else wikidataAwardsRepository.cachedAwards(subject.first, tmdbId)
-
-        if (_uiState.value.item?.id != item.id) return
-
-        _uiState.update {
-            it.copy(
-                wikidataAwards = awards?.takeIf { loaded -> loaded.found },
-                isLoadingWikidataAwards = false,
-            )
-        }
-    }
-
-    private suspend fun wikidataSubjectFor(item: AfinityItem): Pair<WikidataSubjectType, String?>? =
-        when (item) {
-            is AfinityMovie -> WikidataSubjectType.MOVIE to item.providerIds?.get("Tmdb")
-            is AfinityShow -> WikidataSubjectType.TV to item.providerIds?.get("Tmdb")
-            is AfinitySeason -> WikidataSubjectType.TV to seriesTmdbId(item.seriesId)
-            else -> null
-        }
-
-    private suspend fun seriesTmdbId(seriesId: UUID): String? {
-        storedSeriesTmdbId(seriesId)?.let {
-            return it
-        }
-        return wikidataAwardsRepository.resolveSeriesTmdbId(seriesId) {
-            mediaRepository.getItemResult(seriesId, listOf(ItemFields.PROVIDER_IDS)).map {
-                it?.providerIds?.get("Tmdb")
-            }
-        }
-    }
-
-    private suspend fun storedSeriesTmdbId(seriesId: UUID): String? {
-        val userId = sessionManager.currentSession.value?.userId ?: return null
-        return try {
-            databaseRepository.getShow(seriesId, userId)?.providerIds?.get("Tmdb")
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.w(e, "Failed to read stored series $seriesId")
-            null
-        }
-    }
-
-    private suspend fun loadReviewsAndRatings(item: AfinityItem) {
-        try {
-            _uiState.update { it.copy(isLoadingReviews = true) }
-            val session = sessionManager.currentSession.value
-            val cachedMetadata = session?.let {
-                itemMetadataFetcher.cached(item.id, it.serverId, it.userId)
-            }
-            val region = itemMetadataFetcher.watchRegion()
-
-            if (cachedMetadata != null && itemMetadataFetcher.isFresh(cachedMetadata, region)) {
-                _uiState.update {
-                    it.copy(
-                        tmdbReviews = cachedMetadata.tmdbReviews,
-                        mdbRatings = cachedMetadata.mdbRatings,
-                        mdbRatingBadges = cachedMetadata.mdbRatingBadges,
-                        omdbAwards = cachedMetadata.omdbAwards,
-                        watchProviders = cachedMetadata.watchProviders,
-                        isRatingsFromCache = true,
-                        isLoadingReviews = false,
-                    )
-                }
-            } else {
-                val fetched =
-                    itemMetadataFetcher.fetchAndStore(
-                        item = item,
-                        serverId = session?.serverId ?: serverRepository.currentServer.value?.id,
-                        userId = session?.userId,
-                        region = region,
-                    ) { ratings ->
-                        _uiState.update {
-                            it.copy(
-                                mdbRatings = ratings.mdbRatings,
-                                mdbRatingBadges = ratings.badges,
-                                omdbAwards = ratings.omdbAwards,
-                                isLoadingReviews = true,
-                            )
-                        }
-                    }
-
-                _uiState.update {
-                    it.copy(
-                        tmdbReviews = fetched.tmdbReviews,
-                        mdbRatings = fetched.mdbRatings,
-                        mdbRatingBadges = fetched.mdbRatingBadges,
-                        omdbAwards = fetched.omdbAwards,
-                        watchProviders = fetched.watchProviders,
-                        isRatingsFromCache = false,
-                        isLoadingReviews = false,
-                    )
-                }
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to load reviews/ratings")
-            _uiState.update { it.copy(isLoadingReviews = false) }
         }
     }
 
@@ -2361,15 +2174,6 @@ data class ItemDetailUiState(
     val selectedVolumeId: String? = null,
     val downloadInfo: DownloadInfo? = null,
     val downloadUnavailable: Boolean = false,
-    val tmdbReviews: List<TmdbReview> = emptyList(),
-    val isLoadingReviews: Boolean = false,
-    val mdbRatings: List<MdbListRating> = emptyList(),
-    val mdbRatingBadges: MdbListRatingBadges = MdbListRatingBadges(),
-    val omdbAwards: String? = null,
-    val watchProviders: TmdbRegionProviders? = null,
-    val wikidataAwards: WikidataAwards? = null,
-    val isLoadingWikidataAwards: Boolean = false,
-    val isRatingsFromCache: Boolean = false,
     val movieParts: List<AfinityItem> = emptyList(),
     val themeSong: ThemeSong? = null,
     val themeResolved: Boolean = false,

@@ -36,16 +36,11 @@ import com.makd.afinity.data.models.extensions.primaryBlurHash
 import com.makd.afinity.data.models.extensions.primaryImageUrl
 import com.makd.afinity.data.models.extensions.thumbBlurHash
 import com.makd.afinity.data.models.extensions.thumbImageUrl
-import com.makd.afinity.data.models.mdblist.MdbListRating
-import com.makd.afinity.data.models.mdblist.MdbListRatingBadges
 import com.makd.afinity.data.models.media.AfinityBoxSet
 import com.makd.afinity.data.models.media.AfinityChapter
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.getChapterImageUrl
-import com.makd.afinity.data.models.tmdb.TmdbRegionProviders
-import com.makd.afinity.data.models.tmdb.TmdbReview
-import com.makd.afinity.data.models.wikidata.WikidataAwards
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.LocalDetailEdgePadding
@@ -65,12 +60,6 @@ fun LazyListScope.movieDetailItems(
     baseUrl: String,
     specialFeatures: List<AfinityItem>,
     containingBoxSets: List<AfinityBoxSet>,
-    tmdbReviews: List<TmdbReview> = emptyList(),
-    mdbRatings: List<MdbListRating> = emptyList(),
-    mdbRatingBadges: MdbListRatingBadges = MdbListRatingBadges(),
-    omdbAwards: String? = null,
-    wikidataAwards: WikidataAwards? = null,
-    isRatingsFromCache: Boolean = false,
     parts: List<AfinityItem> = emptyList(),
     onSpecialFeatureClick: (AfinityItem) -> Unit,
     onPlayClick: (AfinityMovie, PlaybackSelection) -> Unit,
@@ -81,22 +70,14 @@ fun LazyListScope.movieDetailItems(
     horizontalPadding: Dp,
     detailLayout: DetailLayout,
     selectedSourceId: String? = null,
-    watchProviders: TmdbRegionProviders? = null,
     showExternalLinks: Boolean = true,
 ) {
     baseMediaDetailItems(
         item = item,
         selectedSourceId = selectedSourceId,
-        watchProviders = watchProviders,
         showExternalLinks = showExternalLinks,
         specialFeatures = specialFeatures,
         containingBoxSets = containingBoxSets,
-        tmdbReviews = tmdbReviews,
-        mdbRatings = mdbRatings,
-        mdbRatingBadges = mdbRatingBadges,
-        omdbAwards = omdbAwards,
-        wikidataAwards = wikidataAwards,
-        isRatingsFromCache = isRatingsFromCache,
         onSpecialFeatureClick = onSpecialFeatureClick,
         onBoxSetClick = onItemClick,
         onPersonClick =

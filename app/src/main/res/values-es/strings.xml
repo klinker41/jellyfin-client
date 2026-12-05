@@ -408,7 +408,6 @@
     <string name="error_load_servers_failed">No se pudieron cargar los servidores</string>
     <string name="error_delete_active_server">No se puede eliminar el servidor actualmente activo. Primero cambie a otro servidor.</string>
     <string name="error_delete_server_failed">No se pudo eliminar el servidor</string>
-    <string name="action_not_now">Ahora no</string>
     <string name="label_login_method">Método de inicio de sesión</string>
     <string name="login_method_jellyfin">Cuenta de Jellyfin</string>
     <string name="login_method_local">Cuenta local</string>
@@ -574,7 +573,6 @@
     <string name="connection_retrying">Conectando…</string>
     <string name="cd_go_online">Apagar modo desconectado</string>
     <string name="connection_go_online">Ir a contado</string>
-    <string name="home_franchises">Universos y Sagas</string>
     <string name="cd_scroll_to_top">Arrastrar a la cima</string>
     <string name="cd_open_navigation_menu">Abre el menú de navegación</string>
     <string name="cd_go_to_home">Ir a Inicio</string>
@@ -692,8 +690,6 @@
     <string name="playback_stats_label_audio_channels">Canales de sonido</string>
     <string name="playback_stats_label_transcode_video">Vídeo</string>
     <string name="playback_stats_label_video_codec">Códec de vídeo</string>
-    <string name="pref_lastfm_popular_sort_title">Pistas populares en Last.fm</string>
-    <string name="pref_lastfm_popular_sort_summary">Apagar para ordenación por su conteo de reproducción</string>
     <string name="pref_ass_render_off">Apagado (texto sin formato)</string>
     <string name="pref_ass_render_cues">Estándar</string>
     <string name="plugin_update_available">Actualización disponible</string>
@@ -838,13 +834,9 @@
     <string name="skipping_intro">Omitiendo introducción…</string>
     <string name="skipping_outro">Omitiendo otro…</string>
     <string name="skipping_recap">Omitiendo resumen…</string>
-    <string name="rating_hot">Caliente</string>
-    <string name="rating_popcornmeter">Medidor de palomitas de maíz</string>
     <string name="episode_designator_short_fmt">S%1$02dE%2$02d</string>
     <string name="episode_designator_short_range_fmt">S%1$02dE%2$02d-%3$02d</string>
     <string name="task_progress_percent_fmt">%1$.1f%%</string>
-    <string name="rating_score">Puntuación</string>
-    <string name="rating_tomatometer">Métrica de tomatazos</string>
     <plurals name="producers_prefix">
         <item quantity="one">Productor: %1$s</item>
         <item quantity="many">Productores: %1$s</item>

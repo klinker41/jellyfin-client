@@ -404,7 +404,6 @@
     <string name="error_load_servers_failed">সার্ভার লোড করতে ব্যর্থ হয়েছে৷</string>
     <string name="error_delete_active_server">বর্তমানে সক্রিয় সার্ভার মুছে ফেলা যাবে না. অনুগ্রহ করে প্রথমে অন্য সার্ভারে স্যুইচ করুন।</string>
     <string name="error_delete_server_failed">সার্ভার মুছে ফেলতে ব্যর্থ হয়েছে৷</string>
-    <string name="action_not_now">এখন না</string>
     <string name="label_login_method">লগইন পদ্ধতি</string>
     <string name="login_method_jellyfin">জেলিফিন অ্যাকাউন্ট</string>
     <string name="login_method_local">স্থানীয় অ্যাকাউন্ট</string>

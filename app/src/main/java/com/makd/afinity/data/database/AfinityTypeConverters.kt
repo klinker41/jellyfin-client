@@ -2,9 +2,6 @@ package com.makd.afinity.data.database
 
 import android.net.Uri
 import androidx.room.TypeConverter
-import com.makd.afinity.data.models.lastfm.LastFmTrackPopularity
-import com.makd.afinity.data.models.mdblist.MdbListRating
-import com.makd.afinity.data.models.mdblist.MdbListRatingBadges
 import com.makd.afinity.data.models.media.AfinityChapter
 import com.makd.afinity.data.models.media.AfinityExternalUrl
 import com.makd.afinity.data.models.media.AfinityImages
@@ -17,9 +14,6 @@ import com.makd.afinity.data.models.media.AfinitySegmentType
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinitySourceType
 import com.makd.afinity.data.models.media.AfinityStudio
-import com.makd.afinity.data.models.tmdb.TmdbRegionProviders
-import com.makd.afinity.data.models.tmdb.TmdbReview
-import com.makd.afinity.data.models.wikidata.WikidataAward
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.UUID
@@ -484,92 +478,6 @@ class AfinityTypeConverters {
             }
         }
     }
-
-    @TypeConverter
-    fun fromTmdbReviewList(reviews: List<TmdbReview>?): String? = reviews?.let {
-        json.encodeToString(it)
-    }
-
-    @TypeConverter
-    fun toTmdbReviewList(reviewsString: String?): List<TmdbReview>? = reviewsString?.let {
-        try {
-            json.decodeFromString<List<TmdbReview>>(it)
-        } catch (e: Exception) {
-            null
-        }
-    }
-
-    @TypeConverter
-    fun fromTmdbRegionProviders(providers: TmdbRegionProviders?): String? = providers?.let {
-        json.encodeToString(it)
-    }
-
-    @TypeConverter
-    fun toTmdbRegionProviders(providersString: String?): TmdbRegionProviders? =
-        providersString?.let {
-            try {
-                json.decodeFromString<TmdbRegionProviders>(it)
-            } catch (e: Exception) {
-                null
-            }
-        }
-
-    @TypeConverter
-    fun fromMdbRatingList(ratings: List<MdbListRating>?): String? = ratings?.let {
-        json.encodeToString(it)
-    }
-
-    @TypeConverter
-    fun toMdbRatingList(ratingsString: String?): List<MdbListRating>? = ratingsString?.let {
-        try {
-            json.decodeFromString<List<MdbListRating>>(it)
-        } catch (e: Exception) {
-            null
-        }
-    }
-
-    @TypeConverter
-    fun fromMdbRatingBadges(badges: MdbListRatingBadges?): String? = badges?.let {
-        json.encodeToString(it)
-    }
-
-    @TypeConverter
-    fun toMdbRatingBadges(badgesString: String?): MdbListRatingBadges? = badgesString?.let {
-        try {
-            json.decodeFromString<MdbListRatingBadges>(it)
-        } catch (e: Exception) {
-            null
-        }
-    }
-
-    @TypeConverter
-    fun fromWikidataAwardList(awards: List<WikidataAward>?): String? = awards?.let {
-        json.encodeToString(it)
-    }
-
-    @TypeConverter
-    fun toWikidataAwardList(awardsString: String?): List<WikidataAward>? = awardsString?.let {
-        try {
-            json.decodeFromString<List<WikidataAward>>(it)
-        } catch (e: Exception) {
-            null
-        }
-    }
-
-    @TypeConverter
-    fun fromLastFmTrackPopularityList(tracks: List<LastFmTrackPopularity>?): String? = tracks?.let {
-        json.encodeToString(it)
-    }
-
-    @TypeConverter
-    fun toLastFmTrackPopularityList(tracksString: String?): List<LastFmTrackPopularity>? =
-        tracksString?.let {
-            try {
-                json.decodeFromString<List<LastFmTrackPopularity>>(it)
-            } catch (e: Exception) {
-                null
-            }
-        }
 }
 
 @Serializable

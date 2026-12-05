@@ -423,7 +423,6 @@
     <string name="error_load_servers_failed">Kunde inte läsa in servrar</string>
     <string name="error_delete_active_server">Det går inte att ta bort den aktiva servern. Byt till en annan server först.</string>
     <string name="error_delete_server_failed">Kunde inte ta bort server</string>
-    <string name="action_not_now">Inte nu</string>
     <string name="label_login_method">Logga in med</string>
     <string name="login_method_jellyfin">Jellyfin-konto</string>
     <string name="login_method_local">Lokalt konto</string>
@@ -534,7 +533,6 @@
     <string name="server_version_fmt">v%1$s</string>
     <string name="server_active_connection">Aktiv anslutning</string>
     <string name="section_library_overview">Biblioteksöversikt</string>
-    <string name="section_active_services">Aktiva tjänster</string>
     <string name="stat_series">Serier</string>
     <string name="stat_collections">Samlingar</string>
     <string name="role_admin">Admin</string>
@@ -549,8 +547,6 @@
         <item quantity="one">+ %1$d reservväg</item>
         <item quantity="other">+ %1$d reservvägar</item>
     </plurals>
-    <string name="service_label_tmdb">TMDB</string>
-    <string name="service_label_mdblist">MDBList</string>
     <string name="stat_movies">Filmer</string>
     <string name="stat_episodes">Avsnitt</string>
     <string name="extra_type_theme_song">Temalåt</string>
@@ -564,7 +560,6 @@
     <string name="unknown_episode">Okänt avsnitt</string>
     <string name="unknown_device">Okänd enhet</string>
     <string name="cd_rotten_tomatoes_rating">Rotten Tomatoes-betyg</string>
-    <string name="action_read_more">Läs mer</string>
     <string name="error_no_trailer">Ingen trailer tillgänglig</string>
     <string name="error_unable_open_trailer">Kunde inte öppna trailern</string>
     <string name="notif_channel_downloads_desc">Nedladdningar i bakgrunden</string>
@@ -617,8 +612,6 @@
     <string name="control_panel_active_only">Endast tillgänglig för den aktiva servern</string>
     <string name="state_loading_data">Läser in data …</string>
     <string name="action_remove">Ta bort</string>
-    <string name="cd_tmdb">TMDB</string>
-    <string name="cd_mdblist">MDBList</string>
     <string name="cd_playback_info">Uppspelningsstatistik</string>
     <string name="play_error_missing_source">Inget spelbart objekt hittades på servern</string>
     <string name="watchlist_empty_title">Inget i bevakningslistan ännu</string>
@@ -1179,7 +1172,6 @@
     <string name="action_join">Gå med</string>
     <string name="action_refresh">Uppdatera</string>
     <string name="cd_flag">Markera</string>
-    <string name="cd_rating">Betyg</string>
     <string name="cd_included">Inkluderad</string>
     <string name="cd_mask_overlay">Masköverlägg</string>
     <string name="cd_start_radio">Starta radio</string>
@@ -1188,9 +1180,6 @@
     <string name="cd_subtitles">Undertexter</string>
     <string name="unit_minutes_short">min</string>
     <string name="unit_decibels_fmt">%1$s dB</string>
-    <string name="reviews_title">Recensioner</string>
-    <string name="rt_certified_fresh">Certified Fresh</string>
-    <string name="rt_verified_hot">Verified Hot</string>
     <string name="favorites_albums">Favoritalbum</string>
     <string name="favorites_artists">Favoritartister</string>
     <string name="favorites_songs">Favoritlåtar</string>
@@ -1213,17 +1202,6 @@
     <string name="notif_download_starting">Startar …</string>
     <string name="notif_action_pause">Pausa</string>
     <string name="nav_home">Start</string>
-    <string name="section_awards">Utmärkelser</string>
-    <string name="awards_summary_fmt">%1$s · %2$s</string>
-    <string name="awards_result_won">VUNNEN</string>
-    <string name="awards_result_nominated">NOM</string>
-    <string name="cd_awards_open">Öppna utmärkelser</string>
-    <string name="wikidata_connect_sends_title">Vad Jellyfin skickar</string>
-    <string name="wikidata_connect_never_title">Vad den aldrig skickar</string>
-    <string name="pref_show_awards_title">Visa utmärkelser</string>
-    <string name="pref_show_awards_summary">Utmärkelsebanderoll och vinsthistorik på informationsskärmar</string>
-    <string name="awards_headline_won_fmt">Vann %1$s</string>
-    <string name="awards_headline_nominated_fmt">Nominerad till %1$s</string>
     <string name="guest_stars_section_title">Gästroller</string>
     <string name="people_dialog_title">Rollista och team</string>
     <string name="people_group_header_fmt">%1$s · %2$d</string>
@@ -1569,46 +1547,6 @@
         <item quantity="one">%1$d spår · %2$s</item>
         <item quantity="other">%1$d spår · %2$s</item>
     </plurals>
-    <plurals name="server_more_users">
-        <item quantity="one">+%1$d ytterligare användare</item>
-        <item quantity="other">+%1$d ytterligare användare</item>
-    </plurals>
-    <plurals name="awards_wins_fmt">
-        <item quantity="one">%1$d vinst</item>
-        <item quantity="other">%1$d vinster</item>
-    </plurals>
-    <plurals name="awards_nominations_fmt">
-        <item quantity="one">%1$d nominering</item>
-        <item quantity="other">%1$d nomineringar</item>
-    </plurals>
-    <plurals name="awards_show_all_fmt">
-        <item quantity="one">Visa %1$d pris</item>
-        <item quantity="other">Visa alla %1$d priser</item>
-    </plurals>
-    <plurals name="awards_body_oscar_fmt">
-        <item quantity="one">%1$d Oscarsstatyett</item>
-        <item quantity="other">%1$d Oscarsstatyetter</item>
-    </plurals>
-    <plurals name="awards_body_emmy_fmt">
-        <item quantity="one">%1$d Emmyutmärkelse</item>
-        <item quantity="other">%1$d Emmyutmärkelser</item>
-    </plurals>
-    <plurals name="awards_body_golden_globe_fmt">
-        <item quantity="one">%1$d Golden Globe-utmärkelse</item>
-        <item quantity="other">%1$d Golden Globe-utmärkelser</item>
-    </plurals>
-    <plurals name="awards_body_bafta_fmt">
-        <item quantity="one">%1$d BAFTA-utmärkelse</item>
-        <item quantity="other">%1$d BAFTA-utmärkelser</item>
-    </plurals>
-    <plurals name="awards_body_sag_fmt">
-        <item quantity="one">%1$d SAG-pris</item>
-        <item quantity="other">%1$d SAG-priser</item>
-    </plurals>
-    <plurals name="awards_body_critics_choice_fmt">
-        <item quantity="one">%1$d Critics\' Choice-pris</item>
-        <item quantity="other">%1$d Critics\' Choice-priser</item>
-    </plurals>
     <plurals name="producers_prefix">
         <item quantity="one">Producent: %1$s</item>
         <item quantity="other">Producenter: %1$s</item>
@@ -1654,29 +1592,9 @@
     <string name="detail_fact_audio">Ljud</string>
     <string name="detail_fact_subtitles">Undertexter</string>
     <string name="detail_fact_links">Länkar</string>
-    <string name="where_to_watch_title">Var kan man se den</string>
-    <string name="where_to_watch_stream">Stream</string>
-    <string name="where_to_watch_rent_or_buy">Hyr eller köp</string>
-    <string name="where_to_watch_stream_on">Strömma med</string>
-    <string name="where_to_watch_rent_or_buy_on">Hyr eller köp på</string>
-    <string name="where_to_watch_free">Gratis</string>
-    <string name="where_to_watch_ads">Med annonser</string>
-    <string name="where_to_watch_rent">Hyr</string>
-    <string name="where_to_watch_buy">Köp</string>
-    <string name="where_to_watch_rent_and_buy">Hyr · Köp</string>
-    <plurals name="where_to_watch_more">
-        <item quantity="one">+%1$d fler</item>
-        <item quantity="other">+%1$d fler</item>
-    </plurals>
-    <string name="where_to_watch_attribution">Data från JustWatch</string>
-    <string name="where_to_watch_all_options">Alla alternativ</string>
     <string name="pref_detail_layout_title">Layout för detaljsida</string>
     <string name="detail_layout_classic">Klassiker</string>
     <string name="detail_layout_modern">Modern</string>
-    <plurals name="where_to_watch_more_rent_or_buy">
-        <item quantity="one">+%1$d att hyra eller köpa</item>
-        <item quantity="other">+%1$d att hyra eller köpa</item>
-    </plurals>
     <string name="cd_go_online">Stäng av offlineläget</string>
     <string name="connection_go_online">Gå online</string>
     <string name="library_folders">Mappar</string>
@@ -1794,8 +1712,6 @@
     <string name="pref_group_audio_players">Musik och ljudböcker</string>
     <string name="pref_music_swipe_skip_title">Svep för att byta spår</string>
     <string name="pref_music_swipe_skip_summary">Svep åt vänster eller höger på omslaget i musikspelaren</string>
-    <string name="pref_lastfm_popular_sort_title">Populära spår enligt Last.fm</string>
-    <string name="pref_lastfm_popular_sort_summary">Stäng av för att sortera efter antal uppspelningar</string>
     <string name="pref_abs_swipe_skip_title">Svep för att byta kapitel</string>
     <string name="pref_abs_swipe_skip_summary">Svep åt vänster eller höger på omslaget i ljudboksspelaren; poddar byter avsnitt</string>
     <string name="pref_swap_gesture_indicators_title">Byt plats på gestindikatorer</string>
@@ -2620,8 +2536,6 @@
         <item quantity="one">%1$d kapitel lyssnat</item>
         <item quantity="other">%1$d kapitel lyssnade</item>
     </plurals>
-    <string name="cd_music_hot_track">Populär låt</string>
-    <string name="lastfm_attribution">Popularitetsdata från Last.fm</string>
     <string name="activity_tile_at_least_fmt">%1$d+</string>
     <string name="plugin_update_versions_fmt">%1$s → %2$s</string>
     <string name="plugin_catalog_version_fmt">%1$s · %2$s</string>
@@ -2777,15 +2691,9 @@
     <string name="audio_channels_stereo">Stereo</string>
     <string name="rating_fresh">Färsk</string>
     <string name="rating_rotten">Rutten</string>
-    <string name="rating_hot">Het</string>
-    <string name="rating_stale">Gammal</string>
-    <string name="rating_score">Poäng</string>
-    <string name="rating_tomatometer">Tomatometer</string>
-    <string name="rating_popcornmeter">Popcornmeter</string>
     <string name="episode_designator_short_fmt">S%1$02dE%2$02d</string>
     <string name="episode_designator_short_range_fmt">S%1$02dE%2$02d-%3$02d</string>
     <string name="task_progress_percent_fmt">%1$.1f%%</string>
-    <string name="review_by_author_fmt">Recension av %1$s</string>
     <string name="log_repeat_count_fmt">%1$d×</string>
     <string name="audio_channels_fmt">%1$d kanaler</string>
     <string name="generic_server_name">servern</string>
@@ -2888,8 +2796,6 @@
     <string name="collection_search_metadata_off">Av: behåller namnet och grafiken du har angett</string>
     <string name="collection_remove_message">Välj samlingen som ”%1$s” ska tas bort från. Den finns kvar i biblioteket.</string>
     <string name="collection_manage_hint">När ett objekt tas bort tas det bara bort från den här samlingen. Det finns kvar i biblioteket.</string>
-    <string name="wikidata_connect_never_body">Inget konto, ingen token, serveradress eller tittarhistorik från din Jellyfin-server.</string>
-    <string name="wikidata_scope_note">Detta gäller bara den server och profil som du är inloggad på. Andra profiler på den här enheten behåller sin egen inställning.</string>
     <string name="collection_manage_empty">Den här samlingen är tom.</string>
     <string name="collection_added_fmt">Lades till i %1$s</string>
     <string name="collection_created_fmt">\"%1$s\" skapades</string>
@@ -2951,56 +2857,13 @@
     <string name="widget_setting_badge">Färg på statusmärke</string>
     <string name="widget_badge_status">Statusfärger</string>
     <string name="widget_badge_you">Material You</string>
-    <string name="discovery_section_top_imdb_movies">Tidernas bästa</string>
-    <string name="discovery_section_top_imdb_shows">Legendariska serier</string>
-    <string name="home_franchises">Universum och sagor</string>
-    <string name="franchise_load_failed">Det gick inte att läsa in den här filmserien. Kontrollera anslutningen och försök igen.</string>
     <string name="discovery_section_trending_movies">Populärt just nu</string>
     <string name="discovery_section_trending_shows">Det alla sträcktittar på</string>
     <string name="cd_cancel_auto_skip">Avbryt automatiskt överhopp</string>
     <string name="skip_tap_to_cancel">Tryck för att avbryta</string>
     <string name="undo_skip">Ångra överhopp</string>
-    <string name="home_row_franchises">Universum och sagor</string>
-    <string name="discovery_section_top_imdb_movies_summary">IMDb:s 250 främsta filmer i ditt bibliotek</string>
-    <string name="discovery_section_top_imdb_shows_summary">IMDb:s 250 främsta serier i ditt bibliotek</string>
     <string name="discovery_section_trending_movies_summary">Filmer som är populära globalt på Cinemeta och finns i ditt bibliotek</string>
     <string name="discovery_section_trending_shows_summary">Serier som är populära globalt på Cinemeta och finns i ditt bibliotek</string>
-    <string name="home_row_franchises_summary">Filmserier i ditt bibliotek, grupperade via Wikidata. Kräver att Wikidata är aktiverat under Tjänster.</string>
-    <string name="player_subtitle_source_label_fmt">%1$s (TheSubtitleDB)</string>
-    <string name="player_subtitle_on_device">På den här enheten</string>
-    <string name="player_subtitle_out_of_sync">Kan vara osynkroniserad</string>
-    <string name="player_subtitle_on_server">På servern</string>
-    <string name="subtitle_search_entry">Sök online</string>
-    <string name="subtitle_search_entry_summary">Hitta och lägg till en undertext</string>
-    <string name="subtitle_search_title">Hitta undertexter</string>
-    <string name="subtitle_search_from_server">från servern</string>
-    <string name="subtitle_search_from_subtitledb">från TheSubtitleDB</string>
-    <string name="subtitle_search_footer_server">Sparas på servern så att den blir tillgänglig i alla Jellyfin-appar.</string>
-    <string name="subtitle_search_footer_device">Sparas endast på den här enheten. Serveradministratören kan aktivera \"Tillåt undertextshantering\" för ditt konto så att den blir tillgänglig i alla appar.</string>
-    <string name="subtitle_search_footer_downloaded">Sparas endast på den här enheten för den här nedladdningen.</string>
-    <string name="subtitle_search_add_failed">Det gick inte att lägga till undertexten. Försök igen.</string>
-    <string name="subtitle_search_downloading">Hämtar…</string>
-    <string name="subtitle_search_empty_title_fmt">Inga %1$s-undertexter hittades</string>
-    <string name="subtitle_search_empty_hint">Prova ett annat språk.</string>
-    <string name="subtitle_search_error_server">Det gick inte att ansluta till servern</string>
-    <string name="subtitle_search_error_subtitledb">Det gick inte att ansluta till TheSubtitleDB</string>
-    <string name="subtitle_search_error_hint">Kontrollera anslutningen och försök igen.</string>
-    <string name="subtitle_search_all_languages">Alla språk</string>
-    <string name="subtitle_search_your_languages">Dina språk</string>
-    <string name="subtitle_search_tag_hi">HI</string>
-    <string name="subtitle_search_tag_ai">AI</string>
-    <plurals name="subtitle_search_lines_fmt">
-        <item quantity="one">%1$s rad</item>
-        <item quantity="other">%1$s rader</item>
-    </plurals>
-    <string name="cd_subtitle_language_filter">Undertextspråk</string>
-    <string name="cd_subtitle_remove">Ta bort från den här enheten</string>
-    <string name="subtitledb_connect_title">Söka i TheSubtitleDB?</string>
-    <string name="subtitledb_blurb_no_provider">Din server har inget undertextstillägg, så Jellyfin kan söka direkt i TheSubtitleDB och spara det du väljer på servern. Kostnadsfritt och offentligt, inget konto eller API-nyckel krävs.</string>
-    <string name="subtitledb_blurb_no_permission">Ditt konto kan inte lägga till undertexter på servern, så Jellyfin kan söka direkt i TheSubtitleDB och behålla det du väljer på den här enheten. Kostnadsfritt och offentligt, inget konto eller API-nyckel krävs.</string>
-    <string name="subtitledb_blurb_downloaded">Det här är en hämtad kopia, så Jellyfin kan söka direkt i TheSubtitleDB och behålla det du väljer på den här enheten. Kostnadsfritt och offentligt, inget konto eller API-nyckel krävs.</string>
-    <string name="subtitledb_sends_body">IMDb- eller TMDB-id:t för det du spelar, dess säsongs- och avsnittsnummer, språket du väljer samt din IP-adress, som TheSubtitleDB behåller för att begränsa antalet förfrågningar.</string>
-    <string name="subtitledb_connect_action">Aktivera</string>
     <string name="settings_group_theme_music">Temamusik</string>
     <string name="pref_theme_music_title">Spela på detaljsidor</string>
     <string name="pref_theme_music_summary">Temamusik för filmer, serier och samlingar</string>
@@ -3262,14 +3125,6 @@
     <string name="person_kind_colorist">Färgare</string>
     <string name="person_kind_letterer">Textare</string>
     <string name="person_kind_cover_artist">Omslagskonstnär</string>
-    <string name="cd_omdb">OMDb</string>
-    <string name="cd_lastfm">Last.fm</string>
-    <string name="cd_wikidata">Wikidata</string>
-    <string name="cd_subtitledb">TheSubtitleDB</string>
-    <string name="service_label_omdb">OMDb</string>
-    <string name="service_label_lastfm">Last.fm</string>
-    <string name="service_label_wikidata">Wikidata</string>
-    <string name="service_label_subtitledb">SubDB</string>
     <string name="pref_seek_gesture_title">Svep för att söka</string>
     <string name="pref_seek_gesture_summary">Svep åt vänster eller höger för att förflytta dig i videon</string>
     <string name="pref_brightness_gesture_title">Ljusstyrkegest</string>

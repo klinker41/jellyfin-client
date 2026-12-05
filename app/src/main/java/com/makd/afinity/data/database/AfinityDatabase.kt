@@ -11,9 +11,7 @@ import com.makd.afinity.data.database.dao.EpisodeDao
 import com.makd.afinity.data.database.dao.GenreCacheDao
 import com.makd.afinity.data.database.dao.HomeCacheDao
 import com.makd.afinity.data.database.dao.HomeLayoutPreferenceDao
-import com.makd.afinity.data.database.dao.ItemMetadataCacheDao
 import com.makd.afinity.data.database.dao.JellyfinStatsDao
-import com.makd.afinity.data.database.dao.LastFmArtistDao
 import com.makd.afinity.data.database.dao.MediaStreamDao
 import com.makd.afinity.data.database.dao.MovieDao
 import com.makd.afinity.data.database.dao.MusicAlbumDao
@@ -34,8 +32,6 @@ import com.makd.afinity.data.database.dao.TopPeopleDao
 import com.makd.afinity.data.database.dao.UserDao
 import com.makd.afinity.data.database.dao.UserDataDao
 import com.makd.afinity.data.database.dao.VideoDao
-import com.makd.afinity.data.database.dao.WikidataAwardsDao
-import com.makd.afinity.data.database.dao.WikidataFranchiseDao
 import com.makd.afinity.data.database.entities.AfinityAudiobookPartDto
 import com.makd.afinity.data.database.entities.AfinityBookDto
 import com.makd.afinity.data.database.entities.AfinityEpisodeDto
@@ -57,10 +53,7 @@ import com.makd.afinity.data.database.entities.GenreMovieCacheEntity
 import com.makd.afinity.data.database.entities.GenreShowCacheEntity
 import com.makd.afinity.data.database.entities.HomeCacheEntity
 import com.makd.afinity.data.database.entities.HomeLayoutPreferenceEntity
-import com.makd.afinity.data.database.entities.ItemMetadataCacheEntity
 import com.makd.afinity.data.database.entities.JellyfinStatsCacheEntity
-import com.makd.afinity.data.database.entities.LastFmArtistCacheEntity
-import com.makd.afinity.data.database.entities.LastFmPopularCacheEntity
 import com.makd.afinity.data.database.entities.MusicAlbumEntity
 import com.makd.afinity.data.database.entities.MusicLyricsEntity
 import com.makd.afinity.data.database.entities.MusicQueueEntity
@@ -70,9 +63,6 @@ import com.makd.afinity.data.database.entities.PersonSectionCacheEntity
 import com.makd.afinity.data.database.entities.ServerStorageCacheEntity
 import com.makd.afinity.data.database.entities.ShowGenreCacheEntity
 import com.makd.afinity.data.database.entities.TopPeopleCacheEntity
-import com.makd.afinity.data.database.entities.WikidataAwardsCacheEntity
-import com.makd.afinity.data.database.entities.WikidataFranchiseEntityEntity
-import com.makd.afinity.data.database.entities.WikidataFranchiseTitleEntity
 import com.makd.afinity.data.models.server.Server
 import com.makd.afinity.data.models.server.ServerAddress
 import com.makd.afinity.data.models.server.ServerAddressMemory
@@ -104,7 +94,6 @@ const val AFINITY_DB_VERSION = 94
             AfinitySegmentDto::class,
             AfinityUserDataDto::class,
             DownloadDto::class,
-            ItemMetadataCacheEntity::class,
             JellyfinStatsCacheEntity::class,
             MusicQueueEntity::class,
             MusicTrackEntity::class,
@@ -115,11 +104,6 @@ const val AFINITY_DB_VERSION = 94
             HomeLayoutPreferenceEntity::class,
             DeletedItemEntity::class,
             ServerStorageCacheEntity::class,
-            WikidataAwardsCacheEntity::class,
-            WikidataFranchiseTitleEntity::class,
-            WikidataFranchiseEntityEntity::class,
-            LastFmArtistCacheEntity::class,
-            LastFmPopularCacheEntity::class,
             OfflinePlayEntity::class,
             BookAnnotationEntity::class,
             AfinityVideoDto::class,
@@ -163,8 +147,6 @@ abstract class AfinityDatabase : RoomDatabase() {
 
     abstract fun personSectionDao(): PersonSectionDao
 
-    abstract fun itemMetadataCacheDao(): ItemMetadataCacheDao
-
     abstract fun jellyfinStatsDao(): JellyfinStatsDao
 
     abstract fun serverStorageDao(): ServerStorageDao
@@ -182,12 +164,6 @@ abstract class AfinityDatabase : RoomDatabase() {
     abstract fun customHomeSectionDao(): CustomHomeSectionDao
 
     abstract fun homeLayoutPreferenceDao(): HomeLayoutPreferenceDao
-
-    abstract fun wikidataAwardsDao(): WikidataAwardsDao
-
-    abstract fun wikidataFranchiseDao(): WikidataFranchiseDao
-
-    abstract fun lastFmArtistDao(): LastFmArtistDao
 
     abstract fun deletedItemDao(): DeletedItemDao
 

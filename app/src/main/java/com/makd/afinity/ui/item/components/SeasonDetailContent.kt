@@ -22,14 +22,10 @@ import androidx.paging.compose.itemKey
 import com.makd.afinity.R
 import com.makd.afinity.data.models.common.DetailLayout
 import com.makd.afinity.data.models.common.EpisodeLayout
-import com.makd.afinity.data.models.mdblist.MdbListRating
-import com.makd.afinity.data.models.mdblist.MdbListRatingBadges
 import com.makd.afinity.data.models.media.AfinityBoxSet
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinitySeason
-import com.makd.afinity.data.models.tmdb.TmdbReview
-import com.makd.afinity.data.models.wikidata.WikidataAwards
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.ContinueWatchingCard
 import com.makd.afinity.ui.components.EpisodeListCard
@@ -50,11 +46,6 @@ fun LazyListScope.seasonDetailItems(
     episodeLayout: EpisodeLayout,
     specialFeatures: List<AfinityItem>,
     containingBoxSets: List<AfinityBoxSet>,
-    tmdbReviews: List<TmdbReview> = emptyList(),
-    mdbRatings: List<MdbListRating> = emptyList(),
-    mdbRatingBadges: MdbListRatingBadges = MdbListRatingBadges(),
-    wikidataAwards: WikidataAwards? = null,
-    isRatingsFromCache: Boolean = false,
     onEpisodeClick: (AfinityEpisode) -> Unit,
     onSpecialFeatureClick: (AfinityItem) -> Unit,
     onItemClick: (AfinityItem) -> Unit,
@@ -69,11 +60,6 @@ fun LazyListScope.seasonDetailItems(
         showExternalLinks = showExternalLinks,
         specialFeatures = specialFeatures,
         containingBoxSets = containingBoxSets,
-        tmdbReviews = tmdbReviews,
-        mdbRatings = mdbRatings,
-        mdbRatingBadges = mdbRatingBadges,
-        wikidataAwards = wikidataAwards,
-        isRatingsFromCache = isRatingsFromCache,
         onSpecialFeatureClick = onSpecialFeatureClick,
         onBoxSetClick = onItemClick,
         onPersonClick =

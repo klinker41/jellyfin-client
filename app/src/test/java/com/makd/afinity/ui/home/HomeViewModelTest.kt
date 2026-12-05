@@ -149,8 +149,6 @@ class HomeViewModelTest {
                 every { popularStudiosLoaded } returns MutableStateFlow(false)
                 every { criticsChoice } returns MutableStateFlow(emptyList())
                 every { criticsChoiceLoaded } returns MutableStateFlow(false)
-                every { franchises } returns MutableStateFlow(emptyList())
-                every { franchisesLoaded } returns MutableStateFlow(false)
             }
         val homeLayoutPreferencesRepository: HomeLayoutPreferencesRepository = mockk {
             every { hiddenRows } returns hiddenRowsFlow

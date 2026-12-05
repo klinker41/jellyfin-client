@@ -21,7 +21,6 @@ private const val HTTP_CACHE_DIR = "http_cache"
 private const val CRASHES_DIR = "crashes"
 private const val AVATARS_DIR = "user_avatars"
 
-private const val ITEM_METADATA_TTL_MS = 30L * 24 * 60 * 60 * 1000
 private const val MAX_CRASH_FILES = 5
 
 enum class CacheKind {
@@ -29,7 +28,6 @@ enum class CacheKind {
     GENRES,
     PEOPLE,
     PERSON_DETAILS,
-    ITEM_METADATA,
     JELLYFIN_STATS,
 }
 
@@ -63,7 +61,6 @@ enum class CacheSection {
                         CacheKind.GENRES,
                         CacheKind.PEOPLE,
                         CacheKind.PERSON_DETAILS,
-                        CacheKind.ITEM_METADATA,
                         CacheKind.JELLYFIN_STATS,
                     )
                 else -> emptySet()
@@ -126,10 +123,6 @@ constructor(
                     CacheKind.GENRES to { database.genreCacheDao().cachedEntryCount() },
                     CacheKind.PEOPLE to { database.topPeopleDao().cachedEntryCount() },
                     CacheKind.PERSON_DETAILS to { database.personSectionDao().cachedEntryCount() },
-                    CacheKind.ITEM_METADATA to
-                        {
-                            database.itemMetadataCacheDao().cachedEntryCount()
-                        },
                     CacheKind.JELLYFIN_STATS to { database.jellyfinStatsDao().cachedEntryCount() },
                 )
 
@@ -176,8 +169,6 @@ constructor(
                     .onFailure { Timber.e(it, "Failed to invalidate media caches") }
                 runCatching { homeSectionsRepository.clearAllData() }
                     .onFailure { Timber.e(it, "Failed to clear home sections") }
-                runCatching { database.itemMetadataCacheDao().clearAll() }
-                    .onFailure { Timber.e(it, "Failed to clear item metadata cache") }
                 runCatching { database.jellyfinStatsDao().clearAll() }
                     .onFailure { Timber.e(it, "Failed to clear Jellyfin stats cache") }
                 runCatching { database.serverStorageDao().clearAll() }
@@ -198,13 +189,6 @@ constructor(
 
     suspend fun pruneExpiredData() =
         withContext(Dispatchers.IO) {
-            val now = System.currentTimeMillis()
-
-            runCatching {
-                database.itemMetadataCacheDao().clearOldCache(now - ITEM_METADATA_TTL_MS)
-            }
-                .onFailure { Timber.w(it, "Failed to prune item metadata cache") }
-
             runCatching { deletedItemsRepository.prune() }
                 .onFailure { Timber.w(it, "Failed to prune deleted item tombstones") }
 

@@ -447,7 +447,6 @@
     <string name="error_load_servers_failed">Не удалось загрузить серверы</string>
     <string name="error_delete_active_server">Нельзя удалить текущий активный сервер. Пожалуйста, сначала переключитесь на другой сервер.</string>
     <string name="error_delete_server_failed">Ошибка удаления сервера</string>
-    <string name="action_not_now">Не сейчас</string>
     <string name="label_login_method">Способ входа</string>
     <string name="login_method_jellyfin">Аккаунт Jellyfin</string>
     <string name="login_method_local">Локальный аккаунт</string>
@@ -544,7 +543,6 @@
     <string name="server_version_fmt">v%1$s</string>
     <string name="server_active_connection">Активные соединения</string>
     <string name="section_library_overview">Информация о библиотеке</string>
-    <string name="section_active_services">Активные сервисы</string>
     <string name="stat_series">Сериалы</string>
     <string name="stat_collections">Коллекции</string>
     <string name="role_admin">Администратор</string>
@@ -589,8 +587,6 @@
     <string name="control_panel_active_only">Доступно только для активного сервера</string>
     <string name="state_loading_data">Загрузка данных…</string>
     <string name="action_remove">Удалить</string>
-    <string name="cd_tmdb">TMDB</string>
-    <string name="cd_mdblist">MDBList</string>
     <string name="cd_manage_addresses">Управление адресами</string>
     <string name="cd_add_address">Добавить адрес</string>
     <string name="cd_cast">Транслировать</string>
@@ -633,14 +629,11 @@
     <string name="error_server_not_found_login">Сервер не найден. Пожалуйста, войдите еще раз.</string>
     <string name="error_connect_to_server_fmt">Не удалось подключиться к %1$s: %2$s</string>
     <string name="error_not_valid_jellyfin_fmt">Нет действительного сервера Jellyfin: %1$s</string>
-    <string name="action_read_more">Читать далее</string>
     <string name="cd_rotten_tomatoes_rating">Оценка на Rotten Tomatoes</string>
     <string name="unknown_device">Неизвестное устройство</string>
     <string name="unknown_title">Неизвестное название</string>
     <string name="unknown_author">Неизвестный автор</string>
     <string name="unknown_episode">Неизвестный эпизод</string>
-    <string name="service_label_tmdb">TMDB</string>
-    <string name="service_label_mdblist">MDBList</string>
     <plurals name="server_backup_routes_fmt">
         <item quantity="one">+ %1$d запасной маршрут</item>
         <item quantity="few">+ %1$d запасных маршрута</item>
@@ -1289,7 +1282,6 @@
         <item quantity="other">%1$d участников</item>
     </plurals>
     <string name="cd_flag">Флаг</string>
-    <string name="cd_rating">Оценка</string>
     <string name="cd_included">Добавлено</string>
     <string name="cd_mask_overlay">Наложение маски</string>
     <string name="cd_start_radio">Запустить радио</string>
@@ -1298,9 +1290,6 @@
     <string name="cd_subtitles">Субтитры</string>
     <string name="unit_minutes_short">мин</string>
     <string name="unit_decibels_fmt">%1$s дБ</string>
-    <string name="reviews_title">Рецензии</string>
-    <string name="rt_certified_fresh">Сертифицированный Свежий</string>
-    <string name="rt_verified_hot">Подтвержденный Горячий</string>
     <string name="favorites_albums">Избранные альбомы</string>
     <string name="favorites_artists">Избранные исполнители</string>
     <string name="favorites_songs">Избранные песни</string>
@@ -1324,12 +1313,6 @@
     <string name="pref_ass_render_cues">Стандартный</string>
     <string name="pref_ass_render_overlay">Плавные анимации (экспериментально)</string>
     <string name="season_no_info">Информация о сезонах недоступна. Будут запрошены все сезоны.</string>
-    <plurals name="server_more_users">
-        <item quantity="one">+%1$d пользователь</item>
-        <item quantity="few">+%1$d пользователя</item>
-        <item quantity="many">+%1$d пользователей</item>
-        <item quantity="other">+%1$d пользователей</item>
-    </plurals>
     <string name="notif_channel_downloads">Загрузки</string>
     <string name="notif_downloads_in_progress">Активные загрузки</string>
     <string name="notif_downloads_finished">Загрузки завершены</string>
@@ -1341,71 +1324,6 @@
     <string name="notif_download_starting">Запуск…</string>
     <string name="notif_action_pause">Пауза</string>
     <string name="nav_home">Главная</string>
-    <string name="section_awards">Награды</string>
-    <plurals name="awards_wins_fmt">
-        <item quantity="one">%1$d победа</item>
-        <item quantity="few">%1$d победы</item>
-        <item quantity="many">%1$d побед</item>
-        <item quantity="other">%1$d побед</item>
-    </plurals>
-    <plurals name="awards_nominations_fmt">
-        <item quantity="one">%1$d номинация</item>
-        <item quantity="few">%1$d номинации</item>
-        <item quantity="many">%1$d номинаций</item>
-        <item quantity="other">%1$d номинаций</item>
-    </plurals>
-    <string name="awards_summary_fmt">%1$s · %2$s</string>
-    <string name="awards_result_won">ПОБ</string>
-    <string name="awards_result_nominated">НОМ</string>
-    <plurals name="awards_show_all_fmt">
-        <item quantity="one">Показать %1$d награду</item>
-        <item quantity="few">Показать все %1$d награды</item>
-        <item quantity="many">Показать все %1$d наград</item>
-        <item quantity="other">Показать все %1$d наград</item>
-    </plurals>
-    <string name="cd_awards_open">Открыть награды</string>
-    <string name="wikidata_connect_sends_title">Что Jellyfin передает</string>
-    <string name="wikidata_connect_never_title">Что никогда не передается</string>
-    <string name="pref_show_awards_title">Показать награды</string>
-    <string name="pref_show_awards_summary">Награды и история побед на экране с подробностями</string>
-    <string name="awards_headline_won_fmt">Получил %1$s</string>
-    <string name="awards_headline_nominated_fmt">Номинирован на %1$s</string>
-    <plurals name="awards_body_oscar_fmt">
-        <item quantity="one">%1$d «Оскар»</item>
-        <item quantity="few">%1$d «Оскара»</item>
-        <item quantity="many">%1$d «Оскаров»</item>
-        <item quantity="other">%1$d «Оскаров»</item>
-    </plurals>
-    <plurals name="awards_body_emmy_fmt">
-        <item quantity="one">%1$d премию «Эмми»</item>
-        <item quantity="few">%1$d премии «Эмми»</item>
-        <item quantity="many">%1$d премий «Эмми»</item>
-        <item quantity="other">%1$d премий «Эмми»</item>
-    </plurals>
-    <plurals name="awards_body_golden_globe_fmt">
-        <item quantity="one">%1$d «Золотой глобус»</item>
-        <item quantity="few">%1$d «Золотых глобуса»</item>
-        <item quantity="many">%1$d «Золотых глобусов»</item>
-        <item quantity="other">%1$d «Золотых глобусов»</item>
-    </plurals>
-    <plurals name="awards_body_bafta_fmt">
-        <item quantity="one">%1$d премию BAFTA</item>
-        <item quantity="few">%1$d премии BAFTA</item>
-        <item quantity="many">%1$d премий BAFTA</item>
-        <item quantity="other">%1$d премий BAFTA</item>
-    </plurals>
-    <plurals name="awards_body_sag_fmt">
-        <item quantity="one">%1$d премию Гильдии киноактеров США</item>
-        <item quantity="few">%1$d премии Гильдии киноактеров США</item>
-        <item quantity="many">%1$d премий Гильдии киноактеров США</item>
-        <item quantity="other">%1$d премий Гильдии киноактеров США</item>
-    </plurals>
-    <plurals name="awards_body_critics_choice_fmt">
-        <item quantity="one">%1$d премию «Выбор критиков»</item>
-        <item quantity="few">%1$d премии «Выбор критиков»</item>
-        <item quantity="many">%1$d премий «Выбор критиков»</item>
-        <item quantity="other">%1$d премий «Выбор критиков»</item>
-    </plurals>
     <string name="guest_stars_section_title">Прилгашенные звезды</string>
     <string name="people_dialog_title">Актеры и съемочная группа</string>
     <string name="people_group_header_fmt">%1$s · %2$d</string>
@@ -1751,34 +1669,10 @@
     <string name="detail_fact_audio">Аудио</string>
     <string name="detail_fact_subtitles">Субтитры</string>
     <string name="detail_fact_links">Ссылки</string>
-    <string name="where_to_watch_title">Где посмотреть</string>
     <string name="related_more_in_genre_fmt">Еще в жанре «%1$s»</string>
-    <string name="where_to_watch_attribution">Данные от JustWatch</string>
     <string name="pref_detail_layout_title">Дизайн страницы с подробностями</string>
     <string name="detail_layout_classic">Классический</string>
     <string name="detail_layout_modern">Современный</string>
-    <string name="where_to_watch_rent_or_buy">Взять напрокат или купить</string>
-    <string name="where_to_watch_free">Бесплатно</string>
-    <string name="where_to_watch_ads">С рекламой</string>
-    <string name="where_to_watch_rent">Аренда</string>
-    <string name="where_to_watch_buy">Покупка</string>
-    <string name="where_to_watch_rent_and_buy">Аренда · Покупка</string>
-    <plurals name="where_to_watch_more_rent_or_buy">
-        <item quantity="one">+%1$d для аренды или покупки</item>
-        <item quantity="few">+%1$d для аренды или покупки</item>
-        <item quantity="many">+%1$d для аренды или покупки</item>
-        <item quantity="other">+%1$d для аренды или покупки</item>
-    </plurals>
-    <plurals name="where_to_watch_more">
-        <item quantity="one">еще +%1$d</item>
-        <item quantity="few">еще +%1$d</item>
-        <item quantity="many">еще +%1$d</item>
-        <item quantity="other">еще +%1$d</item>
-    </plurals>
-    <string name="where_to_watch_all_options">Все варианты</string>
-    <string name="where_to_watch_stream_on">Смотрите на</string>
-    <string name="where_to_watch_rent_or_buy_on">Возьмите напрокат или купите в</string>
-    <string name="where_to_watch_stream">Потоковое</string>
     <string name="abs_narrated_by_fmt">Рассказчик: %1$s</string>
     <plurals name="abs_chapters_listened_fmt">
         <item quantity="one">Прослушана %1$d глава</item>
@@ -2259,8 +2153,6 @@
     <string name="config_section_performance">Производительность</string>
     <string name="config_scan_concurrency">Лимит задач параллельного сканирования библиотек</string>
     <string name="config_scan_concurrency_summary">Максимальное количество параллельных задач при сканировании библиотеки. Установка значения 0 приведет к выбору ограничения на основе количества ядер в вашей системе. ВНИМАНИЕ: Установка слишком большого значения может вызвать проблемы с сетевыми файловыми системами; в случае возникновения проблем, снизьте это число.</string>
-    <string name="pref_lastfm_popular_sort_title">Популярные треки от Last.fm</string>
-    <string name="pref_lastfm_popular_sort_summary">Отключите для сортировки по количеству воспроизведений</string>
     <string name="config_image_encoding_limit">Лимит параллельных кодирований изображений</string>
     <string name="config_image_encoding_limit_summary">Максимальное количество кодировок изображений, которым разрешено выполняться параллельно. Установка значения 0 приведет к выбору ограничения на основе количества ядер в вашей системе.</string>
     <string name="config_section_logs">Логи</string>
@@ -2639,8 +2531,6 @@
     <string name="action_done">Готово</string>
     <string name="session_remote_stopped">Воспроизведение остановлено</string>
     <string name="session_remote_stopped_hint">Кнопки управления появятся, когда устройство снова начнет воспроизведение.</string>
-    <string name="cd_music_hot_track">Популярный трек</string>
-    <string name="lastfm_attribution">Данные по популярности от Last.fm</string>
     <string name="pref_changelog_summary">Что нового в %1$s</string>
     <string name="changelog_title">Список изменений</string>
     <string name="changelog_not_published">Примечания к выпуску этой версии еще не были опубликованы.</string>
@@ -2897,15 +2787,9 @@
     <string name="audio_channels_fmt">%1$d кан.</string>
     <string name="rating_fresh">Свежий</string>
     <string name="rating_rotten">Гнилой</string>
-    <string name="rating_hot">Горячий</string>
-    <string name="rating_stale">Пресный</string>
-    <string name="rating_score">Рейтинг</string>
-    <string name="rating_tomatometer">Томатометр</string>
-    <string name="rating_popcornmeter">Попкорнометр</string>
     <string name="episode_designator_short_fmt">S%1$02dE%2$02d</string>
     <string name="episode_designator_short_range_fmt">S%1$02dE%2$02d-%3$02d</string>
     <string name="task_progress_percent_fmt">%1$.1f%%</string>
-    <string name="review_by_author_fmt">Рецензия от %1$s</string>
     <string name="log_repeat_count_fmt">%1$d×</string>
     <string name="action_clear">Очистить</string>
     <string name="download_confirm_delete_one_fmt">Будет освобождено %1$s пространства. Вы сможете повторно скачать это позже.</string>
@@ -3069,60 +2953,13 @@
     <string name="widget_setting_badge">Цвет значка статуса</string>
     <string name="widget_badge_status">Цвет статуса</string>
     <string name="widget_badge_you">Material You</string>
-    <string name="home_franchises">Вселенные и саги</string>
-    <string name="discovery_section_top_imdb_movies">Лучшие фильмы всех времен</string>
-    <string name="discovery_section_top_imdb_movies_summary">Фильмы из Топ-250 от IMDb в вашей библиотеке</string>
-    <string name="discovery_section_top_imdb_shows">Легендарные сериалы</string>
-    <string name="discovery_section_top_imdb_shows_summary">Сериалы из Топ-250 от IMDb в вашей библиотеке</string>
     <string name="discovery_section_trending_movies">Популярно прямо сейчас</string>
     <string name="discovery_section_trending_movies_summary">Фильмы из вашей библиотеки, находящиеся в тренде по всему миру на Cinemeta</string>
     <string name="discovery_section_trending_shows_summary">Сериалы из вашей библиотеки, находящиеся в тренде по всему миру на Cinemeta</string>
     <string name="discovery_section_trending_shows">Какие сериалы смотрят марафонами</string>
-    <string name="home_row_franchises">Вселенные и саги</string>
-    <string name="home_row_franchises_summary">Франшизы в вашей библиотеке, сгруппированные Викиданными. Необходимо подключить сервис «Викиданные».</string>
-    <string name="player_subtitle_source_label_fmt">%1$s (TheSubtitleDB)</string>
-    <string name="player_subtitle_on_device">На этом устройстве</string>
-    <string name="player_subtitle_out_of_sync">Возможна рассинхронизация</string>
-    <string name="player_subtitle_on_server">На вашем сервере</string>
-    <string name="subtitle_search_entry">Искать в сети</string>
-    <string name="subtitle_search_entry_summary">Найти и добавить субтитры</string>
-    <string name="subtitle_search_title">Найти субтитры</string>
-    <string name="subtitle_search_from_server">на вашем сервере</string>
-    <string name="subtitle_search_from_subtitledb">на TheSubtitleDB</string>
-    <string name="subtitle_search_footer_server">Субтитры сохранятся на ваш сервер, так они доступны любому приложению Jellyfin.</string>
-    <string name="subtitle_search_footer_device">Субтитры сохранятся только на этом устройстве. Администратор сервера может разрешить управление субтитрами вашему аккаунту, чтобы сделать их доступными любому приложению.</string>
-    <string name="subtitle_search_footer_downloaded">Субтитпы сохранятся только на этом устройстве, для этой загрузки.</string>
-    <string name="subtitle_search_add_failed">Не удалось добавить субтитры, попробуйте еще раз.</string>
-    <string name="subtitle_search_downloading">Скачивание…</string>
-    <string name="subtitle_search_empty_title_fmt">%1$s язык: субтитры не найдены</string>
-    <string name="subtitle_search_empty_hint">Попробуйте другой язык.</string>
-    <string name="subtitle_search_error_server">Не удалось связаться с вашим сервером</string>
-    <string name="subtitle_search_error_subtitledb">Не удалось связаться с TheSubtitleDB</string>
-    <string name="subtitle_search_error_hint">Проверьте ваше соединение и попробуйте еще раз.</string>
-    <string name="subtitle_search_all_languages">Все языки</string>
-    <string name="subtitle_search_your_languages">Ваши языки</string>
-    <string name="subtitle_search_tag_ai">ИИ</string>
-    <string name="subtitle_search_tag_hi">НС</string>
-    <plurals name="subtitle_search_lines_fmt">
-        <item quantity="one">%1$s строка</item>
-        <item quantity="few">%1$s строки</item>
-        <item quantity="many">%1$s строк</item>
-        <item quantity="other">%1$s строк</item>
-    </plurals>
-    <string name="cd_subtitle_language_filter">Язык субтитров</string>
-    <string name="cd_subtitle_remove">Удалить с этого устройства</string>
-    <string name="subtitledb_connect_title">Искать на TheSubtitleDB?</string>
-    <string name="subtitledb_blurb_no_provider">На вашем сервере не установлен плагин для субтитров, но Jellyfin может выполнить поиск на TheSubtitleDB самостоятельно, и сохранить ваш выбор на вашем сервере. Бесплатно и открыто для всех — без регистраций и ключей API.</string>
-    <string name="subtitledb_blurb_no_permission">Ваш аккаунт не может добавлять субтитры на сервер, но Jellyfin может выполнить поиск на TheSubtitleDB самостоятельно, и сохранить ваш выбор на этом устройстве. Бесплатно и открыто для всех — без регистраций и ключей API.</string>
-    <string name="subtitledb_blurb_downloaded">Это уже скаченная копия, но Jellyfin может выполнить поиск на TheSubtitleDB самостоятельно, и сохранить ваш выбор на этом устройстве. Бесплатно и открыто для всех — без регистраций и ключей API.</string>
-    <string name="subtitledb_sends_body">Идентификатор IMDb или TMDB того, что вы сейчас смотрите, номер сезона и эпизода, выбранный вами язык и ваш IP-адрес, который TheSubtitleDB сохраняет для ограничения количества запросов.</string>
-    <string name="subtitledb_connect_action">Включить</string>
     <string name="cd_cancel_auto_skip">Отменить авто-пропуск</string>
     <string name="skip_tap_to_cancel">Нажмите для отмены</string>
     <string name="undo_skip">Откатить пропуск</string>
-    <string name="wikidata_connect_never_body">Информация об аккаунте, токене, адресе сервера или истории просмотра с вашего сервера Jellyfin.</string>
-    <string name="wikidata_scope_note">Эта настройка применяется только к серверу и профилю, в которые вы вошли. У другие профилей на этом устройстве остаются свои настройки.</string>
-    <string name="franchise_load_failed">Не удалось загрузить франшизу. Проверьте ваше соединение и попробуйте еще раз.</string>
     <string name="settings_group_theme_music">Тематическая музыка</string>
     <string name="pref_theme_music_title">Включать на страницах с подробностями</string>
     <string name="pref_theme_music_summary">Тематическая музыка для фильмов, сериалов и коллекций</string>
@@ -3390,14 +3227,6 @@
     <string name="cd_blur_thumbnail">Скрыть эскиз</string>
     <string name="pref_original_images_title">Оригинальное качество изображения</string>
     <string name="pref_original_images_summary">Загружать изображения в полном размере вместо измененного. Используется больше трафика.</string>
-    <string name="cd_omdb">OMDb</string>
-    <string name="cd_lastfm">Last.fm</string>
-    <string name="cd_wikidata">Викиданные</string>
-    <string name="cd_subtitledb">TheSubtitleDB</string>
-    <string name="service_label_omdb">OMDb</string>
-    <string name="service_label_lastfm">Last.fm</string>
-    <string name="service_label_wikidata">Викиданные</string>
-    <string name="service_label_subtitledb">SubDB</string>
     <string name="music_section_music_videos">Музыкальные видео</string>
     <string name="music_genre_mix_empty">Нет песен с таким жанром для добавления в микс</string>
     <string name="home_row_latest_home_videos">Новые домашние видео и фотографии</string>

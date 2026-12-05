@@ -394,7 +394,6 @@
     <string name="error_load_servers_failed">サーバーのロードに失敗しました</string>
     <string name="error_delete_active_server">現在アクティブなサーバーを削除できません。まず別のサーバーに切り替えてください。</string>
     <string name="error_delete_server_failed">サーバーの削除に失敗しました</string>
-    <string name="action_not_now">今じゃない</string>
     <string name="label_login_method">ログイン方法</string>
     <string name="login_method_jellyfin">ジェリーフィンアカウント</string>
     <string name="login_method_local">ローカルアカウント</string>

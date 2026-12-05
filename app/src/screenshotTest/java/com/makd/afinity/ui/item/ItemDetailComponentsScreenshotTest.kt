@@ -4,16 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
 import com.makd.afinity.ui.item.components.shared.CastSection
-import com.makd.afinity.ui.item.components.shared.CertifiedFreshStamp
 import com.makd.afinity.ui.item.components.shared.ExternalLinksSection
 import com.makd.afinity.ui.item.components.shared.MediaStreamBadges
 import com.makd.afinity.ui.item.components.shared.MetadataDot
@@ -21,8 +18,6 @@ import com.makd.afinity.ui.item.components.shared.MetadataFlowRow
 import com.makd.afinity.ui.item.components.shared.MetadataRow
 import com.makd.afinity.ui.item.components.shared.MetadataText
 import com.makd.afinity.ui.item.components.shared.MetadataTimeLeft
-import com.makd.afinity.ui.item.components.shared.RatingStamp
-import com.makd.afinity.ui.item.components.shared.VerifiedHotStamp
 import com.makd.afinity.ui.preview.PreviewData
 import com.makd.afinity.ui.preview.ScreenshotComponentPreviews
 import com.makd.afinity.ui.preview.ScreenshotPreviewFixtures
@@ -74,7 +69,7 @@ fun ItemDetailBadgesAndMetadataScreenshotTest() {
 @PreviewTest
 @ScreenshotComponentPreviews
 @Composable
-fun ItemDetailCastStampsAndLinksScreenshotTest() {
+fun ItemDetailCastAndLinksScreenshotTest() {
     ScreenshotPreviewHost {
         Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -85,19 +80,6 @@ fun ItemDetailCastStampsAndLinksScreenshotTest() {
                 onPersonClick = {},
                 widthSizeClass = previewWidthSizeClass(),
             )
-
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                RatingStamp(
-                    text = "Fresh",
-                    colors = CertifiedFreshStamp,
-                    modifier = Modifier.size(64.dp),
-                )
-                RatingStamp(
-                    text = "Hot",
-                    colors = VerifiedHotStamp,
-                    modifier = Modifier.size(64.dp),
-                )
-            }
 
             ExternalLinksSection(externalUrls = ScreenshotPreviewFixtures.externalUrls)
         }

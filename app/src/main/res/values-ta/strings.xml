@@ -442,7 +442,6 @@
     <string name="error_load_servers_failed">சேவையகங்களை ஏற்றுவதில் தோல்வி</string>
     <string name="error_delete_active_server">தற்போது செயலில் உள்ள சேவையகத்தை நீக்க முடியாது. முதலில் வேறொரு சர்வருக்கு மாறவும்.</string>
     <string name="error_delete_server_failed">சர்வரை நீக்க முடியவில்லை</string>
-    <string name="action_not_now">இப்போது இல்லை</string>
     <string name="label_login_method">உள்நுழைவு முறை</string>
     <string name="login_method_jellyfin">செல்லிஃபின் கணக்கு</string>
     <string name="login_method_local">உள்ளக கணக்கு</string>
@@ -551,8 +550,6 @@
     <string name="control_panel_active_only">செயலில் உள்ள சேவையகத்திற்கு மட்டுமே கிடைக்கும்</string>
     <string name="state_loading_data">தரவை ஏற்றுகிறது...</string>
     <string name="action_remove">அகற்று</string>
-    <string name="cd_tmdb">டிஎம்டிபி</string>
-    <string name="cd_mdblist">MDB பட்டியல்</string>
     <string name="cd_manage_addresses">முகவரிகளை நிர்வகிக்கவும்</string>
     <string name="cd_add_address">முகவரியைச் சேர்க்கவும்</string>
     <string name="cd_cast">நடிகர்கள்</string>
@@ -599,7 +596,6 @@
     <string name="server_version_fmt">v%1$s</string>
     <string name="server_active_connection">செயலில் இணைப்பு</string>
     <string name="section_library_overview">நூலக கண்ணோட்டம்</string>
-    <string name="section_active_services">செயலில் உள்ள சேவைகள்</string>
     <string name="stat_series">தொடர்</string>
     <string name="stat_collections">தொகுப்புகள்</string>
     <string name="role_admin">நிர்வாகி</string>
@@ -612,8 +608,6 @@
         <item quantity="one">+ %1$d காப்புப் பிரதி வழி(கள்)</item>
         <item quantity="other">+ %1$d காப்புப் பிரதி வழி(கள்)</item>
     </plurals>
-    <string name="service_label_tmdb">டிஎம்டிபி</string>
-    <string name="service_label_mdblist">MDB பட்டியல்</string>
     <string name="stat_movies">திரைப்படங்கள்</string>
     <string name="stat_episodes">அத்தியாயங்கள்</string>
     <string name="extra_type_theme_song">கருப்பொருள் பாடல்</string>
@@ -627,7 +621,6 @@
     <string name="unknown_episode">தெரியாத எபிசோட்</string>
     <string name="unknown_device">தெரியாத சாதனம்</string>
     <string name="cd_rotten_tomatoes_rating">அழுகிய தக்காளி மதிப்பீடு</string>
-    <string name="action_read_more">மேலும் படிக்கவும்</string>
     <string name="error_no_trailer">டிரெய்லர் இல்லை</string>
     <string name="error_unable_open_trailer">டிரெய்லரை திறக்க முடியவில்லை</string>
     <string name="notif_channel_downloads_desc">பின்னணி பதிவிறக்க பணிகள்</string>

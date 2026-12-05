@@ -13,7 +13,6 @@ import com.makd.afinity.data.models.download.DownloadQuality
 import com.makd.afinity.data.models.download.DownloadStatus
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.PreferencesRepository
-import com.makd.afinity.data.repository.lastfm.LastFmRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.music.MusicRepository
 import com.makd.afinity.data.storage.StorageLocationProvider
@@ -30,10 +29,7 @@ import io.mockk.verify
 import java.io.File
 import java.util.UUID
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.jellyfin.sdk.model.api.BaseItemDto
@@ -84,9 +80,7 @@ class JellyfinDownloadRepositoryRobolectricTest {
             }
         val downloadNotificationManager: DownloadNotificationManager = mockk(relaxed = true)
         val workManager: WorkManager = mockk(relaxed = true)
-        val lastFmRepository: LastFmRepository = mockk(relaxed = true)
         val audiobookLoader: JellyfinAudiobookLoader = mockk(relaxed = true)
-        val scope = CoroutineScope(SupervisorJob() + mainDispatcherRule.testDispatcher)
 
         fun createRepository(): JellyfinDownloadRepository =
             JellyfinDownloadRepository(
@@ -98,14 +92,10 @@ class JellyfinDownloadRepositoryRobolectricTest {
                 storageLocationProvider = storageLocationProvider,
                 downloadNotificationManager = downloadNotificationManager,
                 workManager = workManager,
-                lastFmRepository = lastFmRepository,
                 audiobookLoader = dagger.Lazy { audiobookLoader },
-                applicationScope = scope,
             )
 
-        fun dispose() {
-            scope.cancel()
-        }
+        fun dispose() {}
     }
 
     private fun movieDto(id: UUID, sourceId: String): BaseItemDto =

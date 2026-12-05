@@ -4,11 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import com.makd.afinity.ui.theme.isDarkSurface
 
-internal val tmdbColor = Color(0xFF3CBEC9)
-internal val mdblistColor = Color(0xFF4283C9)
-internal val omdbColor = Color(0xFF34D399)
-internal val lastFmColor = Color(0xFFD51007)
-
 internal val SaveColor: Color
     @Composable
     get() =

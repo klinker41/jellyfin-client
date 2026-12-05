@@ -2,15 +2,11 @@ package com.makd.afinity.ui.settings.servers
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -31,26 +27,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
 import com.makd.afinity.ui.components.AfinityActionMenu
 import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.connectionIndicatorColor
 import com.makd.afinity.ui.components.connectionLabel
 import com.makd.afinity.ui.components.connectionTypeIcon
-import com.makd.afinity.ui.item.components.shared.AwardGold
 
 @Composable
 fun ServerCard(
@@ -60,7 +48,6 @@ fun ServerCard(
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val status = serverWithCount.currentUserServiceStatus
     var menuExpanded by remember { mutableStateOf(false) }
 
     ElevatedCard(
@@ -221,115 +208,6 @@ fun ServerCard(
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            val lineHeight = with(LocalDensity.current) { 22.sp.toDp() }.coerceAtLeast(22.dp)
-            val lineGap = 6.dp
-
-            Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(lineGap),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().height(lineHeight),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        LedIndicator(
-                            activeColor = tmdbColor,
-                            label = stringResource(R.string.service_label_tmdb),
-                            isActive = status.tmdbConfigured,
-                        )
-                        LedIndicator(
-                            activeColor = mdblistColor,
-                            label = stringResource(R.string.service_label_mdblist),
-                            isActive = status.mdbListConfigured,
-                        )
-                        LedIndicator(
-                            activeColor = omdbColor,
-                            label = stringResource(R.string.service_label_omdb),
-                            isActive = status.omdbConfigured,
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth().height(lineHeight),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        LedIndicator(
-                            activeColor = lastFmColor,
-                            label = stringResource(R.string.service_label_lastfm),
-                            isActive = status.lastFmConfigured,
-                        )
-                        LedIndicator(
-                            activeColor = AwardGold,
-                            label = stringResource(R.string.service_label_wikidata),
-                            isActive = status.wikidataEnabled,
-                        )
-                        LedIndicator(
-                            activeColor = MaterialTheme.colorScheme.primary,
-                            label = stringResource(R.string.service_label_subtitledb),
-                            isActive = status.subtitleDbEnabled,
-                        )
-                    }
-                }
-            }
         }
-    }
-}
-
-@Composable
-private fun RowScope.LedIndicator(activeColor: Color, label: String, isActive: Boolean) {
-    val unlitColor = MaterialTheme.colorScheme.surfaceContainerHighest
-    val rimColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.15f)
-    val textColor =
-        if (isActive) MaterialTheme.colorScheme.onSurfaceVariant
-        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.weight(1f).padding(end = 4.dp),
-    ) {
-        Box(
-            modifier =
-                Modifier.size(7.dp).drawBehind {
-                    val dotRadius = size.minDimension / 2f
-                    if (isActive) {
-                        val glowRadius = dotRadius * 2f
-                        drawCircle(
-                            brush =
-                                Brush.radialGradient(
-                                    0.5f to activeColor.copy(alpha = 0.3f),
-                                    0.75f to activeColor.copy(alpha = 0.1f),
-                                    1f to Color.Transparent,
-                                    center = center,
-                                    radius = glowRadius,
-                                ),
-                            radius = glowRadius,
-                        )
-                        drawCircle(color = activeColor, radius = dotRadius)
-                    } else {
-                        drawCircle(color = unlitColor, radius = dotRadius)
-                        drawCircle(
-                            color = rimColor,
-                            radius = dotRadius - 0.25.dp.toPx(),
-                            style = Stroke(width = 0.5.dp.toPx()),
-                        )
-                    }
-                },
-        )
-        Spacer(modifier = Modifier.width(7.dp))
-        Text(
-            text = label,
-            style =
-                MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 9.sp,
-                    lineHeight = 12.sp,
-                    fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal,
-                ),
-            color = textColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }

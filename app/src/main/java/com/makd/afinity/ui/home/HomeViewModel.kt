@@ -32,7 +32,6 @@ import com.makd.afinity.data.models.PersonSection
 import com.makd.afinity.data.models.common.SortBy
 import com.makd.afinity.data.models.download.DownloadInfo
 import com.makd.afinity.data.models.extensions.toAfinityItem
-import com.makd.afinity.data.models.franchise.FranchiseCard
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.AfinityBook
 import com.makd.afinity.data.models.media.AfinityCollection
@@ -434,20 +433,8 @@ constructor(
         }
 
         viewModelScope.launch {
-            homeSectionsRepository.franchises.collect { cards ->
-                _uiState.update { it.copy(franchises = cards) }
-            }
-        }
-
-        viewModelScope.launch {
             homeSectionsRepository.criticsChoiceLoaded.collect { loaded ->
                 _uiState.update { it.copy(highestRatedLoaded = loaded) }
-            }
-        }
-
-        viewModelScope.launch {
-            homeSectionsRepository.franchisesLoaded.collect { loaded ->
-                _uiState.update { it.copy(franchisesLoaded = loaded) }
             }
         }
 
@@ -1104,8 +1091,6 @@ data class HomeUiState(
     val watchAgainLoaded: Boolean = false,
     val highestRated: List<AfinityItem> = emptyList(),
     val highestRatedLoaded: Boolean = false,
-    val franchises: List<FranchiseCard> = emptyList(),
-    val franchisesLoaded: Boolean = false,
     val filledRows: Set<HomeRow> = emptySet(),
     val popularStudios: List<AfinityStudio> = emptyList(),
     val popularStudiosLoaded: Boolean = false,

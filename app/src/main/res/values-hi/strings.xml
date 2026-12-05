@@ -404,7 +404,6 @@
     <string name="error_load_servers_failed">सर्वर लोड करने में विफल</string>
     <string name="error_delete_active_server">वर्तमान में सक्रिय सर्वर को हटाया नहीं जा सकता. कृपया पहले किसी अन्य सर्वर पर स्विच करें.</string>
     <string name="error_delete_server_failed">सर्वर हटाने में विफल</string>
-    <string name="action_not_now">अभी नहीं</string>
     <string name="label_login_method">लॉगिन विधि</string>
     <string name="login_method_jellyfin">जेलीफ़िन खाता</string>
     <string name="login_method_local">स्थानीय खाता</string>

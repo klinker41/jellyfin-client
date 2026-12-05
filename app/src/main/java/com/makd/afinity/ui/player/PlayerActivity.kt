@@ -42,7 +42,6 @@ import androidx.media3.common.util.UnstableApi
 import com.makd.afinity.R
 import com.makd.afinity.data.models.player.PlayerEvent
 import com.makd.afinity.data.repository.PreferencesRepository
-import com.makd.afinity.navigation.LocalShowAwards
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.player.theme.ThemeMusicPlayer
 import com.makd.afinity.ui.components.LocalOriginalImages
@@ -208,12 +207,10 @@ class PlayerActivity : AppCompatActivity() {
             val themeModeFlow = remember { preferencesRepository.getThemeModeFlow() }
             val dynamicColorsFlow = remember { preferencesRepository.getDynamicColorsFlow() }
             val showRatingsFlow = remember { preferencesRepository.getShowRatingsFlow() }
-            val showAwardsFlow = remember { preferencesRepository.getShowAwardsFlow() }
             val originalImagesFlow = remember { preferencesRepository.getOriginalImagesFlow() }
             val themeMode by themeModeFlow.collectAsStateWithLifecycle(initialValue = "SYSTEM")
             val dynamicColors by dynamicColorsFlow.collectAsStateWithLifecycle(initialValue = true)
             val showRatings by showRatingsFlow.collectAsStateWithLifecycle(initialValue = true)
-            val showAwards by showAwardsFlow.collectAsStateWithLifecycle(initialValue = true)
             val originalImages by
                 originalImagesFlow.collectAsStateWithLifecycle(initialValue = false)
 
@@ -247,7 +244,6 @@ class PlayerActivity : AppCompatActivity() {
             AFinityTheme(themeMode = themeMode, dynamicColor = dynamicColors) {
                 CompositionLocalProvider(
                     LocalShowRatings provides showRatings,
-                    LocalShowAwards provides showAwards,
                     LocalOriginalImages provides originalImages,
                 ) {
                     playbackRequest?.let { request ->

@@ -8,6 +8,5 @@ data class LibraryIndexEntry(
     val year: Int?,
     val isSeries: Boolean,
     val imdbId: String?,
-    val tmdbCollectionId: String?,
     val studioIds: List<UUID>,
 )

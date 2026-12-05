@@ -61,7 +61,6 @@ import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.EmptyState
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.settings.servers.ServerWithUserCount
-import com.makd.afinity.ui.settings.servers.UserServiceInfo
 
 @Composable
 internal fun SectionHeader(title: String, modifier: Modifier = Modifier) {
@@ -453,94 +452,6 @@ internal fun AddAddressField(placeholder: String, onAdd: (String) -> Unit) {
                 contentDescription = stringResource(R.string.cd_add_address),
                 modifier = Modifier.size(24.dp),
             )
-        }
-    }
-}
-
-@Composable
-internal fun ServiceStatusIcon(
-    @DrawableRes activeIconRes: Int,
-    contentDescription: String,
-    isActive: Boolean,
-    modifier: Modifier = Modifier,
-    @DrawableRes inactiveIconRes: Int = activeIconRes,
-) {
-    val activeHalo = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
-    val inactiveHalo = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f)
-    Box(
-        modifier =
-            modifier
-                .size(32.dp)
-                .background(
-                    color = if (isActive) activeHalo else inactiveHalo,
-                    shape = CircleShape,
-                ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painter = painterResource(id = if (isActive) activeIconRes else inactiveIconRes),
-            contentDescription = contentDescription,
-            tint =
-                if (isActive) Color.Unspecified
-                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
-            modifier = Modifier.size(16.dp),
-        )
-    }
-}
-
-@Composable
-internal fun UserServiceRow(userInfo: UserServiceInfo) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-            Text(
-                text = userInfo.userName,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ServiceStatusIcon(
-                    activeIconRes = R.drawable.ic_tmdb,
-                    contentDescription = stringResource(R.string.cd_tmdb),
-                    isActive = userInfo.serviceStatus.tmdbConfigured,
-                )
-                ServiceStatusIcon(
-                    activeIconRes = R.drawable.ic_mdblist,
-                    contentDescription = stringResource(R.string.cd_mdblist),
-                    isActive = userInfo.serviceStatus.mdbListConfigured,
-                )
-                ServiceStatusIcon(
-                    activeIconRes = R.drawable.ic_omdb,
-                    contentDescription = stringResource(R.string.cd_omdb),
-                    isActive = userInfo.serviceStatus.omdbConfigured,
-                )
-                ServiceStatusIcon(
-                    activeIconRes = R.drawable.ic_lastfm,
-                    contentDescription = stringResource(R.string.cd_lastfm),
-                    isActive = userInfo.serviceStatus.lastFmConfigured,
-                )
-                ServiceStatusIcon(
-                    activeIconRes = R.drawable.ic_wikidata,
-                    contentDescription = stringResource(R.string.cd_wikidata),
-                    isActive = userInfo.serviceStatus.wikidataEnabled,
-                )
-                ServiceStatusIcon(
-                    activeIconRes = R.drawable.ic_subtitledb,
-                    contentDescription = stringResource(R.string.cd_subtitledb),
-                    isActive = userInfo.serviceStatus.subtitleDbEnabled,
-                )
-            }
         }
     }
 }

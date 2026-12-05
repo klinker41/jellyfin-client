@@ -53,8 +53,6 @@ import com.makd.afinity.ui.theme.ThemeMode
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import org.jellyfin.sdk.model.api.MediaStreamType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -92,13 +90,6 @@ class SeekBarTimestampsTest {
     val ruleChain: RuleChain = RuleChain.outerRule(touchModeResetRule).around(composeTestRule)
 
     private val context: Application = ApplicationProvider.getApplicationContext()
-
-    private fun mockSubtitleSearchViewModel(): SubtitleSearchViewModel =
-        mockk(relaxed = true) {
-            every { available } returns MutableStateFlow(false)
-            every { uiState } returns MutableStateFlow(SubtitleSearchUiState())
-            every { added } returns MutableSharedFlow()
-        }
 
     private fun mockPlayer(): Player =
         mockk(relaxed = true) { every { currentTracks } returns Tracks.EMPTY }
@@ -227,7 +218,6 @@ class SeekBarTimestampsTest {
                         player = mockPlayer(),
                         onPlayerEvent = {},
                         onBackClick = {},
-                        subtitleSearchViewModel = mockSubtitleSearchViewModel(),
                     )
                 }
             }
@@ -278,7 +268,6 @@ class SeekBarTimestampsTest {
                         player = mockPlayer(),
                         onPlayerEvent = {},
                         onBackClick = {},
-                        subtitleSearchViewModel = mockSubtitleSearchViewModel(),
                     )
                 }
             }
@@ -345,7 +334,6 @@ class SeekBarTimestampsTest {
                         }
                     },
                     onBackClick = {},
-                    subtitleSearchViewModel = mockSubtitleSearchViewModel(),
                 )
             }
         }
@@ -386,7 +374,6 @@ class SeekBarTimestampsTest {
                     onPlayerEvent = {},
                     onBackClick = {},
                     seekBarAnchor = seekBarAnchor,
-                    subtitleSearchViewModel = mockSubtitleSearchViewModel(),
                 )
             }
         }
@@ -422,7 +409,6 @@ class SeekBarTimestampsTest {
                     player = mockPlayer(),
                     onPlayerEvent = {},
                     onBackClick = {},
-                    subtitleSearchViewModel = mockSubtitleSearchViewModel(),
                 )
             }
         }
@@ -455,7 +441,6 @@ class SeekBarTimestampsTest {
                         player = mockPlayer(),
                         onPlayerEvent = {},
                         onBackClick = {},
-                        subtitleSearchViewModel = mockSubtitleSearchViewModel(),
                     )
                 }
             }

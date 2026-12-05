@@ -404,7 +404,6 @@
     <string name="error_load_servers_failed">Kan servers niet laden</string>
     <string name="error_delete_active_server">Kan de momenteel actieve server niet verwijderen. Schakel eerst over naar een andere server.</string>
     <string name="error_delete_server_failed">Kan server niet verwijderen</string>
-    <string name="action_not_now">Niet nu</string>
     <string name="label_login_method">Inlogmethode</string>
     <string name="login_method_jellyfin">Jellyfin-account</string>
     <string name="login_method_local">Lokaal account</string>
@@ -858,8 +857,6 @@
     <string name="control_panel_active_only">Alleen beschikbaar voor de actieve server</string>
     <string name="state_loading_data">Gegevens laden…</string>
     <string name="action_remove">Verwijderen</string>
-    <string name="cd_tmdb">TMDb</string>
-    <string name="cd_mdblist">MDBList</string>
     <string name="media_route_menu_title">Casten</string>
     <string name="pref_cast_max_bitrate_auto">Auto (netwerktest)</string>
     <string name="pref_buffer_size_title">Videobuffergrootte</string>
@@ -895,7 +892,6 @@
     <string name="server_version_fmt">v%1$s</string>
     <string name="server_active_connection">Actieve verbinding</string>
     <string name="section_library_overview">Bibliotheekoverzicht</string>
-    <string name="section_active_services">Actieve services</string>
     <string name="stat_series">Series</string>
     <string name="stat_collections">Collecties</string>
     <string name="role_admin">Admin</string>
@@ -908,8 +904,6 @@
         <item quantity="one">+ %1$d reserve-route(s)</item>
         <item quantity="other">+ %1$d reserve-route(s)</item>
     </plurals>
-    <string name="service_label_tmdb">TMDb</string>
-    <string name="service_label_mdblist">MDBList</string>
     <string name="stat_movies">Films</string>
     <string name="stat_episodes">Afleveringen</string>
     <string name="extra_type_theme_song">Titelsong</string>
@@ -923,7 +917,6 @@
     <string name="unknown_episode">Onbekende aflevering</string>
     <string name="unknown_device">Onbekend apparaat</string>
     <string name="cd_rotten_tomatoes_rating">Rotten Tomatoes-beoordeling</string>
-    <string name="action_read_more">Meer lezen</string>
     <string name="error_no_trailer">Geen trailer beschikbaar</string>
     <string name="error_unable_open_trailer">Kan trailer niet openen</string>
     <string name="notif_channel_downloads_desc">Achtergrond-downloadtaken</string>

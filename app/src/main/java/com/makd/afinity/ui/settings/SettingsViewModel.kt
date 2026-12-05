@@ -13,7 +13,6 @@ import com.makd.afinity.data.models.common.DetailLayout
 import com.makd.afinity.data.models.common.DrawerLibrariesMode
 import com.makd.afinity.data.models.common.EpisodeLayout
 import com.makd.afinity.data.models.common.HeroStyle
-import com.makd.afinity.data.models.mdblist.MdbListUsage
 import com.makd.afinity.data.models.media.AfinitySegmentType
 import com.makd.afinity.data.models.player.AssRenderMode
 import com.makd.afinity.data.models.player.MusicQuality
@@ -21,23 +20,14 @@ import com.makd.afinity.data.models.player.SeekStep
 import com.makd.afinity.data.models.player.SkipMode
 import com.makd.afinity.data.models.player.VideoQuality
 import com.makd.afinity.data.models.player.VideoZoomMode
-import com.makd.afinity.data.models.subtitles.DeviceSubtitleStats
 import com.makd.afinity.data.models.user.User
-import com.makd.afinity.data.network.LastFmApiService
-import com.makd.afinity.data.network.MdbListApiService
-import com.makd.afinity.data.network.OmdbApiService
-import com.makd.afinity.data.network.TmdbApiService
 import com.makd.afinity.data.repository.AppDataRepository
-import com.makd.afinity.data.repository.DeletedItemsRepository
 import com.makd.afinity.data.repository.PreferencesRepository
-import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.admin.ServerAdminRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.home.HomeLayoutPreferencesRepository
 import com.makd.afinity.data.repository.server.ServerRepository
-import com.makd.afinity.data.repository.subtitles.DeviceSubtitleStore
-import com.makd.afinity.data.repository.subtitles.SubtitleScope
 import com.makd.afinity.player.audiobookshelf.AudiobookPlayerSettings
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
 import com.makd.afinity.player.audiobookshelf.BedtimeTimerSettings
@@ -48,7 +38,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -56,16 +45,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jellyfin.sdk.model.api.PluginStatus
 import org.jellyfin.sdk.model.api.TaskState
-import retrofit2.HttpException
 import timber.log.Timber
 
 @HiltViewModel
@@ -75,7 +60,6 @@ constructor(
     @param:ApplicationContext private val context: Context,
     private val authRepository: AuthRepository,
     private val preferencesRepository: PreferencesRepository,
-    private val securePreferencesRepository: SecurePreferencesRepository,
     private val appDataRepository: AppDataRepository,
     private val homeLayoutPreferencesRepository: HomeLayoutPreferencesRepository,
     private val serverRepository: ServerRepository,
@@ -83,14 +67,8 @@ constructor(
     private val offlineModeManager: OfflineModeManager,
     private val networkConnectivityMonitor: NetworkConnectivityMonitor,
     private val audiobookshelfPlayer: AudiobookshelfPlayer,
-    private val tmdbApiService: TmdbApiService,
-    private val mdbListApiService: MdbListApiService,
-    private val omdbApiService: OmdbApiService,
-    private val lastFmApiService: LastFmApiService,
     private val downloadRepository: DownloadRepository,
     private val adminRepository: ServerAdminRepository,
-    private val deviceSubtitleStore: DeviceSubtitleStore,
-    private val deletedItemsRepository: DeletedItemsRepository,
     private val audiobookPlayerSettings: AudiobookPlayerSettings,
 ) : ViewModel() {
 
@@ -261,18 +239,6 @@ constructor(
 
     val connectivity = offlineModeManager.connectivity
 
-    private val _tmdbApiKey = MutableStateFlow("")
-    val tmdbApiKey: StateFlow<String> = _tmdbApiKey.asStateFlow()
-
-    private val _mdbListApiKey = MutableStateFlow("")
-    val mdbListApiKey = _mdbListApiKey.asStateFlow()
-
-    private val _omdbApiKey = MutableStateFlow("")
-    val omdbApiKey: StateFlow<String> = _omdbApiKey.asStateFlow()
-
-    private val _lastFmApiKey = MutableStateFlow("")
-    val lastFmApiKey: StateFlow<String> = _lastFmApiKey.asStateFlow()
-
     val appFont: StateFlow<String> =
         preferencesRepository
             .getAppFontFlow()
@@ -298,24 +264,6 @@ constructor(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5000),
                 initialValue = false,
-            )
-
-    val lastFmPopularSort: StateFlow<Boolean> =
-        preferencesRepository
-            .getLastFmPopularSortFlow()
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = true,
-            )
-
-    val showAwards: StateFlow<Boolean> =
-        preferencesRepository
-            .getShowAwardsFlow()
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = true,
             )
 
     val originalImages: StateFlow<Boolean> =
@@ -354,87 +302,6 @@ constructor(
                 initialValue = false,
             )
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val wikidataEnabled: StateFlow<Boolean> =
-        sessionManager.currentSession
-            .flatMapLatest { session ->
-                if (session == null) flowOf(false)
-                else
-                    preferencesRepository.getWikidataEnabledFlow(
-                        session.serverId,
-                        session.userId.toString(),
-                    )
-            }
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = false,
-            )
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val subtitleDbEnabled: StateFlow<Boolean> =
-        sessionManager.currentSession
-            .flatMapLatest { session ->
-                if (session == null) flowOf(false)
-                else
-                    preferencesRepository.getSubtitleDbEnabledFlow(
-                        session.serverId,
-                        session.userId.toString(),
-                    )
-            }
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = false,
-            )
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val deviceSubtitleStats: StateFlow<DeviceSubtitleStats> =
-        combine(sessionManager.currentSession, deviceSubtitleStore.changes) { session, _ ->
-                session?.let { SubtitleScope(it.serverId, it.userId) }
-            }
-            .mapLatest { scope ->
-                if (scope == null) return@mapLatest DeviceSubtitleStats(0, 0L)
-                try {
-                    deviceSubtitleStore.prune(scope, deletedItemsRepository.deletedIds())
-                    deviceSubtitleStore.stats(scope)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Timber.w(e, "Failed to read device subtitle stats")
-                    DeviceSubtitleStats(0, 0L)
-                }
-            }
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = DeviceSubtitleStats(0, 0L),
-            )
-
-    fun setSubtitleDbEnabled(enabled: Boolean) {
-        val session = sessionManager.currentSession.value ?: return
-        viewModelScope.launch {
-            preferencesRepository.setSubtitleDbEnabled(
-                session.serverId,
-                session.userId.toString(),
-                enabled,
-            )
-        }
-    }
-
-    fun removeAllDeviceSubtitles() {
-        val session = sessionManager.currentSession.value ?: return
-        viewModelScope.launch {
-            try {
-                deviceSubtitleStore.removeAll(SubtitleScope(session.serverId, session.userId))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.w(e, "Failed to remove device subtitles")
-            }
-        }
-    }
-
     init {
         loadSettings()
     }
@@ -449,36 +316,6 @@ constructor(
                     Triple(user, profileImageUrl, server)
                 }
                 .collect { (user, profileImageUrl, server) ->
-                    val tmdbKey =
-                        if (user != null && server != null) {
-                            securePreferencesRepository.getTmdbApiKey(server.id, user.id.toString())
-                                ?: ""
-                        } else ""
-
-                    val mdbListKey =
-                        if (user != null && server != null) {
-                            securePreferencesRepository.getMdbListApiKey(
-                                server.id,
-                                user.id.toString(),
-                            ) ?: ""
-                        } else ""
-
-                    val omdbKey =
-                        if (user != null && server != null) {
-                            securePreferencesRepository.getOmdbApiKey(
-                                server.id,
-                                user.id.toString(),
-                            ) ?: ""
-                        } else ""
-
-                    val lastFmKey =
-                        if (user != null && server != null) {
-                            securePreferencesRepository.getLastFmApiKey(
-                                server.id,
-                                user.id.toString(),
-                            ) ?: ""
-                        } else ""
-
                     _uiState.value =
                         _uiState.value.copy(
                             currentUser = user,
@@ -498,10 +335,6 @@ constructor(
                             isAdmin = user?.isAdmin == true,
                             isLoading = false,
                         )
-                    _tmdbApiKey.value = tmdbKey
-                    _mdbListApiKey.value = mdbListKey
-                    _omdbApiKey.value = omdbKey
-                    _lastFmApiKey.value = lastFmKey
 
                     Timber.d(
                         "SettingsViewModel - Updated uiState: user=${user?.name}, server=${server?.name}",
@@ -1253,18 +1086,6 @@ constructor(
         }
     }
 
-    fun toggleLastFmPopularSort(enabled: Boolean) {
-        viewModelScope.launch {
-            try {
-                preferencesRepository.setLastFmPopularSort(enabled)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to toggle Last.fm popular sort")
-            }
-        }
-    }
-
     fun setBedtimeTimerEnabled(enabled: Boolean) {
         audiobookPlayerSettings.updateBedtime { it.copy(enabled = enabled) }
     }
@@ -1402,261 +1223,8 @@ constructor(
         }
     }
 
-    fun validateAndSaveTmdbKey(apiKey: String, onSuccess: () -> Unit) {
-        if (apiKey.isBlank()) {
-            setTmdbApiKey("")
-            onSuccess()
-            return
-        }
-
-        viewModelScope.launch {
-            _uiState.value =
-                _uiState.value.copy(
-                    isTmdbKeyValidating = true,
-                    tmdbKeyValidationError = null,
-                )
-            try {
-                val response = tmdbApiService.validateApiKey(apiKey)
-                if (response.isSuccessful) {
-                    setTmdbApiKey(apiKey)
-                    onSuccess()
-                } else {
-                    _uiState.value =
-                        _uiState.value.copy(tmdbKeyValidationError = "Invalid TMDB API Key")
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "TMDB validation network failure")
-                _uiState.value =
-                    _uiState.value.copy(
-                        tmdbKeyValidationError = "Network failure. Please try again.",
-                    )
-            } finally {
-                _uiState.value = _uiState.value.copy(isTmdbKeyValidating = false)
-            }
-        }
-    }
-
-    fun validateAndSaveMdbListKey(apiKey: String, onSuccess: () -> Unit) {
-        if (apiKey.isBlank()) {
-            setMdbListApiKey("")
-            onSuccess()
-            return
-        }
-
-        viewModelScope.launch {
-            _uiState.value =
-                _uiState.value.copy(
-                    isMdbListKeyValidating = true,
-                    mdbListKeyValidationError = null,
-                )
-            try {
-                val response = mdbListApiService.validateApiKey(apiKey)
-                if (response.isSuccessful) {
-                    setMdbListApiKey(apiKey)
-                    onSuccess()
-                } else {
-                    _uiState.value =
-                        _uiState.value.copy(mdbListKeyValidationError = "Invalid MDBList API Key")
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "MDBList validation network failure")
-                _uiState.value =
-                    _uiState.value.copy(
-                        mdbListKeyValidationError = "Network failure. Please try again.",
-                    )
-            } finally {
-                _uiState.value = _uiState.value.copy(isMdbListKeyValidating = false)
-            }
-        }
-    }
-
-    fun validateAndSaveOmdbKey(apiKey: String, onSuccess: () -> Unit) {
-        if (apiKey.isBlank()) {
-            setOmdbApiKey("")
-            onSuccess()
-            return
-        }
-
-        viewModelScope.launch {
-            _uiState.value =
-                _uiState.value.copy(
-                    isOmdbKeyValidating = true,
-                    omdbKeyValidationError = null,
-                )
-            try {
-                val result = omdbApiService.getTitleDetails("tt0111161", apiKey)
-                if (result.response == "True") {
-                    setOmdbApiKey(apiKey)
-                    onSuccess()
-                } else {
-                    _uiState.value =
-                        _uiState.value.copy(omdbKeyValidationError = "Invalid OMDb API Key")
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "OMDb validation network failure")
-                _uiState.value =
-                    _uiState.value.copy(
-                        omdbKeyValidationError = "Network failure. Please try again.",
-                    )
-            } finally {
-                _uiState.value = _uiState.value.copy(isOmdbKeyValidating = false)
-            }
-        }
-    }
-
-    fun setTmdbApiKey(apiKey: String) {
-        viewModelScope.launch {
-            try {
-                val user = authRepository.currentUser.value
-                val server = serverRepository.currentServer.value
-
-                if (user != null && server != null) {
-                    securePreferencesRepository.saveTmdbApiKey(
-                        server.id,
-                        user.id.toString(),
-                        apiKey,
-                    )
-                    _tmdbApiKey.value = apiKey
-                    Timber.d("TMDB API Key updated securely.")
-                } else {
-                    Timber.w("Failed to save TMDB API Key: User or Server is null")
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Error saving TMDB API key")
-            }
-        }
-    }
-
-    fun setOmdbApiKey(apiKey: String) {
-        viewModelScope.launch {
-            try {
-                val user = authRepository.currentUser.value
-                val server = serverRepository.currentServer.value
-
-                if (user != null && server != null) {
-                    securePreferencesRepository.saveOmdbApiKey(
-                        server.id,
-                        user.id.toString(),
-                        apiKey,
-                    )
-                    _omdbApiKey.value = apiKey
-                    Timber.d("OMDb API Key updated securely.")
-                } else {
-                    Timber.w("Failed to save OMDb API Key: User or Server is null")
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Error saving OMDb API key")
-            }
-        }
-    }
-
-    fun validateAndSaveLastFmKey(apiKey: String, onSuccess: () -> Unit) {
-        if (apiKey.isBlank()) {
-            setLastFmApiKey("")
-            onSuccess()
-            return
-        }
-
-        viewModelScope.launch {
-            _uiState.value =
-                _uiState.value.copy(isLastFmKeyValidating = true, lastFmKeyValidationError = null)
-            try {
-                val result =
-                    lastFmApiService.getArtistTopTracks(artist = "Cher", apiKey = apiKey, limit = 1)
-                if (result.toptracks != null) {
-                    setLastFmApiKey(apiKey)
-                    onSuccess()
-                } else {
-                    _uiState.value =
-                        _uiState.value.copy(lastFmKeyValidationError = "Invalid Last.fm API Key")
-                }
-            } catch (e: HttpException) {
-                _uiState.value =
-                    _uiState.value.copy(
-                        lastFmKeyValidationError =
-                            if (e.code() == 403) "Invalid Last.fm API Key"
-                            else "Network failure. Please try again.",
-                    )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Last.fm validation network failure")
-                _uiState.value =
-                    _uiState.value.copy(
-                        lastFmKeyValidationError = "Network failure. Please try again.",
-                    )
-            } finally {
-                _uiState.value = _uiState.value.copy(isLastFmKeyValidating = false)
-            }
-        }
-    }
-
-    fun setLastFmApiKey(apiKey: String) {
-        viewModelScope.launch {
-            try {
-                val user = authRepository.currentUser.value
-                val server = serverRepository.currentServer.value
-
-                if (user != null && server != null) {
-                    securePreferencesRepository.saveLastFmApiKey(
-                        server.id,
-                        user.id.toString(),
-                        apiKey,
-                    )
-                    _lastFmApiKey.value = apiKey
-                    Timber.d("Last.fm API Key updated securely.")
-                } else {
-                    Timber.w("Failed to save Last.fm API Key: User or Server is null")
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Error saving Last.fm API key")
-            }
-        }
-    }
-
-    fun setMdbListApiKey(apiKey: String) {
-        viewModelScope.launch {
-            try {
-                val user = authRepository.currentUser.value
-                val server = serverRepository.currentServer.value
-
-                if (user != null && server != null) {
-                    securePreferencesRepository.saveMdbListApiKey(
-                        server.id,
-                        user.id.toString(),
-                        apiKey,
-                    )
-                    _mdbListApiKey.value = apiKey
-                    Timber.d("MDBList API Key updated securely.")
-                } else {
-                    Timber.w("Failed to save MDBList API Key: User or Server is null")
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Error saving MDBList API key")
-            }
-        }
-    }
-
     fun setAppFont(fontName: String) {
         viewModelScope.launch { preferencesRepository.setAppFont(fontName) }
-    }
-
-    fun toggleShowAwards(enabled: Boolean) {
-        viewModelScope.launch { preferencesRepository.setShowAwards(enabled) }
     }
 
     fun toggleOriginalImages(enabled: Boolean) {
@@ -1673,43 +1241,6 @@ constructor(
 
     fun toggleThemeMusicOnMobileData(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setThemeMusicOnMobileData(enabled) }
-    }
-
-    fun setWikidataEnabled(enabled: Boolean) {
-        val session = sessionManager.currentSession.value ?: return
-        viewModelScope.launch {
-            preferencesRepository.setWikidataEnabled(
-                session.serverId,
-                session.userId.toString(),
-                enabled,
-            )
-        }
-    }
-
-    private val _mdbListUsage = MutableStateFlow<MdbListUsage?>(null)
-    val mdbListUsage: StateFlow<MdbListUsage?> = _mdbListUsage.asStateFlow()
-
-    fun refreshMdbListUsage() {
-        val key = mdbListApiKey.value
-        if (key.isBlank()) {
-            _mdbListUsage.value = null
-            return
-        }
-
-        viewModelScope.launch {
-            _mdbListUsage.value =
-                try {
-                    val user = mdbListApiService.getUser(key)
-                    user.apiRequests?.let {
-                        MdbListUsage(used = user.apiRequestsCount ?: 0, limit = it)
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Timber.w(e, "Failed to load MDBList usage")
-                    null
-                }
-        }
     }
 
     fun toggleShowRatings(enabled: Boolean) {
@@ -1829,14 +1360,6 @@ data class SettingsUiState(
     val isLoading: Boolean = true,
     val isLoggingOut: Boolean = false,
     val error: String? = null,
-    val isTmdbKeyValidating: Boolean = false,
-    val tmdbKeyValidationError: String? = null,
-    val isMdbListKeyValidating: Boolean = false,
-    val mdbListKeyValidationError: String? = null,
-    val isOmdbKeyValidating: Boolean = false,
-    val omdbKeyValidationError: String? = null,
-    val isLastFmKeyValidating: Boolean = false,
-    val lastFmKeyValidationError: String? = null,
     val isAuthorizingQuickConnect: Boolean = false,
     val quickConnectAuthSuccess: Boolean = false,
     val quickConnectAuthError: String? = null,

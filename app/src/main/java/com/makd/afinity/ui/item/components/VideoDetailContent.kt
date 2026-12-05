@@ -53,7 +53,6 @@ fun LazyListScope.videoDetailItems(
         showExternalLinks = showExternalLinks,
         specialFeatures = specialFeatures,
         containingBoxSets = containingBoxSets,
-        tmdbReviews = emptyList(),
         onSpecialFeatureClick = onSpecialFeatureClick,
         onBoxSetClick = onItemClick,
         onPersonClick =

@@ -41,12 +41,9 @@ import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.admin.ServerAdminRepository
 import com.makd.afinity.data.repository.download.JellyfinDownloadRepository
 import com.makd.afinity.data.repository.media.MediaRepository
-import com.makd.afinity.data.repository.metadata.ItemRatingsLoader
 import com.makd.afinity.data.repository.playback.PlaybackRepository
 import com.makd.afinity.data.repository.segments.SegmentsRepository
 import com.makd.afinity.data.repository.server.ServerRepository
-import com.makd.afinity.data.repository.subtitles.DeviceSubtitleStore
-import com.makd.afinity.data.repository.subtitles.SubtitleSearchRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.websocket.JellyfinWebSocketManager
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
@@ -137,7 +134,6 @@ class PlayerViewModelRobolectricTest {
             }
         val mediaRepository: MediaRepository =
             mockk(relaxed = true) { coEvery { getAdditionalParts(any()) } returns emptyList() }
-        val itemRatingsLoader: ItemRatingsLoader = mockk(relaxed = true)
         val segmentsRepository: SegmentsRepository =
             mockk(relaxed = true) {
                 coEvery { getSegments(any(), any(), any()) } returns emptyList()
@@ -208,10 +204,6 @@ class PlayerViewModelRobolectricTest {
         val serverRepository: ServerRepository =
             mockk(relaxed = true) { coEvery { pingServer(any(), any()) } returns true }
         val serverAdminRepository: ServerAdminRepository = mockk(relaxed = true)
-        val subtitleSearchRepository: SubtitleSearchRepository =
-            mockk(relaxed = true) { every { currentScope() } returns null }
-        val deviceSubtitleStore: DeviceSubtitleStore =
-            mockk(relaxed = true) { coEvery { list(any(), any(), any()) } returns emptyList() }
         val userDataRepository: UserDataRepository = mockk(relaxed = true)
 
         val store = ViewModelStore()
@@ -229,7 +221,6 @@ class PlayerViewModelRobolectricTest {
                             playbackStateManager = playbackStateManager,
                             castManager = castManager,
                             mediaRepository = mediaRepository,
-                            itemRatingsLoader = itemRatingsLoader,
                             segmentsRepository = segmentsRepository,
                             preferencesRepository = preferencesRepository,
                             playlistManager = playlistManager,
@@ -245,8 +236,6 @@ class PlayerViewModelRobolectricTest {
                             networkConnectivityMonitor = networkMonitor,
                             serverRepository = serverRepository,
                             serverAdminRepository = serverAdminRepository,
-                            subtitleSearchRepository = subtitleSearchRepository,
-                            deviceSubtitleStore = deviceSubtitleStore,
                             userDataRepository = userDataRepository,
                         )
                             as T

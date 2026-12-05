@@ -548,7 +548,6 @@ private fun buildFallbackOnlineRows(
     uiState: HomeUiState,
     showUpcomingSlot: Boolean,
     showHighestRatedSlot: Boolean,
-    showFranchisesSlot: Boolean,
     showWatchAgainSlot: Boolean,
     showPopularStudiosSlot: Boolean,
 ): List<FallbackOnlineRow> =
@@ -625,16 +624,6 @@ private fun buildFallbackOnlineRows(
                 add(
                     FallbackOnlineRow(
                         "highest_rated",
-                        focusableInitial = nonEmpty,
-                        focusableTopmost = nonEmpty,
-                    ),
-                )
-            }
-            if (showFranchisesSlot) {
-                val nonEmpty = uiState.franchises.isNotEmpty()
-                add(
-                    FallbackOnlineRow(
-                        "franchises",
                         focusableInitial = nonEmpty,
                         focusableTopmost = nonEmpty,
                     ),
@@ -730,7 +719,6 @@ internal fun rememberHomeTvFocusPlan(
     showNextUpSlot: Boolean,
     showUpcomingSlot: Boolean,
     showHighestRatedSlot: Boolean,
-    showFranchisesSlot: Boolean,
     showWatchAgainSlot: Boolean,
     showPopularStudiosSlot: Boolean,
     nextUpMerged: Boolean,
@@ -752,7 +740,6 @@ internal fun rememberHomeTvFocusPlan(
         showNextUpSlot,
         showUpcomingSlot,
         showHighestRatedSlot,
-        showFranchisesSlot,
         showWatchAgainSlot,
         showPopularStudiosSlot,
         nextUpMerged,
@@ -767,7 +754,6 @@ internal fun rememberHomeTvFocusPlan(
                     uiState = uiState,
                     showUpcomingSlot = showUpcomingSlot,
                     showHighestRatedSlot = showHighestRatedSlot,
-                    showFranchisesSlot = showFranchisesSlot,
                     showWatchAgainSlot = showWatchAgainSlot,
                     showPopularStudiosSlot = showPopularStudiosSlot,
                 )

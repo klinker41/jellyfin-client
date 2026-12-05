@@ -128,7 +128,6 @@ fun PersonScreen(
                     books = uiState.books,
                     audiobooks = uiState.audiobooks,
                     musicVideos = uiState.musicVideos,
-                    awards = uiState.awards,
                     onItemClick = onItemClick,
                     onToggleFavorite = { viewModel.toggleFavorite() },
                     widthSizeClass = widthSizeClass,

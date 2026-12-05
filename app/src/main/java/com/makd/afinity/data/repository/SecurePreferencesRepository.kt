@@ -67,22 +67,6 @@ interface SecurePreferencesRepository {
 
     suspend fun clearAllSecureData()
 
-    suspend fun saveTmdbApiKey(serverId: String, userId: String, apiKey: String)
-
-    suspend fun getTmdbApiKey(serverId: String, userId: String): String?
-
-    suspend fun saveMdbListApiKey(serverId: String, userId: String, apiKey: String)
-
-    suspend fun getMdbListApiKey(serverId: String, userId: String): String?
-
-    suspend fun saveOmdbApiKey(serverId: String, userId: String, apiKey: String)
-
-    suspend fun getOmdbApiKey(serverId: String, userId: String): String?
-
-    suspend fun saveLastFmApiKey(serverId: String, userId: String, apiKey: String)
-
-    suspend fun getLastFmApiKey(serverId: String, userId: String): String?
-
     fun getCachedJellyfinToken(): String?
 
     fun getCachedJellyfinServerUrl(): String?

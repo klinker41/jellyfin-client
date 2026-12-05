@@ -162,11 +162,8 @@ class PreferencesRepositoryImplTest {
                 assertEquals(heroA, repo.getHeroContentSourceFlow("srv-1", "usr-1").first())
                 assertEquals(HeroContentSource(), repo.getHeroContentSource("srv-1", "usr-2"))
 
-                repo.setWikidataEnabled("srv-1", "usr-1", true)
                 repo.setNavFavoritesCount("srv-1", "usr-1", 17)
                 repo.setNavHasLiveTv("srv-1", "usr-1", true)
-                assertTrue(repo.getWikidataEnabledFlow("srv-1", "usr-1").first())
-                assertFalse(repo.getWikidataEnabled("srv-2", "usr-1"))
                 assertEquals(17, repo.getNavFavoritesCount("srv-1", "usr-1"))
                 assertEquals(true, repo.getNavHasLiveTv("srv-1", "usr-1"))
 

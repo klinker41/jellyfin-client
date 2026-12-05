@@ -21,8 +21,6 @@ enum class HomeSectionType {
     GENRE_MOVIE,
     GENRE_SHOW,
     CRITICS_CHOICE,
-    TOP_IMDB_MOVIES,
-    TOP_IMDB_SHOWS,
     TRENDING_MOVIES,
     TRENDING_SHOWS,
     CUSTOM,

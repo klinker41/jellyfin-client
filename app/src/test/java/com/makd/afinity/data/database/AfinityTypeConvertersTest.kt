@@ -1,8 +1,5 @@
 package com.makd.afinity.data.database
 
-import com.makd.afinity.data.models.lastfm.LastFmTrackPopularity
-import com.makd.afinity.data.models.mdblist.MdbListRating
-import com.makd.afinity.data.models.mdblist.MdbListRatingBadges
 import com.makd.afinity.data.models.media.AfinityChapter
 import com.makd.afinity.data.models.media.AfinityExternalUrl
 import com.makd.afinity.data.models.media.AfinityImages
@@ -14,12 +11,6 @@ import com.makd.afinity.data.models.media.AfinitySegmentType
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinitySourceType
 import com.makd.afinity.data.models.media.AfinityStudio
-import com.makd.afinity.data.models.tmdb.TmdbAuthorDetails
-import com.makd.afinity.data.models.tmdb.TmdbRegionProviders
-import com.makd.afinity.data.models.tmdb.TmdbReview
-import com.makd.afinity.data.models.tmdb.TmdbWatchProvider
-import com.makd.afinity.data.models.wikidata.AwardResult
-import com.makd.afinity.data.models.wikidata.WikidataAward
 import com.makd.afinity.testutil.TestMediaFixtures.testMovie
 import com.makd.afinity.testutil.TestMediaFixtures.testSeason
 import com.makd.afinity.testutil.TestMediaFixtures.testShow
@@ -153,55 +144,5 @@ class AfinityTypeConvertersTest {
         // Unsupported subtypes encode to null.
         assertNull(converters.fromAfinityItem(testSeason()))
         assertNull(converters.toAfinityItem(null))
-    }
-
-    @Test
-    fun metadataAndExternalApiConvertersRoundTripAndRejectMalformedInput() {
-        val reviews =
-            listOf(
-                TmdbReview(
-                    id = "r1",
-                    author = "Alex",
-                    content = "Great",
-                    author_details = TmdbAuthorDetails(rating = 9.0),
-                ),
-            )
-        assertEquals(reviews, converters.toTmdbReviewList(converters.fromTmdbReviewList(reviews)))
-        assertNull(converters.toTmdbReviewList("bad"))
-
-        val providers =
-            TmdbRegionProviders(
-                region = "US",
-                flatrate = listOf(TmdbWatchProvider(8, "Netflix", "/n.png", 1)),
-            )
-        assertEquals(
-            providers,
-            converters.toTmdbRegionProviders(converters.fromTmdbRegionProviders(providers)),
-        )
-        assertNull(converters.toTmdbRegionProviders("bad"))
-
-        val ratings = listOf(MdbListRating(source = "imdb", value = 8.4, score = 84.0))
-        assertEquals(ratings, converters.toMdbRatingList(converters.fromMdbRatingList(ratings)))
-        assertNull(converters.toMdbRatingList("bad"))
-
-        val badges = MdbListRatingBadges(certifiedFresh = true, verifiedHot = false)
-        assertEquals(badges, converters.toMdbRatingBadges(converters.fromMdbRatingBadges(badges)))
-        assertNull(converters.toMdbRatingBadges("bad"))
-
-        val awards = listOf(WikidataAward("Oscar", AwardResult.WON, 2024))
-        assertEquals(
-            awards,
-            converters.toWikidataAwardList(converters.fromWikidataAwardList(awards)),
-        )
-        assertNull(converters.toWikidataAwardList("bad"))
-
-        val tracks = listOf(LastFmTrackPopularity("Time", 1_500_000L))
-        assertEquals(
-            tracks,
-            converters.toLastFmTrackPopularityList(
-                converters.fromLastFmTrackPopularityList(tracks),
-            ),
-        )
-        assertNull(converters.toLastFmTrackPopularityList("bad"))
     }
 }

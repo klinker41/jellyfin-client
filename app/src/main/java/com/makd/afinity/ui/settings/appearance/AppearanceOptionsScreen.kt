@@ -95,9 +95,7 @@ fun AppearanceOptionsScreen(
     val cardSize by viewModel.cardSize.collectAsStateWithLifecycle()
     val heroStyle by viewModel.heroStyle.collectAsStateWithLifecycle()
     val showRatings by viewModel.showRatings.collectAsStateWithLifecycle()
-    val showAwards by viewModel.showAwards.collectAsStateWithLifecycle()
     val originalImages by viewModel.originalImages.collectAsStateWithLifecycle()
-    val lastFmPopularSort by viewModel.lastFmPopularSort.collectAsStateWithLifecycle()
     val appFont by viewModel.appFont.collectAsStateWithLifecycle()
     val themeMusicEnabled by viewModel.themeMusicEnabled.collectAsStateWithLifecycle()
     val themeMusicVolume by viewModel.themeMusicVolume.collectAsStateWithLifecycle()
@@ -279,27 +277,11 @@ fun AppearanceOptionsScreen(
                     )
                     SettingsDivider()
                     SettingsSwitchItem(
-                        icon = painterResource(id = R.drawable.ic_laurel),
-                        title = stringResource(R.string.pref_show_awards_title),
-                        subtitle = stringResource(R.string.pref_show_awards_summary),
-                        checked = showAwards,
-                        onCheckedChange = viewModel::toggleShowAwards,
-                    )
-                    SettingsDivider()
-                    SettingsSwitchItem(
                         icon = painterResource(id = R.drawable.ic_photo_up),
                         title = stringResource(R.string.pref_original_images_title),
                         subtitle = stringResource(R.string.pref_original_images_summary),
                         checked = originalImages,
                         onCheckedChange = viewModel::toggleOriginalImages,
-                    )
-                    SettingsDivider()
-                    SettingsSwitchItem(
-                        icon = painterResource(id = R.drawable.ic_flame_hot_outline),
-                        title = stringResource(R.string.pref_lastfm_popular_sort_title),
-                        subtitle = stringResource(R.string.pref_lastfm_popular_sort_summary),
-                        checked = lastFmPopularSort,
-                        onCheckedChange = viewModel::toggleLastFmPopularSort,
                     )
                 }
             }

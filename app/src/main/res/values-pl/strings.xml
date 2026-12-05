@@ -443,7 +443,6 @@
     <string name="error_load_servers_failed">Nie udało się załadować serwerów</string>
     <string name="error_delete_active_server">Nie możesz usunąć aktualnie aktywnego serwera. Najpierw przejdź na inny serwer.</string>
     <string name="error_delete_server_failed">Nie udało się usunąć serwera</string>
-    <string name="action_not_now">Nie teraz</string>
     <string name="label_login_method">Metoda logowania</string>
     <string name="login_method_jellyfin">Konto Jellyfin</string>
     <string name="login_method_local">Konto lokalne</string>
@@ -553,8 +552,6 @@
     <string name="control_panel_active_only">Dostępne tylko dla aktywnego serwera</string>
     <string name="state_loading_data">Ładowanie danych...</string>
     <string name="action_remove">Usuń</string>
-    <string name="cd_tmdb">TMDB</string>
-    <string name="cd_mdblist">MDBList</string>
     <string name="cd_manage_addresses">Zarządzaj adresami</string>
     <string name="cd_add_address">Dodaj adres</string>
     <string name="cd_cast">Transmituj</string>
@@ -604,7 +601,6 @@
     <string name="server_version_fmt">v%1$s</string>
     <string name="server_active_connection">Aktywne połączenie</string>
     <string name="section_library_overview">Przegląd biblioteki</string>
-    <string name="section_active_services">Aktywne usługi</string>
     <string name="stat_series">Seriale</string>
     <string name="stat_collections">Kolekcje</string>
     <string name="role_admin">Administrator</string>
@@ -617,8 +613,6 @@
         <item quantity="one">+ %1$d alternatywna trasa(y)</item>
         <item quantity="other">+ %1$d alternatywna trasa(y)</item>
     </plurals>
-    <string name="service_label_tmdb">TMDB</string>
-    <string name="service_label_mdblist">MDBList</string>
     <string name="stat_movies">Filmy</string>
     <string name="stat_episodes">Odcinki</string>
     <string name="extra_type_theme_song">Temat muzyki</string>
@@ -632,7 +626,6 @@
     <string name="unknown_episode">Nieznany odcinek</string>
     <string name="unknown_device">Nieznane urządzenie</string>
     <string name="cd_rotten_tomatoes_rating">Ocena Rotten Tomatoes</string>
-    <string name="action_read_more">Czytaj dalej</string>
     <string name="error_no_trailer">Brak dostępnego zwiastuna</string>
     <string name="error_unable_open_trailer">Nie można otworzyć zwiastuna</string>
     <string name="notif_channel_downloads_desc">Zadania pobierania w tle</string>

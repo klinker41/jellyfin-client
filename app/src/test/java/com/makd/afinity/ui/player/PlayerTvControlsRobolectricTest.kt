@@ -79,8 +79,6 @@ import java.util.UUID
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -123,13 +121,6 @@ class PlayerTvControlsRobolectricTest {
     val ruleChain: RuleChain = RuleChain.outerRule(touchModeResetRule).around(composeTestRule)
 
     private val context: Application = ApplicationProvider.getApplicationContext()
-
-    private fun mockSubtitleSearchViewModel(): SubtitleSearchViewModel =
-        mockk(relaxed = true) {
-            every { available } returns MutableStateFlow(false)
-            every { uiState } returns MutableStateFlow(SubtitleSearchUiState())
-            every { added } returns MutableSharedFlow()
-        }
 
     private fun mockPlayer(): Player =
         mockk(relaxed = true) { every { currentTracks } returns Tracks.EMPTY }
@@ -243,7 +234,6 @@ class PlayerTvControlsRobolectricTest {
                             }
                         },
                         onBackClick = {},
-                        subtitleSearchViewModel = mockSubtitleSearchViewModel(),
                     )
                 }
             }
@@ -395,7 +385,6 @@ class PlayerTvControlsRobolectricTest {
                             }
                         },
                         onBackClick = {},
-                        subtitleSearchViewModel = mockSubtitleSearchViewModel(),
                     )
                 }
             }
@@ -445,7 +434,6 @@ class PlayerTvControlsRobolectricTest {
                         player = mockPlayer(),
                         onPlayerEvent = {},
                         onBackClick = { backExitCalled = true },
-                        subtitleSearchViewModel = mockSubtitleSearchViewModel(),
                     )
                 }
             }
@@ -731,7 +719,6 @@ class PlayerTvControlsRobolectricTest {
                         onPlayerEvent = {},
                         onBackClick = {},
                         onShowControls = { showControlsCalls++ },
-                        subtitleSearchViewModel = mockSubtitleSearchViewModel(),
                     )
                 }
             }
@@ -779,7 +766,6 @@ class PlayerTvControlsRobolectricTest {
                         onPlayerEvent = { events += it },
                         onBackClick = {},
                         onPanelOpenChange = { panelOpen = it },
-                        subtitleSearchViewModel = mockSubtitleSearchViewModel(),
                     )
                 }
             }
@@ -852,7 +838,6 @@ class PlayerTvControlsRobolectricTest {
                         player = mockPlayer(),
                         onPlayerEvent = {},
                         onBackClick = {},
-                        subtitleSearchViewModel = mockSubtitleSearchViewModel(),
                     )
                 }
             }
@@ -919,7 +904,6 @@ class PlayerTvControlsRobolectricTest {
                         player = mockPlayer(),
                         onPlayerEvent = {},
                         onBackClick = {},
-                        subtitleSearchViewModel = mockSubtitleSearchViewModel(),
                     )
                 }
             }

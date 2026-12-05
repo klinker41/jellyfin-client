@@ -190,7 +190,6 @@ class DestinationRouteTest {
         assertEquals("admin/edit_images/i1", Destination.createEditImagesRoute("i1"))
         assertEquals("admin/edit_lyrics/i1", Destination.createEditLyricsRoute("i1"))
         assertEquals("person/p9", Destination.createPersonRoute("p9"))
-        assertEquals("franchise/fr1", Destination.createFranchiseRoute("fr1"))
         assertEquals(
             "custom_section_content/cs1",
             Destination.createCustomSectionContentRoute("cs1"),

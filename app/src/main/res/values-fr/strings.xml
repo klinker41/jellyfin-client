@@ -385,7 +385,6 @@
     <string name="error_load_servers_failed">Impossible de charger les serveurs</string>
     <string name="error_delete_active_server">Impossible de supprimer le serveur actuellement actif. Veuillez d\'abord passer à un autre serveur.</string>
     <string name="error_delete_server_failed">Impossible de supprimer le serveur</string>
-    <string name="action_not_now">Pas maintenant</string>
     <string name="label_login_method">Méthode de connexion</string>
     <string name="login_method_jellyfin">Compte Jellyfin</string>
     <string name="login_method_local">Compte local</string>
@@ -633,7 +632,6 @@
     <string name="cd_previous_month">Mois précédent</string>
     <string name="cd_next_month">Mois suivant</string>
     <string name="custom_sections_sources_loading">Chargement des sources…</string>
-    <string name="pref_show_awards_title">Afficher les récompenses</string>
     <string name="dialog_shutdown_server_title">Arrêter le serveur</string>
     <string name="custom_sections_card_style_locked_fmt">%1$s (défini automatiquement pour ce type de rangée)</string>
     <string name="pref_clear_cache_empty">Aucune donnée en cache</string>
@@ -786,28 +784,6 @@
     <string name="detail_fact_audio">Audio</string>
     <string name="detail_fact_subtitles">Sous-titres</string>
     <string name="detail_fact_links">Liens</string>
-    <string name="where_to_watch_title">Où regarder</string>
-    <string name="where_to_watch_stream">Streaming</string>
-    <string name="where_to_watch_rent_or_buy">Louer ou acheter</string>
-    <string name="where_to_watch_stream_on">Streaming sur</string>
-    <string name="where_to_watch_rent_or_buy_on">Louer ou acheter sur</string>
-    <string name="where_to_watch_free">Gratuit</string>
-    <string name="where_to_watch_ads">Avec des publicités</string>
-    <string name="where_to_watch_rent">Louer</string>
-    <string name="where_to_watch_buy">Acheter</string>
-    <string name="where_to_watch_rent_and_buy">Louer · Acheter</string>
-    <plurals name="where_to_watch_more_rent_or_buy">
-        <item quantity="one">+%1$d pour louer ou acheter</item>
-        <item quantity="many">+%1$d pour louer ou acheter</item>
-        <item quantity="other">+%1$d pour louer ou acheter</item>
-    </plurals>
-    <plurals name="where_to_watch_more">
-        <item quantity="one">+%1$d autres</item>
-        <item quantity="many">+%1$d autres</item>
-        <item quantity="other">+%1$d autres</item>
-    </plurals>
-    <string name="where_to_watch_attribution">Données fournies par JustWatch</string>
-    <string name="where_to_watch_all_options">Toutes les options</string>
     <plurals name="genres_prefix">
         <item quantity="one">Genre : %1$s</item>
         <item quantity="many">Genres : %1$s</item>
@@ -1107,7 +1083,6 @@
     <string name="media_language_none">Aucune langue</string>
     <string name="media_language_unidentified">Non identifié</string>
     <string name="cd_flag">Drapeau</string>
-    <string name="cd_rating">Note</string>
     <string name="cd_included">Inclus</string>
     <string name="cd_mask_overlay">Superposition de masque</string>
     <string name="cd_start_radio">Démarrer la radio</string>
@@ -1116,9 +1091,6 @@
     <string name="cd_subtitles">Sous-titres</string>
     <string name="unit_minutes_short">min</string>
     <string name="unit_decibels_fmt">%1$s dB</string>
-    <string name="reviews_title">Avis</string>
-    <string name="rt_certified_fresh">Certified Fresh</string>
-    <string name="rt_verified_hot">Verified Hot</string>
     <string name="favorites_albums">Albums favoris</string>
     <string name="favorites_artists">Artistes favoris</string>
     <string name="favorites_songs">Chansons favorites</string>
@@ -1289,8 +1261,6 @@
     <string name="pref_group_audio_players">Musique et livres audio</string>
     <string name="pref_music_swipe_skip_title">Glisser pour changer de piste</string>
     <string name="pref_music_swipe_skip_summary">Faire glisser la pochette vers la gauche ou la droite dans le lecteur de musique</string>
-    <string name="pref_lastfm_popular_sort_title">Titres populaires selon Last.fm</string>
-    <string name="pref_lastfm_popular_sort_summary">Désactiver pour trier selon votre nombre d\'écoutes</string>
     <string name="pref_abs_swipe_skip_title">Glisser pour changer de chapitre</string>
     <string name="pref_abs_swipe_skip_summary">Faire glisser la couverture vers la gauche ou la droite dans le lecteur de livres audio ; pour les podcasts, change d\'épisode</string>
     <string name="pref_pause_screen_title">Écran de pause</string>
@@ -1351,61 +1321,6 @@
     <string name="section_favorite_artists">Artistes favoris</string>
     <string name="section_favorite_songs">Chansons favorites</string>
     <string name="section_ratings">Notes</string>
-    <string name="section_awards">Récompenses</string>
-    <plurals name="awards_wins_fmt">
-        <item quantity="one">%1$d victoire</item>
-        <item quantity="many">%1$d victoires</item>
-        <item quantity="other">%1$d victoires</item>
-    </plurals>
-    <plurals name="awards_nominations_fmt">
-        <item quantity="one">%1$d nomination</item>
-        <item quantity="many">%1$d nominations</item>
-        <item quantity="other">%1$d nominations</item>
-    </plurals>
-    <string name="awards_summary_fmt">%1$s · %2$s</string>
-    <string name="awards_result_won">REMPORTÉ</string>
-    <string name="awards_result_nominated">NOM</string>
-    <plurals name="awards_show_all_fmt">
-        <item quantity="one">Afficher %1$d récompense</item>
-        <item quantity="many">Afficher toutes les %1$d récompenses</item>
-        <item quantity="other">Afficher toutes les %1$d récompenses</item>
-    </plurals>
-    <string name="cd_awards_open">Afficher les récompenses</string>
-    <string name="wikidata_connect_sends_title">Ce que Jellyfin envoie</string>
-    <string name="wikidata_connect_never_title">Ce qu\'il n\'envoie jamais</string>
-    <string name="pref_show_awards_summary">Bannière de récompense et historique des victoires sur les fiches détaillées</string>
-    <string name="awards_headline_won_fmt">A remporté %1$s</string>
-    <string name="awards_headline_nominated_fmt">Nominé pour %1$s</string>
-    <plurals name="awards_body_oscar_fmt">
-        <item quantity="one">%1$d Oscar</item>
-        <item quantity="many">%1$d Oscars</item>
-        <item quantity="other">%1$d Oscars</item>
-    </plurals>
-    <plurals name="awards_body_emmy_fmt">
-        <item quantity="one">%1$d Emmy</item>
-        <item quantity="many">%1$d Emmys</item>
-        <item quantity="other">%1$d Emmys</item>
-    </plurals>
-    <plurals name="awards_body_golden_globe_fmt">
-        <item quantity="one">%1$d Golden Globe</item>
-        <item quantity="many">%1$d Golden Globes</item>
-        <item quantity="other">%1$d Golden Globes</item>
-    </plurals>
-    <plurals name="awards_body_bafta_fmt">
-        <item quantity="one">%1$d BAFTA</item>
-        <item quantity="many">%1$d BAFTAs</item>
-        <item quantity="other">%1$d BAFTAs</item>
-    </plurals>
-    <plurals name="awards_body_sag_fmt">
-        <item quantity="one">%1$d prix SAG</item>
-        <item quantity="many">%1$d prix SAG</item>
-        <item quantity="other">%1$d prix SAG</item>
-    </plurals>
-    <plurals name="awards_body_critics_choice_fmt">
-        <item quantity="one">%1$d prix Critics\' Choice</item>
-        <item quantity="many">%1$d prix Critics\' Choice</item>
-        <item quantity="other">%1$d prix Critics\' Choice</item>
-    </plurals>
     <string name="warning_http_insecure">Attention : une connexion via HTTP envoie votre mot de passe en clair. L\'utilisation du HTTPS est fortement recommandée.</string>
     <string name="dialog_restart_server_title">Redémarrer le serveur</string>
     <string name="dialog_restart_server_message">Redémarrer %1$s ? Les flux actifs seront interrompus.</string>
@@ -2174,8 +2089,6 @@
     <string name="control_panel_active_only">Disponible pour le serveur actif uniquement</string>
     <string name="state_loading_data">Chargement des données…</string>
     <string name="action_remove">Retirer</string>
-    <string name="cd_tmdb">TMDB</string>
-    <string name="cd_mdblist">MDBList</string>
     <string name="cd_manage_addresses">Gérer les adresses</string>
     <string name="cd_add_address">Ajouter une adresse</string>
     <string name="media_route_menu_title">Diffuser</string>
@@ -2239,7 +2152,6 @@
     <string name="server_unsupported_body_unknown">La version Jellyfin de ce serveur n\'a pas pu être lue et cette application nécessite %1$s ou une version plus récente. Les médias ne se chargeront pas tant que le serveur ne sera pas mis à jour.</string>
     <string name="server_unsupported_switch_account">Changer de compte</string>
     <string name="section_library_overview">Présentation de la bibliothèque</string>
-    <string name="section_active_services">Services actifs</string>
     <string name="stat_series">Séries</string>
     <string name="stat_collections">Collections</string>
     <string name="role_admin">Administrateur</string>
@@ -2247,19 +2159,12 @@
     <string name="time_today">Aujourd\'hui</string>
     <string name="cd_server_options">Options du serveur</string>
     <string name="cd_security_warning">Avertissement de sécurité</string>
-    <plurals name="server_more_users">
-        <item quantity="one">+%1$d autre utilisateur</item>
-        <item quantity="many">+%1$d autres utilisateurs</item>
-        <item quantity="other">+%1$d autres utilisateurs</item>
-    </plurals>
     <string name="server_primary_connection">Connexion principale</string>
     <plurals name="server_backup_routes_fmt">
         <item quantity="one">+ %1$d route de secours</item>
         <item quantity="many">+ %1$d routes de secours</item>
         <item quantity="other">+ %1$d routes de secours</item>
     </plurals>
-    <string name="service_label_tmdb">TMDB</string>
-    <string name="service_label_mdblist">MDBList</string>
     <string name="stat_movies">Films</string>
     <string name="stat_episodes">Épisodes</string>
     <string name="stat_albums">Albums</string>
@@ -2292,7 +2197,6 @@
     <string name="unknown_episode">Épisode inconnu</string>
     <string name="unknown_device">Appareil inconnu</string>
     <string name="cd_rotten_tomatoes_rating">Note Rotten Tomatoes</string>
-    <string name="action_read_more">Lire la suite</string>
     <string name="error_no_trailer">Aucune bande-annonce disponible</string>
     <string name="error_unable_open_trailer">Impossible d\'ouvrir la bande-annonce</string>
     <string name="error_unable_open_location">Impossible d\'ouvrir l\'application de cartes</string>
@@ -2611,8 +2515,6 @@
     <string name="cd_music_lyrics">Paroles</string>
     <string name="cd_music_now_playing">En cours de lecture</string>
     <string name="cd_music_more_options">Plus d\'options</string>
-    <string name="cd_music_hot_track">Piste populaire</string>
-    <string name="lastfm_attribution">Données de popularité de Last.fm</string>
     <string name="cd_episode_details">Détails de l\'épisode</string>
     <string name="cd_music_downloaded">Téléchargé</string>
     <string name="cd_music_drag_reorder">Faites glisser pour réorganiser</string>
@@ -2794,54 +2696,11 @@
         <item quantity="many">%1$d fichiers</item>
         <item quantity="other">%1$d fichiers</item>
     </plurals>
-    <string name="home_franchises">Univers &amp; Sagas</string>
-    <string name="discovery_section_top_imdb_movies">Les plus gros succès historiques</string>
-    <string name="discovery_section_top_imdb_movies_summary">IMDb Top 250 : les films de votre bibliothèque</string>
-    <string name="discovery_section_top_imdb_shows">Séries légendaires</string>
-    <string name="discovery_section_top_imdb_shows_summary">IMDb Top 250 : les séries de votre bibliothèque</string>
     <string name="discovery_section_trending_movies">Populaire en ce moment</string>
     <string name="discovery_section_trending_movies_summary">Films en vedette dans le monde sur Cinemeta et présents dans votre bibliothèque</string>
     <string name="discovery_section_trending_shows">À voir absolument en ce moment</string>
     <string name="discovery_section_trending_shows_summary">Séries en tendances mondiales sur Cinemeta présentes dans votre bibliothèque</string>
-    <string name="home_row_franchises">Univers et sagas</string>
-    <string name="home_row_franchises_summary">Les franchises de votre bibliothèque, regroupées par Wikidata. Nécessite l\'activation de Wikidata dans la rubrique « Services ».</string>
     <string name="action_clear">Effacer</string>
-    <string name="player_subtitle_source_label_fmt">%1$s (TheSubtitleDB)</string>
-    <string name="player_subtitle_on_device">Sur cet appareil</string>
-    <string name="player_subtitle_out_of_sync">Pourrait être désynchronisé</string>
-    <string name="player_subtitle_on_server">Sur votre serveur</string>
-    <string name="subtitle_search_entry">Rechercher en ligne</string>
-    <string name="subtitle_search_entry_summary">Rechercher et ajouter un sous-titre</string>
-    <string name="subtitle_search_title">Rechercher des sous-titres</string>
-    <string name="subtitle_search_from_server">depuis votre serveur</string>
-    <string name="subtitle_search_from_subtitledb">depuis TheSubtitleDB</string>
-    <string name="subtitle_search_footer_server">Enregistré sur votre serveur, accessible à toutes les applications Jellyfin.</string>
-    <string name="subtitle_search_footer_device">Enregistré uniquement sur cet appareil. L\'administrateur de votre serveur peut activer l\'option « Autoriser la gestion des sous-titres » pour votre compte afin que toutes les applications y aient accès.</string>
-    <string name="subtitle_search_footer_downloaded">Enregistré uniquement sur cet appareil, pour ce téléchargement.</string>
-    <string name="subtitle_search_add_failed">Impossible d\'ajouter le sous-titre. Veuillez réessayez.</string>
-    <string name="subtitle_search_downloading">Téléchargement…</string>
-    <string name="subtitle_search_empty_title_fmt">Aucun %1$s sous-titres trouvés</string>
-    <string name="subtitle_search_empty_hint">Essayez une autre langue.</string>
-    <string name="subtitle_search_error_server">Impossible d\'accéder à votre serveur</string>
-    <string name="subtitle_search_error_subtitledb">Impossible d\'accéder à TheSubtitleDB</string>
-    <string name="subtitle_search_error_hint">Vérifiez votre connexion et réessayez.</string>
-    <string name="subtitle_search_all_languages">Toutes les langues</string>
-    <string name="subtitle_search_your_languages">Votre langue</string>
-    <string name="subtitle_search_tag_hi">HI</string>
-    <string name="subtitle_search_tag_ai">IA</string>
-    <plurals name="subtitle_search_lines_fmt">
-        <item quantity="one">%1$s ligne</item>
-        <item quantity="many">%1$s lignes</item>
-        <item quantity="other">%1$s lignes</item>
-    </plurals>
-    <string name="cd_subtitle_language_filter">Langue des sous-titres</string>
-    <string name="cd_subtitle_remove">Supprimer de cet appareil</string>
-    <string name="subtitledb_connect_title">Rechercher sur TheSubtitleDB ?</string>
-    <string name="subtitledb_blurb_no_provider">Votre serveur ne dispose d\'aucun plugin de sous-titres ; Jellyfin peut donc effectuer une recherche directement sur TheSubtitleDB et enregistrer vos choix sur votre serveur. Ce service est gratuit et accessible à tous, sans nécessiter de compte ni de clé API.</string>
-    <string name="subtitledb_blurb_no_permission">Votre compte ne permet pas d\'ajouter des sous-titres au serveur ; Jellyfin peut donc effectuer une recherche directement dans TheSubtitleDB et enregistrer votre sélection sur cet appareil. Service gratuit et public, aucun compte ni clé API n\'est nécessaire.</string>
-    <string name="subtitledb_blurb_downloaded">Il s\'agit d\'une copie téléchargée ; Jellyfin peut donc effectuer des recherches directement dans TheSubtitleDB et enregistrer vos choix sur cet appareil. Service gratuit et accessible à tous, aucun compte ni clé API n\'est nécessaire.</string>
-    <string name="subtitledb_sends_body">L\'identifiant IMDb ou TMDB du contenu que vous regardez, le numéro de la saison et de l\'épisode, la langue que vous sélectionnez, ainsi que votre adresse IP, que TheSubtitleDB conserve afin d\'appliquer des limites de fréquentation.</string>
-    <string name="subtitledb_connect_action">Activer</string>
     <string name="cd_cancel_auto_skip">Annuler le saut automatique</string>
     <string name="skip_tap_to_cancel">Appuyez pour annuler</string>
     <string name="undo_skip">Annuler le saut</string>
@@ -2968,7 +2827,6 @@
         <item quantity="other">%d Éléments</item>
     </plurals>
     <string name="music_player_lyrics_unsynced">Ces paroles ne sont pas synchronisées avec la chanson</string>
-    <string name="franchise_load_failed">Impossible de charger cette franchise. Vérifiez votre connexion et réessayez.</string>
     <string name="widget_audio_name">Lecteur Jellyfin</string>
     <string name="widget_audio_description">Musique, livres audio et podcasts sur votre écran d\'accueil</string>
     <string name="widget_status_playing">LECTURE</string>
@@ -3004,8 +2862,6 @@
     <string name="widget_setting_badge">Couleur du badge d\'état</string>
     <string name="widget_badge_status">Couleurs d\'état</string>
     <string name="widget_badge_you">Material You</string>
-    <string name="wikidata_connect_never_body">Aucun compte, jeton, adresse de serveur ni historique de visionnage provenant de votre serveur Jellyfin.</string>
-    <string name="wikidata_scope_note">Cela ne s\'applique qu\'au serveur et au profil auxquels vous êtes connecté. Les autres profils de cet appareil conservent leurs propres paramètres.</string>
     <string name="skipping_intro">Passer l\'introduction…</string>
     <string name="skipping_outro">Passer le générique…</string>
     <string name="skipping_recap">Passer le récapitulatif…</string>
@@ -3052,15 +2908,9 @@
     <string name="audio_channels_fmt">%1$dch</string>
     <string name="rating_fresh">Nouveau</string>
     <string name="rating_rotten">Mauvais</string>
-    <string name="rating_hot">Top</string>
-    <string name="rating_stale">Vieux</string>
-    <string name="rating_score">Score</string>
-    <string name="rating_tomatometer">Tomatometer</string>
-    <string name="rating_popcornmeter">Popcornmeter</string>
     <string name="episode_designator_short_fmt">S%1$02dE%2$02d</string>
     <string name="episode_designator_short_range_fmt">S%1$02dE%2$02d-%3$02d</string>
     <string name="task_progress_percent_fmt">%1$.1f%%</string>
-    <string name="review_by_author_fmt">Avis de %1$s</string>
     <string name="log_repeat_count_fmt">%1$d×</string>
     <string name="home_downloaded_videos">Vidéos téléchargées</string>
     <plurals name="music_video_artists_prefix">

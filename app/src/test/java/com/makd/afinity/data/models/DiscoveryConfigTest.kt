@@ -26,7 +26,7 @@ class DiscoveryConfigTest {
 
         assertEquals(DiscoverySection.GENRES, DiscoverySection.fromKey("discovery_genres"))
         assertNull(DiscoverySection.fromKey("nope"))
-        assertTrue(DiscoverySection.TOP_IMDB_MOVIES.isToggle)
+        assertTrue(DiscoverySection.TRENDING_MOVIES.isToggle)
         assertFalse(DiscoverySection.GENRES.isToggle)
     }
 
@@ -41,7 +41,7 @@ class DiscoveryConfigTest {
         // 15 * 0.5f = 7.5 -> roundToInt = 8
         assertEquals(8, light.countFor(DiscoverySection.GENRES))
         // Toggle section with defaultCount=1, factor=0.5 -> coerced to min 1
-        assertEquals(1, light.countFor(DiscoverySection.TOP_IMDB_MOVIES))
+        assertEquals(1, light.countFor(DiscoverySection.TRENDING_MOVIES))
 
         val fullWithOverrides =
             DiscoveryConfig(
@@ -84,7 +84,6 @@ class DiscoveryConfigTest {
                 HomeRow.LATEST_MUSIC_VIDEOS,
                 HomeRow.UPCOMING_EPISODES,
                 HomeRow.CRITICS_CHOICE,
-                HomeRow.FRANCHISES,
                 HomeRow.WATCH_AGAIN,
                 HomeRow.POPULAR_STUDIOS,
             )
@@ -110,7 +109,7 @@ class DiscoveryConfigTest {
                 appVersion = "1.2.3",
                 home =
                     HomePayload(
-                        hiddenRows = listOf(HomeRow.FRANCHISES.key),
+                        hiddenRows = listOf(HomeRow.CRITICS_CHOICE.key),
                         discovery =
                             DiscoveryExport(
                                 density = DiscoveryDensity.FULL.key,

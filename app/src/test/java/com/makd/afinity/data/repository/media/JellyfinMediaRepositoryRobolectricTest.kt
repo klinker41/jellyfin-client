@@ -5,19 +5,13 @@ import com.makd.afinity.data.manager.Session
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.common.CollectionType
 import com.makd.afinity.data.models.common.SortBy
-import com.makd.afinity.data.models.mdblist.MdbListApiResult
-import com.makd.afinity.data.models.mdblist.MdbListRating
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityVideo
-import com.makd.afinity.data.models.omdb.OmdbApiResult
 import com.makd.afinity.data.models.user.AfinityUserDataDto
-import com.makd.afinity.data.network.MdbListApiService
-import com.makd.afinity.data.network.OmdbApiService
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.JellyfinApiInvoker
 import com.makd.afinity.data.repository.PreferencesRepository
-import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.home.HomeCacheRepository
 import com.makd.afinity.data.storage.StorageLocationProvider
 import com.makd.afinity.testutil.FakeApiClient
@@ -43,7 +37,6 @@ import org.jellyfin.sdk.api.client.exception.InvalidStatusException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -71,9 +64,6 @@ class JellyfinMediaRepositoryRobolectricTest {
                 every { currentSession } returns sessionFlow
                 coEvery { getCurrentApiClient() } returns apiClient
             }
-        val mdbListApiService: MdbListApiService = mockk(relaxed = true)
-        val omdbApiService: OmdbApiService = mockk(relaxed = true)
-        val securePreferencesRepository: SecurePreferencesRepository = mockk(relaxed = true)
         val preferencesRepository: PreferencesRepository = mockk(relaxed = true)
         val databaseRepository: DatabaseRepository = mockk(relaxed = true)
         val storageLocationProvider: StorageLocationProvider = mockk(relaxed = true)
@@ -84,9 +74,6 @@ class JellyfinMediaRepositoryRobolectricTest {
         fun createRepository(): JellyfinMediaRepository =
             JellyfinMediaRepository(
                 sessionManager = sessionManager,
-                mdbListApiService = mdbListApiService,
-                omdbApiService = omdbApiService,
-                securePreferencesRepository = securePreferencesRepository,
                 preferencesRepository = preferencesRepository,
                 databaseRepository = databaseRepository,
                 storageLocationProvider = storageLocationProvider,
@@ -389,32 +376,6 @@ class JellyfinMediaRepositoryRobolectricTest {
                 val shows = repo.getShows(sortBy = SortBy.NAME, limit = 10)
                 assertEquals(1, shows.size)
                 assertEquals("My Show", shows.first().name)
-
-                // MDBList ratings fetch succeeds when key present
-                coEvery {
-                    h.securePreferencesRepository.getMdbListApiKey(h.serverId, h.userId.toString())
-                } returns "mdb-key"
-                coEvery {
-                    h.mdbListApiService.getRatings("movie", "12345", "mdb-key", any())
-                } returns
-                    MdbListApiResult(
-                        ratings = listOf(MdbListRating(source = "imdb", value = 8.5, score = 85.0)),
-                    )
-                val mdbResult = repo.getMdbListRatings("12345", isMovie = true)
-                assertEquals(1, mdbResult.ratings.size)
-
-                // OMDb returns null without key, succeeds with key
-                coEvery {
-                    h.securePreferencesRepository.getOmdbApiKey(h.serverId, h.userId.toString())
-                } returns null
-                assertNull(repo.getOmdbDetails("tt1234567"))
-
-                coEvery {
-                    h.securePreferencesRepository.getOmdbApiKey(h.serverId, h.userId.toString())
-                } returns "omdb-key"
-                coEvery { h.omdbApiService.getTitleDetails("tt1234567", "omdb-key") } returns
-                    OmdbApiResult(response = "True", awards = "Won 2 Oscars")
-                assertEquals("Won 2 Oscars", repo.getOmdbDetails("tt1234567")?.awards)
 
                 // Local trickplay directory lookup returns matching trickplay folder
                 val baseDir = tempFolder.newFolder("downloads")

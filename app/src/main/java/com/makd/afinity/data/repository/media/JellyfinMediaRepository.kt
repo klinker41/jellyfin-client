@@ -23,8 +23,6 @@ import com.makd.afinity.data.models.extensions.toAfinitySeason
 import com.makd.afinity.data.models.extensions.toAfinityShow
 import com.makd.afinity.data.models.extensions.toAfinityTrack
 import com.makd.afinity.data.models.extensions.toAfinityVideo
-import com.makd.afinity.data.models.mdblist.MdbListRatingBadges
-import com.makd.afinity.data.models.mdblist.MdbListRatingsResult
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.AfinityBook
 import com.makd.afinity.data.models.media.AfinityBoxSet
@@ -54,10 +52,7 @@ import com.makd.afinity.data.models.media.toAfinityCollection
 import com.makd.afinity.data.models.media.withPatchedImages
 import com.makd.afinity.data.models.music.AfinityPlaylistContents
 import com.makd.afinity.data.models.music.AfinityTrack
-import com.makd.afinity.data.models.omdb.OmdbApiResult
 import com.makd.afinity.data.models.user.AfinityUserDataDto
-import com.makd.afinity.data.network.MdbListApiService
-import com.makd.afinity.data.network.OmdbApiService
 import com.makd.afinity.data.paging.BookLibraryPagingSource
 import com.makd.afinity.data.paging.JellyfinItemsPagingSource
 import com.makd.afinity.data.paging.RandomOrder
@@ -69,7 +64,6 @@ import com.makd.afinity.data.repository.FieldSets
 import com.makd.afinity.data.repository.JellyfinApiInvoker
 import com.makd.afinity.data.repository.NoActiveSessionException
 import com.makd.afinity.data.repository.PreferencesRepository
-import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.home.HomeCacheRepository
 import com.makd.afinity.data.storage.StorageLocationProvider
 import com.makd.afinity.di.ApplicationScope
@@ -159,9 +153,6 @@ class JellyfinMediaRepository
 @Inject
 constructor(
     private val sessionManager: SessionManager,
-    private val mdbListApiService: MdbListApiService,
-    private val omdbApiService: OmdbApiService,
-    private val securePreferencesRepository: SecurePreferencesRepository,
     private val preferencesRepository: PreferencesRepository,
     private val databaseRepository: DatabaseRepository,
     private val storageLocationProvider: StorageLocationProvider,
@@ -1589,29 +1580,10 @@ constructor(
                     year = item.productionYear,
                     isSeries = item.type == BaseItemKind.SERIES,
                     imdbId = item.providerId("imdb"),
-                    tmdbCollectionId = item.providerId("tmdbcollection"),
                     studioIds = item.studios.orEmpty().map { it.id },
                 )
             }
     }
-
-    override suspend fun getCollectionTmdbIdsResult(): Result<Set<String>> =
-        apiInvoker.apiResult { apiClient, userId ->
-            LibraryApi(apiClient)
-                .getItems(
-                    userId = userId,
-                    includeItemTypes = listOf(BaseItemKind.BOX_SET),
-                    recursive = true,
-                    fields = listOf(ItemFields.PROVIDER_IDS),
-                    enableImages = false,
-                    enableUserData = false,
-                    enableTotalRecordCount = false,
-                )
-                .content
-                .items
-                .mapNotNull { it.providerId("tmdb") }
-                .toSet()
-        }
 
     private fun BaseItemDto.providerId(key: String): String? =
         providerIds
@@ -2831,72 +2803,6 @@ constructor(
             SortBy.RANDOM -> ItemSortBy.RANDOM
         }
     }
-
-    override suspend fun getMdbListRatings(tmdbId: String, isMovie: Boolean): MdbListRatingsResult =
-        withContext(Dispatchers.IO) {
-            try {
-                val serverId =
-                    sessionManager.currentSession.value?.serverId
-                        ?: return@withContext MdbListRatingsResult()
-                val userId =
-                    sessionManager.currentSession.value?.userId?.toString()
-                        ?: return@withContext MdbListRatingsResult()
-
-                val apiKey = securePreferencesRepository.getMdbListApiKey(serverId, userId)
-                if (apiKey.isNullOrBlank()) {
-                    return@withContext MdbListRatingsResult()
-                }
-
-                val type = if (isMovie) "movie" else "show"
-                val result = mdbListApiService.getRatings(type, tmdbId, apiKey)
-                val keywords =
-                    (result.keywords + result.keyword).map { it.name.lowercase() }.toSet()
-
-                MdbListRatingsResult(
-                    ratings = result.ratings,
-                    badges =
-                        MdbListRatingBadges(
-                            certifiedFresh = "certified-fresh" in keywords,
-                            verifiedHot = "certified-hot" in keywords || "verified-hot" in keywords,
-                        ),
-                )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to get MDBList ratings for TMDB ID: $tmdbId")
-                MdbListRatingsResult()
-            }
-        }
-
-    override suspend fun getOmdbDetails(imdbId: String): OmdbApiResult? =
-        withContext(Dispatchers.IO) {
-            try {
-                val serverId =
-                    sessionManager.currentSession.value?.serverId ?: return@withContext null
-                val userId =
-                    sessionManager.currentSession.value?.userId?.toString()
-                        ?: return@withContext null
-                val apiKey = securePreferencesRepository.getOmdbApiKey(serverId, userId)
-
-                if (apiKey.isNullOrBlank()) {
-                    return@withContext null
-                }
-
-                val result = omdbApiService.getTitleDetails(imdbId = imdbId, apiKey = apiKey)
-
-                if (result.response == "True") {
-                    result
-                } else {
-                    Timber.w("OMDb API Error: ${result.error}")
-                    null
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to get OMDb details for IMDb ID: $imdbId")
-                null
-            }
-        }
 
     private suspend fun episodesForSelection(seriesId: UUID): List<AfinityEpisode> =
         apiCall(emptyList(), "Failed to scan episodes for series $seriesId") { apiClient, userId ->

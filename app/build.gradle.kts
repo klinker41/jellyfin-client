@@ -315,8 +315,6 @@ dependencies {
     implementation(libs.readium.shared)
     implementation(libs.readium.streamer)
     implementation(libs.reorderable)
-    implementation(libs.retrofit)
-    implementation(libs.retrofit.kotlinx.serialization)
     implementation(libs.richtext.commonmark)
     implementation(libs.richtext.ui)
     implementation(libs.richtext.ui.material3)
@@ -359,7 +357,6 @@ val cancellationRethrowAllowlist =
         "player/common/AudioEqualizerManager.kt",
         "ui/components/AsyncImage.kt",
         "ui/components/HeroCarousel.kt",
-        "ui/item/components/shared/WhereToWatch.kt",
         "ui/person/PersonViewModel.kt",
         "ui/player/Extensions.kt",
         "ui/player/PlayerActivity.kt",

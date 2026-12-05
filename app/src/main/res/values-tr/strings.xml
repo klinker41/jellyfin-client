@@ -425,7 +425,6 @@
     <string name="error_load_servers_failed">Sunucuları yükleme başarısız oldu</string>
     <string name="error_delete_active_server">Şu anki aktif sunucu silinemez. Lütfen ilk önca başka sunucuya geçin.</string>
     <string name="error_delete_server_failed">Sunucuyu silmek başarısız oldu</string>
-    <string name="action_not_now">Şimdi değil</string>
     <string name="label_login_method">Giriş yöntemi</string>
     <string name="login_method_jellyfin">Jellyfin hesabı</string>
     <string name="login_method_local">Yerel hesap</string>
@@ -526,8 +525,6 @@
     <string name="control_panel_active_only">Yalnızca aktif sunucu için geçerlidir</string>
     <string name="state_loading_data">Veri yükleniyor...</string>
     <string name="action_remove">Kaldır</string>
-    <string name="cd_tmdb">TMDB</string>
-    <string name="cd_mdblist">MDBList</string>
     <string name="cd_manage_addresses">Adresi yönet</string>
     <string name="cd_add_address">Adres ekle</string>
     <string name="cd_cast">Yansıt</string>
@@ -574,7 +571,6 @@
     <string name="server_version_fmt">v%1$s</string>
     <string name="server_active_connection">Aktif bağlantılar</string>
     <string name="section_library_overview">Kütüphaneye Genel Bakış</string>
-    <string name="section_active_services">Aktif Diziler</string>
     <string name="stat_series">Dizi</string>
     <string name="stat_collections">Koleksiyonlar</string>
     <string name="role_admin">Yönetici</string>
@@ -587,8 +583,6 @@
         <item quantity="one">+ %1$d yedek rotaları</item>
         <item quantity="other">+ %1$d yedek rotaları</item>
     </plurals>
-    <string name="service_label_tmdb">TMDB</string>
-    <string name="service_label_mdblist">MDBList</string>
     <string name="stat_movies">Filmler</string>
     <string name="stat_episodes">Bölümler</string>
     <string name="extra_type_theme_song">Tema Şarkısı</string>
@@ -602,7 +596,6 @@
     <string name="unknown_episode">Bilinmeyen Bölüm</string>
     <string name="unknown_device">Bilinmeyen Cihaz</string>
     <string name="cd_rotten_tomatoes_rating">Rotten Tomatoes puanları</string>
-    <string name="action_read_more">Daha fazlasını oku</string>
     <string name="error_no_trailer">Fragman yok</string>
     <string name="error_unable_open_trailer">Fragman açılmıyor</string>
     <string name="notif_channel_downloads_desc">Arkaplanda yükleme görevleri</string>

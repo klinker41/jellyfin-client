@@ -119,7 +119,6 @@ class MainNavigationViewModelTest {
         val preferencesRepository: PreferencesRepository = mockk {
             every { getShowRatingsFlow() } returns MutableStateFlow(true)
             every { getBlurUnwatchedEpisodesFlow() } returns MutableStateFlow(false)
-            every { getShowAwardsFlow() } returns MutableStateFlow(true)
             every { getOriginalImagesFlow() } returns MutableStateFlow(false)
             every { getCardSizeFlow() } returns cardSizeFlow
             every { getHeroStyleFlow() } returns MutableStateFlow(HeroStyle.FULL_BLEED)

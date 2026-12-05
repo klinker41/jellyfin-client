@@ -20,8 +20,6 @@ import com.makd.afinity.data.models.common.SortBy
 import com.makd.afinity.data.models.media.AfinityStudio
 import com.makd.afinity.data.repository.GenreRepository
 import com.makd.afinity.data.repository.PeopleRepository
-import com.makd.afinity.data.repository.PreferencesRepository
-import com.makd.afinity.data.repository.franchise.FranchiseRepository
 import com.makd.afinity.data.repository.media.LibraryIndexRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.testutil.FakeApiClient
@@ -171,15 +169,9 @@ class HomeSectionsRepositoryTest {
                 coEvery { getDiscoveryConfig() } answers { discoveryConfigFlow.value }
             }
         val backgroundWorkQueue = BackgroundWorkQueue()
-        val franchiseRepository: FranchiseRepository = mockk(relaxed = true)
         val libraryIndexRepository: LibraryIndexRepository =
             mockk(relaxed = true) {
                 coEvery { index(any(), any()) } returns Result.success(emptyList())
-            }
-        val preferencesRepository: PreferencesRepository =
-            mockk(relaxed = true) {
-                every { getWikidataEnabledFlow(any(), any()) } returns MutableStateFlow(false)
-                coEvery { getWikidataEnabled(any(), any()) } returns false
             }
         val okHttpClient: OkHttpClient = mockk(relaxed = true)
         val scope = CoroutineScope(SupervisorJob() + mainDispatcherRule.testDispatcher)
@@ -195,9 +187,7 @@ class HomeSectionsRepositoryTest {
                 customHomeSectionsRepository = customHomeSectionsRepository,
                 homeLayoutPreferencesRepository = homeLayoutPreferencesRepository,
                 backgroundWorkQueue = backgroundWorkQueue,
-                franchiseRepository = franchiseRepository,
                 libraryIndexRepository = libraryIndexRepository,
-                preferencesRepository = preferencesRepository,
                 okHttpClient = okHttpClient,
                 scope = scope,
             )

@@ -28,10 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
-import com.makd.afinity.data.models.mdblist.MdbListRating
-import com.makd.afinity.data.models.mdblist.MdbListRatingBadges
 import com.makd.afinity.data.models.media.AfinityItem
-import com.makd.afinity.ui.components.ratings.toDisplay
 import org.jellyfin.sdk.model.api.MediaStreamType
 import org.jellyfin.sdk.model.api.PersonKind
 
@@ -45,50 +42,15 @@ private fun modernCardBorder() =
     BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
 
 @Composable
-fun RatingChipsRow(
-    item: AfinityItem,
-    mdbRatings: List<MdbListRating>,
-    mdbRatingBadges: MdbListRatingBadges,
-    modifier: Modifier = Modifier,
-) {
-    val displays =
-        remember(item, mdbRatings) {
-            orderedRatingsFor(
-                    item,
-                    mdbRatings,
-                )
-                .mapNotNull { it.toDisplay() }
-        }
-    if (displays.isEmpty() && !mdbRatingBadges.hasAny) return
-
-    val certifiedFresh = stringResource(R.string.rt_certified_fresh)
-    val verifiedHot = stringResource(R.string.rt_verified_hot)
+fun RatingChipsRow(item: AfinityItem, modifier: Modifier = Modifier) {
+    val displays = remember(item) { orderedRatingsFor(item) }
+    if (displays.isEmpty()) return
 
     LazyRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(horizontal = 0.dp),
     ) {
-        if (mdbRatingBadges.certifiedFresh) {
-            item(key = "badge_certified_fresh") {
-                RatingChip(
-                    iconRes = R.drawable.ic_certified_fresh,
-                    contentDescription = stringResource(R.string.rating_tomatometer),
-                    value = certifiedFresh,
-                    subtext = null,
-                )
-            }
-        }
-        if (mdbRatingBadges.verifiedHot) {
-            item(key = "badge_verified_hot") {
-                RatingChip(
-                    iconRes = R.drawable.ic_verified_hot,
-                    contentDescription = stringResource(R.string.rating_popcornmeter),
-                    value = verifiedHot,
-                    subtext = null,
-                )
-            }
-        }
         items(displays) { display ->
             RatingChip(
                 iconRes = display.iconRes,

@@ -800,7 +800,6 @@
     <string name="error_delete_active_server">A jelenleg aktív szerver nem törölhető. Kérjük, először váltson egy másik szerverre.</string>
     <string name="error_delete_server_failed">Szerver törlése sikertelen</string>
     <string name="server_version_fmt">v%1$s</string>
-    <string name="action_not_now">Most nem</string>
     <string name="label_login_method">Bejelentkezési mód</string>
     <string name="login_method_jellyfin">Jellyfin fiók</string>
     <string name="login_method_local">Helyi fiók</string>
@@ -905,10 +904,6 @@
     <string name="action_remove">Eltávolítás</string>
     <string name="cd_admin_remove">Eltávolítás</string>
     <string name="cd_music_remove">Eltávolítás</string>
-    <string name="cd_tmdb">TMDB</string>
-    <string name="service_label_tmdb">TMDB</string>
-    <string name="cd_mdblist">MDBList</string>
-    <string name="service_label_mdblist">MDBList</string>
     <string name="cd_manage_addresses">Címek kezelése</string>
     <string name="cd_add_address">Cím hozzáadása</string>
     <string name="cast_stop">Megosztás leállítása</string>
@@ -946,7 +941,6 @@
     <string name="cd_music_minimize">Minimalizálás</string>
     <string name="cd_abs_previous_preset">Előző beállítás</string>
     <string name="cd_abs_next_preset">Következő beállítás</string>
-    <string name="action_read_more">További információ</string>
     <string name="admin_field_overview">Áttekintés</string>
     <string name="abs_details">Részletek</string>
     <string name="abs_publisher">Kiadó</string>
@@ -964,7 +958,6 @@
     <string name="section_videos">Videók</string>
     <string name="server_active_connection">Aktív kapcsolat</string>
     <string name="section_library_overview">Könyvtár áttekintő</string>
-    <string name="section_active_services">Aktív szolgáltatások</string>
     <string name="admin_field_person_name">Név</string>
     <string name="admin_identify_field_name">Név</string>
     <string name="music_sort_field_name">Név</string>
@@ -1235,10 +1228,8 @@
     <string name="collection_add_title">Hozzáadás a gyűjteményhez</string>
     <string name="collection_remove_title">Eltávolítás a gyűjteményből</string>
     <string name="collection_action_remove">Eltávolítás a gyűjteményből</string>
-    <string name="discovery_section_top_imdb_movies">Minden idők legnagyobbjai</string>
     <string name="discovery_section_trending_shows">Amit most mindenki néz</string>
     <string name="discovery_section_trending_movies">Jelenleg népszerű</string>
-    <string name="discovery_section_top_imdb_shows">Legendás sorozatok</string>
     <plurals name="detail_fact_producer">
         <item quantity="one">Producer</item>
         <item quantity="other">Producerek</item>
@@ -1291,9 +1282,6 @@
     <string name="cd_go_online">Kapcsolja ki az offline módot</string>
     <string name="connection_go_online">Online mód</string>
     <string name="home_downloaded_videos">Letöltött videók</string>
-    <string name="home_franchises">Univerzumok és Sagák</string>
-    <string name="discovery_section_top_imdb_movies_summary">IMDb Top 250 filmjei a könyvtáradban</string>
-    <string name="discovery_section_top_imdb_shows_summary">IMDb Top 250 sorozatai a könyvtáradban</string>
     <string name="discovery_section_trending_movies_summary">A Cinemeta-n világszerte népszerű filmek, amelyek a könyvtáradban is megtalálhatók</string>
     <string name="discovery_section_trending_shows_summary">A Cinemeta-n világszerte népszerű sorozatok, amelyek a könyvtáradban is megtalálhatók</string>
     <string name="hero_content_title">Kiemelt carousel tartalom</string>
@@ -1326,10 +1314,7 @@
     <string name="hero_max_rating_none">Nincs korlát</string>
     <string name="hero_libraries">Könyvtárak</string>
     <string name="hero_libraries_hint">Ha az összes könyvtárat használni szeretné, ne jelöljön ki semmit.</string>
-    <string name="home_row_franchises">Univerzumok és Sagák</string>
-    <string name="home_row_franchises_summary">A könyvtárban található franchise-ok, a Wikidata szerint csoportosítva. Ehhez be kell kapcsolni a Wikidatát a „Szolgáltatások” menüpontban.</string>
     <string name="book_details_released">Megjelent</string>
-    <string name="rating_score">Pontszám</string>
     <string name="pref_view_logs">Hibanaplók megtekintése</string>
     <string name="pref_view_logs_summary">Az alkalmazás tevékenységének élő követése</string>
     <plurals name="gallery_item_count">
@@ -1375,9 +1360,6 @@
     <string name="logs_chip_warnings">Figyelmeztetés</string>
     <string name="error_direct_play_blocked">Ez az eszköz nem tudja közvetlenül lejátszani ezt a fájlt, és a átkódolás ki van kapcsolva.</string>
     <string name="error_direct_play_blocked_fmt">Ez az eszköz nem tudja közvetlenül lejátszani ezt a fájlt (%1$s), és az átkódolás ki van kapcsolva.</string>
-    <string name="subtitle_search_error_server">Nem sikerült elérni a szerveredet</string>
-    <string name="subtitle_search_error_subtitledb">Nem sikerült elérni a TheSubtitleDB oldalt</string>
-    <string name="subtitle_search_error_hint">Ellenőrizze az internetkapcsolatát, majd próbálja meg újra.</string>
     <string name="player_transcode_reason_direct_play_error">közvetlen lejátszás nem sikerült</string>
     <string name="player_error_connection">Nem sikerült kapcsolatba lépni a szerverrel. Ellenőrizze az internetkapcsolatát, majd próbálja meg újra.</string>
     <string name="player_error_live_channel_unavailable">Ez a csatorna jelenleg nem elérhető. Lehet, hogy a forrása nem elérhető.</string>
@@ -1405,26 +1387,6 @@
         <item quantity="other">Előadók: %1$s</item>
     </plurals>
     <string name="music_video_album_prefix">Album: %1$s</string>
-    <string name="where_to_watch_title">Hol lehet megnézni</string>
-    <string name="where_to_watch_stream">Stream</string>
-    <string name="where_to_watch_rent_or_buy">Bérlés vagy vásárlás</string>
-    <string name="where_to_watch_stream_on">Streamelhető</string>
-    <string name="where_to_watch_rent_or_buy_on">Bérlés vagy vásárlás itt:</string>
-    <string name="where_to_watch_free">Ingyenes</string>
-    <string name="where_to_watch_ads">Hirdetésekkel</string>
-    <string name="where_to_watch_rent">Bérlés</string>
-    <string name="where_to_watch_buy">Vásárlás</string>
-    <string name="where_to_watch_rent_and_buy">Bérlés · Vásárlás</string>
-    <plurals name="where_to_watch_more_rent_or_buy">
-        <item quantity="one">+%1$d bérlése vagy vásárlása</item>
-        <item quantity="other">+%1$d bérlése vagy vásárlása</item>
-    </plurals>
-    <plurals name="where_to_watch_more">
-        <item quantity="one">+%1$d további</item>
-        <item quantity="other">+%1$d további</item>
-    </plurals>
-    <string name="where_to_watch_attribution">Adatok: JustWatch</string>
-    <string name="where_to_watch_all_options">Minden lehetőség</string>
     <string name="action_clear">Tisztítás</string>
     <string name="library_folders">Mappák</string>
     <string name="library_filter_publishers">Kiadók</string>

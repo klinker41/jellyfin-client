@@ -290,9 +290,6 @@ abstract class ServerDatabaseDao {
     @Query("DELETE FROM person_section_cache WHERE serverId = :serverId")
     abstract suspend fun deletePersonSectionCacheByServerId(serverId: String)
 
-    @Query("DELETE FROM item_metadata_cache WHERE serverId = :serverId")
-    abstract suspend fun deleteItemMetadataCacheByServerId(serverId: String)
-
     @Query("DELETE FROM jellyfin_stats_cache WHERE serverId = :serverId")
     abstract suspend fun deleteJellyfinStatsCacheByServerId(serverId: String)
 
@@ -317,9 +314,6 @@ abstract class ServerDatabaseDao {
     @Query("DELETE FROM music_lyrics WHERE serverId = :serverId AND userId = :userId")
     abstract suspend fun deleteMusicLyricsForUser(serverId: String, userId: String)
 
-    @Query("DELETE FROM item_metadata_cache WHERE serverId = :serverId AND userId = :userId")
-    abstract suspend fun deleteItemMetadataCacheForUser(serverId: String, userId: String)
-
     @Query("DELETE FROM users WHERE id = :userId") abstract suspend fun deleteUserRow(userId: UUID)
 
     @Transaction
@@ -330,7 +324,6 @@ abstract class ServerDatabaseDao {
         deleteMusicTracksForUser(serverId, userIdText)
         deleteMusicAlbumsForUser(serverId, userIdText)
         deleteMusicLyricsForUser(serverId, userIdText)
-        deleteItemMetadataCacheForUser(serverId, userIdText)
         deleteOrphanedSources()
         deleteOrphanedMediaStreams()
         deleteUserRow(userId)
@@ -357,7 +350,6 @@ abstract class ServerDatabaseDao {
         deleteGenreShowCacheByServerId(serverId)
         deleteTopPeopleCacheByServerId(serverId)
         deletePersonSectionCacheByServerId(serverId)
-        deleteItemMetadataCacheByServerId(serverId)
         deleteJellyfinStatsCacheByServerId(serverId)
         deleteServerStorageCacheByServerId(serverId)
     }

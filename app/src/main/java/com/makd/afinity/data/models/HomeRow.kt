@@ -40,12 +40,6 @@ enum class HomeRow(
     ),
     UPCOMING_EPISODES("upcoming_episodes", R.string.home_row_upcoming, defaultVisible = false),
     CRITICS_CHOICE("critics_choice", R.string.home_row_critics_choice, defaultVisible = false),
-    FRANCHISES(
-        "franchises",
-        R.string.home_row_franchises,
-        defaultVisible = false,
-        summaryRes = R.string.home_row_franchises_summary,
-    ),
     WATCH_AGAIN("watch_again", R.string.home_row_watch_again, defaultVisible = false),
     POPULAR_STUDIOS("popular_studios", R.string.home_row_popular_studios, defaultVisible = false);
 

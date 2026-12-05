@@ -12,9 +12,7 @@ import com.makd.afinity.data.database.dao.EpisodeDao
 import com.makd.afinity.data.database.dao.GenreCacheDao
 import com.makd.afinity.data.database.dao.HomeCacheDao
 import com.makd.afinity.data.database.dao.HomeLayoutPreferenceDao
-import com.makd.afinity.data.database.dao.ItemMetadataCacheDao
 import com.makd.afinity.data.database.dao.JellyfinStatsDao
-import com.makd.afinity.data.database.dao.LastFmArtistDao
 import com.makd.afinity.data.database.dao.MediaStreamDao
 import com.makd.afinity.data.database.dao.MovieDao
 import com.makd.afinity.data.database.dao.MusicAlbumDao
@@ -35,8 +33,6 @@ import com.makd.afinity.data.database.dao.TopPeopleDao
 import com.makd.afinity.data.database.dao.UserDao
 import com.makd.afinity.data.database.dao.UserDataDao
 import com.makd.afinity.data.database.dao.VideoDao
-import com.makd.afinity.data.database.dao.WikidataAwardsDao
-import com.makd.afinity.data.database.dao.WikidataFranchiseDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -118,26 +114,6 @@ object DatabaseModule {
     @Provides
     fun provideServerDatabaseDao(database: AfinityDatabase): ServerDatabaseDao {
         return database.serverDatabaseDao()
-    }
-
-    @Provides
-    fun provideItemMetadataCacheDao(database: AfinityDatabase): ItemMetadataCacheDao {
-        return database.itemMetadataCacheDao()
-    }
-
-    @Provides
-    fun provideWikidataAwardsDao(database: AfinityDatabase): WikidataAwardsDao {
-        return database.wikidataAwardsDao()
-    }
-
-    @Provides
-    fun provideWikidataFranchiseDao(database: AfinityDatabase): WikidataFranchiseDao {
-        return database.wikidataFranchiseDao()
-    }
-
-    @Provides
-    fun provideLastFmArtistDao(database: AfinityDatabase): LastFmArtistDao {
-        return database.lastFmArtistDao()
     }
 
     @Provides

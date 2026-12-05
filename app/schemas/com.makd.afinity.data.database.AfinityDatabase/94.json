@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 94,
-    "identityHash": "c92912351ff44a8f993b82897ea867f6",
+    "identityHash": "535c1c9c7c0f865cd93779e28b806add",
     "entities": [
       {
         "tableName": "servers",
@@ -538,7 +538,7 @@
       },
       {
         "tableName": "movies",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `serverId` TEXT NOT NULL, `name` TEXT NOT NULL, `originalTitle` TEXT, `overview` TEXT NOT NULL, `runtimeTicks` INTEGER NOT NULL, `premiereDate` TEXT, `dateCreated` TEXT, `communityRating` REAL, `officialRating` TEXT, `criticRating` REAL, `status` TEXT NOT NULL, `productionYear` INTEGER, `endDate` TEXT, `chapters` TEXT, `images` TEXT, `genres` TEXT, `tagline` TEXT, `people` TEXT, `tmdbReviews` TEXT, `mdbRatings` TEXT, `providerIds` TEXT, `externalUrls` TEXT, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `serverId` TEXT NOT NULL, `name` TEXT NOT NULL, `originalTitle` TEXT, `overview` TEXT NOT NULL, `runtimeTicks` INTEGER NOT NULL, `premiereDate` TEXT, `dateCreated` TEXT, `communityRating` REAL, `officialRating` TEXT, `criticRating` REAL, `status` TEXT NOT NULL, `productionYear` INTEGER, `endDate` TEXT, `chapters` TEXT, `images` TEXT, `genres` TEXT, `tagline` TEXT, `people` TEXT, `providerIds` TEXT, `externalUrls` TEXT, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -642,16 +642,6 @@
             "affinity": "TEXT"
           },
           {
-            "fieldPath": "tmdbReviews",
-            "columnName": "tmdbReviews",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "mdbRatings",
-            "columnName": "mdbRatings",
-            "affinity": "TEXT"
-          },
-          {
             "fieldPath": "providerIds",
             "columnName": "providerIds",
             "affinity": "TEXT"
@@ -671,7 +661,7 @@
       },
       {
         "tableName": "shows",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `serverId` TEXT NOT NULL, `name` TEXT NOT NULL, `originalTitle` TEXT, `overview` TEXT NOT NULL, `runtimeTicks` INTEGER NOT NULL, `communityRating` REAL, `officialRating` TEXT, `status` TEXT NOT NULL, `productionYear` INTEGER, `premiereDate` TEXT, `dateCreated` TEXT, `dateLastContentAdded` TEXT, `endDate` TEXT, `images` TEXT, `genres` TEXT, `people` TEXT, `tmdbReviews` TEXT, `mdbRatings` TEXT, `providerIds` TEXT, `externalUrls` TEXT, `tagline` TEXT, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `serverId` TEXT NOT NULL, `name` TEXT NOT NULL, `originalTitle` TEXT, `overview` TEXT NOT NULL, `runtimeTicks` INTEGER NOT NULL, `communityRating` REAL, `officialRating` TEXT, `status` TEXT NOT NULL, `productionYear` INTEGER, `premiereDate` TEXT, `dateCreated` TEXT, `dateLastContentAdded` TEXT, `endDate` TEXT, `images` TEXT, `genres` TEXT, `people` TEXT, `providerIds` TEXT, `externalUrls` TEXT, `tagline` TEXT, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -762,16 +752,6 @@
           {
             "fieldPath": "people",
             "columnName": "people",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "tmdbReviews",
-            "columnName": "tmdbReviews",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "mdbRatings",
-            "columnName": "mdbRatings",
             "affinity": "TEXT"
           },
           {
@@ -1751,72 +1731,6 @@
         }
       },
       {
-        "tableName": "item_metadata_cache",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`itemId` TEXT NOT NULL, `serverId` TEXT NOT NULL, `userId` TEXT NOT NULL, `tmdbReviews` TEXT NOT NULL, `mdbRatings` TEXT NOT NULL, `mdbRatingBadges` TEXT NOT NULL, `omdbAwards` TEXT, `watchProviders` TEXT, `lastUpdated` INTEGER NOT NULL, PRIMARY KEY(`itemId`, `serverId`, `userId`))",
-        "fields": [
-          {
-            "fieldPath": "itemId",
-            "columnName": "itemId",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "serverId",
-            "columnName": "serverId",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "userId",
-            "columnName": "userId",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "tmdbReviews",
-            "columnName": "tmdbReviews",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "mdbRatings",
-            "columnName": "mdbRatings",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "mdbRatingBadges",
-            "columnName": "mdbRatingBadges",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "omdbAwards",
-            "columnName": "omdbAwards",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "watchProviders",
-            "columnName": "watchProviders",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "lastUpdated",
-            "columnName": "lastUpdated",
-            "affinity": "INTEGER",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "itemId",
-            "serverId",
-            "userId"
-          ]
-        }
-      },
-      {
         "tableName": "jellyfin_stats_cache",
         "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`serverId` TEXT NOT NULL, `movieCount` INTEGER NOT NULL, `seriesCount` INTEGER NOT NULL, `episodeCount` INTEGER NOT NULL, `boxsetCount` INTEGER NOT NULL, `albumCount` INTEGER NOT NULL, `songCount` INTEGER NOT NULL, `artistCount` INTEGER NOT NULL, `musicVideoCount` INTEGER NOT NULL, `bookCount` INTEGER NOT NULL, `trailerCount` INTEGER NOT NULL, `programCount` INTEGER NOT NULL, `itemCount` INTEGER NOT NULL, `lastUpdated` INTEGER NOT NULL, PRIMARY KEY(`serverId`))",
         "fields": [
@@ -2531,228 +2445,6 @@
         }
       },
       {
-        "tableName": "wikidata_awards_cache",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`subjectType` TEXT NOT NULL, `tmdbId` TEXT NOT NULL, `awards` TEXT NOT NULL, `confirmed` INTEGER NOT NULL, `fetchedAt` INTEGER NOT NULL, PRIMARY KEY(`subjectType`, `tmdbId`))",
-        "fields": [
-          {
-            "fieldPath": "subjectType",
-            "columnName": "subjectType",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "tmdbId",
-            "columnName": "tmdbId",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "awards",
-            "columnName": "awards",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "confirmed",
-            "columnName": "confirmed",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "fetchedAt",
-            "columnName": "fetchedAt",
-            "affinity": "INTEGER",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "subjectType",
-            "tmdbId"
-          ]
-        }
-      },
-      {
-        "tableName": "wikidata_franchise_titles",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`imdbId` TEXT NOT NULL, `entityId` TEXT, `groupRefs` TEXT NOT NULL, `linkRefs` TEXT NOT NULL, `fetchedAt` INTEGER NOT NULL, PRIMARY KEY(`imdbId`))",
-        "fields": [
-          {
-            "fieldPath": "imdbId",
-            "columnName": "imdbId",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "entityId",
-            "columnName": "entityId",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "groupRefs",
-            "columnName": "groupRefs",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "linkRefs",
-            "columnName": "linkRefs",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "fetchedAt",
-            "columnName": "fetchedAt",
-            "affinity": "INTEGER",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "imdbId"
-          ]
-        }
-      },
-      {
-        "tableName": "wikidata_franchise_entities",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`entityId` TEXT NOT NULL, `label` TEXT, `types` TEXT NOT NULL, `parents` TEXT NOT NULL, `logo` TEXT, `fetchedAt` INTEGER NOT NULL, PRIMARY KEY(`entityId`))",
-        "fields": [
-          {
-            "fieldPath": "entityId",
-            "columnName": "entityId",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "label",
-            "columnName": "label",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "types",
-            "columnName": "types",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "parents",
-            "columnName": "parents",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "logo",
-            "columnName": "logo",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "fetchedAt",
-            "columnName": "fetchedAt",
-            "affinity": "INTEGER",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "entityId"
-          ]
-        }
-      },
-      {
-        "tableName": "lastfm_artist_cache",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`artistKey` TEXT NOT NULL, `tracks` TEXT NOT NULL, `confirmed` INTEGER NOT NULL, `fetchedAt` INTEGER NOT NULL, PRIMARY KEY(`artistKey`))",
-        "fields": [
-          {
-            "fieldPath": "artistKey",
-            "columnName": "artistKey",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "tracks",
-            "columnName": "tracks",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "confirmed",
-            "columnName": "confirmed",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "fetchedAt",
-            "columnName": "fetchedAt",
-            "affinity": "INTEGER",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "artistKey"
-          ]
-        }
-      },
-      {
-        "tableName": "lastfm_popular_cache",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`serverId` TEXT NOT NULL, `userId` TEXT NOT NULL, `artistId` TEXT NOT NULL, `trackIds` TEXT NOT NULL, `trackCount` INTEGER NOT NULL, `lastFmVersion` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`serverId`, `userId`, `artistId`))",
-        "fields": [
-          {
-            "fieldPath": "serverId",
-            "columnName": "serverId",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "userId",
-            "columnName": "userId",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "artistId",
-            "columnName": "artistId",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "trackIds",
-            "columnName": "trackIds",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "trackCount",
-            "columnName": "trackCount",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "lastFmVersion",
-            "columnName": "lastFmVersion",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "updatedAt",
-            "columnName": "updatedAt",
-            "affinity": "INTEGER",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "serverId",
-            "userId",
-            "artistId"
-          ]
-        }
-      },
-      {
         "tableName": "offline_plays",
         "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `itemId` TEXT NOT NULL, `userId` TEXT NOT NULL, `serverId` TEXT NOT NULL, `playedAt` INTEGER NOT NULL)",
         "fields": [
@@ -3431,7 +3123,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c92912351ff44a8f993b82897ea867f6')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '535c1c9c7c0f865cd93779e28b806add')"
     ]
   }
 }

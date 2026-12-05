@@ -12,7 +12,6 @@ import com.makd.afinity.data.models.server.ServerAddress
 import com.makd.afinity.data.models.server.ServerStorage
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.JellyfinRepository
-import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.server.ServerRepository
@@ -49,21 +48,6 @@ data class ServerManagementState(
     val statsLoading: Boolean = false,
 )
 
-data class ServiceStatus(
-    val tmdbConfigured: Boolean = false,
-    val mdbListConfigured: Boolean = false,
-    val omdbConfigured: Boolean = false,
-    val lastFmConfigured: Boolean = false,
-    val wikidataEnabled: Boolean = false,
-    val subtitleDbEnabled: Boolean = false,
-)
-
-data class UserServiceInfo(
-    val userId: String,
-    val userName: String,
-    val serviceStatus: ServiceStatus = ServiceStatus(),
-)
-
 data class JellyfinStats(
     val movieCount: Int = 0,
     val seriesCount: Int = 0,
@@ -86,8 +70,6 @@ data class ServerWithUserCount(
     val addresses: List<ServerAddress> = emptyList(),
     val userCount: Int,
     val currentUserId: String? = null,
-    val currentUserServiceStatus: ServiceStatus = ServiceStatus(),
-    val userServices: List<UserServiceInfo> = emptyList(),
     val addressType: ConnectionType = ConnectionType.REMOTE,
     val currentConnectionUrl: String = "",
     val currentConnectionType: ConnectionType = ConnectionType.REMOTE,
@@ -103,7 +85,6 @@ constructor(
     private val offlineModeManager: OfflineModeManager,
     private val databaseRepository: DatabaseRepository,
     private val securePreferencesRepository: SecurePreferencesRepository,
-    private val preferencesRepository: PreferencesRepository,
     private val authRepository: AuthRepository,
     private val serverRepository: ServerRepository,
     private val jellyfinRepositoryProvider: Provider<JellyfinRepository>,
@@ -333,50 +314,6 @@ constructor(
             val isActive = currentSession?.serverId == server.id
 
             val currentUserId = currentSession?.userId?.toString()
-
-            val userServicesList = users.map { user ->
-                val userId = user.id.toString()
-                val hasTmdb = securePreferencesRepository.getTmdbApiKey(server.id, userId) != null
-                val hasMdbList =
-                    securePreferencesRepository.getMdbListApiKey(server.id, userId) != null
-                val hasOmdb = securePreferencesRepository.getOmdbApiKey(server.id, userId) != null
-                val hasLastFm =
-                    securePreferencesRepository.getLastFmApiKey(server.id, userId) != null
-                val wikidataOn = preferencesRepository.getWikidataEnabled(server.id, userId)
-                val subtitleDbOn = preferencesRepository.getSubtitleDbEnabled(server.id, userId)
-
-                UserServiceInfo(
-                    userId = userId,
-                    userName = user.name,
-                    serviceStatus =
-                        ServiceStatus(
-                            tmdbConfigured = hasTmdb,
-                            mdbListConfigured = hasMdbList,
-                            omdbConfigured = hasOmdb,
-                            lastFmConfigured = hasLastFm,
-                            wikidataEnabled = wikidataOn,
-                            subtitleDbEnabled = subtitleDbOn,
-                        ),
-                )
-            }
-
-            val currentUserStatus =
-                if (isActive && currentUserId != null) {
-                    userServicesList.find { it.userId == currentUserId }?.serviceStatus
-                        ?: ServiceStatus()
-                } else {
-                    ServiceStatus(
-                        tmdbConfigured = userServicesList.any { it.serviceStatus.tmdbConfigured },
-                        mdbListConfigured =
-                            userServicesList.any { it.serviceStatus.mdbListConfigured },
-                        omdbConfigured = userServicesList.any { it.serviceStatus.omdbConfigured },
-                        lastFmConfigured =
-                            userServicesList.any { it.serviceStatus.lastFmConfigured },
-                        wikidataEnabled = userServicesList.any { it.serviceStatus.wikidataEnabled },
-                        subtitleDbEnabled =
-                            userServicesList.any { it.serviceStatus.subtitleDbEnabled },
-                    )
-                }
             val connectionUrl =
                 if (isActive && currentBaseUrl.isNotBlank()) {
                     currentBaseUrl
@@ -389,8 +326,6 @@ constructor(
                 addresses = addresses,
                 userCount = users.size,
                 currentUserId = currentUserId,
-                currentUserServiceStatus = currentUserStatus,
-                userServices = userServicesList,
                 addressType = classifyAddress(server.address),
                 currentConnectionUrl = connectionUrl,
                 currentConnectionType =

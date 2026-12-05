@@ -233,6 +233,16 @@ class DatabaseMigrationsRobolectricTest {
                     assertFalse(tableExists(db, "audiobookshelf_addresses"))
                     assertFalse(tableExists(db, "abs_downloads"))
                     assertFalse(tableExists(db, "audible_ratings"))
+                    assertFalse(tableExists(db, "item_metadata_cache"))
+                    assertFalse(tableExists(db, "lastfm_artist_cache"))
+                    assertFalse(tableExists(db, "lastfm_popular_cache"))
+                    assertFalse(tableExists(db, "wikidata_awards_cache"))
+                    assertFalse(tableExists(db, "wikidata_franchise_titles"))
+                    assertFalse(tableExists(db, "wikidata_franchise_entities"))
+                    assertFalse(listColumns(db, "movies").contains("tmdbReviews"))
+                    assertFalse(listColumns(db, "movies").contains("mdbRatings"))
+                    assertFalse(listColumns(db, "shows").contains("tmdbReviews"))
+                    assertFalse(listColumns(db, "shows").contains("mdbRatings"))
                 }
 
             // Open through Room to trigger Room's full v91 schema validation and query migrated

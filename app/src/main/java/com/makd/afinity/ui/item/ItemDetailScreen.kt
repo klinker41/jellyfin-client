@@ -55,8 +55,6 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.common.DetailLayout
 import com.makd.afinity.data.models.common.EpisodeLayout
 import com.makd.afinity.data.models.download.DownloadInfo
-import com.makd.afinity.data.models.mdblist.MdbListRating
-import com.makd.afinity.data.models.mdblist.MdbListRatingBadges
 import com.makd.afinity.data.models.media.AfinityBoxSet
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
@@ -69,9 +67,6 @@ import com.makd.afinity.data.models.media.AfinityVideoPlaylist
 import com.makd.afinity.data.models.music.AfinityAlbum
 import com.makd.afinity.data.models.music.AfinityArtist
 import com.makd.afinity.data.models.music.AfinityTrack
-import com.makd.afinity.data.models.tmdb.TmdbRegionProviders
-import com.makd.afinity.data.models.tmdb.TmdbReview
-import com.makd.afinity.data.models.wikidata.WikidataAwards
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.admin.refresh.RefreshMetadataDialog
 import com.makd.afinity.ui.components.AfinityScreen
@@ -114,7 +109,6 @@ import com.makd.afinity.ui.item.components.shared.PrimaryPlaybackButton
 import com.makd.afinity.ui.item.components.shared.RatingChipsRow
 import com.makd.afinity.ui.item.components.shared.SimilarItemsSection
 import com.makd.afinity.ui.item.components.shared.VideoQualitySelection
-import com.makd.afinity.ui.item.components.shared.WhereToWatchStrip
 import com.makd.afinity.ui.item.components.shared.detailItem
 import com.makd.afinity.ui.item.components.shared.detailRowItem
 import com.makd.afinity.ui.item.components.shared.rememberItemBackdropChain
@@ -301,17 +295,10 @@ fun ItemDetailScreen(
                             isInWatchlist = uiState.item?.liked == true,
                             episodesPagingData = uiState.episodesPagingData,
                             downloadInfo = uiState.downloadInfo,
-                            tmdbReviews = uiState.tmdbReviews,
-                            mdbRatings = uiState.mdbRatings,
-                            mdbRatingBadges = uiState.mdbRatingBadges,
-                            omdbAwards = uiState.omdbAwards,
-                            wikidataAwards = uiState.wikidataAwards,
-                            isRatingsFromCache = uiState.isRatingsFromCache,
                             movieParts = uiState.movieParts,
                             isPlayLoading = uiState.isLoading || uiState.isDetailLoading,
                             isStartingCollectionPlayback = uiState.isStartingCollectionPlayback,
                             downloadUnavailable = uiState.downloadUnavailable,
-                            watchProviders = uiState.watchProviders,
                             hasInternet = uiState.hasInternet,
                             isDownloadAllowedByServer = isDownloadAllowedByServer,
                             canDownloadOnNetwork = canDownloadOnNetwork,
@@ -566,17 +553,10 @@ private fun ItemDetailContent(
     isInWatchlist: Boolean,
     episodesPagingData: Flow<PagingData<AfinityEpisode>>?,
     downloadInfo: DownloadInfo?,
-    tmdbReviews: List<TmdbReview>,
-    mdbRatings: List<MdbListRating>,
-    mdbRatingBadges: MdbListRatingBadges,
-    omdbAwards: String?,
-    wikidataAwards: WikidataAwards?,
-    isRatingsFromCache: Boolean,
     movieParts: List<AfinityItem>,
     isPlayLoading: Boolean,
     isStartingCollectionPlayback: Boolean,
     downloadUnavailable: Boolean,
-    watchProviders: com.makd.afinity.data.models.tmdb.TmdbRegionProviders?,
     hasInternet: Boolean,
     isDownloadAllowedByServer: Boolean,
     canDownloadOnNetwork: Boolean,
@@ -629,17 +609,10 @@ private fun ItemDetailContent(
             isInWatchlist = isInWatchlist,
             episodesPagingData = episodesPagingData,
             downloadInfo = downloadInfo,
-            tmdbReviews = tmdbReviews,
-            mdbRatings = mdbRatings,
-            mdbRatingBadges = mdbRatingBadges,
-            omdbAwards = omdbAwards,
-            wikidataAwards = wikidataAwards,
-            isRatingsFromCache = isRatingsFromCache,
             movieParts = movieParts,
             isPlayLoading = isPlayLoading,
             isStartingCollectionPlayback = isStartingCollectionPlayback,
             downloadUnavailable = downloadUnavailable,
-            watchProviders = watchProviders,
             hasInternet = hasInternet,
             isDownloadAllowedByServer = isDownloadAllowedByServer,
             canDownloadOnNetwork = canDownloadOnNetwork,
@@ -692,17 +665,10 @@ private fun ItemDetailContent(
             isInWatchlist = isInWatchlist,
             episodesPagingData = episodesPagingData,
             downloadInfo = downloadInfo,
-            tmdbReviews = tmdbReviews,
-            mdbRatings = mdbRatings,
-            mdbRatingBadges = mdbRatingBadges,
-            omdbAwards = omdbAwards,
-            wikidataAwards = wikidataAwards,
-            isRatingsFromCache = isRatingsFromCache,
             movieParts = movieParts,
             isPlayLoading = isPlayLoading,
             isStartingCollectionPlayback = isStartingCollectionPlayback,
             downloadUnavailable = downloadUnavailable,
-            watchProviders = watchProviders,
             hasInternet = hasInternet,
             isDownloadAllowedByServer = isDownloadAllowedByServer,
             canDownloadOnNetwork = canDownloadOnNetwork,
@@ -758,17 +724,10 @@ private fun LandscapeItemDetailContent(
     isInWatchlist: Boolean,
     episodesPagingData: Flow<PagingData<AfinityEpisode>>?,
     downloadInfo: DownloadInfo?,
-    tmdbReviews: List<TmdbReview>,
-    mdbRatings: List<MdbListRating>,
-    mdbRatingBadges: MdbListRatingBadges,
-    omdbAwards: String?,
-    wikidataAwards: WikidataAwards?,
-    isRatingsFromCache: Boolean,
     movieParts: List<AfinityItem>,
     isPlayLoading: Boolean,
     isStartingCollectionPlayback: Boolean,
     downloadUnavailable: Boolean,
-    watchProviders: com.makd.afinity.data.models.tmdb.TmdbRegionProviders?,
     hasInternet: Boolean,
     isDownloadAllowedByServer: Boolean,
     canDownloadOnNetwork: Boolean,
@@ -852,11 +811,7 @@ private fun LandscapeItemDetailContent(
                     )
 
                     if (detailLayout == DetailLayout.MODERN && LocalShowRatings.current) {
-                        RatingChipsRow(
-                            item = item,
-                            mdbRatings = mdbRatings,
-                            mdbRatingBadges = mdbRatingBadges,
-                        )
+                        RatingChipsRow(item = item)
                     }
 
                     Row(
@@ -999,10 +954,6 @@ private fun LandscapeItemDetailContent(
                             )
                         }
                     }
-
-                    if (detailLayout == DetailLayout.MODERN && watchProviders != null) {
-                        WhereToWatchStrip(providers = watchProviders)
-                    }
                 }
             }
 
@@ -1032,12 +983,6 @@ private fun LandscapeItemDetailContent(
                 specialFeatures = specialFeatures,
                 lazyEpisodeItems = lazyEpisodeItems,
                 episodeLayout = episodeLayout,
-                tmdbReviews = tmdbReviews,
-                mdbRatings = mdbRatings,
-                mdbRatingBadges = mdbRatingBadges,
-                omdbAwards = omdbAwards,
-                wikidataAwards = wikidataAwards,
-                isRatingsFromCache = isRatingsFromCache,
                 movieParts = movieParts,
                 selectedSourceId = selectedMediaSource?.id,
                 onPlayClick = onPlayClick,
@@ -1053,7 +998,6 @@ private fun LandscapeItemDetailContent(
                 widthSizeClass = widthSizeClass,
                 horizontalPadding = DetailGutter,
                 detailLayout = detailLayout,
-                watchProviders = watchProviders,
                 showExternalLinks = !isOffline || hasInternet,
             )
         },
@@ -1082,17 +1026,10 @@ private fun PortraitItemDetailContent(
     isInWatchlist: Boolean,
     episodesPagingData: Flow<PagingData<AfinityEpisode>>?,
     downloadInfo: DownloadInfo?,
-    tmdbReviews: List<TmdbReview>,
-    mdbRatings: List<MdbListRating>,
-    mdbRatingBadges: MdbListRatingBadges,
-    omdbAwards: String?,
-    wikidataAwards: WikidataAwards?,
-    isRatingsFromCache: Boolean,
     movieParts: List<AfinityItem>,
     isPlayLoading: Boolean,
     isStartingCollectionPlayback: Boolean,
     downloadUnavailable: Boolean,
-    watchProviders: com.makd.afinity.data.models.tmdb.TmdbRegionProviders?,
     hasInternet: Boolean,
     isDownloadAllowedByServer: Boolean,
     canDownloadOnNetwork: Boolean,
@@ -1175,11 +1112,7 @@ private fun PortraitItemDetailContent(
             )
 
             if (detailLayout == DetailLayout.MODERN && LocalShowRatings.current) {
-                RatingChipsRow(
-                    item = item,
-                    mdbRatings = mdbRatings,
-                    mdbRatingBadges = mdbRatingBadges,
-                )
+                RatingChipsRow(item = item)
             }
 
             if (item is AfinityBoxSet) {
@@ -1304,10 +1237,6 @@ private fun PortraitItemDetailContent(
                     onDismiss = { showDeleteDialog = false },
                 )
             }
-
-            if (detailLayout == DetailLayout.MODERN && watchProviders != null) {
-                WhereToWatchStrip(providers = watchProviders)
-            }
         },
         items = {
             if (mediaSourceOptions.size > 1) {
@@ -1336,12 +1265,6 @@ private fun PortraitItemDetailContent(
                 specialFeatures = specialFeatures,
                 lazyEpisodeItems = lazyEpisodeItems,
                 episodeLayout = episodeLayout,
-                tmdbReviews = tmdbReviews,
-                mdbRatings = mdbRatings,
-                mdbRatingBadges = mdbRatingBadges,
-                omdbAwards = omdbAwards,
-                wikidataAwards = wikidataAwards,
-                isRatingsFromCache = isRatingsFromCache,
                 movieParts = movieParts,
                 selectedSourceId = selectedMediaSource?.id,
                 onPlayClick = onPlayClick,
@@ -1357,7 +1280,6 @@ private fun PortraitItemDetailContent(
                 widthSizeClass = widthSizeClass,
                 horizontalPadding = DetailGutter,
                 detailLayout = detailLayout,
-                watchProviders = watchProviders,
                 showExternalLinks = !isOffline || hasInternet,
             )
         },
@@ -1422,12 +1344,6 @@ private fun LazyListScope.typeSpecificItems(
     specialFeatures: List<AfinityItem>,
     lazyEpisodeItems: LazyPagingItems<AfinityEpisode>?,
     episodeLayout: EpisodeLayout,
-    tmdbReviews: List<TmdbReview>,
-    mdbRatings: List<MdbListRating>,
-    mdbRatingBadges: MdbListRatingBadges,
-    omdbAwards: String?,
-    wikidataAwards: WikidataAwards?,
-    isRatingsFromCache: Boolean,
     movieParts: List<AfinityItem>,
     selectedSourceId: String?,
     onPlayClick: (AfinityItem, PlaybackSelection?) -> Unit,
@@ -1443,24 +1359,16 @@ private fun LazyListScope.typeSpecificItems(
     widthSizeClass: WindowWidthSizeClass,
     horizontalPadding: Dp,
     detailLayout: DetailLayout,
-    watchProviders: TmdbRegionProviders?,
     showExternalLinks: Boolean,
 ) {
     when (item) {
         is AfinityShow ->
             seriesDetailItems(
                 item = item,
-                watchProviders = watchProviders,
                 seasons = seasons,
                 nextEpisode = nextEpisode,
                 specialFeatures = specialFeatures,
                 containingBoxSets = containingBoxSets,
-                tmdbReviews = tmdbReviews,
-                mdbRatings = mdbRatings,
-                mdbRatingBadges = mdbRatingBadges,
-                omdbAwards = omdbAwards,
-                wikidataAwards = wikidataAwards,
-                isRatingsFromCache = isRatingsFromCache,
                 onEpisodeClick = { ep ->
                     val mediaSourceId = ep.sources.firstOrNull()?.id ?: return@seriesDetailItems
                     val startPos =
@@ -1510,11 +1418,6 @@ private fun LazyListScope.typeSpecificItems(
                 episodeLayout = episodeLayout,
                 specialFeatures = specialFeatures,
                 containingBoxSets = containingBoxSets,
-                tmdbReviews = tmdbReviews,
-                mdbRatings = mdbRatings,
-                mdbRatingBadges = mdbRatingBadges,
-                wikidataAwards = wikidataAwards,
-                isRatingsFromCache = isRatingsFromCache,
                 onEpisodeClick = { ep -> viewModel.selectEpisode(ep) },
                 onSpecialFeatureClick = onSpecialFeatureClick,
                 onItemClick = onItemClick,
@@ -1527,16 +1430,9 @@ private fun LazyListScope.typeSpecificItems(
         is AfinityMovie ->
             movieDetailItems(
                 item = item,
-                watchProviders = watchProviders,
                 baseUrl = baseUrl,
                 specialFeatures = specialFeatures,
                 containingBoxSets = containingBoxSets,
-                tmdbReviews = tmdbReviews,
-                mdbRatings = mdbRatings,
-                mdbRatingBadges = mdbRatingBadges,
-                omdbAwards = omdbAwards,
-                wikidataAwards = wikidataAwards,
-                isRatingsFromCache = isRatingsFromCache,
                 parts = movieParts,
                 onSpecialFeatureClick = onSpecialFeatureClick,
                 onPlayClick = { movie, sel -> onPlayClick(movie, sel) },

@@ -98,15 +98,6 @@ constructor(
                 initialValue = false,
             )
 
-    val showAwards =
-        preferencesRepository
-            .getShowAwardsFlow()
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = true,
-            )
-
     val originalImages =
         preferencesRepository
             .getOriginalImagesFlow()

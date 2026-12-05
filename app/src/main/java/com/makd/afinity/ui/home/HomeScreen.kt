@@ -108,7 +108,6 @@ import com.makd.afinity.ui.home.components.ContinueListeningRowSection
 import com.makd.afinity.ui.home.components.ContinueReadingSection
 import com.makd.afinity.ui.home.components.DownloadedMusicAlbumsSection
 import com.makd.afinity.ui.home.components.DownloadedMusicTracksSection
-import com.makd.afinity.ui.home.components.FranchisesSection
 import com.makd.afinity.ui.home.components.GenreSection
 import com.makd.afinity.ui.home.components.HighestRatedSection
 import com.makd.afinity.ui.home.components.ItemsRowSection
@@ -158,7 +157,6 @@ fun HomeScreen(
     onMusicAlbumClick: (String) -> Unit,
     onOpenMusicPlayer: () -> Unit,
     onStudioClick: (String) -> Unit,
-    onFranchiseClick: (String) -> Unit,
     onCustomSectionClick: (String) -> Unit,
     onSeriesClick: (String) -> Unit,
     onPersonClick: (String) -> Unit,
@@ -533,13 +531,6 @@ fun HomeScreen(
                                 hasItems = uiState.highestRated.isNotEmpty(),
                                 loaded = uiState.highestRatedLoaded,
                             )
-                    val showFranchisesSlot =
-                        !uiState.isOffline &&
-                            uiState.showsFixedRow(
-                                HomeRow.FRANCHISES,
-                                hasItems = uiState.franchises.isNotEmpty(),
-                                loaded = uiState.franchisesLoaded,
-                            )
                     val showWatchAgainSlot =
                         !uiState.isOffline &&
                             uiState.showsFixedRow(
@@ -580,7 +571,6 @@ fun HomeScreen(
                             showNextUpSlot = showNextUpSlot,
                             showUpcomingSlot = showUpcomingSlot,
                             showHighestRatedSlot = showHighestRatedSlot,
-                            showFranchisesSlot = showFranchisesSlot,
                             showWatchAgainSlot = showWatchAgainSlot,
                             showPopularStudiosSlot = showPopularStudiosSlot,
                             nextUpMerged = nextUpMerged,
@@ -1334,33 +1324,6 @@ fun HomeScreen(
                                             title = stringResource(R.string.home_critics_choice),
                                             cardWidth = widthSizeClass.portraitWidth,
                                             aspectRatio = CardDimensions.ASPECT_RATIO_PORTRAIT,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        if (showFranchisesSlot) {
-                            item(key = "franchises", contentType = "franchises_row") {
-                                HomeTvRowBox(
-                                    rowKey = "franchises",
-                                    tvFocus = tvFocus,
-                                    modifier = baseModifier.padding(top = 24.dp),
-                                ) {
-                                    if (uiState.franchises.isNotEmpty()) {
-                                        FranchisesSection(
-                                            franchises = uiState.franchises,
-                                            onFranchiseClick = { franchise ->
-                                                onFranchiseClick(franchise.id)
-                                            },
-                                            widthSizeClass = widthSizeClass,
-                                        )
-                                    } else {
-                                        RowSkeleton(
-                                            title = stringResource(R.string.home_franchises),
-                                            cardWidth = widthSizeClass.landscapeWidth,
-                                            aspectRatio = CardDimensions.ASPECT_RATIO_LANDSCAPE,
-                                            showText = false,
                                         )
                                     }
                                 }

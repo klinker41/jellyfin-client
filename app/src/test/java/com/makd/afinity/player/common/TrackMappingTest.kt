@@ -3,26 +3,10 @@ package com.makd.afinity.player.common
 import com.makd.afinity.testutil.TestMediaFixtures.testStream
 import org.jellyfin.sdk.model.api.MediaStreamType
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TrackMappingTest {
-
-    @Test
-    fun deviceSubtitleIndexHelpersIdentifyAndUnmapSyntheticIndices() {
-        assertEquals(4096, TrackMapping.deviceSubtitleIndex(0))
-        assertEquals(4099, TrackMapping.deviceSubtitleIndex(3))
-
-        assertTrue(TrackMapping.isDeviceSubtitleIndex(4096))
-        assertFalse(TrackMapping.isDeviceSubtitleIndex(4095))
-        assertFalse(TrackMapping.isDeviceSubtitleIndex(null))
-
-        assertNull(TrackMapping.serverSubtitleIndex(4096))
-        assertEquals(5, TrackMapping.serverSubtitleIndex(5))
-        assertNull(TrackMapping.serverSubtitleIndex(null))
-    }
 
     @Test
     fun embeddedOrdinalIgnoresExternalStreamsAndMapsRoundTrip() {

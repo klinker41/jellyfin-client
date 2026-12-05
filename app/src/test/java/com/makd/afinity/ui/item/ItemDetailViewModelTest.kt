@@ -195,7 +195,6 @@ class ItemDetailViewModelTest {
                 mediaRepository = mediaRepository,
                 musicRepository = mockk(relaxed = true),
                 sessionManager = sessionManager,
-                itemMetadataFetcher = mockk(relaxed = true),
                 downloadRepository = downloadRepository,
                 databaseRepository = databaseRepository,
                 offlineModeManager = offlineModeManager,
@@ -208,7 +207,6 @@ class ItemDetailViewModelTest {
                 adminChangeBroadcaster = adminChangeBroadcaster,
                 adminRepository = adminRepository,
                 mediaChangeManager = mediaChangeManager,
-                serverRepository = mockk(relaxed = true),
                 itemDownloadDelegate = itemDownloadDelegate,
                 itemUserDataDelegate = itemUserDataDelegate,
                 preferencesRepository = preferencesRepository,
@@ -217,7 +215,6 @@ class ItemDetailViewModelTest {
                 downloadPermissions = downloadPermissions,
                 itemStore = itemStore,
                 queryInvalidator = queryInvalidator,
-                wikidataAwardsRepository = mockk(relaxed = true),
                 themeMusicPlayer = mockk(relaxed = true),
                 savedStateHandle = savedStateHandle,
             )

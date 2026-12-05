@@ -5,7 +5,6 @@ import androidx.paging.PagingSource
 import com.makd.afinity.data.models.GenreType
 import com.makd.afinity.data.models.common.CollectionType
 import com.makd.afinity.data.models.common.SortBy
-import com.makd.afinity.data.models.mdblist.MdbListRatingsResult
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.AfinityBook
 import com.makd.afinity.data.models.media.AfinityBoxSet
@@ -29,7 +28,6 @@ import com.makd.afinity.data.models.media.LibraryIndexEntry
 import com.makd.afinity.data.models.media.ThemeSongLookup
 import com.makd.afinity.data.models.music.AfinityPlaylistContents
 import com.makd.afinity.data.models.music.AfinityTrack
-import com.makd.afinity.data.models.omdb.OmdbApiResult
 import com.makd.afinity.data.repository.FieldSets
 import java.io.File
 import java.util.UUID
@@ -191,8 +189,6 @@ interface MediaRepository {
     ): List<AfinityUserDataOwner>
 
     suspend fun getLibraryIndexResult(itemType: BaseItemKind): Result<List<LibraryIndexEntry>>
-
-    suspend fun getCollectionTmdbIdsResult(): Result<Set<String>>
 
     suspend fun getUserDataByIds(ids: List<UUID>): List<UserItemDataDto>
 
@@ -451,10 +447,6 @@ interface MediaRepository {
     fun getLibrariesFlow(): Flow<List<AfinityCollection>>
 
     fun getContinueWatchingFlow(): Flow<List<AfinityItem>>
-
-    suspend fun getMdbListRatings(tmdbId: String, isMovie: Boolean): MdbListRatingsResult
-
-    suspend fun getOmdbDetails(imdbId: String): OmdbApiResult?
 
     suspend fun getEpisodeToPlay(seriesId: UUID): AfinityEpisode?
 

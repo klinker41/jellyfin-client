@@ -16,7 +16,6 @@ import com.makd.afinity.data.models.server.ServerAddress
 import com.makd.afinity.data.models.user.User
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.JellyfinRepository
-import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.server.ServerRepository
@@ -77,14 +76,7 @@ class ServerManagementViewModelTest {
                 coEvery { getServerAddresses(server2.id) } returns
                     listOf(ServerAddress(testUuid(11), server2.id, server2.address))
             }
-        val securePreferencesRepository: SecurePreferencesRepository =
-            mockk(relaxed = true) {
-                coEvery { getTmdbApiKey(any(), any()) } returns null
-                coEvery { getMdbListApiKey(any(), any()) } returns null
-                coEvery { getOmdbApiKey(any(), any()) } returns null
-                coEvery { getLastFmApiKey(any(), any()) } returns null
-            }
-        val preferencesRepository: PreferencesRepository = mockk(relaxed = true)
+        val securePreferencesRepository: SecurePreferencesRepository = mockk(relaxed = true)
         val authRepository: AuthRepository =
             mockk(relaxed = true) {
                 coEvery { revokeToken(any(), any()) } returns Result.success(Unit)
@@ -111,7 +103,6 @@ class ServerManagementViewModelTest {
                             offlineModeManager = offlineModeManager,
                             databaseRepository = databaseRepository,
                             securePreferencesRepository = securePreferencesRepository,
-                            preferencesRepository = preferencesRepository,
                             authRepository = authRepository,
                             serverRepository = serverRepository,
                             jellyfinRepositoryProvider = Provider { jellyfinRepository },

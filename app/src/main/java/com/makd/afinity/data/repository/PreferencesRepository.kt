@@ -102,10 +102,6 @@ interface PreferencesRepository {
 
     fun getMusicSwipeToSkipFlow(): Flow<Boolean>
 
-    suspend fun setLastFmPopularSort(enabled: Boolean)
-
-    fun getLastFmPopularSortFlow(): Flow<Boolean>
-
     suspend fun setAbsSwipeToSkip(enabled: Boolean)
 
     fun getAbsSwipeToSkipFlow(): Flow<Boolean>
@@ -406,12 +402,6 @@ interface PreferencesRepository {
 
     fun getBlurUnwatchedEpisodesFlow(): Flow<Boolean>
 
-    suspend fun setShowAwards(enabled: Boolean)
-
-    suspend fun getShowAwards(): Boolean
-
-    fun getShowAwardsFlow(): Flow<Boolean>
-
     suspend fun setOriginalImages(enabled: Boolean)
 
     fun getOriginalImagesFlow(): Flow<Boolean>
@@ -431,18 +421,6 @@ interface PreferencesRepository {
     suspend fun getThemeMusicOnMobileData(): Boolean
 
     fun getThemeMusicOnMobileDataFlow(): Flow<Boolean>
-
-    suspend fun setWikidataEnabled(serverId: String, userId: String, enabled: Boolean)
-
-    suspend fun getWikidataEnabled(serverId: String, userId: String): Boolean
-
-    fun getWikidataEnabledFlow(serverId: String, userId: String): Flow<Boolean>
-
-    suspend fun setSubtitleDbEnabled(serverId: String, userId: String, enabled: Boolean)
-
-    suspend fun getSubtitleDbEnabled(serverId: String, userId: String): Boolean
-
-    fun getSubtitleDbEnabledFlow(serverId: String, userId: String): Flow<Boolean>
 
     suspend fun setNotificationPermissionDeclined(declined: Boolean)
 

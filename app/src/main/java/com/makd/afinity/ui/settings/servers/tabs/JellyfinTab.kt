@@ -26,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,7 +41,6 @@ import com.makd.afinity.ui.settings.servers.components.LoadingState
 import com.makd.afinity.ui.settings.servers.components.SectionHeader
 import com.makd.afinity.ui.settings.servers.components.SelectableAddressRow
 import com.makd.afinity.ui.settings.servers.components.StatChip
-import com.makd.afinity.ui.settings.servers.components.UserServiceRow
 import com.makd.afinity.util.formatFileSize
 import java.util.UUID
 import kotlin.math.roundToInt
@@ -78,36 +76,6 @@ internal fun JellyfinTabContent(
                     if (row.size == 1) {
                         Spacer(modifier = Modifier.weight(1f))
                     }
-                }
-            }
-        }
-    }
-
-    if (serverWithCount.userServices.isNotEmpty()) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SectionHeader(stringResource(R.string.section_active_services))
-            val currentUser =
-                serverWithCount.userServices.find { it.userId == serverWithCount.currentUserId }
-                    ?: serverWithCount.userServices.first()
-            UserServiceRow(userInfo = currentUser)
-
-            val otherCount = serverWithCount.userServices.size - 1
-            if (otherCount > 0) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                ) {
-                    Text(
-                        text =
-                            pluralStringResource(
-                                R.plurals.server_more_users,
-                                otherCount,
-                                otherCount,
-                            ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    )
                 }
             }
         }

@@ -67,7 +67,6 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
         val MUSIC_QUALITY_CELLULAR = intPreferencesKey("music_quality_cellular")
         val MUSIC_NEVER_TRANSCODE = booleanPreferencesKey("music_never_transcode")
         val MUSIC_SWIPE_TO_SKIP = booleanPreferencesKey("music_swipe_to_skip")
-        val LASTFM_POPULAR_SORT = booleanPreferencesKey("lastfm_popular_sort")
         val ABS_SWIPE_TO_SKIP = booleanPreferencesKey("abs_swipe_to_skip")
         val SKIP_INTRO_ENABLED_LEGACY = booleanPreferencesKey("skip_intro_enabled")
         val SKIP_OUTRO_ENABLED_LEGACY = booleanPreferencesKey("skip_outro_enabled")
@@ -161,12 +160,10 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
 
         val SHOW_RATINGS = booleanPreferencesKey("show_ratings")
         val BLUR_UNWATCHED_EPISODES = booleanPreferencesKey("blur_unwatched_episodes")
-        val SHOW_AWARDS = booleanPreferencesKey("show_awards")
         val ORIGINAL_IMAGES = booleanPreferencesKey("original_images")
         val THEME_MUSIC_ENABLED = booleanPreferencesKey("theme_music_enabled")
         val THEME_MUSIC_VOLUME = intPreferencesKey("theme_music_volume")
         val THEME_MUSIC_ON_MOBILE_DATA = booleanPreferencesKey("theme_music_on_mobile_data")
-        val WIKIDATA_ENABLED = booleanPreferencesKey("wikidata_enabled")
     }
 
     override suspend fun setCurrentUserId(userId: String?) {
@@ -356,14 +353,6 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
 
     override fun getMusicSwipeToSkipFlow(): Flow<Boolean> {
         return dataStore.data.map { it[Keys.MUSIC_SWIPE_TO_SKIP] ?: true }
-    }
-
-    override suspend fun setLastFmPopularSort(enabled: Boolean) {
-        dataStore.edit { preferences -> preferences[Keys.LASTFM_POPULAR_SORT] = enabled }
-    }
-
-    override fun getLastFmPopularSortFlow(): Flow<Boolean> {
-        return dataStore.data.map { it[Keys.LASTFM_POPULAR_SORT] ?: true }
     }
 
     override suspend fun setAbsSwipeToSkip(enabled: Boolean) {
@@ -1127,20 +1116,6 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
         return dataStore.data.first()[Keys.BLUR_UNWATCHED_EPISODES] ?: false
     }
 
-    override suspend fun setShowAwards(enabled: Boolean) {
-        dataStore.edit { preferences -> preferences[Keys.SHOW_AWARDS] = enabled }
-    }
-
-    override suspend fun getShowAwards(): Boolean {
-        return dataStore.data.first()[Keys.SHOW_AWARDS] ?: true
-    }
-
-    override fun getShowAwardsFlow(): Flow<Boolean> {
-        return dataStore.data
-            .map { preferences -> preferences[Keys.SHOW_AWARDS] ?: true }
-            .distinctUntilChanged()
-    }
-
     override suspend fun setOriginalImages(enabled: Boolean) {
         dataStore.edit { preferences -> preferences[Keys.ORIGINAL_IMAGES] = enabled }
     }
@@ -1186,35 +1161,6 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
             preferences[Keys.THEME_MUSIC_ON_MOBILE_DATA] ?: false
         }
     }
-
-    private fun wikidataEnabledKey(serverId: String, userId: String) =
-        booleanPreferencesKey("wikidata_enabled_${serverId}_$userId")
-
-    private fun Preferences.wikidataEnabled(serverId: String, userId: String): Boolean =
-        this[wikidataEnabledKey(serverId, userId)] ?: this[Keys.WIKIDATA_ENABLED] ?: false
-
-    override suspend fun setWikidataEnabled(serverId: String, userId: String, enabled: Boolean) {
-        dataStore.edit { it[wikidataEnabledKey(serverId, userId)] = enabled }
-    }
-
-    override suspend fun getWikidataEnabled(serverId: String, userId: String): Boolean =
-        dataStore.data.first().wikidataEnabled(serverId, userId)
-
-    override fun getWikidataEnabledFlow(serverId: String, userId: String): Flow<Boolean> =
-        dataStore.data.map { it.wikidataEnabled(serverId, userId) }
-
-    private fun subtitleDbEnabledKey(serverId: String, userId: String) =
-        booleanPreferencesKey("subtitledb_enabled_${serverId}_$userId")
-
-    override suspend fun setSubtitleDbEnabled(serverId: String, userId: String, enabled: Boolean) {
-        dataStore.edit { it[subtitleDbEnabledKey(serverId, userId)] = enabled }
-    }
-
-    override suspend fun getSubtitleDbEnabled(serverId: String, userId: String): Boolean =
-        dataStore.data.first()[subtitleDbEnabledKey(serverId, userId)] ?: false
-
-    override fun getSubtitleDbEnabledFlow(serverId: String, userId: String): Flow<Boolean> =
-        dataStore.data.map { it[subtitleDbEnabledKey(serverId, userId)] ?: false }
 
     override fun getShowRatingsFlow(): Flow<Boolean> {
         return dataStore.data

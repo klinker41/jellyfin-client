@@ -416,7 +416,6 @@
     <string name="error_load_servers_failed">Грешка при зареждането на сървърите</string>
     <string name="error_delete_active_server">Текущият активен сървър не може да бъде изтрит. Моля, първо превключете към друг сървър.</string>
     <string name="error_delete_server_failed">Грешка при изтриването на сървъра</string>
-    <string name="action_not_now">Не сега</string>
     <string name="label_login_method">Метод за вход</string>
     <string name="login_method_jellyfin">Jellyfin акаунт</string>
     <string name="login_method_local">Локален акаунт</string>

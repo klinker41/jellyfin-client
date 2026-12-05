@@ -3,8 +3,6 @@ package com.makd.afinity.data.models.media
 import androidx.compose.runtime.Immutable
 import com.makd.afinity.data.models.extensions.toAfinityImages
 import com.makd.afinity.data.models.extensions.toAfinityPerson
-import com.makd.afinity.data.models.mdblist.MdbListRating
-import com.makd.afinity.data.models.tmdb.TmdbReview
 import java.time.LocalDateTime
 import java.util.UUID
 import org.jellyfin.sdk.model.DateTime
@@ -46,8 +44,6 @@ data class AfinityShow(
     override val chapters: List<AfinityChapter> = emptyList(),
     override val providerIds: Map<String, String>?,
     override val externalUrls: List<AfinityExternalUrl>?,
-    val tmdbReviews: List<TmdbReview> = emptyList(),
-    val mdbRatings: List<MdbListRating> = emptyList(),
 ) : AfinityItem
 
 fun BaseItemDto.toAfinityShow(baseUrl: String): AfinityShow {
@@ -82,7 +78,5 @@ fun BaseItemDto.toAfinityShow(baseUrl: String): AfinityShow {
         images = toAfinityImages(baseUrl),
         providerIds = providerIds?.mapNotNull { (key, value) -> value?.let { key to it } }?.toMap(),
         externalUrls = externalUrls?.map { it.toAfinityExternalUrl() },
-        tmdbReviews = emptyList(),
-        mdbRatings = emptyList(),
     )
 }
