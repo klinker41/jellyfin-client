@@ -425,11 +425,6 @@
     <string name="label_login_method">Giriş yöntemi</string>
     <string name="login_method_jellyfin">Jellyfin hesabı</string>
     <string name="login_method_local">Yerel hesap</string>
-    <string name="licenses_title">Açık kaynak lisansları</string>
-    <string name="licenses_header_title">Açık Kaynak Bağımlılıkları</string>
-    <string name="licenses_header_subtitle">Bu uygulama şu açık kaynak kütüphaneleri kullanmaktadır</string>
-    <string name="licenses_footer_built_with">Açık kaynak yazılımlarla geliştirilmiştir</string>
-    <string name="licenses_footer_terms">İlgili şartlar altında lisanslanmıştır</string>
     <string name="session_switcher_title">Oturumu Değiştir</string>
     <string name="action_login_server">Bu sunucuya bağlan</string>
     <string name="action_add_account">Başka bir hesap ekle</string>
@@ -469,10 +464,6 @@
     <string name="version_fmt">%1$s (%2$s)</string>
     <string name="build_debug">Hata Ayıklama Derlemesi</string>
     <string name="build_release">Sürüm Derlemesi</string>
-    <string name="pref_licenses">Lisanslar</string>
-    <string name="pref_licenses_summary">Açık kaynak lisansları</string>
-    <string name="pref_send_logs">Günlük Kayıtlarını gönder</string>
-    <string name="pref_send_logs_summary">Hata raporları için teşhis günlüklerini paylaşın</string>
     <string name="action_logout">Çıkış Yap</string>
     <string name="dialog_logout_title">Çıkış Yap</string>
     <string name="dialog_logout_message">Çıkış yapmak istediğinizden emin misiniz? İçeriğe ulaşabilmek için yeniden giriş yapmanız gerekecektir.</string>

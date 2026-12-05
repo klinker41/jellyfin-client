@@ -408,11 +408,6 @@
     <string name="label_login_method">Método de inicio de sesión</string>
     <string name="login_method_jellyfin">Cuenta de Jellyfin</string>
     <string name="login_method_local">Cuenta local</string>
-    <string name="licenses_title">Licencias de código abierto</string>
-    <string name="licenses_header_title">Dependencias de código abierto</string>
-    <string name="licenses_header_subtitle">Esta aplicación utiliza las siguientes bibliotecas de código abierto</string>
-    <string name="licenses_footer_built_with">Construido con software de código abierto</string>
-    <string name="licenses_footer_terms">Licenciado bajo sus respectivos términos</string>
     <string name="session_switcher_title">Cambiar sesión</string>
     <string name="action_login_server">Inicie sesión en este servidor</string>
     <string name="action_add_account">Agregar otra cuenta</string>
@@ -449,8 +444,6 @@
     <string name="version_fmt">%1$s (%2$s)</string>
     <string name="build_debug">Depuración de construcción</string>
     <string name="build_release">Versión de construcción</string>
-    <string name="pref_licenses">Licencias</string>
-    <string name="pref_licenses_summary">Bibliotecas de código abierto</string>
     <string name="action_logout">Finalizar Sesión</string>
     <string name="dialog_logout_title">Finalizar Sesión</string>
     <string name="dialog_logout_message">¿Está seguro que desea cerrar la sesión? Deberá iniciar sesión nuevamente para acceder al contenido.</string>
@@ -491,8 +484,6 @@
     <string name="skip_mode_button">Mostrar botón</string>
     <string name="skip_mode_auto_skip">Auto-descarte</string>
     <string name="skip_mode_disabled">Inhabilitado</string>
-    <string name="pref_send_logs">Enviar bitácoras</string>
-    <string name="pref_send_logs_summary">Compartir bitácoras diagnosticadas para reportes de fallo</string>
     <string name="home_upcoming_episodes">Próximos episodios</string>
     <plurals name="meta_parts_fmt">
         <item quantity="one">%1$d Partes</item>
@@ -656,8 +647,6 @@
     <string name="playback_stats_label_audio_channels">Canales de sonido</string>
     <string name="playback_stats_label_transcode_video">Vídeo</string>
     <string name="playback_stats_label_video_codec">Códec de vídeo</string>
-    <string name="pref_ass_render_off">Apagado (texto sin formato)</string>
-    <string name="pref_ass_render_cues">Estándar</string>
     <string name="playlist_entry_kind_movie">Película</string>
     <plurals name="playlist_item_count">
         <item quantity="one">%1$d elemento</item>
@@ -732,7 +721,6 @@
     <string name="pref_image_cache_max_disk">Espacio de disco máximo</string>
     <string name="pref_video_caching_title">Cacheo de vídeo</string>
     <string name="pref_transcode_channels_8">Hasta 7.1</string>
-    <string name="pref_view_logs">Vista de bitácora</string>
     <string name="action_back">Retroceder</string>
     <string name="action_clear">Vaciar</string>
     <string name="library_filter_genres">Géneros</string>

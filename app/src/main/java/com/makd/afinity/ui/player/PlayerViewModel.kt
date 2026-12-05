@@ -32,14 +32,12 @@ import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.RenderersFactory
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
-import androidx.media3.extractor.DefaultExtractorsFactory
 import com.makd.afinity.BuildConfig
 import com.makd.afinity.R
 import com.makd.afinity.cast.CastEvent
@@ -66,7 +64,6 @@ import com.makd.afinity.data.models.media.AfinitySources
 import com.makd.afinity.data.models.media.closestTo
 import com.makd.afinity.data.models.media.forSource
 import com.makd.afinity.data.models.media.toAfinityTrickplayInfoMap
-import com.makd.afinity.data.models.player.AssRenderMode
 import com.makd.afinity.data.models.player.GestureConfig
 import com.makd.afinity.data.models.player.PlaybackStats
 import com.makd.afinity.data.models.player.PlayerEvent
@@ -101,12 +98,6 @@ import com.makd.afinity.util.formatFileSize
 import com.makd.afinity.util.redactUrl
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import io.github.peerless2012.ass.media.AssHandler
-import io.github.peerless2012.ass.media.AssHandlerConfig
-import io.github.peerless2012.ass.media.kt.withAssMkvSupport
-import io.github.peerless2012.ass.media.kt.withAssSupport
-import io.github.peerless2012.ass.media.parser.AssSubtitleParserFactory
-import io.github.peerless2012.ass.media.type.AssRenderType
 import java.time.LocalDateTime
 import java.util.Locale
 import java.util.UUID
@@ -181,14 +172,6 @@ constructor(
 
     lateinit var player: Player
         private set
-
-    private var assHandler: AssHandler? = null
-
-    val assOverlayHandler: AssHandler?
-        get() = assHandler?.takeIf { it.renderType == AssRenderType.OVERLAY_OPEN_GL }
-
-    val isAssActive: Boolean
-        get() = assHandler != null
 
     private var videoMediaSession: androidx.media3.session.MediaSession? = null
 
@@ -742,39 +725,11 @@ constructor(
 
         val dataSourceFactory = DefaultDataSource.Factory(context, cacheDataSourceFactory)
 
-        val assRenderMode = preferencesRepository.getAssRenderMode()
-        val handler =
-            when (assRenderMode) {
-                AssRenderMode.OFF -> null
-                AssRenderMode.CUES -> AssHandler(AssRenderType.CUES)
-                AssRenderMode.OVERLAY ->
-                    AssHandler(
-                        AssRenderType.OVERLAY_OPEN_GL,
-                        AssHandlerConfig(maxRenderPixels = 1920 * 1080),
-                    )
-            }
-        assHandler = handler
-
-        val baseRenderersFactory =
+        val renderersFactory =
             DefaultRenderersFactory(context)
                 .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
-
-        val mediaSourceFactory: DefaultMediaSourceFactory
-        val renderersFactory: RenderersFactory
-        if (handler != null) {
-            val assParserFactory = AssSubtitleParserFactory(handler)
-            mediaSourceFactory =
-                DefaultMediaSourceFactory(
-                        dataSourceFactory,
-                        DefaultExtractorsFactory().withAssMkvSupport(assParserFactory, handler),
-                    )
-                    .setSubtitleParserFactory(assParserFactory)
-            renderersFactory = baseRenderersFactory.withAssSupport(handler)
-        } else {
-            mediaSourceFactory =
-                DefaultMediaSourceFactory(context).setDataSourceFactory(dataSourceFactory)
-            renderersFactory = baseRenderersFactory
-        }
+        val mediaSourceFactory =
+            DefaultMediaSourceFactory(context).setDataSourceFactory(dataSourceFactory)
 
         return ExoPlayer.Builder(context, renderersFactory)
             .setMediaSourceFactory(mediaSourceFactory)
@@ -787,7 +742,6 @@ constructor(
             .setPauseAtEndOfMediaItems(true)
             .build()
             .apply {
-                handler?.init(this)
                 addAnalyticsListener(
                     object : AnalyticsListener {
                         override fun onVideoDecoderInitialized(
@@ -3839,8 +3793,6 @@ constructor(
             player.removeListener(this)
             player.release()
         }
-        assHandler?.release()
-        assHandler = null
     }
 
     fun onPipModeChanged(isInPictureInPictureMode: Boolean) {

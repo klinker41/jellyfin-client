@@ -20,7 +20,6 @@ import com.makd.afinity.data.models.livetv.GuideIndicator
 import com.makd.afinity.data.models.livetv.LiveTvViewOptions
 import com.makd.afinity.data.models.livetv.ProgramCategory
 import com.makd.afinity.data.models.media.AfinitySegmentType
-import com.makd.afinity.data.models.player.AssRenderMode
 import com.makd.afinity.data.models.player.MusicQuality
 import com.makd.afinity.data.models.player.SeekStep
 import com.makd.afinity.data.models.player.SkipMode
@@ -143,8 +142,6 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
         val GESTURE_SEEK_ENABLED = booleanPreferencesKey("gesture_seek_enabled")
         val GESTURE_BRIGHTNESS_ENABLED = booleanPreferencesKey("gesture_brightness_enabled")
         val GESTURE_VOLUME_ENABLED = booleanPreferencesKey("gesture_volume_enabled")
-
-        val ASS_RENDER_MODE = stringPreferencesKey("ass_render_mode")
 
         val PREFERRED_AUDIO_LANGUAGE = stringPreferencesKey("preferred_audio_language")
         val PREFERRED_SUBTITLE_LANGUAGE = stringPreferencesKey("preferred_subtitle_language")
@@ -751,22 +748,6 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
 
     override suspend fun clearUserPreferences() {
         dataStore.edit { preferences -> preferences.remove(Keys.CURRENT_USER_ID) }
-    }
-
-    override suspend fun setAssRenderMode(mode: AssRenderMode) {
-        dataStore.edit { preferences -> preferences[Keys.ASS_RENDER_MODE] = mode.value }
-    }
-
-    override suspend fun getAssRenderMode(): AssRenderMode {
-        return dataStore.data.first()[Keys.ASS_RENDER_MODE]?.let { AssRenderMode.fromValue(it) }
-            ?: AssRenderMode.default
-    }
-
-    override fun getAssRenderModeFlow(): Flow<AssRenderMode> {
-        return dataStore.data.map { preferences ->
-            preferences[Keys.ASS_RENDER_MODE]?.let { AssRenderMode.fromValue(it) }
-                ?: AssRenderMode.default
-        }
     }
 
     override suspend fun setPreferredAudioLanguage(language: String) {

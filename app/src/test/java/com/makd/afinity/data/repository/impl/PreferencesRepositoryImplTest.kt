@@ -9,7 +9,6 @@ import com.makd.afinity.data.models.common.CardSize
 import com.makd.afinity.data.models.common.DetailLayout
 import com.makd.afinity.data.models.common.SortBy
 import com.makd.afinity.data.models.media.AfinitySegmentType
-import com.makd.afinity.data.models.player.AssRenderMode
 import com.makd.afinity.data.models.player.SkipMode
 import com.makd.afinity.data.models.player.SubtitleOutlineStyle
 import com.makd.afinity.data.models.player.SubtitlePreferences
@@ -89,7 +88,6 @@ class PreferencesRepositoryImplTest {
                 repo.setPreferredAudioLanguage("jpn")
                 repo.setPreferredSubtitleLanguage("eng")
                 repo.setPreferSdhSubtitles(true)
-                repo.setAssRenderMode(AssRenderMode.OVERLAY)
                 repo.setSegmentSkipMode(AfinitySegmentType.INTRO, SkipMode.AUTO_SKIP)
                 repo.setAppFont("JetBrains Mono")
                 repo.setImageCacheEnabled(false)
@@ -102,7 +100,6 @@ class PreferencesRepositoryImplTest {
                 assertEquals("jpn", repo.getPreferredAudioLanguage())
                 assertEquals("eng", repo.getPreferredSubtitleLanguageFlow().first())
                 assertTrue(repo.getPreferSdhSubtitles())
-                assertEquals(AssRenderMode.OVERLAY, repo.getAssRenderMode())
                 assertEquals(
                     SkipMode.AUTO_SKIP,
                     repo.getSegmentSkipModeFlow(AfinitySegmentType.INTRO).first(),

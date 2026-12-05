@@ -14,7 +14,6 @@ import com.makd.afinity.data.models.common.DrawerLibrariesMode
 import com.makd.afinity.data.models.common.EpisodeLayout
 import com.makd.afinity.data.models.common.HeroStyle
 import com.makd.afinity.data.models.media.AfinitySegmentType
-import com.makd.afinity.data.models.player.AssRenderMode
 import com.makd.afinity.data.models.player.MusicQuality
 import com.makd.afinity.data.models.player.SeekStep
 import com.makd.afinity.data.models.player.SkipMode
@@ -429,12 +428,6 @@ constructor(
         }
 
         viewModelScope.launch {
-            preferencesRepository.getAssRenderModeFlow().collect { mode ->
-                _uiState.value = _uiState.value.copy(assRenderMode = mode)
-            }
-        }
-
-        viewModelScope.launch {
             preferencesRepository.getPreferredAudioLanguageFlow().collect { lang ->
                 _uiState.value = _uiState.value.copy(preferredAudioLanguage = lang)
             }
@@ -833,19 +826,6 @@ constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to set default video zoom mode")
-            }
-        }
-    }
-
-    fun setAssRenderMode(mode: AssRenderMode) {
-        viewModelScope.launch {
-            try {
-                preferencesRepository.setAssRenderMode(mode)
-                Timber.d("ASS render mode set to: ${mode.value}")
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to set ASS render mode")
             }
         }
     }
@@ -1255,7 +1235,6 @@ data class SettingsUiState(
     val brightnessGestureEnabled: Boolean = true,
     val volumeGestureEnabled: Boolean = true,
     val defaultVideoZoomMode: VideoZoomMode = VideoZoomMode.FIT,
-    val assRenderMode: AssRenderMode = AssRenderMode.default,
     val preferredAudioLanguage: String = "",
     val preferredSubtitleLanguage: String = "",
     val subtitleModeOverride: String = "",

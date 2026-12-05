@@ -326,7 +326,6 @@
     <string name="pref_group_about">Über</string>
     <string name="pref_version">Version</string>
     <string name="version_fmt">%1$s (%2$s)</string>
-    <string name="pref_licenses">Lizenzen</string>
     <string name="action_logout">Abmelden</string>
     <string name="dialog_logout_title">Abmelden</string>
     <string name="dialog_error_title">Fehler</string>
@@ -391,17 +390,12 @@
     </plurals>
     <string name="error_delete_server_failed">Löschen des Servers fehlgeschlagen</string>
     <string name="label_login_method">Login-Methode</string>
-    <string name="licenses_title">Open-Source-Lizenzen</string>
-    <string name="licenses_header_title">Open-Source-Dependencies</string>
-    <string name="licenses_header_subtitle">Diese App nutzt die folgenen Open-Source-Bibliotheken</string>
-    <string name="licenses_footer_built_with">Entwickelt mit Open-Source-Software</string>
     <string name="action_login_server">An diesem Server einloggen</string>
     <string name="error_switch_session_failed_fmt">Sitzung wechseln fehlgeschlagen: %1$s</string>
     <string name="notification_permission_message">Jellyfin braucht Berechtigungen zum zeigen von Benachrichtigungen, um den Media-Player in der Benachrichtigungsleiste und auf dem Sperrbildschirm anzeigen zu können, während du Hörbücher oder Podcasts hörst.\n\nSolltest du die Berechtigungen später doch erteilen wollen, kannst du das über die App-Einstellungen -&gt; Berechtigungen -&gt; Benachrichtigungen tun.</string>
     <string name="pref_playback_summary">Wiedergabeverhalten und -qualität</string>
     <string name="build_debug">Debug-Build</string>
     <string name="build_release">Release-Build</string>
-    <string name="pref_licenses_summary">Open-Source-Bibliotheken</string>
     <string name="dialog_logout_message">Bist du sicher, dass du dich ausloggen möchtest? Du musst erneut einloggen, wenn du auf Inhalte zugreifen willst.</string>
     <string name="cd_cast">Chromecast-Übertragung</string>
     <string name="cast_stop">Übertragung beenden</string>
@@ -480,7 +474,6 @@
     <string name="address_added_to_existing_server">Diese Adresse wurde zu deinem bereits hinzugefügten Server %1$s hinzugefügt.</string>
     <string name="btn_ok">Okay</string>
     <string name="address_already_saved">Diese Adresse ist bereits für diesen Server gespeichert</string>
-    <string name="licenses_footer_terms">Unter den jeweiligen Bedingungen lizenziert</string>
     <string name="pref_appearance_summary">Designs und Layout</string>
     <string name="pref_app_language">App-Sprache</string>
     <plurals name="meta_parts_fmt">
@@ -488,8 +481,6 @@
         <item quantity="other">%1$d Teile</item>
     </plurals>
     <string name="lang_system_default">System-Standardeinstellung</string>
-    <string name="pref_send_logs">Protokolle senden</string>
-    <string name="pref_send_logs_summary">Diagnoseprotokolle für Fehlerberichte teilen</string>
     <string name="action_close">Schließen</string>
     <string name="section_boxset">Hintergrund-Sammlung</string>
     <string name="section_tv_channels">Live-TV-Sender</string>

@@ -132,14 +132,12 @@ import com.makd.afinity.ui.reader.PageReaderScreen
 import com.makd.afinity.ui.reader.epub.EpubReaderActivity
 import com.makd.afinity.ui.search.GenreResultsScreen
 import com.makd.afinity.ui.search.SearchScreen
-import com.makd.afinity.ui.settings.LicensesScreen
 import com.makd.afinity.ui.settings.SessionSwitcherBottomSheet
 import com.makd.afinity.ui.settings.SettingsScreen
 import com.makd.afinity.ui.settings.appearance.AppearanceOptionsScreen
 import com.makd.afinity.ui.settings.downloads.DownloadSettingsScreen
 import com.makd.afinity.ui.settings.downloads.StorageSettingsScreen
 import com.makd.afinity.ui.settings.home.CustomSectionsScreen
-import com.makd.afinity.ui.settings.logs.LogViewerScreen
 import com.makd.afinity.ui.settings.player.PlayerOptionsScreen
 import com.makd.afinity.ui.settings.servers.AddEditServerScreen
 import com.makd.afinity.ui.settings.servers.ServerManagementScreen
@@ -1308,12 +1306,6 @@ fun MainNavigation(
                                                 Destination.SERVER_MANAGEMENT_ROUTE,
                                             )
                                         },
-                                        onLogsClick = {
-                                            navController.navigate(Destination.createLogsRoute())
-                                        },
-                                        onLicensesClick = {
-                                            navController.navigate(Destination.LICENSES_ROUTE)
-                                        },
                                         onAddServerClick = {
                                             navController.navigate(
                                                 Destination.createAddEditServerRoute(
@@ -1370,20 +1362,6 @@ fun MainNavigation(
 
                                 composable(Destination.CUSTOM_SECTIONS_ROUTE) {
                                     CustomSectionsScreen(
-                                        onBackClick =
-                                            dropUnlessResumed { navController.popBackStack() },
-                                    )
-                                }
-
-                                composable(Destination.LICENSES_ROUTE) {
-                                    LicensesScreen(
-                                        onBackClick =
-                                            dropUnlessResumed { navController.popBackStack() },
-                                    )
-                                }
-
-                                composable(Destination.LOGS_ROUTE) {
-                                    LogViewerScreen(
                                         onBackClick =
                                             dropUnlessResumed { navController.popBackStack() },
                                     )

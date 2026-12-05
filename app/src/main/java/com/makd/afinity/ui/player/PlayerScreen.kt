@@ -54,7 +54,6 @@ import com.makd.afinity.ui.player.utils.KeepScreenOn
 import com.makd.afinity.ui.player.utils.PlayerSystemBarsController
 import com.makd.afinity.ui.player.utils.ScreenBrightnessController
 import com.makd.afinity.ui.utils.LocalIsTelevision
-import io.github.peerless2012.ass.media.kt.withAssSupport
 import java.util.UUID
 import timber.log.Timber
 
@@ -285,9 +284,6 @@ fun PlayerScreen(
                                     subtitleView?.apply {
                                         setApplyEmbeddedStyles(false)
                                         setApplyEmbeddedFontSizes(false)
-                                        if (viewModel.isAssActive) {
-                                            viewModel.assOverlayHandler?.let { withAssSupport(it) }
-                                        }
                                     }
                                     this.player = exoPlayer
                                 }

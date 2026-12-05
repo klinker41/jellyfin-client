@@ -394,11 +394,6 @@
     <string name="label_login_method">ログイン方法</string>
     <string name="login_method_jellyfin">ジェリーフィンアカウント</string>
     <string name="login_method_local">ローカルアカウント</string>
-    <string name="licenses_title">オープンソースライセンス</string>
-    <string name="licenses_header_title">オープンソースの依存関係</string>
-    <string name="licenses_header_subtitle">このアプリは次のオープンソース ライブラリを使用しています</string>
-    <string name="licenses_footer_built_with">オープンソース ソフトウェアで構築</string>
-    <string name="licenses_footer_terms">それぞれの条件に基づいてライセンス供与される</string>
     <string name="session_switcher_title">セッションの切り替え</string>
     <string name="action_login_server">このサーバーにログインします</string>
     <string name="action_add_account">別のアカウントを追加する</string>
@@ -435,8 +430,6 @@
     <string name="version_fmt">%1$s (%2$s）</string>
     <string name="build_debug">デバッグビルド</string>
     <string name="build_release">リリースビルド</string>
-    <string name="pref_licenses">ライセンス</string>
-    <string name="pref_licenses_summary">オープンソース ライブラリ</string>
     <string name="action_logout">ログアウト</string>
     <string name="dialog_logout_title">ログアウト</string>
     <string name="dialog_logout_message">ログアウトしてもよろしいですか?コンテンツにアクセスするには、再度サインインする必要があります。</string>

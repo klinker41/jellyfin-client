@@ -443,11 +443,6 @@
     <string name="label_login_method">Metoda logowania</string>
     <string name="login_method_jellyfin">Konto Jellyfin</string>
     <string name="login_method_local">Konto lokalne</string>
-    <string name="licenses_title">Licencje Open Source</string>
-    <string name="licenses_header_title">Zależności open source</string>
-    <string name="licenses_header_subtitle">Ta aplikacja wykorzystuje następujące biblioteki open source</string>
-    <string name="licenses_footer_built_with">Zbudowane przy użyciu oprogramowania open source</string>
-    <string name="licenses_footer_terms">Licencjonowane na zasadach każdej z nich</string>
     <string name="session_switcher_title">Przejdź do innej sesji</string>
     <string name="action_login_server">Zaloguj sie na tym serwerze</string>
     <string name="action_add_account">Dodaj inne konto</string>
@@ -496,10 +491,6 @@
     <string name="build_debug">Debug Build</string>
     <string name="build_release">Release Build</string>
     <string name="build_nightly">Nightly Build</string>
-    <string name="pref_licenses">Licencje</string>
-    <string name="pref_licenses_summary">Biblioteki open source</string>
-    <string name="pref_send_logs">Wyślij logi</string>
-    <string name="pref_send_logs_summary">Udostępniaj logi diagnostyczne do raportów błędów</string>
     <string name="action_logout">Wyloguj się</string>
     <string name="dialog_logout_title">Wyloguj się</string>
     <string name="dialog_logout_message">Na pewno chcesz się wylogować? Będziesz musiał zalogować się ponownie, aby uzyskać dostęp do zawartości.</string>

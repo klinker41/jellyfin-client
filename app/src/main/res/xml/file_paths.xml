@@ -9,10 +9,6 @@
         path="Download/" />
 
     <cache-path
-        name="logs"
-        path="logs/" />
-
-    <cache-path
         name="shared_photos"
         path="shared_photos/" />
 

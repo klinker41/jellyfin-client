@@ -404,11 +404,6 @@
     <string name="label_login_method">लॉगिन विधि</string>
     <string name="login_method_jellyfin">जेलीफ़िन खाता</string>
     <string name="login_method_local">स्थानीय खाता</string>
-    <string name="licenses_title">ओपन सोर्स लाइसेंस</string>
-    <string name="licenses_header_title">मुक्त स्रोत निर्भरताएँ</string>
-    <string name="licenses_header_subtitle">यह ऐप निम्नलिखित ओपन सोर्स लाइब्रेरीज़ का उपयोग करता है</string>
-    <string name="licenses_footer_built_with">ओपन सोर्स सॉफ़्टवेयर के साथ निर्मित</string>
-    <string name="licenses_footer_terms">उनकी संबंधित शर्तों के तहत लाइसेंस प्राप्त है</string>
     <string name="session_switcher_title">सत्र स्विच करें</string>
     <string name="action_login_server">इस सर्वर पर लॉग इन करें</string>
     <string name="action_add_account">दूसरा खाता जोड़ें</string>
@@ -445,8 +440,6 @@
     <string name="version_fmt">%1$s (%2$s)</string>
     <string name="build_debug">डिबग बिल्ड</string>
     <string name="build_release">रिलीज बिल्ड</string>
-    <string name="pref_licenses">लाइसेंस</string>
-    <string name="pref_licenses_summary">ओपन सोर्स लाइब्रेरीज़</string>
     <string name="action_logout">लॉग आउट</string>
     <string name="dialog_logout_title">लॉग आउट</string>
     <string name="dialog_logout_message">क्या आप लॉग आउट करना चाहते हैं? सामग्री तक पहुंचने के लिए आपको फिर से साइन इन करना होगा।</string>

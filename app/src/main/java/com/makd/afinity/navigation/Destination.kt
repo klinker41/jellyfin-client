@@ -54,12 +54,6 @@ enum class Destination(
         const val PLAYER_OPTIONS_ROUTE = "player_options"
         const val APPEARANCE_OPTIONS_ROUTE = "appearance_options"
         const val CUSTOM_SECTIONS_ROUTE = "custom_sections"
-        const val LICENSES_ROUTE = "licenses"
-        const val LOGS_ROUTE = "logs"
-
-        fun createLogsRoute(): String {
-            return LOGS_ROUTE
-        }
 
         const val LIVE_TV_GUIDE_ROUTE = "live_tv/guide"
         const val LIVE_TV_CHANNELS_ROUTE = "live_tv/channels"
@@ -275,10 +269,6 @@ enum class Destination(
 
         fun createCustomSectionsRoute(): String {
             return CUSTOM_SECTIONS_ROUTE
-        }
-
-        fun createLicensesRoute(): String {
-            return LICENSES_ROUTE
         }
 
         fun createFavoritesCategoryRoute(category: String): String {

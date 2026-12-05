@@ -6,7 +6,6 @@ import com.makd.afinity.data.database.AfinityDatabase
 import com.makd.afinity.data.repository.home.HomeCacheRepository
 import com.makd.afinity.data.repository.home.HomeSectionsRepository
 import com.makd.afinity.data.repository.media.MediaRepository
-import com.makd.afinity.di.GitHubClient
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject
@@ -18,10 +17,7 @@ import timber.log.Timber
 
 private const val EXO_CACHE_DIR = "exo_media_cache"
 private const val HTTP_CACHE_DIR = "http_cache"
-private const val CRASHES_DIR = "crashes"
 private const val AVATARS_DIR = "user_avatars"
-
-private const val MAX_CRASH_FILES = 5
 
 enum class CacheKind {
     HOME_ROWS,
@@ -99,7 +95,6 @@ constructor(
     private val appDataRepository: AppDataRepository,
     private val videoCacheCleaner: VideoCacheCleaner,
     private val okHttpClient: OkHttpClient,
-    @param:GitHubClient private val gitHubOkHttpClient: OkHttpClient,
     private val deletedItemsRepository: DeletedItemsRepository,
 ) {
     suspend fun usage(): CacheUsage =
@@ -154,8 +149,6 @@ constructor(
             if (CacheSection.NETWORK in sections) {
                 runCatching { okHttpClient.cache?.evictAll() }
                     .onFailure { Timber.e(it, "Failed to clear network cache") }
-                runCatching { gitHubOkHttpClient.cache?.evictAll() }
-                    .onFailure { Timber.e(it, "Failed to clear GitHub network cache") }
             }
 
             if (CacheSection.JELLYFIN_METADATA in sections) {
@@ -192,21 +185,9 @@ constructor(
             runCatching { deletedItemsRepository.prune() }
                 .onFailure { Timber.w(it, "Failed to prune deleted item tombstones") }
 
-            runCatching { pruneCrashFiles() }
-                .onFailure { Timber.w(it, "Failed to prune crash files") }
-
             runCatching { pruneOrphanedAvatars() }
                 .onFailure { Timber.w(it, "Failed to prune user avatars") }
         }
-
-    private fun pruneCrashFiles() {
-        val files =
-            File(context.filesDir, CRASHES_DIR).listFiles()?.takeIf { it.isNotEmpty() } ?: return
-        files
-            .sortedByDescending { it.lastModified() }
-            .drop(MAX_CRASH_FILES)
-            .forEach { stale -> if (stale.delete()) Timber.d("Pruned crash file ${stale.name}") }
-    }
 
     private suspend fun pruneOrphanedAvatars() {
         val dir = File(context.filesDir, AVATARS_DIR)

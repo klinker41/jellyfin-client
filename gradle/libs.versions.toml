@@ -1,15 +1,12 @@
 [versions]
-aboutlibrariesCore = "15.3.0"
 activityCompose = "1.13.0"
 agp = "9.5.3"
 android-desugar-jdk-libs = "2.1.5"
 androidx-benchmark = "1.5.0"
 androidx-profileinstaller = "1.4.1"
 androidx-uiautomator = "2.4.1"
-assMedia = "0.5.1"
 blurhash = "0.3.0"
 coilCompose = "3.6.3"
-commonmark = "0.33.0"
 composeBom = "2026.11.01"
 composeLintChecks = "1.6.1"
 coreKtx = "1.19.1"
@@ -32,7 +29,6 @@ leakcanary = "2.14"
 ktfmt = "0.29.0"
 lifecycleRuntimeCompose = "2.11.1"
 lifecycleRuntimeKtx = "2.11.1"
-lottieCompose = "6.7.1"
 media3 = "1.11.1"
 media3-ffmpeg-decoder = "1.9.0+1"
 mediarouter = "1.9.0"
@@ -45,7 +41,6 @@ paletteKtx = "1.1.0"
 playServicesCastFramework = "23.0.0"
 readium = "3.4.0"
 reorderable = "3.1.0"
-richtext = "1.0.0-alpha05"
 robolectric = "4.18.1"
 room = "2.8.5"
 screenshot = "0.0.1-alpha17"
@@ -61,10 +56,7 @@ lifecycleProcess = "2.11.1"
 adaptive = "1.3.0"
 
 [libraries]
-aboutlibraries-compose-m3 = { group = "com.mikepenz", name = "aboutlibraries-compose-m3", version.ref = "aboutlibrariesCore" }
-aboutlibraries-core = { module = "com.mikepenz:aboutlibraries-core", version.ref = "aboutlibrariesCore" }
 android-desugar-jdk = { group = "com.android.tools", name = "desugar_jdk_libs", version.ref = "android-desugar-jdk-libs" }
-ass-media = { group = "io.github.peerless2012", name = "ass-media", version.ref = "assMedia" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 androidx-benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "androidx-benchmark" }
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
@@ -116,8 +108,6 @@ blurhash = { module = "com.vanniktech:blurhash", version.ref = "blurhash" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coilCompose" }
 coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coilCompose" }
 coil-svg = { group = "io.coil-kt.coil3", name = "coil-svg", version.ref = "coilCompose" }
-commonmark = { module = "org.commonmark:commonmark", version.ref = "commonmark" }
-commonmark-ext-autolink = { module = "org.commonmark:commonmark-ext-autolink", version.ref = "commonmark" }
 compose-lint-checks = { module = "com.slack.lint.compose:compose-lint-checks", version.ref = "composeLintChecks" }
 hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
 hilt-android-compiler = { group = "com.google.dagger", name = "hilt-android-compiler", version.ref = "hilt" }
@@ -126,7 +116,6 @@ kotlin-logging = { module = "io.github.oshai:kotlin-logging", version.ref = "kot
 kotlin-metadata-jvm = { module = "org.jetbrains.kotlin:kotlin-metadata-jvm", version.ref = "kotlinMetadataJvm" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }
-lottie-compose = { module = "com.airbnb.android:lottie-compose", version.ref = "lottieCompose" }
 media3-ffmpeg-decoder = { group = "org.jellyfin.media3", name = "media3-ffmpeg-decoder", version.ref = "media3-ffmpeg-decoder" }
 mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
@@ -140,9 +129,6 @@ robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "
 screenshot-validation-api = { group = "com.android.tools.screenshot", name = "screenshot-validation-api", version.ref = "screenshot" }
 slf4j-api = { group = "org.slf4j", name = "slf4j-api", version.ref = "slf4j" }
 telephoto-zoomable-image-coil3 = { module = "me.saket.telephoto:zoomable-image-coil3", version.ref = "telephoto" }
-richtext-commonmark = { group = "com.halilibo.compose-richtext", name = "richtext-commonmark", version.ref = "richtext" }
-richtext-ui = { group = "com.halilibo.compose-richtext", name = "richtext-ui", version.ref = "richtext" }
-richtext-ui-material3 = { group = "com.halilibo.compose-richtext", name = "richtext-ui-material3", version.ref = "richtext" }
 timber = { module = "com.jakewharton.timber:timber", version.ref = "timber" }
 tink-android = { module = "com.google.crypto.tink:tink-android", version.ref = "tinkAndroid" }
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
@@ -152,7 +138,6 @@ androidx-compose-adaptive-layout = { group = "androidx.compose.material3.adaptiv
 androidx-compose-adaptive-navigation = { group = "androidx.compose.material3.adaptive", name = "adaptive-navigation", version.ref = "adaptive" }
 
 [plugins]
-aboutlibraries-android = { id = "com.mikepenz.aboutlibraries.plugin.android", version.ref = "aboutlibrariesCore" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-test = { id = "com.android.test", version.ref = "agp" }
 androidx-baselineprofile = { id = "androidx.baselineprofile", version.ref = "androidx-benchmark" }

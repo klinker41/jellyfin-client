@@ -1,8 +1,5 @@
 package com.makd.afinity.data.models
 
-import com.makd.afinity.data.models.common.SortBy
-import com.makd.afinity.data.models.media.LibraryFilters
-import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -69,7 +66,7 @@ class DiscoveryConfigTest {
     }
 
     @Test
-    fun homeRowAndSettingsExportRoundTripCorrectly() {
+    fun homeRowLookupHandlesDefaultVisibleAndHidden() {
         assertEquals(HomeRow.CONTINUE_WATCHING, HomeRow.fromKey("continue_watching"))
         assertNull(HomeRow.fromKey("missing"))
         assertTrue(HomeRow.LIBRARIES in HomeRow.alwaysOn)
@@ -100,40 +97,5 @@ class DiscoveryConfigTest {
                 HomeRow.LATEST_TV,
             )
         expectedDefaultVisible.forEach { row -> assertFalse(row in HomeRow.defaultHidden) }
-        assertEquals(SettingsSection.SUBTITLES, SettingsSection.fromKey("subtitles"))
-        assertNull(SettingsSection.fromKey("other"))
-
-        val export =
-            AfinitySettingsExport(
-                exportedAt = "2026-11-21T12:00:00Z",
-                appVersion = "1.2.3",
-                home =
-                    HomePayload(
-                        hiddenRows = listOf(HomeRow.CRITICS_CHOICE.key),
-                        discovery =
-                            DiscoveryExport(
-                                density = DiscoveryDensity.FULL.key,
-                                disabled = listOf(DiscoverySection.TRENDING_SHOWS.key),
-                                overrides = mapOf(DiscoverySection.GENRES.key to 12),
-                            ),
-                        customSections =
-                            listOf(
-                                CustomSectionExport(
-                                    title = "Sci-Fi",
-                                    sourceType = CustomSectionSourceType.GENRE.name,
-                                    sourceValues = listOf("Science Fiction"),
-                                    includeItemTypes = listOf(CustomSectionItemType.MOVIE.key),
-                                    sortBy = SortBy.RELEASE_DATE.name,
-                                    sortDescending = true,
-                                    cardStyle = CustomSectionCardStyle.SPOTLIGHT.name,
-                                    filters = LibraryFilters(favorites = true),
-                                ),
-                            ),
-                    ),
-            )
-
-        val encoded = Json.encodeToString(export)
-        val decoded = Json.decodeFromString<AfinitySettingsExport>(encoded)
-        assertEquals(export, decoded)
     }
 }

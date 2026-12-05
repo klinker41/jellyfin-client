@@ -98,15 +98,11 @@ import com.makd.afinity.ui.components.connectionLabel
 import com.makd.afinity.ui.components.listDetailPaneDirective
 import com.makd.afinity.ui.components.rememberAfinitySheetState
 import com.makd.afinity.ui.settings.appearance.AppearanceOptionsScreen
-import com.makd.afinity.ui.settings.backup.BackupBottomSheet
-import com.makd.afinity.ui.settings.backup.BackupScreen
 import com.makd.afinity.ui.settings.downloads.DownloadSettingsScreen
 import com.makd.afinity.ui.settings.downloads.StorageSettingsScreen
 import com.makd.afinity.ui.settings.home.CustomSectionsScreen
-import com.makd.afinity.ui.settings.logs.LogViewerScreen
 import com.makd.afinity.ui.settings.player.PlayerOptionsScreen
 import com.makd.afinity.ui.settings.servers.ServerManagementScreen
-import com.makd.afinity.ui.settings.update.CurrentChangelogDialog
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.launch
@@ -125,8 +121,6 @@ fun SettingsScreen(
     onStorageClick: () -> Unit = {},
     onDownloadSettingsClick: () -> Unit = {},
     onServerManagementClick: () -> Unit = {},
-    onLogsClick: () -> Unit = {},
-    onLicensesClick: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -152,11 +146,9 @@ fun SettingsScreen(
 
     var showLogoutDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
-    var showBackupSheet by remember { mutableStateOf(false) }
     var showQuickConnectDialog by remember { mutableStateOf(false) }
     var showSessionSwitcherSheet by remember { mutableStateOf(false) }
     val sessionSwitcherSheetState = rememberAfinitySheetState()
-    val backupSheetState = rememberAfinitySheetState()
     val playerOffset = LocalPlayerOffset.current
     val customDirective = listDetailPaneDirective()
     val isDualPane = customDirective.maxHorizontalPartitions >= 2
@@ -219,13 +211,6 @@ fun SettingsScreen(
 
     if (showLanguageDialog) {
         LanguagePickerDialog(onDismiss = { showLanguageDialog = false })
-    }
-
-    if (showBackupSheet) {
-        BackupBottomSheet(
-            onDismiss = { showBackupSheet = false },
-            sheetState = backupSheetState,
-        )
     }
 
     if (showQuickConnectDialog) {
@@ -389,17 +374,6 @@ fun SettingsScreen(
                                             }
                                         },
                                     )
-                                    SettingsDivider()
-                                    SettingsItem(
-                                        icon = painterResource(id = R.drawable.ic_download_arrow),
-                                        title = stringResource(R.string.backup_title),
-                                        subtitle = stringResource(R.string.backup_settings_summary),
-                                        onClick = {
-                                            openSection(SettingsPaneDestination.Backup) {
-                                                showBackupSheet = true
-                                            }
-                                        },
-                                    )
                                 }
                             }
 
@@ -524,15 +498,6 @@ fun SettingsScreen(
                                             else -> stringResource(R.string.build_release)
                                         }
                                     SettingsItem(
-                                        icon = painterResource(id = R.drawable.ic_logs),
-                                        title = stringResource(R.string.pref_view_logs),
-                                        subtitle = stringResource(R.string.pref_view_logs_summary),
-                                        onClick = {
-                                            openSection(SettingsPaneDestination.Logs, onLogsClick)
-                                        },
-                                    )
-                                    SettingsDivider()
-                                    SettingsItem(
                                         icon = painterResource(id = R.drawable.ic_source_code),
                                         title = stringResource(R.string.pref_about_app),
                                         subtitle =
@@ -541,35 +506,8 @@ fun SettingsScreen(
                                                 AppConstants.VERSION_NAME,
                                                 buildType,
                                             ),
-                                        onClick = {
-                                            openSection(
-                                                SettingsPaneDestination.Licenses,
-                                                onLicensesClick,
-                                            )
-                                        },
+                                        onClick = null,
                                     )
-                                    if (!AppConstants.IS_NIGHTLY) {
-                                        var showChangelog by rememberSaveable {
-                                            mutableStateOf(false)
-                                        }
-                                        SettingsDivider()
-                                        SettingsItem(
-                                            icon = painterResource(id = R.drawable.ic_git_compare),
-                                            title = stringResource(R.string.pref_changelog),
-                                            subtitle =
-                                                stringResource(
-                                                    R.string.pref_changelog_summary,
-                                                    "v" +
-                                                        AppConstants.VERSION_NAME.removePrefix("v"),
-                                                ),
-                                            onClick = { showChangelog = true },
-                                        )
-                                        if (showChangelog) {
-                                            CurrentChangelogDialog(
-                                                onDismiss = { showChangelog = false },
-                                            )
-                                        }
-                                    }
                                 }
                             }
 
@@ -649,8 +587,6 @@ fun SettingsScreen(
                         CustomSectionsScreen(
                             onBackClick = { scope.launch { navigator.navigateBack() } },
                         )
-                    is SettingsPaneDestination.Backup ->
-                        BackupScreen(onBackClick = { scope.launch { navigator.navigateBack() } })
                     is SettingsPaneDestination.Player ->
                         PlayerOptionsScreen(
                             onBackClick = { scope.launch { navigator.navigateBack() } },
@@ -670,10 +606,6 @@ fun SettingsScreen(
                             onEditServerClick = onEditServerClick,
                             isDualPane = isDualPane,
                         )
-                    is SettingsPaneDestination.Licenses ->
-                        LicensesScreen(onBackClick = { scope.launch { navigator.navigateBack() } })
-                    is SettingsPaneDestination.Logs ->
-                        LogViewerScreen(onBackClick = { scope.launch { navigator.navigateBack() } })
                     is SettingsPaneDestination.SessionSwitcher ->
                         SessionSwitcherContent(
                             onDismiss = { scope.launch { navigator.navigateBack() } },

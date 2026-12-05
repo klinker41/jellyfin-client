@@ -416,11 +416,6 @@
     <string name="label_login_method">Метод за вход</string>
     <string name="login_method_jellyfin">Jellyfin акаунт</string>
     <string name="login_method_local">Локален акаунт</string>
-    <string name="licenses_title">Лицензи за отворен код</string>
-    <string name="licenses_header_title">Компоненти с отворен код</string>
-    <string name="licenses_header_subtitle">Това приложение използва следните библиотеки с отворен код</string>
-    <string name="licenses_footer_built_with">Изградено със софтуер с отворен код</string>
-    <string name="licenses_footer_terms">Лицензирано съгласно съответните им условия</string>
     <string name="session_switcher_title">Смяна на сесията</string>
     <string name="action_login_server">Вход в този сървър</string>
     <string name="action_add_account">Добавяне на друг акаунт</string>
@@ -460,10 +455,6 @@
     <string name="version_fmt">%1$s (%2$s)</string>
     <string name="build_debug">Отладъчна (Debug) компилация</string>
     <string name="build_release">Официална компилация</string>
-    <string name="pref_licenses">Лицензи</string>
-    <string name="pref_licenses_summary">Библиотеки с отворен код</string>
-    <string name="pref_send_logs">Изпращане на системни дневници</string>
-    <string name="pref_send_logs_summary">Споделяне на диагностични данни за доклади за грешки</string>
     <string name="action_logout">Изход</string>
     <string name="dialog_logout_title">Изход</string>
     <string name="dialog_logout_message">Сигурни ли сте, че искате да излезете? Ще трябва да влезете отново, за да имате достъп до съдържанието.</string>

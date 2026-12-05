@@ -404,11 +404,6 @@
     <string name="label_login_method">Método de login</string>
     <string name="login_method_jellyfin">Conta Jellyfin</string>
     <string name="login_method_local">Conta local</string>
-    <string name="licenses_title">Licenças de código aberto</string>
-    <string name="licenses_header_title">Dependências de código aberto</string>
-    <string name="licenses_header_subtitle">Este aplicativo usa as seguintes bibliotecas de código aberto</string>
-    <string name="licenses_footer_built_with">Construído com software de código aberto</string>
-    <string name="licenses_footer_terms">Licenciado sob seus respectivos termos</string>
     <string name="session_switcher_title">Trocar de sessão</string>
     <string name="action_login_server">Faça login neste servidor</string>
     <string name="action_add_account">Adicionar outra conta</string>
@@ -445,8 +440,6 @@
     <string name="version_fmt">%1$s (%2$s)</string>
     <string name="build_debug">Depurar compilação</string>
     <string name="build_release">Versão de lançamento</string>
-    <string name="pref_licenses">Licenças</string>
-    <string name="pref_licenses_summary">Bibliotecas de código aberto</string>
     <string name="action_logout">Sair</string>
     <string name="dialog_logout_title">Sair</string>
     <string name="dialog_logout_message">Tem certeza de que deseja sair? Você precisará fazer login novamente para acessar o conteúdo.</string>

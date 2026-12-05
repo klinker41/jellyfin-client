@@ -2,13 +2,11 @@ import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import java.util.Properties
-import java.util.regex.Pattern
 import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
 import org.jetbrains.kotlin.compose.compiler.gradle.ComposeCompilerGradlePluginExtension
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.aboutlibraries.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.hilt.android)
@@ -23,18 +21,6 @@ val appVersionName = project.property("app.versionName") as String
 val appVersionCode = project.property("app.versionCode") as String
 
 base { archivesName.set("jellyfin-client-v${appVersionName}") }
-
-aboutLibraries {
-    library {
-        duplicationMode = com.mikepenz.aboutlibraries.plugin.DuplicateMode.MERGE
-        duplicationRule = com.mikepenz.aboutlibraries.plugin.DuplicateRule.GROUP
-
-        exclusionPatterns.addAll(
-            Pattern.compile("org\\.jetbrains\\.compose.*"),
-            Pattern.compile("org\\.jetbrains\\.androidx.*"),
-        )
-    }
-}
 
 configure<ComposeCompilerGradlePluginExtension> {
     stabilityConfigurationFiles.add(layout.projectDirectory.file("compose_compiler_config.conf"))
@@ -256,8 +242,6 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.leakcanary.android)
     "nightlyImplementation"(libs.androidx.compose.runtime.tracing)
-    implementation(libs.aboutlibraries.compose.m3)
-    implementation(libs.aboutlibraries.core)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.adaptive)
     implementation(libs.androidx.compose.adaptive.layout)
@@ -292,18 +276,14 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.work.runtime.ktx)
-    implementation(libs.ass.media)
     implementation(libs.blurhash)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     implementation(libs.coil.svg)
-    implementation(libs.commonmark)
-    implementation(libs.commonmark.ext.autolink)
     implementation(libs.hilt.android)
     implementation(libs.jellyfin.core)
     implementation(libs.kotlin.logging)
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.lottie.compose)
     implementation(libs.media3.ffmpeg.decoder)
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging.interceptor)
@@ -313,9 +293,6 @@ dependencies {
     implementation(libs.readium.shared)
     implementation(libs.readium.streamer)
     implementation(libs.reorderable)
-    implementation(libs.richtext.commonmark)
-    implementation(libs.richtext.ui)
-    implementation(libs.richtext.ui.material3)
     implementation(libs.slf4j.api)
     implementation(libs.telephoto.zoomable.image.coil3)
     implementation(libs.timber)

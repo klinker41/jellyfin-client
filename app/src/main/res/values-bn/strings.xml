@@ -404,11 +404,6 @@
     <string name="label_login_method">লগইন পদ্ধতি</string>
     <string name="login_method_jellyfin">জেলিফিন অ্যাকাউন্ট</string>
     <string name="login_method_local">স্থানীয় অ্যাকাউন্ট</string>
-    <string name="licenses_title">ওপেন সোর্স লাইসেন্স</string>
-    <string name="licenses_header_title">ওপেন সোর্স নির্ভরতা</string>
-    <string name="licenses_header_subtitle">এই অ্যাপটি নিম্নলিখিত ওপেন সোর্স লাইব্রেরি ব্যবহার করে</string>
-    <string name="licenses_footer_built_with">ওপেন সোর্স সফটওয়্যার দিয়ে তৈরি</string>
-    <string name="licenses_footer_terms">তাদের নিজ নিজ শর্তাবলী অধীনে লাইসেন্স</string>
     <string name="session_switcher_title">সেশন পরিবর্তন করুন</string>
     <string name="action_login_server">এই সার্ভারে লগইন করুন</string>
     <string name="action_add_account">অন্য অ্যাকাউন্ট যোগ করুন</string>
@@ -445,8 +440,6 @@
     <string name="version_fmt">%1$s (%2$s)</string>
     <string name="build_debug">ডিবাগ বিল্ড</string>
     <string name="build_release">রিলিজ বিল্ড</string>
-    <string name="pref_licenses">লাইসেন্স</string>
-    <string name="pref_licenses_summary">ওপেন সোর্স লাইব্রেরি</string>
     <string name="action_logout">লগ আউট করুন</string>
     <string name="dialog_logout_title">লগ আউট করুন</string>
     <string name="dialog_logout_message">আপনি কি নিশ্চিত আপনি লগ আউট করতে চান? কন্টেন্ট অ্যাক্সেস করতে আপনাকে আবার সাইন ইন করতে হবে।</string>

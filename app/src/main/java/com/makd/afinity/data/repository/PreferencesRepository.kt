@@ -9,7 +9,6 @@ import com.makd.afinity.data.models.common.HeroStyle
 import com.makd.afinity.data.models.common.SortBy
 import com.makd.afinity.data.models.livetv.LiveTvViewOptions
 import com.makd.afinity.data.models.media.AfinitySegmentType
-import com.makd.afinity.data.models.player.AssRenderMode
 import com.makd.afinity.data.models.player.SeekStep
 import com.makd.afinity.data.models.player.SkipMode
 import com.makd.afinity.data.models.player.SubtitlePreferences
@@ -123,12 +122,6 @@ interface PreferencesRepository {
     suspend fun getSegmentSkipMode(type: AfinitySegmentType): SkipMode
 
     fun getSegmentSkipModeFlow(type: AfinitySegmentType): Flow<SkipMode>
-
-    suspend fun setAssRenderMode(mode: AssRenderMode)
-
-    suspend fun getAssRenderMode(): AssRenderMode
-
-    fun getAssRenderModeFlow(): Flow<AssRenderMode>
 
     suspend fun setPreferredAudioLanguage(language: String)
 

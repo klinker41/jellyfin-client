@@ -78,7 +78,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.data.models.media.AfinitySegmentType
-import com.makd.afinity.data.models.player.AssRenderMode
 import com.makd.afinity.data.models.player.MusicQuality
 import com.makd.afinity.data.models.player.SeekStep
 import com.makd.afinity.data.models.player.SkipMode
@@ -538,18 +537,6 @@ fun PlayerOptionsScreen(
                         Box(modifier = Modifier.padding(16.dp)) {
                             SubtitlePreview(subtitlePrefs = subtitlePrefs)
                         }
-
-                        SettingsDivider()
-
-                        SubtitleDropdownItem(
-                            title = stringResource(R.string.pref_ass_render_mode_title),
-                            selectedOption = uiState.assRenderMode,
-                            options = AssRenderMode.entries.toList(),
-                            onValueChange = viewModel::setAssRenderMode,
-                            labelProvider = { stringResource(it.labelRes) },
-                            icon = painterResource(id = R.drawable.ic_subtitles),
-                            hint = stringResource(R.string.pref_ass_render_mode_hint),
-                        )
 
                         SettingsDivider()
 

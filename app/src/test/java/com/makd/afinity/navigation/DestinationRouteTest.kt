@@ -161,7 +161,6 @@ class DestinationRouteTest {
     @Test
     fun staticAndSimpleDynamicRoutesReturnExpectedStrings() {
         assertEquals("home", Destination.HOME.route)
-        assertEquals(Destination.LOGS_ROUTE, Destination.createLogsRoute())
         assertEquals("live_tv/program/p1", Destination.createLiveTvProgramRoute("p1"))
         assertEquals("live_tv/channel/c1", Destination.createLiveTvChannelRoute("c1"))
         assertEquals("person/p9", Destination.createPersonRoute("p9"))
@@ -190,7 +189,6 @@ class DestinationRouteTest {
             Destination.createAppearanceOptionsRoute(),
         )
         assertEquals(Destination.CUSTOM_SECTIONS_ROUTE, Destination.createCustomSectionsRoute())
-        assertEquals(Destination.LICENSES_ROUTE, Destination.createLicensesRoute())
         assertEquals(Destination.SERVER_MANAGEMENT_ROUTE, Destination.createServerManagementRoute())
         assertEquals(Destination.SEARCH_ROUTE, Destination.createSearchRoute())
     }

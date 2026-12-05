@@ -404,11 +404,6 @@
     <string name="label_login_method">Inlogmethode</string>
     <string name="login_method_jellyfin">Jellyfin-account</string>
     <string name="login_method_local">Lokaal account</string>
-    <string name="licenses_title">Opensourcelicenties</string>
-    <string name="licenses_header_title">Opensource-afhankelijkheden</string>
-    <string name="licenses_header_subtitle">Deze app maakt gebruik van de volgende opensource-bibliotheken</string>
-    <string name="licenses_footer_built_with">Gebouwd met opensourcesoftware</string>
-    <string name="licenses_footer_terms">Gelicentieerd onder hun respectievelijke voorwaarden</string>
     <string name="session_switcher_title">Van sessie wisselen</string>
     <string name="action_login_server">Inloggen op deze server</string>
     <string name="action_add_account">Nog een account toevoegen</string>
@@ -445,8 +440,6 @@
     <string name="version_fmt">%1$s (%2$s)</string>
     <string name="build_debug">Debug-build</string>
     <string name="build_release">Release-build</string>
-    <string name="pref_licenses">Licenties</string>
-    <string name="pref_licenses_summary">Opensource-bibliotheken</string>
     <string name="action_logout">Uitloggen</string>
     <string name="dialog_logout_title">Uitloggen</string>
     <string name="dialog_logout_message">Weet je zeker dat je wilt uitloggen? Je moet opnieuw inloggen om toegang te krijgen tot de inhoud.</string>
@@ -481,7 +474,6 @@
     <string name="address_added_to_existing_server">Dit adres is toegevoegd aan je bestaande server %1$s.</string>
     <string name="address_already_saved">Dit adres is al opgeslagen voor deze server</string>
     <string name="dialog_select_language_title">Taal selecteren</string>
-    <string name="pref_send_logs">Logboeken verzenden</string>
     <string name="action_close">Sluiten</string>
     <string name="cd_remote_connection">Verbinding op afstand</string>
     <plurals name="meta_parts_fmt">
@@ -493,7 +485,6 @@
     <string name="cd_queued_tap_cancel">In wachtrij — tik om te annuleren</string>
     <string name="btn_ok">OK</string>
     <string name="pref_app_language">App-taal</string>
-    <string name="pref_send_logs_summary">Deel diagnostische logboeken voor foutrapporten</string>
     <string name="tab_jellyfin">Jellyfin</string>
     <string name="server_section_active">Actieve server</string>
     <string name="server_section_saved">Opgeslagen servers</string>
@@ -641,37 +632,6 @@
     <string name="pref_clear_cache_confirm">Gecachte gegevens wissen?</string>
     <string name="pref_clear_cache_message">Downloads, instellingen en je aangepaste secties worden niet beïnvloed. Startschermrijen worden opnieuw opgebouwd zodra ze laden.</string>
     <string name="pref_clear_cache_done">Gecachte gegevens gewist</string>
-    <string name="backup_title">Back-up &amp; herstel</string>
-    <string name="backup_settings_summary">Sla je instellingen op in een bestand of herstel ze vanuit een bestand</string>
-    <string name="backup_export">Instellingen exporteren</string>
-    <string name="backup_export_summary">Sla je instellingen op in een bestand</string>
-    <string name="backup_import">Instellingen importeren</string>
-    <string name="backup_import_summary">Herstel instellingen vanuit een bestand</string>
-    <string name="backup_import_title">Instellingen importeren</string>
-    <string name="backup_apply">Toepassen</string>
-    <string name="backup_import_from_fmt">Van Jellyfin %1$s. Kies wat je wilt toepassen.</string>
-    <string name="backup_import_skipped">Overgeslagen, niet op deze server</string>
-    <string name="backup_import_done">Instellingen geïmporteerd</string>
-    <string name="backup_import_done_message">Sommige wijzigingen vereisen een herstart van de app om overal zichtbaar te worden.</string>
-    <string name="backup_excluded_note">Wachtwoorden, inloggegevens en apparaat-specifieke opties zoals downloadlocatie en hardwaredecodering worden nooit in het bestand opgenomen.</string>
-    <string name="backup_error_format">Dat bestand is geen Jellyfin-back-up.</string>
-    <string name="backup_error_version">Deze back-up is gemaakt door een nieuwere versie van Jellyfin.</string>
-    <string name="backup_error_unreadable">Dat bestand kon niet worden gelezen.</string>
-    <string name="backup_section_home">Startscherm</string>
-    <string name="backup_section_appearance">Uiterlijk</string>
-    <string name="backup_section_playback">Afspelen</string>
-    <string name="backup_section_subtitles">Ondertiteling</string>
-    <string name="backup_section_library">Bibliotheek</string>
-    <string name="backup_section_downloads">Downloads</string>
-    <string name="backup_section_privacy">Privacy en updates</string>
-    <plurals name="backup_section_home_fmt">
-        <item quantity="one">%1$d aangepaste secties, rijen en Ontdekken</item>
-        <item quantity="other">%1$d aangepaste secties, rijen en Ontdekken</item>
-    </plurals>
-    <plurals name="backup_section_settings_fmt">
-        <item quantity="one">%1$d instellingen</item>
-        <item quantity="other">%1$d instellingen</item>
-    </plurals>
     <string name="custom_sections_add_blank">Lege sectie</string>
     <string name="custom_sections_add_blank_summary">Vanaf nul beginnen</string>
     <string name="custom_sections_preset_range_fmt">Seizoensgebonden · %1$s – %2$s</string>
@@ -786,8 +746,6 @@
     <string name="pref_libraries_in_drawer_title">Bibliotheken in menu tonen</string>
     <string name="download_location_section">Opslaglocatie</string>
     <string name="pref_max_concurrent_downloads">Maximaal aantal gelijktijdige downloads</string>
-    <string name="pref_ass_render_mode_title">ASS-ondertitelrendering</string>
-    <string name="pref_ass_render_mode_hint">Inheemse rendering van ASS/SSA-ondertitelstijlen via libass. Vloeiende modus tekent animaties op een GPU-overlay.</string>
     <string name="pref_pause_screen_title">Pauzescherm</string>
     <string name="pref_pause_screen_summary">Toon details en beoordelingen tijdens pauze</string>
     <string name="pref_pause_screen_delay_title">Tonen na</string>

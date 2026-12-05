@@ -46,7 +46,6 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -55,13 +54,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.airbnb.lottie.LottieProperty
-import com.airbnb.lottie.compose.LottieAnimation
-import com.airbnb.lottie.compose.LottieCompositionSpec
-import com.airbnb.lottie.compose.LottieConstants
-import com.airbnb.lottie.compose.rememberLottieComposition
-import com.airbnb.lottie.compose.rememberLottieDynamicProperties
-import com.airbnb.lottie.compose.rememberLottieDynamicProperty
 import com.makd.afinity.R
 import com.makd.afinity.data.models.extensions.primaryBlurHash
 import com.makd.afinity.data.models.extensions.primaryImageUrl
@@ -417,34 +409,11 @@ private fun EpisodeSwitcherCard(
             }
 
             if (isCurrentlyPlaying) {
-                val composition by
-                    rememberLottieComposition(LottieCompositionSpec.Asset("anim_equalizer.lottie"))
-
                 Box(
                     modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    val dynamicProperties =
-                        rememberLottieDynamicProperties(
-                            rememberLottieDynamicProperty(
-                                property = LottieProperty.COLOR,
-                                value = MaterialTheme.colorScheme.primary.toArgb(),
-                                keyPath = arrayOf("**"),
-                            ),
-                            rememberLottieDynamicProperty(
-                                property = LottieProperty.STROKE_COLOR,
-                                value = MaterialTheme.colorScheme.primary.toArgb(),
-                                keyPath = arrayOf("**"),
-                            ),
-                        )
-
-                    LottieAnimation(
-                        composition = composition,
-                        iterations = LottieConstants.IterateForever,
-                        isPlaying = isPlaying,
-                        dynamicProperties = dynamicProperties,
-                        modifier = Modifier.size(120.dp),
-                    )
+                    EqualizerIndicator(isPlaying = isPlaying)
                 }
             }
         }

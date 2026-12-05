@@ -27,8 +27,6 @@ import com.makd.afinity.data.repository.server.ServerRepository
 import com.makd.afinity.data.sync.PendingJellyfinSync
 import com.makd.afinity.di.ImageClient
 import com.makd.afinity.ui.components.IMAGE_CROSSFADE_MILLIS
-import com.makd.afinity.util.logging.CrashFileExporter
-import com.makd.afinity.util.logging.RingBufferTree
 import com.makd.afinity.util.logging.SdkLogBridge
 import com.makd.afinity.util.perfTrace
 import dagger.hilt.android.HiltAndroidApp
@@ -73,24 +71,15 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private lateinit var imageCachePrefsDeferred: Deferred<Pair<Boolean, Int>>
-    var ringBufferTree: RingBufferTree? = null
-        private set
 
     override fun onCreate() {
         super.onCreate()
 
-        val tree = RingBufferTree()
-        ringBufferTree = tree
-        Timber.plant(tree)
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
             Timber.d("Afinity Application started")
         }
         SdkLogBridge.install(if (BuildConfig.DEBUG) Level.DEBUG else Level.WARN)
-
-        Thread.setDefaultUncaughtExceptionHandler(
-            CrashFileExporter(this, ringBufferTree, Thread.getDefaultUncaughtExceptionHandler()),
-        )
 
         perfTrace("App.onCreate") {
             imageCachePrefsDeferred =

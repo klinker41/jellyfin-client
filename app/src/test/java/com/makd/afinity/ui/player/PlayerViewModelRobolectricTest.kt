@@ -29,7 +29,6 @@ import com.makd.afinity.data.models.media.AfinitySegment
 import com.makd.afinity.data.models.media.AfinitySegmentType
 import com.makd.afinity.data.models.media.AfinitySourceType
 import com.makd.afinity.data.models.music.MusicPlaybackState
-import com.makd.afinity.data.models.player.AssRenderMode
 import com.makd.afinity.data.models.player.PlayerEvent
 import com.makd.afinity.data.models.player.SeekStep
 import com.makd.afinity.data.models.player.SkipMode
@@ -151,7 +150,6 @@ class PlayerViewModelRobolectricTest {
                 coEvery { getSwapGestureIndicators() } returns false
                 every { getPipBackgroundPlayFlow() } returns MutableStateFlow(false)
                 coEvery { getBufferSizeMb() } returns 32
-                coEvery { getAssRenderMode() } returns AssRenderMode.OFF
                 coEvery { getPreferredAudioLanguage() } returns "eng"
                 coEvery { getPreferredSubtitleLanguage() } returns "eng"
                 coEvery { getSubtitleModeOverride() } returns ""
