@@ -1919,6 +1919,20 @@ object DatabaseMigrations {
             }
         }
 
+    val MIGRATION_93_94 =
+        object : Migration(93, 94) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                listOf(
+                        "jellyseerr_requests",
+                        "jellyseerr_config",
+                        "jellyseerr_addresses",
+                        "jellyseerr_discover_filters",
+                        "seerr_artwork",
+                    )
+                    .forEach { table -> db.execSQL("DROP TABLE IF EXISTS `$table`") }
+            }
+        }
+
     val ALL_MIGRATIONS =
         arrayOf(
             MIGRATION_1_2,
@@ -2013,5 +2027,6 @@ object DatabaseMigrations {
             MIGRATION_90_91,
             MIGRATION_91_92,
             MIGRATION_92_93,
+            MIGRATION_93_94,
         )
 }

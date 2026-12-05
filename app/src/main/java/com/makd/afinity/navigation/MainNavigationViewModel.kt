@@ -16,7 +16,6 @@ import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.JellyfinRepository
-import com.makd.afinity.data.repository.JellyseerrRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.livetv.LiveTvRepository
@@ -50,7 +49,6 @@ constructor(
     private val jellyfinRepository: JellyfinRepository,
     private val mediaRepository: MediaRepository,
     private val watchlistRepository: WatchlistRepository,
-    private val jellyseerrRepository: JellyseerrRepository,
     private val audiobookshelfRepository: AudiobookshelfRepository,
     val audiobookshelfPlayer: AudiobookshelfPlayer,
     val audiobookshelfPlaybackManager: AudiobookshelfPlaybackManager,
@@ -79,9 +77,6 @@ constructor(
     val homeRequested = pendingNavigationManager.homeRequested
 
     val sessionCleared = appDataRepository.sessionCleared
-
-    suspend fun isOnboardingFirstRunDone(): Boolean =
-        preferencesRepository.getOnboardingFirstRunDone()
 
     fun consumePendingNavigation() {
         pendingNavigationManager.consume()
@@ -253,8 +248,6 @@ constructor(
                 started = SharingStarted.WhileSubscribed(5000),
                 initialValue = 0,
             )
-
-    val isJellyseerrAuthenticated = jellyseerrRepository.isAuthenticated
 
     val isAudiobookshelfAuthenticated = audiobookshelfRepository.isAuthenticated
 

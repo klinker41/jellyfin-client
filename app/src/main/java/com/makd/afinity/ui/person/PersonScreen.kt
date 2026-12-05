@@ -20,7 +20,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
-import com.makd.afinity.data.models.jellyseerr.SearchResultItem
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.ui.admin.refresh.RefreshMetadataDialog
 import com.makd.afinity.ui.components.AfinityScreen
@@ -32,22 +31,18 @@ import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.rememberDetailTopBarBlurState
 import com.makd.afinity.ui.person.components.PersonDetailContent
-import com.makd.afinity.ui.requests.FilterParams
-import com.makd.afinity.ui.requests.FilterType
 
 @Composable
 fun PersonScreen(
     onItemClick: (AfinityItem) -> Unit,
-    onNavigateToSeerrMedia: (SearchResultItem) -> Unit,
-    onNavigateToFilteredMedia: (FilterParams) -> Unit,
     onBackClick: () -> Unit,
     onHomeClick: (() -> Unit)?,
     onEditMetadataClick: (String) -> Unit,
     onEditImagesClick: (String) -> Unit,
     onIdentifyClick: (String) -> Unit,
+    widthSizeClass: WindowWidthSizeClass,
     modifier: Modifier = Modifier,
     viewModel: PersonViewModel = hiltViewModel(),
-    widthSizeClass: WindowWidthSizeClass,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
@@ -134,20 +129,6 @@ fun PersonScreen(
                     audiobooks = uiState.audiobooks,
                     musicVideos = uiState.musicVideos,
                     awards = uiState.awards,
-                    externalCredits = uiState.externalCredits,
-                    onExternalItemClick = onNavigateToSeerrMedia,
-                    onViewAllCredits = {
-                        val tmdbId = person.providerIds?.get("Tmdb")?.toIntOrNull()
-                        if (tmdbId != null) {
-                            onNavigateToFilteredMedia(
-                                FilterParams(
-                                    type = FilterType.PERSON,
-                                    id = tmdbId,
-                                    name = person.name,
-                                ),
-                            )
-                        }
-                    },
                     onItemClick = onItemClick,
                     onToggleFavorite = { viewModel.toggleFavorite() },
                     widthSizeClass = widthSizeClass,

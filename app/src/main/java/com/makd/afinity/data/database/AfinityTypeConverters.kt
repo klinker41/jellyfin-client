@@ -460,28 +460,6 @@ class AfinityTypeConverters {
     }
 
     @TypeConverter
-    fun fromSeasonRequestList(
-        seasons: List<com.makd.afinity.data.models.jellyseerr.SeasonRequest>?,
-    ): String? {
-        return seasons?.let { json.encodeToString(it) }
-    }
-
-    @TypeConverter
-    fun toSeasonRequestList(
-        seasonsString: String?,
-    ): List<com.makd.afinity.data.models.jellyseerr.SeasonRequest>? {
-        return seasonsString?.let {
-            try {
-                json.decodeFromString<List<com.makd.afinity.data.models.jellyseerr.SeasonRequest>>(
-                    it,
-                )
-            } catch (e: Exception) {
-                null
-            }
-        }
-    }
-
-    @TypeConverter
     fun fromAfinityItem(item: AfinityItem?): String? {
         return when (item) {
             is AfinityMovie -> "MOVIE::${fromAfinityMovie(item)}"

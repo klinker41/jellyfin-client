@@ -28,7 +28,6 @@ import com.makd.afinity.data.network.TmdbApiService
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.DeletedItemsRepository
-import com.makd.afinity.data.repository.JellyseerrRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.admin.ServerAdminRepository
@@ -163,8 +162,6 @@ class SettingsViewModelTest {
         val networkConnectivityMonitor: NetworkConnectivityMonitor = mockk {
             every { isNetworkAvailable } returns networkAvailableFlow
         }
-        val jellyseerrRepository: JellyseerrRepository =
-            mockk(relaxed = true) { every { isAuthenticated } returns MutableStateFlow(false) }
         val audiobookshelfRepository: AudiobookshelfRepository =
             mockk(relaxed = true) { every { isAuthenticated } returns MutableStateFlow(false) }
         val audiobookshelfPlayer: AudiobookshelfPlayer = mockk(relaxed = true)
@@ -205,7 +202,6 @@ class SettingsViewModelTest {
                 sessionManager = sessionManager,
                 offlineModeManager = offlineModeManager,
                 networkConnectivityMonitor = networkConnectivityMonitor,
-                jellyseerrRepository = jellyseerrRepository,
                 audiobookshelfRepository = audiobookshelfRepository,
                 audiobookshelfPlayer = audiobookshelfPlayer,
                 audiobookPlayerSettings = audiobookPlayerSettings,
@@ -318,7 +314,7 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun `logout clears app data, auth, jellyseerr, and audiobookshelf`() = runTest {
+    fun `logout clears app data, auth, and audiobookshelf`() = runTest {
         val harness = Harness()
 
         harness.viewModel.logout()
@@ -326,7 +322,6 @@ class SettingsViewModelTest {
 
         coVerify { harness.appDataRepository.clearAllData() }
         coVerify { harness.authRepository.logout() }
-        coVerify { harness.jellyseerrRepository.logout() }
         coVerify { harness.audiobookshelfPlayer.releaseAndAwaitFinalSave() }
         coVerify { harness.audiobookshelfRepository.logout() }
     }
@@ -379,7 +374,6 @@ class SettingsViewModelTest {
                     sessionManager = harness.sessionManager,
                     offlineModeManager = harness.offlineModeManager,
                     networkConnectivityMonitor = harness.networkConnectivityMonitor,
-                    jellyseerrRepository = harness.jellyseerrRepository,
                     audiobookshelfRepository = harness.audiobookshelfRepository,
                     audiobookshelfPlayer = harness.audiobookshelfPlayer,
                     audiobookPlayerSettings = harness.audiobookPlayerSettings,

@@ -61,7 +61,6 @@ import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.EmptyState
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.settings.servers.AudiobookshelfColor
-import com.makd.afinity.ui.settings.servers.JellyseerrColor
 import com.makd.afinity.ui.settings.servers.ServerWithUserCount
 import com.makd.afinity.ui.settings.servers.UserServiceInfo
 
@@ -514,13 +513,6 @@ internal fun UserServiceRow(userInfo: UserServiceInfo) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ServiceStatusIcon(
-                    activeIconRes = R.drawable.ic_seerr_logo_colored,
-                    inactiveIconRes = R.drawable.ic_seerr_logo,
-                    contentDescription = stringResource(R.string.cd_jellyseerr),
-                    isActive = userInfo.serviceStatus.jellyseerrConfigured,
-                    haloColor = JellyseerrColor,
-                )
                 ServiceStatusIcon(
                     activeIconRes = R.drawable.ic_audiobookshelf_colored,
                     inactiveIconRes = R.drawable.ic_audiobookshelf_light,

@@ -202,7 +202,6 @@
         <item quantity="other">%1$d entries</item>
     </plurals>
     <string name="cache_section_jellyfin_metadata">Jellyfin metadata</string>
-    <string name="cache_section_jellyseerr">Jellyseerr requests</string>
     <string name="cache_section_audiobookshelf">Audiobookshelf data</string>
     <string name="pref_clear_cache_confirm">Clear cached data?</string>
     <string name="pref_clear_cache_message">Downloads, settings and your custom sections are not affected. Home rows will rebuild the next time they load.</string>
@@ -358,7 +357,6 @@
     <string name="similar_items_title">More Like This</string>
     <string name="related_starring_fmt">Starring %1$s</string>
     <string name="related_more_in_genre_fmt">More in %1$s</string>
-    <string name="not_in_library_title">Not in your library</string>
     <string name="special_features_title">Special Features</string>
     <string name="extra_type_clip">Clip</string>
     <string name="extra_type_trailer">Trailer</string>
@@ -602,49 +600,12 @@
     <string name="unit_mbps_fmt">%1$d Mbps</string>
     <string name="unit_megabytes_fmt">%1$d MB</string>
     <string name="cd_sort_fab">Sort</string>
-    <string name="sort_option_popularity">Popularity</string>
-    <string name="sort_option_rating">Rating</string>
 
     <string name="discover_filter_title">Filters</string>
     <string name="cd_filter_fab">Filters</string>
-    <string name="discover_filter_release_date">Release Date</string>
-    <string name="discover_filter_release_date_from">From</string>
-    <string name="discover_filter_release_date_to">To</string>
     <string name="discover_filter_runtime">Runtime</string>
-    <string name="discover_filter_rating">Rating</string>
-    <string name="discover_filter_vote_count">Vote Count</string>
-    <string name="discover_filter_ratings_runtime">Runtime &amp; Ratings</string>
-    <string name="discover_filter_tv_status">Status</string>
-    <string name="discover_filter_certification">Certification</string>
     <string name="discover_filter_any">Any</string>
     <string name="discover_filter_clear_all">Clear All</string>
-    <string name="discover_filter_genres">Genres</string>
-    <string name="discover_filter_genres_hint">Select genres…</string>
-    <string name="discover_filter_watch_providers">Watch Providers</string>
-    <string name="discover_filter_watch_region">Region</string>
-    <string name="discover_filter_keywords">Keywords</string>
-    <string name="discover_filter_keyword_include">Include</string>
-    <string name="discover_filter_keyword_exclude">Exclude</string>
-    <plurals name="discover_filter_keywords_included_fmt">
-        <item quantity="one">%1$d included</item>
-        <item quantity="other">%1$d included</item>
-    </plurals>
-    <plurals name="discover_filter_keywords_excluded_fmt">
-        <item quantity="one">%1$d excluded</item>
-        <item quantity="other">%1$d excluded</item>
-    </plurals>
-    <string name="discover_filter_keyword_search_hint">Search keywords…</string>
-    <string name="discover_filter_select_region">Select Region</string>
-    <string name="discover_filter_studio">Studio</string>
-    <string name="discover_filter_studio_hint">Search studios…</string>
-    <string name="discover_filter_original_language">Original Language</string>
-    <string name="discover_filter_language_hint">Search languages…</string>
-    <string name="tv_status_returning_series">Returning Series</string>
-    <string name="tv_status_planned">Planned</string>
-    <string name="tv_status_in_production">In Production</string>
-    <string name="tv_status_ended">Ended</string>
-    <string name="tv_status_cancelled">Cancelled</string>
-    <string name="tv_status_pilot">Pilot</string>
 
     <!--LiveTv-->
     <string name="livetv_unknown_program">Unknown Program</string>
@@ -960,22 +921,6 @@
     <string name="subtitledb_blurb_downloaded">This is a downloaded copy, so Jellyfin can search TheSubtitleDB directly and keep what you pick on this device. Free and public, no account or API key needed.</string>
     <string name="subtitledb_sends_body">The IMDb or TMDB id of what you\'re playing, its season and episode number, the language you pick, and your IP address, which TheSubtitleDB keeps to enforce rate limits.</string>
     <string name="subtitledb_connect_action">Enable</string>
-    <string name="subtitledb_connect_blurb">Find subtitles from the player when your server can\'t add them for you. Free and public, no account or API key needed.</string>
-    <string name="services_hub_tile_subtitledb">TheSubtitleDB</string>
-    <plurals name="subtitledb_status_saved_fmt">
-        <item quantity="one">%1$d saved · %2$s</item>
-        <item quantity="other">%1$d saved · %2$s</item>
-    </plurals>
-    <plurals name="subtitledb_manage_body_fmt">
-        <item quantity="one">%1$d subtitle saved on this device for this profile, %2$s. It plays without a connection.</item>
-        <item quantity="other">%1$d subtitles saved on this device for this profile, %2$s. They play without a connection.</item>
-    </plurals>
-    <string name="subtitledb_manage_body_empty">No subtitles saved on this device for this profile yet.</string>
-    <string name="subtitledb_remove_all">Remove all subtitles</string>
-    <string name="subtitledb_remove_all_title">Remove all subtitles?</string>
-    <string name="subtitledb_remove_all_message">Every subtitle saved on this device for this profile is deleted. This can\'t be undone.</string>
-    <string name="subtitledb_disconnect_title">Disconnect TheSubtitleDB?</string>
-    <string name="subtitledb_disconnect_message">Online subtitle search stops for this profile. Subtitles already saved keep playing until you remove them.</string>
     <string name="player_transcode_reason_prefix">Transcoding — %1$s</string>
     <string name="player_transcode_reason_audio_codec">audio codec not supported</string>
     <string name="player_transcode_reason_video_codec">video codec not supported</string>
@@ -1028,7 +973,6 @@
     <string name="cd_flag">Flag</string>
     <string name="cd_logo">Logo</string>
     <string name="cd_rating">Rating</string>
-    <string name="cd_select">Select</string>
     <string name="cd_included">Included</string>
     <string name="cd_mask_overlay">Mask overlay</string>
     <string name="cd_start_radio">Start Radio</string>
@@ -1130,80 +1074,18 @@
 
     <!--Requests-->
     <string name="status_unknown">Unknown</string>
-    <string name="status_pending">Pending</string>
-    <string name="status_processing">Processing</string>
-    <string name="status_partially_available">Partially Available</string>
-    <string name="status_available">Available</string>
-    <string name="status_deleted">Deleted</string>
-    <string name="status_blocklisted">Blocklisted</string>
-    <string name="status_stalled">Stalled</string>
-    <string name="status_importing">Importing</string>
-    <string name="seerr_download_season_time_left_fmt">S%1$s · %2$s left</string>
-    <string name="seerr_download_paused_fmt">Paused · %1$d%%</string>
-    <string name="cd_seerr_download_progress_fmt">%1$s, %2$d percent</string>
-    <string name="seerr_download_ready_in_fmt">Ready in about %1$s</string>
-    <string name="seerr_download_paused_at_fmt">Paused at %1$d%%</string>
-    <string name="seerr_download_stalled_at_fmt">Stalled at %1$d%%</string>
-    <string name="seerr_download_4k_fmt">4K · %1$s</string>
-    <string name="seerr_download_no_eta">No ETA yet</string>
-    <string name="seerr_download_waiting">Waiting for the download client</string>
-    <string name="seerr_download_importing_sub">Adding to your library</string>
-    <string name="seerr_download_size_left_fmt">%1$s of %2$s left</string>
-    <string name="seerr_download_episode_fmt">S%1$d E%2$d</string>
-    <string name="seerr_download_episode_range_fmt">S%1$d E%2$d–%3$d</string>
-    <string name="seerr_download_seasons_fmt">Seasons %1$s</string>
-    <plurals name="seerr_download_season_episode_count_fmt">
-        <item quantity="one">S%1$d · %2$d episode</item>
-        <item quantity="other">S%1$d · %2$d episodes</item>
-    </plurals>
-    <string name="seerr_download_open_in_radarr">Open in Radarr</string>
-    <string name="seerr_download_open_in_sonarr">Open in Sonarr</string>
-    <string name="seerr_download_sheet_season_fmt">%1$s · Season %2$d</string>
-    <string name="cd_seerr_download_button_fmt">%1$s, %2$d percent. Show download details</string>
-    <string name="seerr_season_fmt">Season %1$d</string>
-    <plurals name="seerr_season_episodes_fmt">
-        <item quantity="one">%d episode</item>
-        <item quantity="other">%d episodes</item>
-    </plurals>
 
-    <string name="cd_tmdb_rating">TMDB Rating</string>
 
     <string name="error_title">Error</string>
-    <string name="error_no_content">No content available</string>
 
     <string name="error_load_content_generic">Failed to load content</string>
 
-    <string name="status_declined">Declined</string>
     <string name="status_failed">Failed</string>
-    <string name="cd_approve">Approve</string>
-    <string name="cd_decline">Decline</string>
-    <string name="requested_by_fmt">Requested by %1$s</string>
-    <string name="requested_by_multiple_fmt">Requested by %1$s +%2$d</string>
-    <string name="user_unknown">Unknown</string>
 
-    <string name="requests_title">Requests</string>
-    <string name="jellyseerr_connect_title">Connect to Seerr</string>
-    <string name="jellyseerr_connect_message">Login to Seerr to request movies and TV shows</string>
-    <string name="empty_content_message">Check back later for new content</string>
 
-    <string name="section_trending">Trending Now</string>
-    <string name="section_popular_movies">Popular Movies</string>
-    <string name="section_upcoming_movies">Upcoming Movies</string>
-    <string name="section_popular_tv">Popular TV Shows</string>
-    <string name="section_upcoming_tv">Upcoming TV Shows</string>
-    <string name="section_seerr_watchlist">Your Watchlist</string>
-    <string name="section_seerr_watchlist_not_in_library">Not in your library yet</string>
 
-    <string name="section_recent_requests">Recent Requests</string>
-    <string name="section_available_requests">Available Requests</string>
-    <string name="section_studios">Studios</string>
-    <string name="section_networks">Networks</string>
-    <string name="section_movie_genres">Movie Genres</string>
-    <string name="section_tv_genres">TV Genres</string>
     <string name="cd_view_all">View All</string>
 
-    <string name="error_requests_load_failed">Failed to load requests</string>
-    <string name="error_request_create_failed_fmt">Failed to create request: %1$s</string>
 
     <!--Search-->
     <string name="error_something_went_wrong">Something went wrong</string>
@@ -1219,7 +1101,6 @@
     <string name="search_no_results">No results found</string>
     <string name="search_placeholder">Search</string>
     <string name="cd_clear">Clear</string>
-    <string name="filter_request">Request</string>
     <string name="filter_audiobooks">Audiobooks</string>
     <string name="explore_genres">Explore Genres</string>
     <plurals name="search_results_count_fmt">
@@ -1231,9 +1112,7 @@
     <string name="media_type_book">Book</string>
     <string name="media_type_podcast">Podcast</string>
 
-    <string name="media_type_unknown">UNKNOWN</string>
 
-    <string name="cd_request_add">Request</string>
 
     <!--Settings-->
     <string name="appearance_title">Appearance</string>
@@ -1600,19 +1479,10 @@
     <string name="update_alert_caution">Caution</string>
     <string name="action_not_now">Not Now</string>
 
-    <string name="jellyseerr_connect_subtitle">Enter your server details to enable content requests</string>
-    <string name="jellyseerr_placeholder_url">https://seerr.example.com</string>
     <string name="label_login_method">Login Method</string>
     <string name="login_method_jellyfin">Jellyfin Account</string>
     <string name="login_method_local">Local Account</string>
-    <string name="jellyseerr_use_local_account">Sign in with a Seerr account instead</string>
-    <string name="jellyseerr_use_jellyfin_account">Sign in with your Jellyfin account instead</string>
-    <string name="label_jellyfin_username">Jellyfin Username</string>
-    <string name="label_seerr_email">Seerr Email</string>
     <string name="placeholder_username">Username</string>
-    <string name="placeholder_email_example">user@example.com</string>
-    <string name="label_jellyfin_password">Jellyfin Password</string>
-    <string name="label_seerr_password">Seerr Password</string>
     <string name="cd_show_password">Show password</string>
     <string name="cd_hide_password">Hide password</string>
     <string name="btn_login">Login</string>
@@ -1678,8 +1548,6 @@
     <string name="pref_group_connections">Connections</string>
     <string name="pref_manage_servers">Manage Servers</string>
     <string name="pref_manage_servers_summary">Add or remove Jellyfin servers</string>
-    <string name="pref_connect_services">Connect Services</string>
-    <string name="pref_connect_services_summary">Set up Seerr, Audiobookshelf, and remote access</string>
 
     <string name="pref_group_preferences">Preferences</string>
     <string name="pref_appearance">Appearance</string>
@@ -1716,13 +1584,11 @@
     <string name="dialog_logout_title">Log Out</string>
     <string name="dialog_logout_message">Are you sure you want to log out? You will need to sign in again to access content.</string>
 
-    <string name="action_disconnect">Disconnect</string>
     <string name="dialog_error_title">Error</string>
     <string name="action_ok">OK</string>
     <string name="action_close">Close</string>
 
     <string name="error_logout_failed_fmt">Logout failed: %1$s</string>
-    <string name="error_jellyseerr_logout_failed_fmt">Failed to logout from Seerr: %1$s</string>
 
     <string name="watchlist_title">Watchlist</string>
     <string name="watchlist_empty_title">Nothing Watchlisted Yet</string>
@@ -1771,20 +1637,10 @@
         <item quantity="other">Show all %1$d awards</item>
     </plurals>
     <string name="cd_awards_open">Open awards</string>
-    <string name="mdblist_usage_fmt">%1$d/%2$d left</string>
-    <string name="mdblist_usage_unknown">—</string>
-    <string name="services_hub_tile_wikidata">Wikidata</string>
-    <string name="wikidata_connect_title">Connect Wikidata</string>
-    <string name="wikidata_connect_blurb">Award wins and nominations for films, shows and people, and the Universes &amp; Sagas row on Home. Free and public — no account or API key needed.</string>
     <string name="wikidata_connect_sends_title">What Jellyfin sends</string>
-    <string name="wikidata_connect_sends_body">The TMDB id of an item when you open its detail screen, the IMDb ids of the movies and shows in your library to group them into franchises, and your IP address, to Wikimedia\'s public query service. Franchise logos load from Wikimedia Commons.</string>
     <string name="wikidata_connect_never_title">What it never sends</string>
     <string name="wikidata_connect_never_body">No account, token, server address or watch history from your Jellyfin server.</string>
-    <string name="wikidata_connect_action">Enable</string>
     <string name="wikidata_scope_note">This applies only to the server and profile you\'re signed into. Other profiles on this device keep their own setting.</string>
-    <string name="wikidata_disconnect_title">Disconnect Wikidata?</string>
-    <string name="wikidata_disconnect_message">Award history and the Universes &amp; Sagas row will stop loading for this profile. Nothing already saved is deleted.</string>
-    <string name="wikidata_disconnect_action">Disconnect</string>
     <string name="pref_show_awards_title">Show awards</string>
     <string name="pref_show_awards_summary">Award banner and win history on detail screens</string>
     <string name="pref_original_images_title">Original image quality</string>
@@ -2644,7 +2500,6 @@
     <string name="cd_run_task">Run task</string>
 
     <string name="tab_jellyfin">Jellyfin</string>
-    <string name="tab_seerr">Seerr</string>
     <string name="tab_abs">ABS</string>
     <string name="server_section_active">Active Server</string>
     <string name="server_section_saved">Saved Servers</string>
@@ -2669,7 +2524,6 @@
 
     <string name="state_loading_data">Loading data…</string>
     <string name="action_remove">Remove</string>
-    <string name="cd_jellyseerr">Seerr</string>
     <string name="cd_audiobookshelf">Audiobookshelf</string>
     <string name="cd_tmdb">TMDB</string>
     <string name="cd_mdblist">MDBList</string>
@@ -2678,11 +2532,6 @@
     <string name="cd_wikidata">Wikidata</string>
     <string name="cd_subtitledb">TheSubtitleDB</string>
 
-    <string name="permission_request">Request</string>
-    <plurals name="quota_days_fmt">
-        <item quantity="one">%1$d / %2$d day</item>
-        <item quantity="other">%1$d / %2$d days</item>
-    </plurals>
     <string name="duration_hours_fmt">%.0f hrs</string>
 
     <string name="cd_manage_addresses">Manage Addresses</string>
@@ -2982,41 +2831,6 @@
     <string name="abs_latest_short">Latest</string>
 
     <!--Request Confirmation Dialog-->
-    <string name="request_on_seerr_title">Request on Seerr</string>
-    <string name="request_already_requested">Already Requested</string>
-    <string name="request_rt_critic">RT Critic</string>
-    <string name="request_rt_audience">RT Audience</string>
-    <string name="request_fulfillment_details">Fulfillment Details</string>
-    <string name="request_4k_title">Request in 4K</string>
-    <string name="request_4k_already_requested">Already requested or available in 4K</string>
-    <string name="request_override_options">Override Options</string>
-    <string name="request_destination_server">Destination Server</string>
-    <string name="request_quality_profile">Quality Profile</string>
-    <string name="request_root_folder">Root Folder</string>
-    <string name="request_root_folder_free_fmt">%1$s (%2$s free)</string>
-    <string name="request_advanced_options">Advanced Options</string>
-    <string name="request_radarr_server">Radarr Server</string>
-    <string name="request_sonarr_server">Sonarr Server</string>
-    <string name="request_delete_action">Delete Request</string>
-    <string name="request_manage_title">Manage Request</string>
-    <string name="request_approve">Approve</string>
-    <string name="request_decline">Decline</string>
-    <string name="request_all_seasons_note">All seasons will be requested</string>
-    <string name="request_overview">Overview</string>
-    <string name="request_director_label">Director: </string>
-    <string name="request_release_date_label">Release Date: </string>
-    <string name="request_runtime_label">Runtime: </string>
-    <string name="request_genre_label">Genre: </string>
-    <string name="request_requested_seasons_label">Requested Seasons: </string>
-    <string name="request_no_servers_available">No fulfillment servers available. Check your admin settings.</string>
-    <string name="request_default">Default</string>
-    <string name="request_server_prefix">Server: %1$s</string>
-    <string name="request_profile_prefix">Profile: %1$s</string>
-    <string name="request_root_folder_prefix">Root Folder: %1$s</string>
-    <string name="request_confirm_movie_prompt">Request this movie on Seerr?</string>
-    <string name="request_confirm_tv_prompt">Request this series on Seerr?</string>
-    <string name="request_confirm_prompt">Request this %1$s on Seerr?</string>
-    <string name="cd_language">Language</string>
     <string name="music_disc_number_fmt">Disc %1$d</string>
     <plurals name="music_track_count_fmt">
         <item quantity="one">%1$d track</item>
@@ -3046,58 +2860,10 @@
     <string name="rating_score">Score</string>
     <string name="rating_tomatometer">Tomatometer</string>
     <string name="rating_popcornmeter">Popcornmeter</string>
-    <string name="media_type_movie">Movie</string>
-    <string name="media_type_tv">TV</string>
     <string name="episode_designator_short_fmt">S%1$02dE%2$02d</string>
     <string name="episode_designator_short_range_fmt">S%1$02dE%2$02d-%3$02d</string>
     <string name="task_progress_percent_fmt">%1$.1f%%</string>
-    <plurals name="request_quota_movie_remaining_fmt">
-        <item quantity="one">%1$d of %2$d request remaining</item>
-        <item quantity="other">%1$d of %2$d requests remaining</item>
-    </plurals>
-    <plurals name="request_quota_tv_remaining_fmt">
-        <item quantity="one">%1$d of %2$d season request remaining</item>
-        <item quantity="other">%1$d of %2$d season requests remaining</item>
-    </plurals>
-    <plurals name="request_quota_period_fmt">
-        <item quantity="one">per %1$d day</item>
-        <item quantity="other">per %1$d days</item>
-    </plurals>
-    <string name="request_quota_exceeded">Limit Reached</string>
-    <string name="request_language_profile">Language Profile</string>
-    <string name="request_tags">Tags</string>
-    <string name="request_tags_none">None</string>
-    <string name="request_as_label">Request As</string>
-    <string name="request_series_match">Series Match</string>
-    <string name="request_select_placeholder">Select…</string>
-    <string name="seerr_detail_request">Request</string>
-    <string name="seerr_detail_open_library">Open in Library</string>
-    <string name="seerr_detail_open_library_4k">Open 4K in Library</string>
-    <string name="seerr_collection_fallback">Collection</string>
-    <string name="seerr_ratings">Ratings</string>
-    <string name="seerr_seasons_all_first_available">Seasons: All / First available</string>
-    <string name="seerr_quality_4k">Quality: 4K UHD</string>
-    <string name="seerr_detail_original_title">Original Title</string>
-    <string name="seerr_detail_status">Status</string>
-    <string name="seerr_detail_series_type">Series Type</string>
-    <string name="seerr_detail_first_air_date">First Air Date</string>
-    <string name="seerr_detail_next_air_date">Next Air Date</string>
-    <string name="seerr_detail_episode_runtime">Episode Runtime</string>
-    <string name="seerr_detail_networks">Networks</string>
-    <string name="seerr_detail_release_theatrical">Release (Theatrical)</string>
-    <string name="seerr_detail_release_digital">Release (Digital)</string>
-    <string name="seerr_detail_release_date">Release Date</string>
-    <string name="seerr_detail_budget">Budget</string>
-    <string name="seerr_detail_revenue">Revenue</string>
-    <string name="seerr_detail_production_country">Production Country</string>
     <string name="season_no_info">No season information available. All seasons will be requested.</string>
-    <plurals name="season_count_fmt">
-        <item quantity="one">%1$d Season</item>
-        <item quantity="other">%1$d Seasons</item>
-    </plurals>
-    <string name="seerr_recommendations_title">Recommendations</string>
-    <string name="seerr_details_title">Details</string>
-    <string name="request_quota_exceeded_message">You don\'t have enough requests remaining. Your quota resets automatically.</string>
 
     <!--Season Selector-->
     <string name="season_selector_title">Select Seasons</string>
@@ -3147,23 +2913,11 @@
     <string name="server_unsupported_switch_account">Switch account</string>
     <string name="section_library_overview">Library Overview</string>
     <string name="section_active_services">Active Services</string>
-    <string name="section_user_profile_header">User Profile</string>
-    <string name="section_request_stats">Request Stats</string>
     <string name="section_activity">Activity</string>
     <string name="section_library_header">Library</string>
     <string name="stat_series">Series</string>
     <string name="stat_collections">Collections</string>
-    <string name="stat_total">Total</string>
-    <string name="stat_approved">Approved</string>
-    <string name="label_name">Name</string>
-    <string name="label_role">Role</string>
     <string name="role_admin">Admin</string>
-    <string name="role_user">User</string>
-    <string name="label_permissions">Permissions</string>
-    <string name="permission_auto_approve">Auto-Approve</string>
-    <string name="permission_manage">Manage</string>
-    <string name="label_movie_quota">Movie quota</string>
-    <string name="label_tv_quota">TV quota</string>
     <string name="label_unlimited">Unlimited</string>
     <string name="time_today">Today</string>
     <string name="time_this_week">This Week</string>
@@ -3184,7 +2938,6 @@
         <item quantity="one">+ %1$d backup route</item>
         <item quantity="other">+ %1$d backup routes</item>
     </plurals>
-    <string name="service_label_seerr">Seerr</string>
     <string name="service_label_abs">ABS</string>
     <string name="service_label_tmdb">TMDB</string>
     <string name="service_label_mdblist">MDBList</string>
@@ -3213,8 +2966,6 @@
     <string name="storage_used_fmt">%1$s used</string>
     <string name="storage_free_fmt">%1$s free</string>
     <string name="storage_percent_used_fmt">%1$d%%</string>
-    <string name="stat_pending">Pending</string>
-    <string name="stat_available">Available</string>
     <string name="stat_items">Items</string>
     <string name="stat_content">Content</string>
     <string name="stat_audiobooks">Audiobooks</string>
@@ -3224,7 +2975,6 @@
     <string name="abs_days_unit">d</string>
 
     <!--Search-->
-    <string name="section_discover_request">Discover &amp; Request</string>
     <string name="section_audiobooks_podcasts">Audiobooks &amp; Podcasts</string>
 
     <!--Special Features - Extra Types (missing)-->
@@ -3267,33 +3017,11 @@
     <string name="notif_action_pause">Pause</string>
 
     <!--ViewModel Error Strings-->
-    <string name="error_invalid_url_format">Invalid URL format</string>
-    <string name="error_email_username_required">Email or username is required</string>
-    <string name="error_password_required">Password is required</string>
-    <string name="error_invalid_credentials">Invalid email or password</string>
-    <string name="jellyseerr_username_from_jellyfin">From your Jellyfin account</string>
-    <string name="jellyseerr_email_hint">Your Seerr account email</string>
-    <string name="jellyseerr_connect_subtitle_found_fmt">Found %1$s. Sign in to enable content requests.</string>
-    <string name="error_invalid_jellyfin_password">Incorrect password for your Jellyfin account.</string>
     <string name="error_no_jellyfin_session">No active Jellyfin session. Sign in to Jellyfin first.</string>
-    <string name="error_seerr_account_setup_failed">Seerr accepted your credentials but could not finish setting up your account. Ask your Seerr administrator to check the server logs.</string>
-    <string name="jellyseerr_quick_connect_button">Sign in with Quick Connect</string>
-    <string name="jellyseerr_quick_connect_description">Sign in using your current Jellyfin session, without entering a password.</string>
-    <string name="jellyseerr_login_divider_or">or</string>
-    <string name="error_seerr_quick_connect_unsupported">This Seerr server is too old for Quick Connect. Seerr 3.4.0 or newer is required.</string>
-    <string name="error_seerr_quick_connect_initiate">Seerr could not start a Quick Connect request. Please try again.</string>
-    <string name="error_seerr_quick_connect_other_server">Seerr is pointed at a different Jellyfin server than the one you are signed in to.</string>
-    <string name="error_seerr_quick_connect_not_approved">Quick Connect request could not be approved. Please try again.</string>
-    <string name="error_seerr_quick_connect_access_denied">Your Jellyfin account has no Seerr account. Ask your Seerr administrator to import it.</string>
     <string name="error_server_connect_failed_fmt">Failed to connect to server: %1$s</string>
     <string name="error_login_failed_fmt">Login failed: %1$s</string>
     <string name="error_abs_server_unreachable">Could not connect. Please verify this is a valid Audiobookshelf server.</string>
     <string name="error_invalid_username_password">Invalid username or password.</string>
-    <string name="error_login_check_credentials">Login failed. Please check your credentials.</string>
-    <string name="error_access_forbidden">Access forbidden. Check your permissions.</string>
-    <string name="error_server_not_found">Server not found. Check your server URL.</string>
-    <string name="error_network_check_connection">Network error. Check your connection.</string>
-    <string name="error_connection_timeout">Connection timeout. Please try again.</string>
     <string name="error_username_required">Username is required</string>
     <string name="error_failed_load_channels">Failed to load channels</string>
     <string name="error_failed_check_livetv">Failed to check Live TV access</string>
@@ -3302,7 +3030,6 @@
     <string name="error_person_not_found">Person not found</string>
     <string name="error_server_url_not_available">Server URL not available</string>
     <string name="error_server_url_required">Server URL is required</string>
-    <string name="error_unexpected_fmt">An unexpected error occurred: %1$s</string>
     <string name="error_not_valid_jellyfin_fmt">Not a valid Jellyfin server: %1$s</string>
     <string name="error_connect_to_server_fmt">Failed to connect to %1$s: %2$s</string>
     <string name="error_server_not_found_login">Server not found. Please login again.</string>
@@ -3311,10 +3038,6 @@
     <string name="error_quick_connect_start">Failed to start Quick Connect. Please try again.</string>
     <string name="error_failed_load_item_fmt">Failed to load item: %1$s</string>
     <string name="error_failed_load_person_fmt">Failed to load person details: %1$s</string>
-    <string name="error_request_update_failed_fmt">Update failed: %1$s</string>
-    <string name="error_request_fail_delete_fmt">Failed to delete: %1$s</string>
-    <string name="error_request_fail_approve_fmt">Approve failed: %1$s</string>
-    <string name="error_request_fail_decline_fmt">Decline failed: %1$s</string>
 
     <!--Admin Actions (ActionButtonsRow / EpisodeDetailOverlay menu)-->
     <string name="cd_admin_manage">Manage</string>
@@ -3752,7 +3475,6 @@
     <string name="home_load_failed">Couldn\'t reach your server. Check your connection and try again.</string>
     <string name="item_error_no_route">Your server isn\'t reachable from this network.</string>
     <string name="service_unreachable_fmt">Can\'t reach %1$s. Showing saved content.</string>
-    <string name="service_name_jellyseerr" translatable="false">Jellyseerr</string>
     <string name="service_name_audiobookshelf" translatable="false">Audiobookshelf</string>
     <string name="item_error_offline">This item isn\'t available offline.</string>
     <string name="item_error_connection">Couldn\'t reach your server. Check your connection and try again.</string>
@@ -3764,50 +3486,13 @@
     <string name="offline_empty_message">We can\'t reach your server right now. Once you\'re back online, anything you download will be available here.</string>
     <string name="websocket_server_restarting">Server is restarting, reconnecting automatically…</string>
     <string name="websocket_server_shutdown">Server has shut down</string>
-    <string name="services_hub_title">Connect services</string>
-    <string name="services_hub_finish_go_to_app">Go to app</string>
-    <string name="services_hub_finish_done">Done</string>
-    <string name="services_hub_welcome_named">You\'re connected to %1$s.</string>
-    <string name="services_hub_welcome">You\'re connected.</string>
-    <string name="services_hub_welcome_subtitle">Add anything else? Everything here is optional.</string>
-    <string name="services_hub_tile_remote">Remote access</string>
-    <string name="services_hub_tile_ratings">API keys</string>
-    <string name="services_hub_status_connected">Connected</string>
-    <string name="services_hub_status_added">Added</string>
-    <string name="services_hub_status_not_set_up">Not set up</string>
-    <string name="services_hub_status_ratings_count">%1$d of %2$d</string>
-    <string name="services_hub_more_servers">Add more servers or accounts</string>
-    <string name="services_hub_editor_empty">Select a service to manage.</string>
-    <string name="services_hub_editor_title_seerr">Seerr</string>
-    <string name="seerr_watchlist_sync_title">Sync watchlists</string>
-    <string name="seerr_watchlist_sync_summary">Adding or removing a movie or show on your Jellyfin watchlist also updates your Seerr watchlist, and the other way round. Only for this profile.</string>
-    <string name="services_hub_editor_title_abs">Audiobookshelf addresses</string>
-    <string name="services_hub_editor_title_jellyfin">Server addresses</string>
-    <string name="services_hub_editor_title_ratings">API keys</string>
-    <string name="services_hub_address_hint">These are different ways to reach the same %1$s - home Wi-Fi, remote, or VPN. Adding one here doesn\'t add a new server.</string>
-    <string name="services_hub_address_service_seerr">Seerr</string>
-    <string name="services_hub_address_service_abs">Audiobookshelf server</string>
-    <string name="services_hub_address_service_jellyfin">server</string>
-    <string name="services_hub_address_primary">PRIMARY</string>
-    <string name="services_hub_add_address_placeholder">Add another address…</string>
-    <string name="services_hub_action_verify">Verify</string>
-    <string name="services_hub_action_edit">Edit</string>
-    <string name="services_hub_ratings_intro">Add API keys to show IMDb, Rotten Tomatoes, and TMDb ratings, and popular tracks from Last.fm in music.</string>
-    <string name="lastfm_key_meta">Popular tracks</string>
-    <string name="services_hub_disconnect_title">Disconnect %1$s?</string>
-    <string name="services_hub_disconnect_message">You can reconnect anytime from here.</string>
-    <string name="services_hub_remote_error_no_server">No active server.</string>
-    <string name="services_hub_remote_error_different_server">That address belongs to a different server.</string>
-    <string name="services_hub_remote_error_unreachable">Couldn\'t reach that address.</string>
     <string name="local_network_permission_title">Local network access</string>
     <string name="local_network_permission_needed">Local network access is required to discover and connect to servers on your network.</string>
     <string name="local_network_permission_grant">Grant permission</string>
     <string name="local_network_permission_offline_body">Jellyfin can\'t reach your server because local network access is turned off. Grant it to reconnect.</string>
     <string name="local_network_permission_settings">Open settings</string>
     <string name="local_network_permission_discovery_body">No servers were found. Grant local network access so Jellyfin can search your network.</string>
-    <string name="error_address_different_jellyseerr">That address belongs to a different Seerr server.</string>
     <string name="error_address_different_audiobookshelf">That address belongs to a different Audiobookshelf server.</string>
-    <string name="error_verify_jellyseerr_failed">Could not verify Seerr server at this address.</string>
     <string name="error_verify_audiobookshelf_failed">Could not verify Audiobookshelf server at this address.</string>
     <string name="unverified_address_title">Can\'t confirm this server</string>
     <string name="unverified_address_message">We reached a server at %1$s, but couldn\'t confirm it\'s the same one you\'re signed in to. Add it anyway?</string>

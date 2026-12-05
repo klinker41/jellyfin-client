@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import com.makd.afinity.ui.theme.isDarkSurface
 
-internal val JellyseerrColor = Color(0xFFA88AFA)
 internal val AudiobookshelfColor = Color(0xFFCD9E46)
 internal val tmdbColor = Color(0xFF3CBEC9)
 internal val mdblistColor = Color(0xFF4283C9)

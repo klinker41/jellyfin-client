@@ -42,7 +42,6 @@ fun NavigationDrawerScreenshotTest() {
                     isOffline = false,
                     favoritesCount = 2,
                     watchlistCount = 0,
-                    isJellyseerrAuthenticated = false,
                     isAudiobookshelfAuthenticated = true,
                     hasLiveTvAccess = true,
                     librariesInDrawer = false,

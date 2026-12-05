@@ -93,12 +93,6 @@ constructor(@param:ApplicationContext private val context: Context) : SecurePref
         }
     }
 
-    @Volatile private var cachedJellyseerrUrl: String? = null
-
-    @Volatile private var cachedJellyseerrCookie: String? = null
-
-    @Volatile private var cachedJellyseerrUsername: String? = null
-
     @Volatile private var cachedAudiobookshelfUrl: String? = null
 
     @Volatile private var cachedAudiobookshelfToken: String? = null
@@ -227,9 +221,6 @@ constructor(@param:ApplicationContext private val context: Context) : SecurePref
         context.dataStore.edit { it.clear() }
         cachedJellyfinToken = null
         cachedJellyfinServerUrl = null
-        cachedJellyseerrUrl = null
-        cachedJellyseerrCookie = null
-        cachedJellyseerrUsername = null
         cachedAudiobookshelfUrl = null
         cachedAudiobookshelfToken = null
         cachedAudiobookshelfUserId = null
@@ -240,109 +231,6 @@ constructor(@param:ApplicationContext private val context: Context) : SecurePref
         _authenticationState.value = false
         Timber.d("Cleared all secure data")
     }
-
-    private fun getJellyseerrKey(
-        prefix: String,
-        serverId: String,
-        userId: UUID,
-    ): Preferences.Key<String> {
-        return stringPreferencesKey("${prefix}_${serverId}_$userId")
-    }
-
-    override suspend fun saveJellyseerrAuthForUser(
-        jellyfinServerId: String,
-        jellyfinUserId: UUID,
-        url: String,
-        cookie: String,
-        username: String,
-    ) {
-        context.dataStore.edit { prefs ->
-            prefs[getJellyseerrKey("jsr_url", jellyfinServerId, jellyfinUserId)] = encrypt(url)
-            prefs[getJellyseerrKey("jsr_cookie", jellyfinServerId, jellyfinUserId)] =
-                encrypt(cookie)
-            prefs[getJellyseerrKey("jsr_user", jellyfinServerId, jellyfinUserId)] =
-                encrypt(username)
-        }
-
-        cachedJellyseerrUrl = url
-        cachedJellyseerrCookie = cookie
-        cachedJellyseerrUsername = username
-
-        Timber.d("Saved Jellyseerr auth for user $jellyfinUserId on server $jellyfinServerId")
-    }
-
-    override suspend fun switchJellyseerrContext(
-        jellyfinServerId: String,
-        jellyfinUserId: UUID,
-    ): Boolean {
-        return withContext(Dispatchers.IO) {
-            val prefs = context.dataStore.data.first()
-
-            val urlKey = getJellyseerrKey("jsr_url", jellyfinServerId, jellyfinUserId)
-            val cookieKey = getJellyseerrKey("jsr_cookie", jellyfinServerId, jellyfinUserId)
-            val userKey = getJellyseerrKey("jsr_user", jellyfinServerId, jellyfinUserId)
-
-            val url = decrypt(prefs[urlKey])
-            val cookie = decrypt(prefs[cookieKey])
-            val username = decrypt(prefs[userKey])
-
-            cachedJellyseerrUrl = url
-            cachedJellyseerrCookie = cookie
-            cachedJellyseerrUsername = username
-
-            Timber.d(
-                "Switched Jellyseerr context. Valid: ${!url.isNullOrBlank() && !cookie.isNullOrBlank()}",
-            )
-
-            !url.isNullOrBlank() && !cookie.isNullOrBlank()
-        }
-    }
-
-    override fun clearActiveJellyseerrCache() {
-        cachedJellyseerrUrl = null
-        cachedJellyseerrCookie = null
-        cachedJellyseerrUsername = null
-    }
-
-    override suspend fun getJellyseerrAuthForUser(
-        jellyfinServerId: String,
-        jellyfinUserId: UUID,
-    ): Triple<String?, String?, String?> {
-        return withContext(Dispatchers.IO) {
-            val prefs = context.dataStore.data.first()
-            val url = decrypt(prefs[getJellyseerrKey("jsr_url", jellyfinServerId, jellyfinUserId)])
-            val cookie =
-                decrypt(prefs[getJellyseerrKey("jsr_cookie", jellyfinServerId, jellyfinUserId)])
-            val user =
-                decrypt(prefs[getJellyseerrKey("jsr_user", jellyfinServerId, jellyfinUserId)])
-            Triple(url, cookie, user)
-        }
-    }
-
-    override suspend fun clearJellyseerrAuthForUser(
-        jellyfinServerId: String,
-        jellyfinUserId: UUID,
-    ) {
-        context.dataStore.edit { prefs ->
-            prefs.remove(getJellyseerrKey("jsr_url", jellyfinServerId, jellyfinUserId))
-            prefs.remove(getJellyseerrKey("jsr_cookie", jellyfinServerId, jellyfinUserId))
-            prefs.remove(getJellyseerrKey("jsr_user", jellyfinServerId, jellyfinUserId))
-        }
-    }
-
-    override suspend fun saveJellyseerrServerUrl(url: String) {
-        cachedJellyseerrUrl = url
-    }
-
-    override suspend fun getJellyseerrServerUrl(): String? = cachedJellyseerrUrl
-
-    override fun getCachedJellyseerrServerUrl(): String? = cachedJellyseerrUrl
-
-    override fun updateCachedJellyseerrServerUrl(url: String) {
-        cachedJellyseerrUrl = url
-    }
-
-    override fun getCachedJellyseerrCookie(): String? = cachedJellyseerrCookie
 
     private suspend fun getDecryptedString(key: Preferences.Key<String>): String? {
         return withContext(Dispatchers.IO) {

@@ -233,6 +233,11 @@ class DatabaseMigrationsRobolectricTest {
                     assertTrue(
                         listColumns(db, "sources").containsAll(listOf("bitrate", "container")),
                     )
+                    assertFalse(tableExists(db, "jellyseerr_requests"))
+                    assertFalse(tableExists(db, "jellyseerr_config"))
+                    assertFalse(tableExists(db, "jellyseerr_addresses"))
+                    assertFalse(tableExists(db, "jellyseerr_discover_filters"))
+                    assertFalse(tableExists(db, "seerr_artwork"))
                 }
 
             // Open through Room to trigger Room's full v91 schema validation and query migrated
@@ -455,6 +460,11 @@ class DatabaseMigrationsRobolectricTest {
                 assertFalse(tableExists(db, "watchlist"))
                 assertFalse(tableExists(db, "library_cache"))
                 assertFalse(tableExists(db, "studio_cache"))
+                assertFalse(tableExists(db, "jellyseerr_requests"))
+                assertFalse(tableExists(db, "jellyseerr_config"))
+                assertFalse(tableExists(db, "jellyseerr_addresses"))
+                assertFalse(tableExists(db, "jellyseerr_discover_filters"))
+                assertFalse(tableExists(db, "seerr_artwork"))
                 assertTrue(listIndices(db, "movies").contains("idx_movies_server"))
                 assertTrue(listIndices(db, "episodes").contains("idx_episodes_server"))
                 assertTrue(listIndices(db, "userdata").contains("idx_userdata_server_user"))

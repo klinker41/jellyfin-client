@@ -55,9 +55,6 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.common.DetailLayout
 import com.makd.afinity.data.models.common.EpisodeLayout
 import com.makd.afinity.data.models.download.DownloadInfo
-import com.makd.afinity.data.models.external.ExternalTitles
-import com.makd.afinity.data.models.jellyseerr.MediaStatus
-import com.makd.afinity.data.models.jellyseerr.SearchResultItem
 import com.makd.afinity.data.models.mdblist.MdbListRating
 import com.makd.afinity.data.models.mdblist.MdbListRatingBadges
 import com.makd.afinity.data.models.media.AfinityBoxSet
@@ -140,7 +137,6 @@ fun ItemDetailScreen(
     onSeriesClick: (String) -> Unit,
     onSeasonClick: (AfinitySeason) -> Unit,
     onPersonClick: (String) -> Unit,
-    onNavigateToSeerrMedia: (SearchResultItem) -> Unit,
     onMusicArtistClick: (String) -> Unit,
     onMusicAlbumClick: (String) -> Unit,
     onEditMetadataClick: (String) -> Unit,
@@ -249,26 +245,6 @@ fun ItemDetailScreen(
             }
         }
 
-    val missingCollectionParts =
-        remember(uiState.collectionParts, uiState.boxSetItems) {
-            val parts = uiState.collectionParts
-            if (parts == null || uiState.boxSetItems.isEmpty()) return@remember null
-            val owned =
-                uiState.boxSetItems.mapNotNullTo(HashSet()) {
-                    it.providerIds?.get("Tmdb")?.toIntOrNull()
-                }
-            val missing =
-                parts.items
-                    .filterNot {
-                        it.id in owned || it.mediaInfo?.status == MediaStatus.AVAILABLE.value
-                    }
-                    .sortedWith(
-                        compareBy<SearchResultItem> { it.releaseDate.isNullOrBlank() }
-                            .thenBy { it.releaseDate },
-                    )
-            if (missing.isEmpty()) null else parts.copy(items = missing)
-        }
-
     val isLandscape = isLandscapeWindow()
     val lazyListState = rememberLazyListState()
     val topBarBlurState = rememberDetailTopBarBlurState(lazyListState, hasHeroSlot = !isLandscape)
@@ -317,7 +293,6 @@ fun ItemDetailScreen(
                             containingBoxSets = uiState.containingBoxSets,
                             similarItems = uiState.similarItems,
                             relatedRows = relatedRows,
-                            missingCollectionParts = missingCollectionParts,
                             nextEpisode = nextEpisode,
                             baseUrl = viewModel.getBaseUrl(),
                             specialFeatures = uiState.extras,
@@ -381,7 +356,6 @@ fun ItemDetailScreen(
                             onSeriesClick = onSeriesClick,
                             onSeasonClick = onSeasonClick,
                             onPersonClick = onPersonClick,
-                            onNavigateToSeerrMedia = onNavigateToSeerrMedia,
                             onMusicArtistClick = onMusicArtistClick,
                             onMusicAlbumClick = onMusicAlbumClick,
                             onEditMetadataClick = onEditMetadataClick,
@@ -584,7 +558,6 @@ private fun ItemDetailContent(
     containingBoxSets: List<AfinityBoxSet>,
     similarItems: List<AfinityItem>,
     relatedRows: List<RelatedRow>,
-    missingCollectionParts: ExternalTitles?,
     nextEpisode: AfinityEpisode?,
     baseUrl: String,
     specialFeatures: List<AfinityItem>,
@@ -620,7 +593,6 @@ private fun ItemDetailContent(
     onSeriesClick: (String) -> Unit,
     onSeasonClick: (AfinitySeason) -> Unit,
     onPersonClick: (String) -> Unit,
-    onNavigateToSeerrMedia: (SearchResultItem) -> Unit,
     onMusicArtistClick: (String) -> Unit,
     onMusicAlbumClick: (String) -> Unit,
     onEditMetadataClick: (String) -> Unit,
@@ -649,7 +621,6 @@ private fun ItemDetailContent(
             containingBoxSets = containingBoxSets,
             similarItems = similarItems,
             relatedRows = relatedRows,
-            missingCollectionParts = missingCollectionParts,
             nextEpisode = nextEpisode,
             baseUrl = baseUrl,
             specialFeatures = specialFeatures,
@@ -685,7 +656,6 @@ private fun ItemDetailContent(
             onSeriesClick = onSeriesClick,
             onSeasonClick = onSeasonClick,
             onPersonClick = onPersonClick,
-            onNavigateToSeerrMedia = onNavigateToSeerrMedia,
             onMusicArtistClick = onMusicArtistClick,
             onMusicAlbumClick = onMusicAlbumClick,
             onEditMetadataClick = onEditMetadataClick,
@@ -714,7 +684,6 @@ private fun ItemDetailContent(
             containingBoxSets = containingBoxSets,
             similarItems = similarItems,
             relatedRows = relatedRows,
-            missingCollectionParts = missingCollectionParts,
             nextEpisode = nextEpisode,
             baseUrl = baseUrl,
             specialFeatures = specialFeatures,
@@ -750,7 +719,6 @@ private fun ItemDetailContent(
             onSeriesClick = onSeriesClick,
             onSeasonClick = onSeasonClick,
             onPersonClick = onPersonClick,
-            onNavigateToSeerrMedia = onNavigateToSeerrMedia,
             onMusicArtistClick = onMusicArtistClick,
             onMusicAlbumClick = onMusicAlbumClick,
             onEditMetadataClick = onEditMetadataClick,
@@ -782,7 +750,6 @@ private fun LandscapeItemDetailContent(
     containingBoxSets: List<AfinityBoxSet>,
     similarItems: List<AfinityItem>,
     relatedRows: List<RelatedRow>,
-    missingCollectionParts: ExternalTitles?,
     nextEpisode: AfinityEpisode?,
     baseUrl: String,
     specialFeatures: List<AfinityItem>,
@@ -818,7 +785,6 @@ private fun LandscapeItemDetailContent(
     onSeriesClick: (String) -> Unit,
     onSeasonClick: (AfinitySeason) -> Unit,
     onPersonClick: (String) -> Unit,
-    onNavigateToSeerrMedia: (SearchResultItem) -> Unit,
     onMusicArtistClick: (String) -> Unit,
     onMusicAlbumClick: (String) -> Unit,
     onEditMetadataClick: (String) -> Unit,
@@ -1061,7 +1027,6 @@ private fun LandscapeItemDetailContent(
                 containingBoxSets = containingBoxSets,
                 similarItems = similarItems,
                 relatedRows = relatedRows,
-                missingCollectionParts = missingCollectionParts,
                 nextEpisode = nextEpisode,
                 baseUrl = baseUrl,
                 specialFeatures = specialFeatures,
@@ -1081,7 +1046,6 @@ private fun LandscapeItemDetailContent(
                 onItemClick = onItemClick,
                 onSeasonClick = onSeasonClick,
                 onPersonClick = if (isOffline) null else onPersonClick,
-                onNavigateToSeerrMedia = onNavigateToSeerrMedia,
                 onMusicArtistClick = if (isOffline) null else onMusicArtistClick,
                 onMusicAlbumClick = if (isOffline) null else onMusicAlbumClick,
                 viewModel = viewModel,
@@ -1110,7 +1074,6 @@ private fun PortraitItemDetailContent(
     containingBoxSets: List<AfinityBoxSet>,
     similarItems: List<AfinityItem>,
     relatedRows: List<RelatedRow>,
-    missingCollectionParts: ExternalTitles?,
     nextEpisode: AfinityEpisode?,
     baseUrl: String,
     specialFeatures: List<AfinityItem>,
@@ -1146,7 +1109,6 @@ private fun PortraitItemDetailContent(
     onSeriesClick: (String) -> Unit,
     onSeasonClick: (AfinitySeason) -> Unit,
     onPersonClick: (String) -> Unit,
-    onNavigateToSeerrMedia: (SearchResultItem) -> Unit,
     onMusicArtistClick: (String) -> Unit,
     onMusicAlbumClick: (String) -> Unit,
     onEditMetadataClick: (String) -> Unit,
@@ -1369,7 +1331,6 @@ private fun PortraitItemDetailContent(
                 containingBoxSets = containingBoxSets,
                 similarItems = similarItems,
                 relatedRows = relatedRows,
-                missingCollectionParts = missingCollectionParts,
                 nextEpisode = nextEpisode,
                 baseUrl = baseUrl,
                 specialFeatures = specialFeatures,
@@ -1389,7 +1350,6 @@ private fun PortraitItemDetailContent(
                 onItemClick = onItemClick,
                 onSeasonClick = onSeasonClick,
                 onPersonClick = if (isOffline) null else onPersonClick,
-                onNavigateToSeerrMedia = onNavigateToSeerrMedia,
                 onMusicArtistClick = if (isOffline) null else onMusicArtistClick,
                 onMusicAlbumClick = if (isOffline) null else onMusicAlbumClick,
                 viewModel = viewModel,
@@ -1457,7 +1417,6 @@ private fun LazyListScope.typeSpecificItems(
     containingBoxSets: List<AfinityBoxSet>,
     similarItems: List<AfinityItem>,
     relatedRows: List<RelatedRow>,
-    missingCollectionParts: ExternalTitles?,
     nextEpisode: AfinityEpisode?,
     baseUrl: String,
     specialFeatures: List<AfinityItem>,
@@ -1477,7 +1436,6 @@ private fun LazyListScope.typeSpecificItems(
     onItemClick: (AfinityItem) -> Unit,
     onSeasonClick: (AfinitySeason) -> Unit,
     onPersonClick: ((String) -> Unit)?,
-    onNavigateToSeerrMedia: (SearchResultItem) -> Unit,
     onMusicArtistClick: ((String) -> Unit)?,
     onMusicAlbumClick: ((String) -> Unit)?,
     viewModel: ItemDetailViewModel,
@@ -1623,8 +1581,6 @@ private fun LazyListScope.typeSpecificItems(
                 onArtistClick = onMusicArtistClick,
                 onTrackFavorite = { track -> viewModel.toggleBoxSetTrackFavorite(track.id) },
                 onRetry = { viewModel.retryBoxSetItems() },
-                missingParts = missingCollectionParts,
-                onMissingPartClick = onNavigateToSeerrMedia,
                 widthSizeClass = widthSizeClass,
                 horizontalPadding = horizontalPadding,
                 detailLayout = detailLayout,

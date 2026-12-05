@@ -9,11 +9,9 @@ import com.makd.afinity.core.AppConstants
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.network.AudiobookshelfApiService
 import com.makd.afinity.data.network.AudnexusApiService
-import com.makd.afinity.data.network.JellyseerrApiService
 import com.makd.afinity.data.network.LastFmApiService
 import com.makd.afinity.data.network.MdbListApiService
 import com.makd.afinity.data.network.OmdbApiService
-import com.makd.afinity.data.network.SeerrCookieJar
 import com.makd.afinity.data.network.SubtitleDbApiService
 import com.makd.afinity.data.network.TmdbApiService
 import com.makd.afinity.data.network.WikidataApiService
@@ -31,7 +29,6 @@ import java.io.File
 import java.io.IOException
 import java.net.Inet4Address
 import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
@@ -71,8 +68,6 @@ import timber.log.Timber
 @Qualifier @Retention(AnnotationRetention.BINARY) annotation class ImageClient
 
 @Qualifier @Retention(AnnotationRetention.BINARY) annotation class GitHubClient
-
-@Qualifier @Retention(AnnotationRetention.BINARY) annotation class JellyseerrClient
 
 @Qualifier @Retention(AnnotationRetention.BINARY) annotation class AudiobookshelfRetrofit
 
@@ -446,127 +441,11 @@ object NetworkModule {
         }
     }
 
-    @Provides
-    @Singleton
-    @JellyseerrClient
-    fun provideJellyseerrOkHttpClient(
-        baseOkHttpClient: OkHttpClient,
-        securePreferencesRepository: SecurePreferencesRepository,
-        seerrCookieJar: SeerrCookieJar,
-    ): OkHttpClient {
-        val csrfSeedClient =
-            baseOkHttpClient
-                .newBuilder()
-                .cookieJar(seerrCookieJar)
-                .connectTimeout(10, TimeUnit.SECONDS)
-                .readTimeout(10, TimeUnit.SECONDS)
-                .callTimeout(15, TimeUnit.SECONDS)
-                .build()
-        val csrfNotRequiredHosts = ConcurrentHashMap.newKeySet<String>()
-
-        return baseOkHttpClient
-            .newBuilder()
-            .cookieJar(seerrCookieJar)
-            .addInterceptor { chain ->
-                val originalRequest = chain.request()
-
-                val currentBaseUrl =
-                    resolveDynamicBaseUrl(
-                        securePreferencesRepository.getCachedJellyseerrServerUrl(),
-                        "Jellyseerr server URL not configured. Please configure the server URL first.",
-                    )
-
-                val baseHttpUrl =
-                    currentBaseUrl.toHttpUrlOrNull()
-                        ?: throw IOException("Failed to parse Jellyseerr URL")
-
-                val isLoginRequest =
-                    originalRequest.url.encodedPath.let {
-                        it.endsWith("/auth/local") || it.endsWith("/auth/jellyfin")
-                    }
-
-                if (isLoginRequest) {
-                    seerrCookieJar.clear(baseHttpUrl.host)
-                } else {
-                    seerrCookieJar.preloadSessionCookie(
-                        baseHttpUrl,
-                        securePreferencesRepository.getCachedJellyseerrCookie(),
-                    )
-                }
-
-                val newUrl = baseHttpUrl.rewriteWithRequestPathAndQuery(originalRequest)
-
-                val isMutating = originalRequest.method in listOf("POST", "PUT", "DELETE", "PATCH")
-
-                if (
-                    isMutating &&
-                        !seerrCookieJar.hasXsrfToken(baseHttpUrl.host) &&
-                        baseHttpUrl.host !in csrfNotRequiredHosts
-                ) {
-                    val seedUrl =
-                        baseHttpUrl.newBuilder().addPathSegments("api/v1/settings/public").build()
-                    try {
-                        csrfSeedClient
-                            .newCall(Request.Builder().url(seedUrl).get().build())
-                            .execute()
-                            .close()
-                        if (!seerrCookieJar.hasXsrfToken(baseHttpUrl.host)) {
-                            csrfNotRequiredHosts.add(baseHttpUrl.host)
-                        }
-                    } catch (e: Exception) {
-                        Timber.w(e, "Jellyseerr: CSRF seed failed for $currentBaseUrl")
-                    }
-                }
-
-                val newRequest =
-                    originalRequest
-                        .newBuilder()
-                        .url(newUrl)
-                        .apply {
-                            addHeader("Content-Type", "application/json")
-                            header("User-Agent", apiUserAgent)
-                            seerrCookieJar.getXsrfToken(baseHttpUrl.host)?.let {
-                                addHeader("XSRF-TOKEN", it)
-                            }
-                        }
-                        .build()
-
-                val response = chain.proceed(newRequest)
-
-                if (response.code == 403) {
-                    seerrCookieJar.clear(baseHttpUrl.host)
-                    if (isMutating) csrfNotRequiredHosts.remove(baseHttpUrl.host)
-                }
-
-                response
-            }
-            .build()
-    }
-
-    private val jellyseerrJson = Json {
+    private val externalApiJson = Json {
         ignoreUnknownKeys = true
         isLenient = true
         encodeDefaults = true
         coerceInputValues = true
-    }
-
-    @Provides
-    @Singleton
-    fun provideJellyseerrRetrofit(@JellyseerrClient okHttpClient: OkHttpClient): Retrofit {
-        val contentType = "application/json".toMediaType()
-        val baseUrl = "http://placeholder.jellyseerr/"
-
-        return Retrofit.Builder()
-            .baseUrl(baseUrl)
-            .client(okHttpClient)
-            .addConverterFactory(jellyseerrJson.asConverterFactory(contentType))
-            .build()
-    }
-
-    @Provides
-    @Singleton
-    fun provideJellyseerrApiService(retrofit: Retrofit): JellyseerrApiService {
-        return retrofit.create(JellyseerrApiService::class.java)
     }
 
     private val absTokenRefreshLock = Any()
@@ -769,7 +648,7 @@ object NetworkModule {
         return Retrofit.Builder()
             .baseUrl("https://api.themoviedb.org/")
             .client(tmdbClient)
-            .addConverterFactory(jellyseerrJson.asConverterFactory(contentType))
+            .addConverterFactory(externalApiJson.asConverterFactory(contentType))
             .build()
     }
 
@@ -788,7 +667,7 @@ object NetworkModule {
         return Retrofit.Builder()
             .baseUrl("https://api.mdblist.com/")
             .client(baseOkHttpClient)
-            .addConverterFactory(jellyseerrJson.asConverterFactory(contentType))
+            .addConverterFactory(externalApiJson.asConverterFactory(contentType))
             .build()
     }
 

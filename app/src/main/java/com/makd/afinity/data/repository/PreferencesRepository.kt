@@ -244,10 +244,6 @@ interface PreferencesRepository {
 
     fun getSideSheetEnabledFlow(): Flow<Boolean>
 
-    suspend fun setOnboardingFirstRunDone(done: Boolean)
-
-    suspend fun getOnboardingFirstRunDone(): Boolean
-
     suspend fun setHomeSortByDateAdded(sortByDateAdded: Boolean)
 
     suspend fun getHomeSortByDateAdded(): Boolean
@@ -445,12 +441,6 @@ interface PreferencesRepository {
     suspend fun getWikidataEnabled(serverId: String, userId: String): Boolean
 
     fun getWikidataEnabledFlow(serverId: String, userId: String): Flow<Boolean>
-
-    suspend fun setSeerrWatchlistSync(serverId: String, userId: String, enabled: Boolean)
-
-    suspend fun getSeerrWatchlistSync(serverId: String, userId: String): Boolean
-
-    fun getSeerrWatchlistSyncFlow(serverId: String, userId: String): Flow<Boolean>
 
     suspend fun setSubtitleDbEnabled(serverId: String, userId: String, enabled: Boolean)
 

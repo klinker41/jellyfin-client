@@ -25,8 +25,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.data.models.common.DetailLayout
-import com.makd.afinity.data.models.external.ExternalTitles
-import com.makd.afinity.data.models.jellyseerr.SearchResultItem
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.AfinityBook
 import com.makd.afinity.data.models.media.AfinityBoxSet
@@ -50,7 +48,6 @@ import com.makd.afinity.ui.components.MediaItemCard
 import com.makd.afinity.ui.favorites.FavoriteTrackCard
 import com.makd.afinity.ui.item.BoxSetLoad
 import com.makd.afinity.ui.item.components.shared.DetailSectionTitle
-import com.makd.afinity.ui.item.components.shared.ExternalTitlesSection
 import com.makd.afinity.ui.item.components.shared.baseMediaDetailItems
 import com.makd.afinity.ui.item.components.shared.detailItem
 import com.makd.afinity.ui.item.components.shared.detailRowItem
@@ -74,8 +71,6 @@ fun LazyListScope.boxSetDetailItems(
     onArtistClick: ((String) -> Unit)?,
     onTrackFavorite: (AfinityTrack) -> Unit,
     onRetry: () -> Unit,
-    missingParts: ExternalTitles?,
-    onMissingPartClick: (SearchResultItem) -> Unit,
     widthSizeClass: WindowWidthSizeClass,
     horizontalPadding: Dp,
     detailLayout: DetailLayout,
@@ -201,17 +196,6 @@ fun LazyListScope.boxSetDetailItems(
         if (tracks.isNotEmpty()) {
             detailRowItem("boxset_tracks") {
                 BoxSetTracksSection(tracks = tracks, onTrackFavorite = onTrackFavorite)
-            }
-        }
-
-        if (missingParts != null) {
-            detailRowItem("boxset_missing") {
-                ExternalTitlesSection(
-                    title = stringResource(R.string.not_in_library_title),
-                    titles = missingParts,
-                    onSeerrItemClick = onMissingPartClick,
-                    cardWidth = widthSizeClass.portraitWidth,
-                )
             }
         }
     }

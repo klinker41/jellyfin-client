@@ -81,7 +81,6 @@ fun AppNavigationDrawerContent(
     isOffline: Boolean,
     favoritesCount: Int,
     watchlistCount: Int,
-    isJellyseerrAuthenticated: Boolean,
     isAudiobookshelfAuthenticated: Boolean,
     hasLiveTvAccess: Boolean,
     librariesInDrawer: Boolean,
@@ -108,7 +107,6 @@ fun AppNavigationDrawerContent(
         isOffline = isOffline,
         favoritesCount = favoritesCount,
         watchlistCount = watchlistCount,
-        isJellyseerrAuthenticated = isJellyseerrAuthenticated,
         isAudiobookshelfAuthenticated = isAudiobookshelfAuthenticated,
         hasLiveTvAccess = hasLiveTvAccess,
         librariesInDrawer = librariesInDrawer,
@@ -139,7 +137,6 @@ fun AppNavigationDrawerContent(
     isOffline: Boolean,
     favoritesCount: Int,
     watchlistCount: Int,
-    isJellyseerrAuthenticated: Boolean,
     isAudiobookshelfAuthenticated: Boolean,
     hasLiveTvAccess: Boolean,
     librariesInDrawer: Boolean,
@@ -377,7 +374,6 @@ fun AppNavigationDrawerContent(
                                 destination == Destination.LIBRARIES -> librariesInDrawer
                                 destination == Destination.FAVORITES -> favoritesCount > 0
                                 destination == Destination.WATCHLIST -> watchlistCount > 0
-                                destination == Destination.REQUESTS -> isJellyseerrAuthenticated
                                 destination == Destination.AUDIOBOOKS ->
                                     isAudiobookshelfAuthenticated
                                 destination == Destination.LIVE_TV -> hasLiveTvAccess

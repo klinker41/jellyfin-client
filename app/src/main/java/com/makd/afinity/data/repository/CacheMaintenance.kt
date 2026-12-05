@@ -31,7 +31,6 @@ enum class CacheKind {
     PERSON_DETAILS,
     ITEM_METADATA,
     JELLYFIN_STATS,
-    JELLYSEERR_REQUESTS,
     AUDIOBOOKSHELF,
     AUDIBLE_RATINGS,
 }
@@ -47,7 +46,6 @@ enum class CacheSection {
     VIDEO,
     NETWORK,
     JELLYFIN_METADATA,
-    JELLYSEERR,
     AUDIOBOOKSHELF;
 
     val stores: Set<CacheStore>
@@ -71,7 +69,6 @@ enum class CacheSection {
                         CacheKind.ITEM_METADATA,
                         CacheKind.JELLYFIN_STATS,
                     )
-                JELLYSEERR -> setOf(CacheKind.JELLYSEERR_REQUESTS)
                 AUDIOBOOKSHELF -> setOf(CacheKind.AUDIOBOOKSHELF, CacheKind.AUDIBLE_RATINGS)
                 else -> emptySet()
             }
@@ -110,7 +107,6 @@ constructor(
     private val videoCacheCleaner: VideoCacheCleaner,
     private val okHttpClient: OkHttpClient,
     @param:GitHubClient private val gitHubOkHttpClient: OkHttpClient,
-    private val jellyseerrRepository: JellyseerrRepository,
     private val audiobookshelfRepository: AudiobookshelfRepository,
     private val deletedItemsRepository: DeletedItemsRepository,
 ) {
@@ -135,10 +131,6 @@ constructor(
                     CacheKind.GENRES to { database.genreCacheDao().cachedEntryCount() },
                     CacheKind.PEOPLE to { database.topPeopleDao().cachedEntryCount() },
                     CacheKind.PERSON_DETAILS to { database.personSectionDao().cachedEntryCount() },
-                    CacheKind.JELLYSEERR_REQUESTS to
-                        {
-                            database.jellyseerrDao().cachedEntryCount()
-                        },
                     CacheKind.AUDIOBOOKSHELF to { database.audiobookshelfDao().cachedEntryCount() },
                     CacheKind.ITEM_METADATA to
                         {
@@ -199,13 +191,6 @@ constructor(
                     .onFailure { Timber.e(it, "Failed to clear server storage cache") }
                 runCatching { deletedItemsRepository.clear() }
                     .onFailure { Timber.e(it, "Failed to clear deleted item tombstones") }
-            }
-
-            if (CacheSection.JELLYSEERR in sections) {
-                runCatching { database.jellyseerrDao().deleteAllRequests() }
-                    .onFailure { Timber.e(it, "Failed to clear Jellyseerr requests") }
-                runCatching { jellyseerrRepository.clearCachedSettings() }
-                    .onFailure { Timber.e(it, "Failed to clear Jellyseerr settings cache") }
             }
 
             if (CacheSection.AUDIOBOOKSHELF in sections) {

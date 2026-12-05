@@ -60,7 +60,7 @@ data class AdminDeviceGroup(
         get() = entries.filterNot { it.isThisDevice }.map { it.id }
 }
 
-private val serviceApps = listOf("seerr", "home assistant", "jellystat", "streamystats")
+private val serviceApps = listOf("home assistant", "jellystat", "streamystats")
 private val musicApps = listOf("finamp", "symfonium", "feishin", "sonixd", "jellify", "amcfy")
 private val browserNames = listOf("chrome", "firefox", "safari", "edge", "opera", "brave")
 private val tvWords =

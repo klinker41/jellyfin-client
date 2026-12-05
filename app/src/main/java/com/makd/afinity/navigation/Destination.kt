@@ -43,12 +43,6 @@ enum class Destination(
         selectedIconRes = R.drawable.ic_bookmarks_filled,
         unselectedIconRes = R.drawable.ic_bookmarks,
     ),
-    REQUESTS(
-        route = "requests",
-        titleRes = R.string.requests_title,
-        selectedIconRes = R.drawable.ic_plus_filled,
-        unselectedIconRes = R.drawable.ic_plus,
-    ),
     AUDIOBOOKS(
         route = "audiobookshelf/libraries",
         titleRes = R.string.nav_audiobooks,
@@ -95,19 +89,14 @@ enum class Destination(
             return "live_tv/channel/$channelId"
         }
 
-        const val FILTERED_MEDIA_ROUTE =
-            "filtered_media/{filterType}/{filterId}/{filterName}?filterData={filterData}"
         const val FAVORITES_CATEGORY_ROUTE = "favorites_category/{category}"
         const val WATCHLIST_CATEGORY_ROUTE = "watchlist_category/{category}"
         const val DOWNLOADED_CATEGORY_ROUTE = "downloaded_category/{category}"
-        const val SEERR_MEDIA_ROUTE =
-            "seerr_media/{seerrMediaType}/{seerrTmdbId}?seerrTitle={seerrTitle}&seerrBackdrop={seerrBackdrop}&seerrPoster={seerrPoster}"
         const val SERVER_MANAGEMENT_ROUTE = "server_management"
         const val ADD_EDIT_SERVER_ROUTE = "add_edit_server?serverId={serverId}"
 
         const val SPLASH_ROUTE = "splash"
         const val LOGIN_ROUTE = "login?serverUrl={serverUrl}"
-        const val SERVICES_HUB_ROUTE = "services_hub?entry={entry}"
 
         const val EDIT_METADATA_ROUTE = "admin/edit_metadata/{itemId}"
         const val IDENTIFY_ITEM_ROUTE = "admin/identify/{itemId}/{itemType}"
@@ -422,17 +411,6 @@ enum class Destination(
             return LICENSES_ROUTE
         }
 
-        fun createFilteredMediaRoute(
-            filterType: String,
-            filterId: Int,
-            filterName: String,
-            filterData: String? = null,
-        ): String {
-            val base = "filtered_media/$filterType/$filterId/${android.net.Uri.encode(filterName)}"
-            return if (filterData.isNullOrEmpty()) base
-            else "$base?filterData=${android.net.Uri.encode(filterData)}"
-        }
-
         fun createFavoritesCategoryRoute(category: String): String {
             return "favorites_category/$category"
         }
@@ -443,28 +421,6 @@ enum class Destination(
 
         fun createWatchlistCategoryRoute(category: String): String {
             return "watchlist_category/$category"
-        }
-
-        fun createSeerrMediaRoute(
-            mediaType: String,
-            tmdbId: Int,
-            title: String? = null,
-            backdropUrl: String? = null,
-            posterUrl: String? = null,
-        ): String {
-            val base = "seerr_media/${mediaType.lowercase()}/$tmdbId"
-            val params = buildList {
-                title
-                    ?.takeIf { it.isNotBlank() }
-                    ?.let { add("seerrTitle=${android.net.Uri.encode(it)}") }
-                backdropUrl
-                    ?.takeIf { it.isNotBlank() }
-                    ?.let { add("seerrBackdrop=${android.net.Uri.encode(it)}") }
-                posterUrl
-                    ?.takeIf { it.isNotBlank() }
-                    ?.let { add("seerrPoster=${android.net.Uri.encode(it)}") }
-            }
-            return if (params.isEmpty()) base else "$base?${params.joinToString("&")}"
         }
 
         fun createServerManagementRoute(): String {
@@ -485,10 +441,6 @@ enum class Destination(
             } else {
                 "login"
             }
-        }
-
-        fun createServicesHubRoute(entry: String = "firstRun"): String {
-            return "services_hub?entry=$entry"
         }
     }
 }

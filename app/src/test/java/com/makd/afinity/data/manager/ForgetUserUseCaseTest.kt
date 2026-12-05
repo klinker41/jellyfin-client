@@ -114,7 +114,6 @@ class ForgetUserUseCaseTest {
                 h.absDownloadRepository.deleteDownload(absId)
                 h.authRepository.revokeToken("srv-1", targetUser)
                 h.securePreferencesRepository.clearServerUserToken("srv-1", targetUser)
-                h.securePreferencesRepository.clearJellyseerrAuthForUser("srv-1", targetUser)
                 h.securePreferencesRepository.clearAudiobookshelfAuthForUser("srv-1", targetUser)
                 h.serverDatabaseDao.clearAllDataForUser("srv-1", targetUser)
             }

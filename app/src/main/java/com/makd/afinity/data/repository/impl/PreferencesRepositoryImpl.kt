@@ -94,7 +94,6 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
         val SIDE_SHEET_ENABLED = booleanPreferencesKey("side_sheet_enabled")
         val LIBRARIES_IN_DRAWER = booleanPreferencesKey("libraries_in_drawer")
         val INDIVIDUAL_LIBRARIES_IN_DRAWER = booleanPreferencesKey("individual_libraries_in_drawer")
-        val ONBOARDING_FIRST_RUN_DONE = booleanPreferencesKey("onboarding_first_run_done")
 
         val LIVE_TV_CHANNEL_SORT = stringPreferencesKey("livetv_channel_sort")
         val LIVE_TV_FAVORITES_FIRST = booleanPreferencesKey("livetv_favorites_first")
@@ -464,14 +463,6 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
         return dataStore.data
             .map { preferences -> preferences[Keys.SIDE_SHEET_ENABLED] ?: true }
             .distinctUntilChanged()
-    }
-
-    override suspend fun setOnboardingFirstRunDone(done: Boolean) {
-        dataStore.edit { preferences -> preferences[Keys.ONBOARDING_FIRST_RUN_DONE] = done }
-    }
-
-    override suspend fun getOnboardingFirstRunDone(): Boolean {
-        return dataStore.data.first()[Keys.ONBOARDING_FIRST_RUN_DONE] ?: false
     }
 
     override suspend fun setDrawerLibrariesMode(mode: DrawerLibrariesMode) {
@@ -1232,19 +1223,6 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
 
     override fun getSubtitleDbEnabledFlow(serverId: String, userId: String): Flow<Boolean> =
         dataStore.data.map { it[subtitleDbEnabledKey(serverId, userId)] ?: false }
-
-    private fun seerrWatchlistSyncKey(serverId: String, userId: String) =
-        booleanPreferencesKey("seerr_watchlist_sync_${serverId}_$userId")
-
-    override suspend fun setSeerrWatchlistSync(serverId: String, userId: String, enabled: Boolean) {
-        dataStore.edit { it[seerrWatchlistSyncKey(serverId, userId)] = enabled }
-    }
-
-    override suspend fun getSeerrWatchlistSync(serverId: String, userId: String): Boolean =
-        dataStore.data.first()[seerrWatchlistSyncKey(serverId, userId)] ?: true
-
-    override fun getSeerrWatchlistSyncFlow(serverId: String, userId: String): Flow<Boolean> =
-        dataStore.data.map { it[seerrWatchlistSyncKey(serverId, userId)] ?: true }
 
     override fun getShowRatingsFlow(): Flow<Boolean> {
         return dataStore.data

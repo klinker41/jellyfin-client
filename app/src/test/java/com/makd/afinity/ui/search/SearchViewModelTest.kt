@@ -10,7 +10,6 @@ import com.makd.afinity.data.models.user.AfinityUserDataDto
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.DatabaseRepository
-import com.makd.afinity.data.repository.JellyseerrRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.media.MediaRepository
@@ -60,7 +59,6 @@ class SearchViewModelTest {
         val librariesFlow = MutableStateFlow<List<AfinityCollection>>(emptyList())
         val userDataOverlayFlow = MutableStateFlow<Map<UUID, AfinityUserDataDto>>(emptyMap())
         val lastUserDataChangedAtFlow = MutableStateFlow(0L)
-        val jellyseerrAuthFlow = MutableStateFlow(false)
         val absAuthFlow = MutableStateFlow(false)
         val mediaChangesFlow =
             MutableSharedFlow<com.makd.afinity.data.manager.MediaChangeEvent>(
@@ -115,8 +113,6 @@ class SearchViewModelTest {
                     )
                 } returns emptyQueryResult
             }
-        val jellyseerrRepository: JellyseerrRepository =
-            mockk(relaxed = true) { every { isAuthenticated } returns jellyseerrAuthFlow }
         val appDataRepository: AppDataRepository =
             mockk(relaxed = true) {
                 every { isInitialDataLoaded } returns isInitialLoadedFlow
@@ -154,7 +150,6 @@ class SearchViewModelTest {
             SearchViewModel(
                 context = context,
                 mediaRepository = mediaRepository,
-                jellyseerrRepository = jellyseerrRepository,
                 appDataRepository = appDataRepository,
                 audiobookshelfRepository = audiobookshelfRepository,
                 mediaChangeManager = mediaChangeManager,

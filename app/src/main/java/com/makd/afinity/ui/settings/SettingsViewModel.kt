@@ -30,7 +30,6 @@ import com.makd.afinity.data.network.TmdbApiService
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.DeletedItemsRepository
-import com.makd.afinity.data.repository.JellyseerrRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.admin.ServerAdminRepository
@@ -85,7 +84,6 @@ constructor(
     private val sessionManager: SessionManager,
     private val offlineModeManager: OfflineModeManager,
     private val networkConnectivityMonitor: NetworkConnectivityMonitor,
-    private val jellyseerrRepository: JellyseerrRepository,
     private val audiobookshelfRepository: AudiobookshelfRepository,
     private val audiobookshelfPlayer: AudiobookshelfPlayer,
     private val tmdbApiService: TmdbApiService,
@@ -269,13 +267,6 @@ constructor(
     val connectionType = offlineModeManager.connectionType
 
     val connectivity = offlineModeManager.connectivity
-
-    val isJellyseerrAuthenticated: StateFlow<Boolean> =
-        jellyseerrRepository.isAuthenticated.stateIn(
-            viewModelScope,
-            SharingStarted.WhileSubscribed(5000),
-            false,
-        )
 
     val isAudiobookshelfAuthenticated: StateFlow<Boolean> =
         audiobookshelfRepository.isAuthenticated.stateIn(
@@ -1413,14 +1404,6 @@ constructor(
                     authRepository.logout()
 
                     try {
-                        jellyseerrRepository.logout()
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Timber.w(e, "Failed to logout from Jellyseerr during AFinity logout")
-                    }
-
-                    try {
                         audiobookshelfRepository.logout()
                     } catch (e: CancellationException) {
                         throw e
@@ -1718,34 +1701,6 @@ constructor(
         val session = sessionManager.currentSession.value ?: return
         viewModelScope.launch {
             preferencesRepository.setWikidataEnabled(
-                session.serverId,
-                session.userId.toString(),
-                enabled,
-            )
-        }
-    }
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val seerrWatchlistSync: StateFlow<Boolean> =
-        sessionManager.currentSession
-            .flatMapLatest { session ->
-                if (session == null) flowOf(true)
-                else
-                    preferencesRepository.getSeerrWatchlistSyncFlow(
-                        session.serverId,
-                        session.userId.toString(),
-                    )
-            }
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = true,
-            )
-
-    fun setSeerrWatchlistSync(enabled: Boolean) {
-        val session = sessionManager.currentSession.value ?: return
-        viewModelScope.launch {
-            preferencesRepository.setSeerrWatchlistSync(
                 session.serverId,
                 session.userId.toString(),
                 enabled,

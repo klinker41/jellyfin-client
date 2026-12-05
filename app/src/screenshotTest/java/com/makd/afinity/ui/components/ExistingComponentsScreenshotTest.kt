@@ -121,7 +121,7 @@ fun LoadingButtonScreenshotTest() {
             )
             LoadingButton(
                 loading = false,
-                text = stringResource(R.string.jellyseerr_quick_connect_button),
+                text = "Sign in with Quick Connect",
                 onClick = {},
             )
             LoadingButton(loading = true, text = "", onClick = {})

@@ -1725,6 +1725,5 @@ private fun CacheSection.labelRes(): Int =
         CacheSection.VIDEO -> R.string.cache_store_video
         CacheSection.NETWORK -> R.string.cache_store_network
         CacheSection.JELLYFIN_METADATA -> R.string.cache_section_jellyfin_metadata
-        CacheSection.JELLYSEERR -> R.string.cache_section_jellyseerr
         CacheSection.AUDIOBOOKSHELF -> R.string.cache_section_audiobookshelf
     }

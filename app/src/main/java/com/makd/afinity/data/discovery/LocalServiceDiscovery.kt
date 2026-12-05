@@ -23,7 +23,6 @@ import timber.log.Timber
 
 object AfinityServiceTypes {
     const val JELLYFIN = "_jellyfin._tcp"
-    const val JELLYSEERR = "_jellyseerr._tcp"
     const val AUDIOBOOKSHELF = "_audiobookshelf._tcp"
 }
 

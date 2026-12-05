@@ -5,14 +5,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.R
 import com.makd.afinity.data.database.dao.AudiobookshelfDao
-import com.makd.afinity.data.database.dao.JellyseerrDao
 import com.makd.afinity.data.database.entities.AudiobookshelfAddressEntity
-import com.makd.afinity.data.database.entities.JellyseerrAddressEntity
 import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.audiobookshelf.Library
 import com.makd.afinity.data.models.audiobookshelf.ListeningStats
-import com.makd.afinity.data.models.jellyseerr.JellyseerrUser
 import com.makd.afinity.data.models.server.AddressCheck
 import com.makd.afinity.data.models.server.ConnectionType
 import com.makd.afinity.data.models.server.Server
@@ -22,7 +19,6 @@ import com.makd.afinity.data.network.UrlCandidates
 import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.JellyfinRepository
-import com.makd.afinity.data.repository.JellyseerrRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
@@ -67,7 +63,6 @@ data class ServerManagementState(
 )
 
 enum class PendingAddressKind {
-    JELLYSEERR,
     AUDIOBOOKSHELF,
 }
 
@@ -79,7 +74,6 @@ data class PendingAddress(
 )
 
 data class ServiceStatus(
-    val jellyseerrConfigured: Boolean = false,
     val audiobookshelfConfigured: Boolean = false,
     val tmdbConfigured: Boolean = false,
     val mdbListConfigured: Boolean = false,
@@ -110,14 +104,6 @@ data class JellyfinStats(
     val itemCount: Int = 0,
 )
 
-data class JellyseerrStats(
-    val user: JellyseerrUser? = null,
-    val totalRequests: Int = 0,
-    val pendingRequests: Int = 0,
-    val approvedRequests: Int = 0,
-    val availableRequests: Int = 0,
-)
-
 data class AudiobookshelfStats(
     val libraries: List<Library> = emptyList(),
     val inProgressCount: Int = 0,
@@ -135,7 +121,6 @@ data class AudiobookshelfStats(
 
 data class ServerDetailStats(
     val jellyfinStats: JellyfinStats? = null,
-    val jellyseerrStats: JellyseerrStats? = null,
     val audiobookshelfStats: AudiobookshelfStats? = null,
 )
 
@@ -150,10 +135,7 @@ data class ServerWithUserCount(
     val currentConnectionUrl: String = "",
     val currentConnectionType: ConnectionType = ConnectionType.REMOTE,
     val isActiveServer: Boolean = false,
-    val jellyseerrAddresses: List<JellyseerrAddressEntity> = emptyList(),
     val audiobookshelfAddresses: List<AudiobookshelfAddressEntity> = emptyList(),
-    val jellyseerrConnectionUrl: String? = null,
-    val jellyseerrConnectionType: ConnectionType? = null,
     val audiobookshelfConnectionUrl: String? = null,
     val audiobookshelfConnectionType: ConnectionType? = null,
 )
@@ -166,13 +148,11 @@ constructor(
     private val sessionManager: SessionManager,
     private val offlineModeManager: OfflineModeManager,
     private val databaseRepository: DatabaseRepository,
-    private val jellyseerrDao: JellyseerrDao,
     private val audiobookshelfDao: AudiobookshelfDao,
     private val securePreferencesRepository: SecurePreferencesRepository,
     private val preferencesRepository: PreferencesRepository,
     private val authRepository: AuthRepository,
     private val serverRepository: ServerRepository,
-    private val jellyseerrRepositoryProvider: Provider<JellyseerrRepository>,
     private val audiobookshelfRepositoryProvider: Provider<AudiobookshelfRepository>,
     private val jellyfinRepositoryProvider: Provider<JellyfinRepository>,
     private val networkLocality: NetworkLocality,
@@ -390,21 +370,6 @@ constructor(
             }
         }
 
-        if (status.jellyseerrConfigured) {
-            viewModelScope.launch {
-                try {
-                    val stats = loadJellyseerrStats()
-                    val currentStats = _state.value.detailStats ?: ServerDetailStats()
-                    _state.value =
-                        _state.value.copy(detailStats = currentStats.copy(jellyseerrStats = stats))
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Timber.e(e, "Error loading Jellyseerr stats")
-                }
-            }
-        }
-
         if (status.audiobookshelfConfigured) {
             viewModelScope.launch {
                 try {
@@ -420,29 +385,6 @@ constructor(
                     Timber.e(e, "Error loading Audiobookshelf stats")
                 }
             }
-        }
-    }
-
-    private suspend fun loadJellyseerrStats(): JellyseerrStats {
-        val jellyseerrRepository = jellyseerrRepositoryProvider.get()
-        return try {
-            val user = jellyseerrRepository.getCurrentUser().getOrNull()
-            val allRequests = jellyseerrRepository.getRequests(take = 100).getOrDefault(emptyList())
-            val pending = allRequests.count { it.status == 1 }
-            val approved = allRequests.count { it.status == 2 }
-            val available = allRequests.count { it.status == 4 || it.status == 5 }
-            JellyseerrStats(
-                user = user,
-                totalRequests = allRequests.size,
-                pendingRequests = pending,
-                approvedRequests = approved,
-                availableRequests = available,
-            )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to load Jellyseerr stats")
-            JellyseerrStats()
         }
     }
 
@@ -542,21 +484,6 @@ constructor(
         return longest
     }
 
-    fun deleteJellyseerrAddress(addressId: UUID) {
-        viewModelScope.launch {
-            try {
-                jellyseerrDao.deleteAddress(addressId)
-                reloadAndRefreshDetail()
-                Timber.d("Jellyseerr address deleted: $addressId")
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Error deleting Jellyseerr address")
-                _state.value = _state.value.copy(error = e.message)
-            }
-        }
-    }
-
     fun deleteAudiobookshelfAddress(addressId: UUID) {
         viewModelScope.launch {
             try {
@@ -568,83 +495,6 @@ constructor(
             } catch (e: Exception) {
                 Timber.e(e, "Error deleting Audiobookshelf address")
                 _state.value = _state.value.copy(error = e.message)
-            }
-        }
-    }
-
-    fun addJellyseerrAddress(serverId: String, address: String) {
-        viewModelScope.launch {
-            try {
-                val currentSession = sessionManager.currentSession.value ?: return@launch
-                if (currentSession.serverId != serverId) return@launch
-
-                _state.value = _state.value.copy(isLoading = true, error = null)
-
-                val candidateUrls = UrlCandidates.jellyseerr(address)
-
-                var validUrl: String? = null
-                val repository = jellyseerrRepositoryProvider.get()
-
-                for (url in candidateUrls) {
-                    if (repository.verifyServer(url) != null) {
-                        validUrl = url
-                        break
-                    }
-                }
-
-                if (validUrl == null) {
-                    _state.value =
-                        _state.value.copy(
-                            error = context.getString(R.string.error_verify_jellyseerr_failed),
-                            isLoading = false,
-                        )
-                    return@launch
-                }
-
-                val userId = currentSession.userId.toString()
-                val existing = jellyseerrDao.getAddressByUrl(serverId, userId, validUrl)
-                if (existing != null) {
-                    _state.value =
-                        _state.value.copy(
-                            error = context.getString(R.string.error_address_already_exists),
-                            isLoading = false,
-                        )
-                    return@launch
-                }
-
-                when (repository.verifyAddressIdentity(validUrl)) {
-                    AddressCheck.DIFFERENT_SERVER -> {
-                        _state.value =
-                            _state.value.copy(
-                                error =
-                                    context.getString(R.string.error_address_different_jellyseerr),
-                                isLoading = false,
-                            )
-                        return@launch
-                    }
-                    AddressCheck.INDETERMINATE -> {
-                        _state.value =
-                            _state.value.copy(
-                                pendingAddress =
-                                    PendingAddress(
-                                        kind = PendingAddressKind.JELLYSEERR,
-                                        serverId = serverId,
-                                        userId = userId,
-                                        url = validUrl,
-                                    ),
-                                isLoading = false,
-                            )
-                        return@launch
-                    }
-                    AddressCheck.SAME_SERVER -> Unit
-                }
-
-                insertJellyseerrAddress(serverId, userId, validUrl)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Error adding Jellyseerr address")
-                _state.value = _state.value.copy(error = e.message, isLoading = false)
             }
         }
     }
@@ -728,19 +578,6 @@ constructor(
         }
     }
 
-    private suspend fun insertJellyseerrAddress(serverId: String, userId: String, url: String) {
-        jellyseerrDao.insertAddress(
-            JellyseerrAddressEntity(
-                id = UUID.randomUUID(),
-                jellyfinServerId = serverId,
-                jellyfinUserId = userId,
-                address = url,
-            ),
-        )
-        reloadAndRefreshDetail()
-        Timber.d("Jellyseerr address added: $url")
-    }
-
     private suspend fun insertAudiobookshelfAddress(
         serverId: String,
         userId: String,
@@ -764,8 +601,6 @@ constructor(
             _state.value = _state.value.copy(pendingAddress = null, isLoading = true)
             try {
                 when (pending.kind) {
-                    PendingAddressKind.JELLYSEERR ->
-                        insertJellyseerrAddress(pending.serverId, pending.userId, pending.url)
                     PendingAddressKind.AUDIOBOOKSHELF ->
                         insertAudiobookshelfAddress(pending.serverId, pending.userId, pending.url)
                 }
@@ -808,7 +643,6 @@ constructor(
 
             val userServicesList = users.map { user ->
                 val userId = user.id.toString()
-                val hasJellyseerr = jellyseerrDao.getConfig(server.id, userId) != null
                 val hasAudiobookshelf = audiobookshelfDao.getConfig(server.id, userId) != null
                 val hasTmdb = securePreferencesRepository.getTmdbApiKey(server.id, userId) != null
                 val hasMdbList =
@@ -824,7 +658,6 @@ constructor(
                     userName = user.name,
                     serviceStatus =
                         ServiceStatus(
-                            jellyseerrConfigured = hasJellyseerr,
                             audiobookshelfConfigured = hasAudiobookshelf,
                             tmdbConfigured = hasTmdb,
                             mdbListConfigured = hasMdbList,
@@ -836,10 +669,6 @@ constructor(
                 )
             }
             val activeUserId = if (isActive) currentUserId else null
-            val allJellyseerrAddresses =
-                if (activeUserId != null) {
-                    jellyseerrDao.getAddresses(server.id, activeUserId).distinctBy { it.address }
-                } else emptyList()
             val allAudiobookshelfAddresses =
                 if (activeUserId != null) {
                     audiobookshelfDao.getAddresses(server.id, activeUserId).distinctBy {
@@ -853,8 +682,6 @@ constructor(
                         ?: ServiceStatus()
                 } else {
                     ServiceStatus(
-                        jellyseerrConfigured =
-                            userServicesList.any { it.serviceStatus.jellyseerrConfigured },
                         audiobookshelfConfigured =
                             userServicesList.any { it.serviceStatus.audiobookshelfConfigured },
                         tmdbConfigured = userServicesList.any { it.serviceStatus.tmdbConfigured },
@@ -875,10 +702,6 @@ constructor(
                     server.address
                 }
 
-            val jellyseerrUrl =
-                if (isActive && currentUserStatus.jellyseerrConfigured) {
-                    securePreferencesRepository.getCachedJellyseerrServerUrl()
-                } else null
             val audiobookshelfUrl =
                 if (isActive && currentUserStatus.audiobookshelfConfigured) {
                     securePreferencesRepository.getCachedAudiobookshelfServerUrl()
@@ -897,10 +720,7 @@ constructor(
                     if (isActive) offlineModeManager.connectionType.value
                     else classifyAddress(connectionUrl),
                 isActiveServer = isActive,
-                jellyseerrAddresses = allJellyseerrAddresses,
                 audiobookshelfAddresses = allAudiobookshelfAddresses,
-                jellyseerrConnectionUrl = jellyseerrUrl,
-                jellyseerrConnectionType = jellyseerrUrl?.let { resolveLiveAddress(it) },
                 audiobookshelfConnectionUrl = audiobookshelfUrl,
                 audiobookshelfConnectionType = audiobookshelfUrl?.let { resolveLiveAddress(it) },
             )

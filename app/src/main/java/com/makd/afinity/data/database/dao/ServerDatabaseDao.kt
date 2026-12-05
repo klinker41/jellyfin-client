@@ -299,12 +299,6 @@ abstract class ServerDatabaseDao {
     @Query("DELETE FROM server_storage_cache WHERE serverId = :serverId")
     abstract suspend fun deleteServerStorageCacheByServerId(serverId: String)
 
-    @Query("DELETE FROM jellyseerr_requests WHERE jellyfinServerId = :serverId")
-    abstract suspend fun deleteJellyseerrRequestsByServerId(serverId: String)
-
-    @Query("DELETE FROM jellyseerr_config WHERE jellyfinServerId = :serverId")
-    abstract suspend fun deleteJellyseerrConfigByServerId(serverId: String)
-
     @Query("SELECT * FROM downloads WHERE serverId = :serverId AND userId = :userId")
     abstract suspend fun getDownloadsForUser(serverId: String, userId: UUID): List<DownloadDto>
 
@@ -323,11 +317,6 @@ abstract class ServerDatabaseDao {
         "DELETE FROM abs_downloads WHERE jellyfinServerId = :serverId AND jellyfinUserId = :userId",
     )
     abstract suspend fun deleteAbsDownloadsForUser(serverId: String, userId: String)
-
-    @Query(
-        "DELETE FROM jellyseerr_config WHERE jellyfinServerId = :serverId AND jellyfinUserId = :userId",
-    )
-    abstract suspend fun deleteJellyseerrConfigForUser(serverId: String, userId: String)
 
     @Query(
         "DELETE FROM audiobookshelf_config WHERE jellyfinServerId = :serverId AND jellyfinUserId = :userId",
@@ -369,7 +358,6 @@ abstract class ServerDatabaseDao {
         deleteUserDataForUser(userId, serverId)
         deleteDownloadsForUser(serverId, userId)
         deleteAbsDownloadsForUser(serverId, userIdText)
-        deleteJellyseerrConfigForUser(serverId, userIdText)
         deleteAudiobookshelfConfigForUser(serverId, userIdText)
         deleteAudiobookshelfLibrariesForUser(serverId, userIdText)
         deleteAudiobookshelfItemsForUser(serverId, userIdText)
@@ -407,8 +395,6 @@ abstract class ServerDatabaseDao {
         deleteItemMetadataCacheByServerId(serverId)
         deleteJellyfinStatsCacheByServerId(serverId)
         deleteServerStorageCacheByServerId(serverId)
-        deleteJellyseerrRequestsByServerId(serverId)
-        deleteJellyseerrConfigByServerId(serverId)
     }
 
     @Query(

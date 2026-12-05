@@ -16,7 +16,6 @@ import com.makd.afinity.data.models.server.Server
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.JellyfinRepository
-import com.makd.afinity.data.repository.JellyseerrRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.livetv.LiveTvRepository
@@ -78,7 +77,6 @@ class MainNavigationViewModelTest {
         val sessionClearedFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
         val watchlistCountFlow = MutableStateFlow<Int?>(null)
         val hasLiveTvAccessFlow = MutableStateFlow(false)
-        val jellyseerrAuthFlow = MutableStateFlow(false)
         val absAuthFlow = MutableStateFlow(false)
         val unsupportedServerVersionFlow = MutableStateFlow<String?>(null)
         val pendingRouteFlow = MutableStateFlow<String?>("downloads")
@@ -110,9 +108,6 @@ class MainNavigationViewModelTest {
         val watchlistRepository: WatchlistRepository = mockk {
             every { watchlistCountFlow } returns this@Harness.watchlistCountFlow
         }
-        val jellyseerrRepository: JellyseerrRepository = mockk {
-            every { isAuthenticated } returns jellyseerrAuthFlow
-        }
         val audiobookshelfRepository: AudiobookshelfRepository = mockk {
             every { isAuthenticated } returns absAuthFlow
         }
@@ -138,7 +133,6 @@ class MainNavigationViewModelTest {
             every { getDrawerLibrariesModeFlow() } returns MutableStateFlow(DrawerLibrariesMode.OFF)
             every { getDetailLayoutFlow() } returns detailLayoutFlow
             every { getEpisodeLayoutFlow() } returns episodeLayoutFlow
-            coEvery { getOnboardingFirstRunDone() } returns true
         }
         val pendingNavigationManager: PendingNavigationManager =
             mockk(relaxed = true) { every { pendingRoute } returns pendingRouteFlow }
@@ -153,7 +147,6 @@ class MainNavigationViewModelTest {
                 jellyfinRepository = jellyfinRepository,
                 mediaRepository = mediaRepository,
                 watchlistRepository = watchlistRepository,
-                jellyseerrRepository = jellyseerrRepository,
                 audiobookshelfRepository = audiobookshelfRepository,
                 audiobookshelfPlayer = mockk(relaxed = true),
                 audiobookshelfPlaybackManager =
@@ -180,7 +173,6 @@ class MainNavigationViewModelTest {
 
             coVerify(exactly = 1) { h.appDataRepository.loadInitialData() }
             coVerify(exactly = 1) { h.jellyfinRepository.refreshServerInfo() }
-            assertTrue(vm.isOnboardingFirstRunDone())
 
             vm.consumePendingNavigation()
             verify(exactly = 1) { h.pendingNavigationManager.consume() }

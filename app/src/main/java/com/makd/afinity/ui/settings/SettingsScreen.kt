@@ -118,18 +118,17 @@ fun SettingsScreen(
     onBackClick: () -> Unit,
     onAddAccountClick: (serverUrl: String) -> Unit,
     onControlPanelClick: () -> Unit,
+    onAbsItemClick: (String) -> Unit,
+    onAddServerClick: () -> Unit,
+    onEditServerClick: (serverId: String) -> Unit,
+    modifier: Modifier = Modifier,
     onAppearanceClick: () -> Unit = {},
     onPlayerOptionsClick: () -> Unit = {},
     onStorageClick: () -> Unit = {},
     onDownloadSettingsClick: () -> Unit = {},
     onServerManagementClick: () -> Unit = {},
-    onServicesHubClick: () -> Unit,
     onLogsClick: () -> Unit = {},
     onLicensesClick: () -> Unit = {},
-    onAbsItemClick: (String) -> Unit,
-    onAddServerClick: () -> Unit,
-    onEditServerClick: (serverId: String) -> Unit,
-    modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -562,14 +561,6 @@ fun SettingsScreen(
                                                 onServerManagementClick,
                                             )
                                         },
-                                    )
-                                    SettingsDivider()
-                                    SettingsItem(
-                                        icon = painterResource(id = R.drawable.ic_link),
-                                        title = stringResource(R.string.pref_connect_services),
-                                        subtitle =
-                                            stringResource(R.string.pref_connect_services_summary),
-                                        onClick = onServicesHubClick,
                                     )
                                     SettingsDivider()
                                     SettingsItem(

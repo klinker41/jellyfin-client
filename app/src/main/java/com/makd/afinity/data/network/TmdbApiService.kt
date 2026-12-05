@@ -1,7 +1,5 @@
 package com.makd.afinity.data.network
 
-import com.makd.afinity.data.models.tmdb.TmdbCollectionResponse
-import com.makd.afinity.data.models.tmdb.TmdbCombinedCreditsResponse
 import com.makd.afinity.data.models.tmdb.TmdbDetailsResponse
 import com.makd.afinity.data.models.tmdb.TmdbImagesResponse
 import okhttp3.ResponseBody
@@ -41,20 +39,6 @@ interface TmdbApiService {
         @Query("api_key") apiKey: String,
         @Query("include_image_language") includeImageLanguage: String = "en,null",
     ): TmdbImagesResponse
-
-    @GET("3/collection/{collection_id}")
-    suspend fun getCollection(
-        @Path("collection_id") collectionId: String,
-        @Query("api_key") apiKey: String,
-        @Query("language") language: String = "en-US",
-    ): TmdbCollectionResponse
-
-    @GET("3/person/{person_id}/combined_credits")
-    suspend fun getPersonCombinedCredits(
-        @Path("person_id") personId: String,
-        @Query("api_key") apiKey: String,
-        @Query("language") language: String = "en-US",
-    ): TmdbCombinedCreditsResponse
 
     @GET("3/authentication")
     suspend fun validateApiKey(@Query("api_key") apiKey: String): Response<ResponseBody>

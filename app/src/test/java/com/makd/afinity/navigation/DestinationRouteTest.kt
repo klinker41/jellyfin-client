@@ -163,15 +163,6 @@ class DestinationRouteTest {
             "genre_results/Action%2FComedy",
             Destination.createGenreResultsRoute("Action/Comedy"),
         )
-        assertEquals(
-            "filtered_media/studio/7/Warner%2FBros",
-            Destination.createFilteredMediaRoute("studio", 7, "Warner/Bros"),
-        )
-        assertEquals(
-            "filtered_media/studio/7/Warner%2FBros?filterData=movie%3A1",
-            Destination.createFilteredMediaRoute("studio", 7, "Warner/Bros", "movie:1"),
-        )
-        assertEquals("seerr_media/movie/550", Destination.createSeerrMediaRoute("MOVIE", 550))
         assertEquals("add_edit_server", Destination.createAddEditServerRoute())
         assertEquals("add_edit_server?serverId=srv1", Destination.createAddEditServerRoute("srv1"))
         assertEquals("login", Destination.createLoginRoute())
@@ -179,7 +170,6 @@ class DestinationRouteTest {
             "login?serverUrl=https://jf.local",
             Destination.createLoginRoute("https://jf.local"),
         )
-        assertEquals("services_hub?entry=settings", Destination.createServicesHubRoute("settings"))
         assertEquals(
             "photo_viewer/p1/s1?sortBy=Date&desc=true",
             Destination.createPhotoViewerRoute("p1", "s1", "Date", true),

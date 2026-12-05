@@ -238,14 +238,6 @@ fun ServerCard(
                     verticalArrangement = Arrangement.spacedBy(lineGap),
                 ) {
                     ServiceChip(
-                        label = stringResource(R.string.service_label_seerr),
-                        activeColor = JellyseerrColor,
-                        addressType =
-                            serverWithCount.jellyseerrConnectionType ?: ConnectionType.REMOTE,
-                        isActive = status.jellyseerrConfigured,
-                        modifier = Modifier.fillMaxWidth().height(lineHeight),
-                    )
-                    ServiceChip(
                         label = stringResource(R.string.service_label_abs),
                         activeColor = AudiobookshelfColor,
                         addressType =

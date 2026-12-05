@@ -2,7 +2,6 @@ package com.makd.afinity.util.logging
 
 import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.DatabaseRepository
-import com.makd.afinity.data.repository.JellyseerrRepository
 import com.makd.afinity.data.repository.SecurePreferencesRepository
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -13,7 +12,6 @@ class LogSecretsCollector
 constructor(
     private val securePreferencesRepository: SecurePreferencesRepository,
     private val databaseRepository: DatabaseRepository,
-    private val jellyseerrRepository: JellyseerrRepository,
     private val audiobookshelfRepository: AudiobookshelfRepository,
 ) {
 
@@ -34,10 +32,6 @@ constructor(
                 add(address.address)
             }
         }
-
-        securePreferencesRepository.getCachedJellyseerrServerUrl()?.let { add(it) }
-        securePreferencesRepository.getCachedJellyseerrCookie()?.let { add(it) }
-        addAll(jellyseerrRepository.getAllKnownAddresses())
 
         securePreferencesRepository.getCachedAudiobookshelfServerUrl()?.let { add(it) }
         securePreferencesRepository.getCachedAudiobookshelfToken()?.let { add(it) }

@@ -13,7 +13,6 @@ import com.makd.afinity.data.models.audiobookshelf.LibraryItem
 import com.makd.afinity.data.models.common.CollectionType
 import com.makd.afinity.data.models.download.DownloadInfo
 import com.makd.afinity.data.models.extensions.toAfinityItem
-import com.makd.afinity.data.models.jellyseerr.SearchResultItem
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.AfinityBook
 import com.makd.afinity.data.models.media.AfinityBoxSet
@@ -33,7 +32,6 @@ import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.FieldSets
-import com.makd.afinity.data.repository.JellyseerrRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.media.MediaRepository
@@ -74,7 +72,6 @@ class SearchViewModel
 constructor(
     @param:ApplicationContext private val context: Context,
     private val mediaRepository: MediaRepository,
-    private val jellyseerrRepository: JellyseerrRepository,
     private val appDataRepository: AppDataRepository,
     private val audiobookshelfRepository: AudiobookshelfRepository,
     private val mediaChangeManager: MediaChangeManager,
@@ -102,7 +99,6 @@ constructor(
             else state.copy(searchResults = results, episodeResults = episodes)
         }
 
-    val isJellyseerrAuthenticated = jellyseerrRepository.isAuthenticated
     val isAudiobookshelfAuthenticated = audiobookshelfRepository.isAuthenticated
 
     private val episodeSelection =
@@ -138,7 +134,6 @@ constructor(
 
     private var searchJob: Job? = null
     private var episodeSearchJob: Job? = null
-    private var jellyseerrSearchJob: Job? = null
     private var audiobookshelfSearchJob: Job? = null
     private var musicSearchJob: Job? = null
     private var genresJob: Job? = null
@@ -228,7 +223,6 @@ constructor(
     private fun cancelAllSearchJobs() {
         searchJob?.cancel()
         episodeSearchJob?.cancel()
-        jellyseerrSearchJob?.cancel()
         audiobookshelfSearchJob?.cancel()
         musicSearchJob?.cancel()
     }
@@ -347,13 +341,11 @@ constructor(
                 _uiState.value.copy(
                     searchResults = emptyList(),
                     episodeResults = emptyList(),
-                    jellyseerrSearchResults = emptyList(),
                     audiobookshelfSearchResults = emptyList(),
                     musicSearchResults = null,
                     isSearching = false,
                     isEpisodeSearching = false,
                     isAudiobookshelfSearching = false,
-                    isJellyseerrSearching = false,
                     isMusicSearching = false,
                 )
         }
@@ -652,23 +644,19 @@ constructor(
             it.copy(
                 selectedFilter = filter,
                 selectedLibrary =
-                    if (filter == SearchFilter.REQUEST || filter == SearchFilter.AUDIOBOOKS) null
-                    else it.selectedLibrary,
+                    if (filter == SearchFilter.AUDIOBOOKS) null else it.selectedLibrary,
                 searchResults = emptyList(),
                 episodeResults = emptyList(),
-                jellyseerrSearchResults = emptyList(),
                 audiobookshelfSearchResults = emptyList(),
                 musicSearchResults = null,
                 isSearching = false,
                 isEpisodeSearching = false,
-                isJellyseerrSearching = false,
                 isAudiobookshelfSearching = false,
                 isMusicSearching = false,
             )
         }
 
         when (filter) {
-            SearchFilter.REQUEST -> Unit
             SearchFilter.AUDIOBOOKS -> loadAudiobookshelfGenres()
             else -> loadGenres()
         }
@@ -699,7 +687,6 @@ constructor(
 
     private suspend fun runSearchForCurrentFilter() = coroutineScope {
         when (_uiState.value.selectedFilter) {
-            SearchFilter.REQUEST -> performJellyseerrSearch()
             SearchFilter.AUDIOBOOKS -> performAudiobookshelfSearch()
             SearchFilter.MUSIC -> performMusicSearch()
             SearchFilter.EPISODES -> performEpisodeSearch()
@@ -713,7 +700,6 @@ constructor(
                 searchJob?.join()
                 launch { performEpisodeSearch() }
                 launch { performAudiobookshelfSearch() }
-                launch { performJellyseerrSearch() }
                 launch { performMusicSearch() }
             }
         }
@@ -803,56 +789,6 @@ constructor(
         }
     }
 
-    fun performJellyseerrSearch() {
-        if (!jellyseerrRepository.isAuthenticated.value) return
-
-        val query = _uiState.value.searchQuery.trim()
-        if (query.isEmpty()) return
-
-        jellyseerrSearchJob?.cancel()
-        jellyseerrSearchJob = viewModelScope.launch {
-            try {
-                _uiState.update { it.copy(isJellyseerrSearching = true) }
-                jellyseerrRepository
-                    .findMediaByName(query)
-                    .fold(
-                        onSuccess = { results ->
-                            val filteredResults =
-                                withContext(Dispatchers.Default) {
-                                    results.filter { it.getMediaType() != null }
-                                }
-
-                            _uiState.update {
-                                it.copy(
-                                    jellyseerrSearchResults = filteredResults,
-                                    isJellyseerrSearching = false,
-                                )
-                            }
-                            Timber.d("Jellyseerr search completed: ${filteredResults.size} results")
-                        },
-                        onFailure = { error ->
-                            _uiState.update {
-                                it.copy(
-                                    jellyseerrSearchResults = emptyList(),
-                                    isJellyseerrSearching = false,
-                                )
-                            }
-                            Timber.e(error, "Jellyseerr search failed")
-                        },
-                    )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-
-                _uiState.update {
-                    it.copy(jellyseerrSearchResults = emptyList(), isJellyseerrSearching = false)
-                }
-                Timber.e(e, "Error during Jellyseerr search")
-            }
-        }
-    }
-
     fun toggleTrackFavorite(trackId: UUID) {
         val musicResults = _uiState.value.musicSearchResults ?: return
         val tracks = musicResults.tracks
@@ -891,17 +827,12 @@ data class SearchUiState(
     val selectedAudiobookshelfLibraryId: String? = null,
     val genres: List<String> = emptyList(),
     val audiobookshelfGenres: List<String> = emptyList(),
-    val jellyseerrSearchResults: List<SearchResultItem> = emptyList(),
-    val isJellyseerrSearching: Boolean = false,
     val audiobookshelfSearchResults: List<LibraryItem> = emptyList(),
     val isAudiobookshelfSearching: Boolean = false,
     val audiobookshelfServerUrl: String? = null,
     val musicSearchResults: MusicSearchResults? = null,
     val isMusicSearching: Boolean = false,
 ) {
-    val isJellyseerrSearchMode: Boolean
-        get() = selectedFilter == SearchFilter.REQUEST
-
     val isAudiobookshelfSearchMode: Boolean
         get() = selectedFilter == SearchFilter.AUDIOBOOKS
 }
@@ -915,6 +846,5 @@ enum class SearchFilter {
     BOOKS,
     VIDEOS,
     MUSIC,
-    REQUEST,
     AUDIOBOOKS,
 }

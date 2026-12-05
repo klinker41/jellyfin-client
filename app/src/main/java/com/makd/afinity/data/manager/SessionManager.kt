@@ -4,7 +4,6 @@ import com.makd.afinity.data.models.server.Server
 import com.makd.afinity.data.models.user.User
 import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.DatabaseRepository
-import com.makd.afinity.data.repository.JellyseerrRepository
 import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.server.AddressResolutionResult
 import com.makd.afinity.data.repository.server.ServerAddressResolver
@@ -80,7 +79,6 @@ constructor(
     private val serverRepository: ServerRepository,
     private val databaseRepository: DatabaseRepository,
     private val securePrefsRepository: SecurePreferencesRepository,
-    private val jellyseerrRepository: JellyseerrRepository,
     private val audiobookshelfRepository: AudiobookshelfRepository,
     private val serverAddressResolver: ServerAddressResolver,
     private val jellyfin: Jellyfin,
@@ -363,13 +361,6 @@ constructor(
             if (!isSessionActive(serverId, userId)) {
                 Timber.d("Session changed before linking services, skipping")
                 return@launch
-            }
-            try {
-                jellyseerrRepository.setActiveJellyfinSession(serverId, userId)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to link Jellyseerr session")
             }
             try {
                 audiobookshelfRepository.setActiveJellyfinSession(serverId, userId)
@@ -746,7 +737,6 @@ constructor(
 
     private suspend fun performLogoutLocked() {
         securePrefsRepository.clearActiveSession()
-        jellyseerrRepository.clearActiveSession()
         audiobookshelfRepository.clearActiveSession()
         _currentSession.value = null
         securePrefsRepository.clearAuthenticationData()

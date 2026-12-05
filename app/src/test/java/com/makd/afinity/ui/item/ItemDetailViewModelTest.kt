@@ -178,7 +178,6 @@ class ItemDetailViewModelTest {
                 appDataRepository = appDataRepository,
                 watchlistRepository = mockk(relaxed = true),
                 mediaRefreshBus = mockk(relaxed = true),
-                seerrWatchlistMirror = mockk(relaxed = true),
             )
         val savedStateHandle =
             SavedStateHandle(
@@ -219,7 +218,6 @@ class ItemDetailViewModelTest {
                 itemStore = itemStore,
                 queryInvalidator = queryInvalidator,
                 wikidataAwardsRepository = mockk(relaxed = true),
-                externalTitlesRepository = mockk(relaxed = true),
                 themeMusicPlayer = mockk(relaxed = true),
                 savedStateHandle = savedStateHandle,
             )

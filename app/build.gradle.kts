@@ -354,8 +354,6 @@ val cancellationRethrowAllowlist =
     setOf(
         "data/database/AfinityTypeConverters.kt",
         "data/manager/DownloadNotificationManager.kt",
-        "data/models/jellyseerr/JellyseerrRequest.kt",
-        "data/models/jellyseerr/SearchResultItem.kt",
         "data/repository/audiobookshelf/AbsProgressSyncScheduler.kt",
         "data/repository/audiobookshelf/AudiobookshelfEpisodeMappers.kt",
         "data/storage/StorageLocationProvider.kt",
@@ -370,7 +368,6 @@ val cancellationRethrowAllowlist =
         "ui/player/Extensions.kt",
         "ui/player/PlayerActivity.kt",
         "ui/player/utils/VolmeManager.kt",
-        "ui/requests/SeerrMediaDetailScreen.kt",
         "ui/settings/player/PlayerOptionsScreen.kt",
         "ui/settings/servers/utils/Formatters.kt",
         "ui/utils/IntentUtils.kt",

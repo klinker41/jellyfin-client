@@ -70,7 +70,6 @@ import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.models.common.DrawerLibrariesMode
 import com.makd.afinity.data.models.common.HeroStyle
 import com.makd.afinity.data.models.common.SortBy
-import com.makd.afinity.data.models.jellyseerr.SearchResultItem
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.AfinityBook
 import com.makd.afinity.data.models.media.AfinityBoxSet
@@ -137,7 +136,6 @@ import com.makd.afinity.ui.music.library.LibraryFilter
 import com.makd.afinity.ui.music.library.MusicBrowseScreen
 import com.makd.afinity.ui.music.library.MusicLibraryScreen
 import com.makd.afinity.ui.music.player.MusicPlayerScreen
-import com.makd.afinity.ui.onboarding.ServicesHubScreen
 import com.makd.afinity.ui.person.PersonScreen
 import com.makd.afinity.ui.photo.PhotoViewerScreen
 import com.makd.afinity.ui.player.PlayerLauncher
@@ -145,11 +143,6 @@ import com.makd.afinity.ui.playlist.PlaylistScreen
 import com.makd.afinity.ui.podcast.PodcastEpisodeDetailScreen
 import com.makd.afinity.ui.reader.PageReaderScreen
 import com.makd.afinity.ui.reader.epub.EpubReaderActivity
-import com.makd.afinity.ui.requests.FilterParams
-import com.makd.afinity.ui.requests.FilterType
-import com.makd.afinity.ui.requests.FilteredMediaScreen
-import com.makd.afinity.ui.requests.RequestsScreen
-import com.makd.afinity.ui.requests.SeerrImages
 import com.makd.afinity.ui.search.GenreResultsScreen
 import com.makd.afinity.ui.search.SearchScreen
 import com.makd.afinity.ui.settings.LicensesScreen
@@ -196,8 +189,6 @@ fun MainNavigation(
     val appLoadingState by viewModel.appLoadingState.collectAsStateWithLifecycle()
     val favoritesCount by viewModel.favoritesCount.collectAsStateWithLifecycle()
     val watchlistCount by viewModel.watchlistCount.collectAsStateWithLifecycle()
-    val isJellyseerrAuthenticated by
-        viewModel.isJellyseerrAuthenticated.collectAsStateWithLifecycle()
     val isAudiobookshelfAuthenticated by
         viewModel.isAudiobookshelfAuthenticated.collectAsStateWithLifecycle()
     val hasLiveTvAccess by viewModel.hasLiveTvAccess.collectAsStateWithLifecycle()
@@ -421,10 +412,6 @@ fun MainNavigation(
                     }
 
                     if (destination == Destination.WATCHLIST && watchlistCount == 0) {
-                        return@forEach
-                    }
-
-                    if (destination == Destination.REQUESTS && !isJellyseerrAuthenticated) {
                         return@forEach
                     }
 
@@ -909,9 +896,6 @@ fun MainNavigation(
                                         onPersonClick = { personId ->
                                             navController.navigateToPerson(personId)
                                         },
-                                        onNavigateToSeerrMedia = { seerrItem ->
-                                            navController.navigateToSeerrMedia(seerrItem)
-                                        },
                                         onEditMetadataClick = { itemId ->
                                             navController.navigate(
                                                 Destination.createEditMetadataRoute(itemId),
@@ -1020,9 +1004,6 @@ fun MainNavigation(
                                         onPersonClick = { personId ->
                                             navController.navigateToPerson(personId)
                                         },
-                                        onNavigateToSeerrMedia = { seerrItem ->
-                                            navController.navigateToSeerrMedia(seerrItem)
-                                        },
                                         onEditMetadataClick = { itemId ->
                                             navController.navigate(
                                                 Destination.createEditMetadataRoute(itemId),
@@ -1084,12 +1065,6 @@ fun MainNavigation(
                                     PersonScreen(
                                         onItemClick = { item ->
                                             navController.navigateToItem(item)
-                                        },
-                                        onNavigateToSeerrMedia = { seerrItem ->
-                                            navController.navigateToSeerrMedia(seerrItem)
-                                        },
-                                        onNavigateToFilteredMedia = { filterParams ->
-                                            navController.navigateToFilteredMedia(filterParams)
                                         },
                                         onBackClick = up.onBack,
                                         onHomeClick = up.onHome,
@@ -1212,43 +1187,10 @@ fun MainNavigation(
                                         onPersonClick = { personId ->
                                             navController.navigateToPerson(personId)
                                         },
-                                        onNavigateToSeerrMedia = { seerrItem ->
-                                            navController.navigateToSeerrMedia(seerrItem)
-                                        },
-                                        onNavigateToFilteredMedia = { filterParams ->
-                                            navController.navigateToFilteredMedia(filterParams)
-                                        },
                                         modifier = Modifier.fillMaxSize(),
                                         mainUiState = mainUiState,
                                         widthSizeClass = widthSizeClass,
                                     )
-                                }
-
-                                composable(Destination.REQUESTS.route) {
-                                    SeerrImages {
-                                        RequestsScreen(
-                                            onMenuClick = onMenuClick,
-                                            onSearchClick = { navController.navigateToSearch() },
-                                            onProfileClick = { navController.navigateToSettings() },
-                                            mainUiState = mainUiState,
-                                            onNavigateToFilteredMedia = { filterParams ->
-                                                navController.navigateToFilteredMedia(filterParams)
-                                            },
-                                            onItemClick = { jellyfinItemId, itemType ->
-                                                val route =
-                                                    Destination.createItemDetailRoute(
-                                                        itemId = jellyfinItemId,
-                                                        itemType = itemType,
-                                                    )
-                                                navController.navigate(route)
-                                            },
-                                            onNavigateToSeerrMedia = { seerrItem ->
-                                                navController.navigateToSeerrMedia(seerrItem)
-                                            },
-                                            modifier = Modifier.fillMaxSize(),
-                                            widthSizeClass = widthSizeClass,
-                                        )
-                                    }
                                 }
 
                                 composable(Destination.LIVE_TV.route) {
@@ -1374,62 +1316,6 @@ fun MainNavigation(
                                         onHomeClick = up.onHome,
                                         modifier = Modifier.fillMaxSize(),
                                     )
-                                }
-
-                                composable(
-                                    route = Destination.FILTERED_MEDIA_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            navArgument("filterType") { type = NavType.StringType },
-                                            navArgument("filterId") { type = NavType.IntType },
-                                            navArgument("filterName") { type = NavType.StringType },
-                                            navArgument("filterData") {
-                                                type = NavType.StringType
-                                                nullable = true
-                                                defaultValue = null
-                                            },
-                                        ),
-                                ) { backStackEntry ->
-                                    val filterTypeString =
-                                        backStackEntry.arguments?.getString("filterType")
-                                            ?: return@composable
-                                    val filterId =
-                                        backStackEntry.arguments?.getInt("filterId")
-                                            ?: return@composable
-                                    val filterName =
-                                        backStackEntry.arguments?.getString("filterName")
-                                            ?: return@composable
-
-                                    val filterData =
-                                        backStackEntry.arguments?.getString("filterData")
-
-                                    val filterType = FilterType.valueOf(filterTypeString)
-                                    val filterParams =
-                                        FilterParams(filterType, filterId, filterName, filterData)
-
-                                    val up = rememberUpNavigation(navController, backStackEntry)
-                                    SeerrImages {
-                                        FilteredMediaScreen(
-                                            onBackClick = up.onBack,
-                                            filterParams = filterParams,
-                                            onSearchClick = { navController.navigateToSearch() },
-                                            onProfileClick = { navController.navigateToSettings() },
-                                            mainUiState = mainUiState,
-                                            onItemClick = { jellyfinItemId, itemType ->
-                                                val route =
-                                                    Destination.createItemDetailRoute(
-                                                        itemId = jellyfinItemId,
-                                                        itemType = itemType,
-                                                    )
-                                                navController.navigate(route)
-                                            },
-                                            onNavigateToSeerrMedia = { seerrItem ->
-                                                navController.navigateToSeerrMedia(seerrItem)
-                                            },
-                                            modifier = Modifier.fillMaxSize(),
-                                            widthSizeClass = widthSizeClass,
-                                        )
-                                    }
                                 }
 
                                 composable(
@@ -1573,53 +1459,6 @@ fun MainNavigation(
                                     )
                                 }
 
-                                composable(
-                                    route = Destination.SEERR_MEDIA_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            navArgument("seerrMediaType") {
-                                                type = NavType.StringType
-                                            },
-                                            navArgument("seerrTmdbId") { type = NavType.IntType },
-                                            navArgument("seerrTitle") {
-                                                type = NavType.StringType
-                                                defaultValue = ""
-                                            },
-                                            navArgument("seerrBackdrop") {
-                                                type = NavType.StringType
-                                                defaultValue = ""
-                                            },
-                                            navArgument("seerrPoster") {
-                                                type = NavType.StringType
-                                                defaultValue = ""
-                                            },
-                                        ),
-                                ) {
-                                    val up = rememberUpNavigation(navController, it)
-                                    SeerrImages {
-                                        com.makd.afinity.ui.requests.SeerrMediaDetailScreen(
-                                            onItemClick = { jellyfinItemId, itemType ->
-                                                val route =
-                                                    Destination.createItemDetailRoute(
-                                                        itemId = jellyfinItemId,
-                                                        itemType = itemType,
-                                                    )
-                                                navController.navigate(route)
-                                            },
-                                            onNavigateToFilteredMedia = { filterParams ->
-                                                navController.navigateToFilteredMedia(filterParams)
-                                            },
-                                            onNavigateToSeerrMedia = { seerrItem ->
-                                                navController.navigateToSeerrMedia(seerrItem)
-                                            },
-                                            onBackClick = up.onBack,
-                                            onNavigateHome = up.onHome,
-                                            modifier = Modifier.fillMaxSize(),
-                                            widthSizeClass = widthSizeClass,
-                                        )
-                                    }
-                                }
-
                                 pinnedDrawerComposable(
                                     Destination.SEARCH_ROUTE,
                                     { MaterialTheme.colorScheme.background },
@@ -1651,9 +1490,6 @@ fun MainNavigation(
                                                     genre,
                                                 ),
                                             )
-                                        },
-                                        onNavigateToSeerrMedia = { seerrItem ->
-                                            navController.navigateToSeerrMedia(seerrItem)
                                         },
                                         onMusicAlbumClick = { albumId ->
                                             navController.navigateToMusicAlbum(albumId)
@@ -1752,11 +1588,6 @@ fun MainNavigation(
                                         onServerManagementClick = {
                                             navController.navigate(
                                                 Destination.SERVER_MANAGEMENT_ROUTE,
-                                            )
-                                        },
-                                        onServicesHubClick = {
-                                            navController.navigate(
-                                                Destination.createServicesHubRoute("manual"),
                                             )
                                         },
                                         onLogsClick = {
@@ -1918,60 +1749,13 @@ fun MainNavigation(
                                     LoginScreen(
                                         onBackClick = if (up.hasPrevious) up.onBack else null,
                                         onLoginSuccess = {
-                                            coroutineScope.launch {
-                                                val target =
-                                                    if (viewModel.isOnboardingFirstRunDone()) {
-                                                        Destination.HOME.route
-                                                    } else {
-                                                        Destination.createServicesHubRoute(
-                                                            "firstRun",
-                                                        )
-                                                    }
-                                                Timber.d("Login success → $target")
-                                                navController.navigate(target) {
-                                                    popUpTo(0) { inclusive = true }
-                                                }
+                                            Timber.d("Login success → ${Destination.HOME.route}")
+                                            navController.navigate(Destination.HOME.route) {
+                                                popUpTo(0) { inclusive = true }
                                             }
                                         },
                                         modifier = Modifier.fillMaxSize(),
                                         widthSizeClass = widthSizeClass,
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.SERVICES_HUB_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            navArgument("entry") {
-                                                type = NavType.StringType
-                                                nullable = true
-                                                defaultValue = "firstRun"
-                                            },
-                                        ),
-                                ) { backStackEntry ->
-                                    val entry =
-                                        backStackEntry.arguments?.getString("entry") ?: "firstRun"
-                                    ServicesHubScreen(
-                                        onFinish = {
-                                            if (!navController.popBackStack()) {
-                                                navController.navigate(Destination.HOME.route) {
-                                                    popUpTo(0) { inclusive = true }
-                                                }
-                                            }
-                                        },
-                                        onNavigateToServerManagement = {
-                                            navController.navigate(
-                                                Destination.SERVER_MANAGEMENT_ROUTE,
-                                            ) {
-                                                launchSingleTop = true
-                                            }
-                                        },
-                                        finishLabel =
-                                            if (entry == "manual") R.string.services_hub_finish_done
-                                            else R.string.services_hub_finish_go_to_app,
-                                        showRatings = entry == "manual",
-                                        showAppBar = entry == "manual",
-                                        modifier = Modifier.fillMaxSize(),
                                     )
                                 }
 
@@ -2628,7 +2412,6 @@ fun MainNavigation(
                     isOffline = isOffline,
                     favoritesCount = favoritesCount,
                     watchlistCount = watchlistCount,
-                    isJellyseerrAuthenticated = isJellyseerrAuthenticated,
                     isAudiobookshelfAuthenticated = isAudiobookshelfAuthenticated,
                     hasLiveTvAccess = hasLiveTvAccess,
                     librariesInDrawer = drawerLibrariesMode == DrawerLibrariesMode.SCREEN,
@@ -2904,29 +2687,6 @@ private fun NavController.navigateToSeason(season: AfinitySeason) {
             seasonId = season.id.toString(),
             seasonName = season.name,
             seriesId = season.seriesId.toString(),
-        ),
-    )
-}
-
-private fun NavController.navigateToSeerrMedia(item: SearchResultItem) {
-    navigate(
-        Destination.createSeerrMediaRoute(
-            mediaType = item.mediaType,
-            tmdbId = item.id,
-            title = item.getDisplayTitle(),
-            backdropUrl = item.getBackdropUrl(),
-            posterUrl = item.getPosterUrl(),
-        ),
-    )
-}
-
-private fun NavController.navigateToFilteredMedia(params: FilterParams) {
-    navigate(
-        Destination.createFilteredMediaRoute(
-            filterType = params.type.name,
-            filterId = params.id,
-            filterName = params.name,
-            filterData = params.data,
         ),
     )
 }

@@ -54,7 +54,6 @@ constructor(
                 }
 
                 securePreferencesRepository.clearServerUserToken(serverId, userId)
-                securePreferencesRepository.clearJellyseerrAuthForUser(serverId, userId)
                 securePreferencesRepository.clearAudiobookshelfAuthForUser(serverId, userId)
 
                 serverDatabaseDao.clearAllDataForUser(serverId, userId)

@@ -37,7 +37,6 @@ import com.makd.afinity.data.models.extensions.toAfinitySeason
 import com.makd.afinity.data.models.extensions.toAfinityTrack
 import com.makd.afinity.data.models.extensions.toAfinityVideo
 import com.makd.afinity.data.models.extensions.toAfinityVideoPlaylist
-import com.makd.afinity.data.models.external.ExternalTitles
 import com.makd.afinity.data.models.mdblist.MdbListRating
 import com.makd.afinity.data.models.mdblist.MdbListRatingBadges
 import com.makd.afinity.data.models.media.AfinityBoxSet
@@ -67,7 +66,6 @@ import com.makd.afinity.data.models.wikidata.WikidataSubjectType
 import com.makd.afinity.data.paging.EpisodesPagingSource
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.DatabaseRepository
-import com.makd.afinity.data.repository.ExternalTitlesRepository
 import com.makd.afinity.data.repository.FieldSets
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.admin.AdminRepository
@@ -162,7 +160,6 @@ constructor(
     private val itemStore: ItemStore,
     private val queryInvalidator: QueryInvalidator,
     private val wikidataAwardsRepository: WikidataAwardsRepository,
-    private val externalTitlesRepository: ExternalTitlesRepository,
     private val musicRepository: MusicRepository,
     val themeMusicPlayer: ThemeMusicPlayer,
     savedStateHandle: SavedStateHandle,
@@ -1192,7 +1189,6 @@ constructor(
                     if (!isOffline) {
                         if (item is AfinityBoxSet) {
                             loadBoxSetItems(item.id)
-                            launch { loadCollectionParts(item) }
                         }
                         if (item is AfinityMovie && (item.partCount ?: 0) > 1) {
                             launch {
@@ -1271,12 +1267,6 @@ constructor(
                 }
             }
         }
-    }
-
-    private suspend fun loadCollectionParts(boxSet: AfinityBoxSet) {
-        val collectionId = boxSet.providerIds?.get("Tmdb")?.toIntOrNull() ?: return
-        val parts = externalTitlesRepository.getCollectionParts(collectionId) ?: return
-        _uiState.update { it.copy(collectionParts = parts) }
     }
 
     private suspend fun loadRelatedRows(item: AfinityItem) {
@@ -2354,7 +2344,6 @@ data class ItemDetailUiState(
     val containingBoxSets: List<AfinityBoxSet> = emptyList(),
     val similarItems: List<AfinityItem> = emptyList(),
     val relatedRows: List<RelatedRow> = emptyList(),
-    val collectionParts: ExternalTitles? = null,
     val specialFeatures: List<AfinityItem> = emptyList(),
     val localTrailers: List<AfinityVideo> = emptyList(),
     val versionPositions: Map<String, Long> = emptyMap(),

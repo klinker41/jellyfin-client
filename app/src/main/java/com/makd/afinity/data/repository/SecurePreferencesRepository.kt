@@ -67,35 +67,6 @@ interface SecurePreferencesRepository {
 
     suspend fun clearAllSecureData()
 
-    suspend fun saveJellyseerrAuthForUser(
-        jellyfinServerId: String,
-        jellyfinUserId: UUID,
-        url: String,
-        cookie: String,
-        username: String,
-    )
-
-    suspend fun switchJellyseerrContext(jellyfinServerId: String, jellyfinUserId: UUID): Boolean
-
-    fun clearActiveJellyseerrCache()
-
-    suspend fun getJellyseerrAuthForUser(
-        jellyfinServerId: String,
-        jellyfinUserId: UUID,
-    ): Triple<String?, String?, String?>
-
-    suspend fun clearJellyseerrAuthForUser(jellyfinServerId: String, jellyfinUserId: UUID)
-
-    suspend fun getJellyseerrServerUrl(): String?
-
-    suspend fun saveJellyseerrServerUrl(url: String)
-
-    fun getCachedJellyseerrServerUrl(): String?
-
-    fun updateCachedJellyseerrServerUrl(url: String)
-
-    fun getCachedJellyseerrCookie(): String?
-
     suspend fun saveAudiobookshelfAuthForUser(
         jellyfinServerId: String,
         jellyfinUserId: UUID,

@@ -8,12 +8,9 @@ import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import com.makd.afinity.R
 import com.makd.afinity.data.database.dao.AudiobookshelfDao
-import com.makd.afinity.data.database.dao.JellyseerrDao
-import com.makd.afinity.data.database.entities.JellyseerrAddressEntity
 import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.manager.Session
 import com.makd.afinity.data.manager.SessionManager
-import com.makd.afinity.data.models.server.AddressCheck
 import com.makd.afinity.data.models.server.ConnectionType
 import com.makd.afinity.data.models.server.Server
 import com.makd.afinity.data.models.server.ServerAddress
@@ -21,7 +18,6 @@ import com.makd.afinity.data.models.user.User
 import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.JellyfinRepository
-import com.makd.afinity.data.repository.JellyseerrRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
@@ -43,7 +39,6 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
@@ -87,11 +82,6 @@ class ServerManagementViewModelTest {
                 coEvery { getServerAddresses(server2.id) } returns
                     listOf(ServerAddress(testUuid(11), server2.id, server2.address))
             }
-        val jellyseerrDao: JellyseerrDao =
-            mockk(relaxed = true) {
-                coEvery { getConfig(any(), any()) } returns null
-                coEvery { getAddresses(any(), any()) } returns emptyList()
-            }
         val audiobookshelfDao: AudiobookshelfDao =
             mockk(relaxed = true) {
                 coEvery { getConfig(any(), any()) } returns null
@@ -103,7 +93,6 @@ class ServerManagementViewModelTest {
                 coEvery { getMdbListApiKey(any(), any()) } returns null
                 coEvery { getOmdbApiKey(any(), any()) } returns null
                 coEvery { getLastFmApiKey(any(), any()) } returns null
-                coEvery { getCachedJellyseerrServerUrl() } returns null
                 coEvery { getCachedAudiobookshelfServerUrl() } returns null
             }
         val preferencesRepository: PreferencesRepository = mockk(relaxed = true)
@@ -115,7 +104,6 @@ class ServerManagementViewModelTest {
             mockk(relaxed = true) {
                 every { currentBaseUrl } returns MutableStateFlow(server1.address)
             }
-        val jellyseerrRepository: JellyseerrRepository = mockk(relaxed = true)
         val audiobookshelfRepository: AudiobookshelfRepository = mockk(relaxed = true)
         val jellyfinRepository: JellyfinRepository =
             mockk(relaxed = true) {
@@ -139,13 +127,11 @@ class ServerManagementViewModelTest {
                             sessionManager = sessionManager,
                             offlineModeManager = offlineModeManager,
                             databaseRepository = databaseRepository,
-                            jellyseerrDao = jellyseerrDao,
                             audiobookshelfDao = audiobookshelfDao,
                             securePreferencesRepository = securePreferencesRepository,
                             preferencesRepository = preferencesRepository,
                             authRepository = authRepository,
                             serverRepository = serverRepository,
-                            jellyseerrRepositoryProvider = Provider { jellyseerrRepository },
                             audiobookshelfRepositoryProvider =
                                 Provider { audiobookshelfRepository },
                             jellyfinRepositoryProvider = Provider { jellyfinRepository },
@@ -206,37 +192,12 @@ class ServerManagementViewModelTest {
         }
 
     @Test
-    fun `addJellyseerrAddress validates, prompts on indeterminate, confirms, and deletes address`() =
+    fun `deleteAudiobookshelfAddress deletes address`() =
         runTest(timeout = 30.seconds) {
             val h = Harness()
             try {
                 val vm = h.createViewModel()
                 advanceUntilIdle()
-
-                coEvery { h.jellyseerrRepository.verifyServer(any()) } returns
-                    com.makd.afinity.data.models.jellyseerr.PublicSettings(
-                        applicationTitle = "Seerr",
-                    )
-                coEvery { h.jellyseerrDao.getAddressByUrl(any(), any(), any()) } returns null
-                coEvery { h.jellyseerrRepository.verifyAddressIdentity(any()) } returns
-                    AddressCheck.INDETERMINATE
-
-                vm.addJellyseerrAddress(h.server1.id, "seerr.example.com")
-                advanceUntilIdle()
-
-                val pending = vm.state.value.pendingAddress
-                assertNotNull(pending)
-                assertEquals(PendingAddressKind.JELLYSEERR, pending?.kind)
-
-                vm.confirmPendingAddress()
-                advanceUntilIdle()
-                assertNull(vm.state.value.pendingAddress)
-                coVerify { h.jellyseerrDao.insertAddress(any<JellyseerrAddressEntity>()) }
-
-                val addrId = UUID.randomUUID()
-                vm.deleteJellyseerrAddress(addrId)
-                advanceUntilIdle()
-                coVerify { h.jellyseerrDao.deleteAddress(addrId) }
 
                 val absId = UUID.randomUUID()
                 vm.deleteAudiobookshelfAddress(absId)

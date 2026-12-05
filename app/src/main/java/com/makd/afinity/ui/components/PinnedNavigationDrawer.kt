@@ -76,7 +76,6 @@ internal fun shouldHidePinnedDrawerForRoute(route: String?): Boolean =
     route == null ||
         route == Destination.SPLASH_ROUTE ||
         route == Destination.LOGIN_ROUTE ||
-        route == Destination.SERVICES_HUB_ROUTE ||
         route == Destination.AUDIOBOOKSHELF_LOGIN_ROUTE ||
         route == Destination.MUSIC_PLAYER_ROUTE ||
         route == Destination.BOOK_READER_ROUTE ||

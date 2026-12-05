@@ -49,7 +49,6 @@ import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.windowHeightDp
 import com.makd.afinity.ui.settings.servers.tabs.AudiobookshelfTabContent
 import com.makd.afinity.ui.settings.servers.tabs.JellyfinTabContent
-import com.makd.afinity.ui.settings.servers.tabs.JellyseerrTabContent
 
 private enum class DetailTab(
     @param:StringRes val labelRes: Int,
@@ -58,12 +57,6 @@ private enum class DetailTab(
     val isBrandColored: Boolean,
 ) {
     JELLYFIN(R.string.tab_jellyfin, R.drawable.ic_jellyfin, R.drawable.ic_jellyfin_light, true),
-    JELLYSEERR(
-        R.string.tab_seerr,
-        R.drawable.ic_seerr_logo_colored,
-        R.drawable.ic_seerr_logo,
-        true,
-    ),
     AUDIOBOOKSHELF(
         R.string.tab_abs,
         R.drawable.ic_audiobookshelf_colored,
@@ -86,7 +79,6 @@ internal fun ServerDetailContent(
     val status = serverWithCount.currentUserServiceStatus
     val tabs = buildList {
         add(DetailTab.JELLYFIN)
-        if (status.jellyseerrConfigured) add(DetailTab.JELLYSEERR)
         if (status.audiobookshelfConfigured) add(DetailTab.AUDIOBOOKSHELF)
     }
 
@@ -183,12 +175,6 @@ internal fun ServerDetailContent(
                             serverStorage = serverStorage,
                             isAdmin = isAdmin,
                             onControlPanelClick = onControlPanelClick,
-                        )
-                    DetailTab.JELLYSEERR ->
-                        JellyseerrTabContent(
-                            serverWithCount = serverWithCount,
-                            jellyseerrStats = stats?.jellyseerrStats,
-                            statsLoading = statsLoading,
                         )
                     DetailTab.AUDIOBOOKSHELF ->
                         AudiobookshelfTabContent(

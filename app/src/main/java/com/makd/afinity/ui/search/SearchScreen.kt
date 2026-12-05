@@ -46,7 +46,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -89,9 +88,6 @@ import com.makd.afinity.data.models.audiobookshelf.coverUrl
 import com.makd.afinity.data.models.common.CollectionType
 import com.makd.afinity.data.models.extensions.primaryBlurHash
 import com.makd.afinity.data.models.extensions.primaryImageUrl
-import com.makd.afinity.data.models.jellyseerr.MediaStatus
-import com.makd.afinity.data.models.jellyseerr.MediaType
-import com.makd.afinity.data.models.jellyseerr.SearchResultItem
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.AfinityBook
 import com.makd.afinity.data.models.media.AfinityBoxSet
@@ -130,7 +126,6 @@ import com.makd.afinity.ui.music.components.TrackAdminActions
 import com.makd.afinity.ui.music.components.rememberTrackAdminActions
 import com.makd.afinity.ui.music.library.startMusicService
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
-import com.makd.afinity.ui.requests.SeerrImages
 import com.makd.afinity.ui.theme.CardDimensions
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -139,18 +134,17 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
-    modifier: Modifier = Modifier,
     onBackClick: () -> Unit,
     onItemClick: (AfinityItem) -> Unit,
     onGenreClick: (String) -> Unit,
     onAudiobookshelfItemClick: (String) -> Unit,
     onAudiobookshelfGenreClick: (String) -> Unit,
+    modifier: Modifier = Modifier,
     onSeriesClick: (String) -> Unit = {},
     onPersonClick: (String) -> Unit = {},
     onMusicAlbumClick: (String) -> Unit = {},
     onMusicArtistClick: (String) -> Unit = {},
     onMusicPlaylistClick: (String) -> Unit = {},
-    onNavigateToSeerrMedia: (item: SearchResultItem) -> Unit = {},
     onEditMetadataClick: (String) -> Unit = {},
     onEditImagesClick: (String) -> Unit = {},
     onEditLyricsClick: (String) -> Unit = {},
@@ -192,8 +186,6 @@ fun SearchScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val isJellyseerrAuthenticated by
-        viewModel.isJellyseerrAuthenticated.collectAsStateWithLifecycle()
     val isAudiobookshelfAuthenticated by
         viewModel.isAudiobookshelfAuthenticated.collectAsStateWithLifecycle()
     val selectedEpisode by viewModel.selectedEpisode.collectAsStateWithLifecycle()
@@ -241,18 +233,13 @@ fun SearchScreen(
             },
         )
 
-        if (
-            uiState.libraries.isNotEmpty() ||
-                isJellyseerrAuthenticated ||
-                isAudiobookshelfAuthenticated
-        ) {
+        if (uiState.libraries.isNotEmpty() || isAudiobookshelfAuthenticated) {
             SearchFilterRow(
                 libraries = uiState.libraries,
                 selectedLibrary = uiState.selectedLibrary,
                 selectedFilter = uiState.selectedFilter,
                 audiobookshelfLibraries = uiState.audiobookshelfLibraries,
                 selectedAudiobookshelfLibraryId = uiState.selectedAudiobookshelfLibraryId,
-                isJellyseerrAuthenticated = isJellyseerrAuthenticated,
                 isAudiobookshelfAuthenticated = isAudiobookshelfAuthenticated,
                 onLibrarySelected = viewModel::selectLibrary,
                 onAudiobookshelfLibrarySelected = viewModel::selectAudiobookshelfLibrary,
@@ -261,36 +248,28 @@ fun SearchScreen(
         }
 
         Box(modifier = Modifier.fillMaxSize()) {
-            val isAllMode =
-                !uiState.isJellyseerrSearchMode &&
-                    !uiState.isAudiobookshelfSearchMode &&
-                    uiState.selectedLibrary == null
+            val isAllMode = !uiState.isAudiobookshelfSearchMode && uiState.selectedLibrary == null
             val allLoading =
                 if (isAllMode) {
                     (uiState.isSearching ||
                         uiState.isEpisodeSearching ||
                         uiState.isAudiobookshelfSearching ||
-                        uiState.isJellyseerrSearching ||
                         uiState.isMusicSearching) &&
                         uiState.searchResults.isEmpty() &&
                         uiState.episodeResults.isEmpty() &&
                         uiState.audiobookshelfSearchResults.isEmpty() &&
-                        uiState.jellyseerrSearchResults.isEmpty() &&
                         uiState.musicSearchResults == null
                 } else {
                     uiState.isSearching ||
                         uiState.isEpisodeSearching ||
-                        uiState.isJellyseerrSearching ||
                         uiState.isAudiobookshelfSearching
                 }
 
             when {
                 uiState.searchQuery.isEmpty() &&
                     !uiState.isSearching &&
-                    !uiState.isJellyseerrSearching &&
                     !uiState.isAudiobookshelfSearching -> {
                     when {
-                        uiState.isJellyseerrSearchMode -> {}
                         uiState.isAudiobookshelfSearchMode -> {
                             SearchHomeContent(
                                 genres = uiState.audiobookshelfGenres,
@@ -309,13 +288,6 @@ fun SearchScreen(
 
                 allLoading -> {
                     FullScreenLoading()
-                }
-
-                uiState.isJellyseerrSearchMode && uiState.jellyseerrSearchResults.isNotEmpty() -> {
-                    JellyseerrSearchResultsContent(
-                        results = uiState.jellyseerrSearchResults,
-                        onRequestClick = { item -> onNavigateToSeerrMedia(item) },
-                    )
                 }
 
                 uiState.isAudiobookshelfSearchMode &&
@@ -359,17 +331,14 @@ fun SearchScreen(
                     (uiState.searchResults.isNotEmpty() ||
                         uiState.episodeResults.isNotEmpty() ||
                         uiState.audiobookshelfSearchResults.isNotEmpty() ||
-                        uiState.jellyseerrSearchResults.isNotEmpty() ||
                         uiState.musicSearchResults != null) -> {
                     CombinedSearchResultsContent(
                         jellyfinResults = uiState.searchResults,
                         episodeResults = uiState.episodeResults,
                         isEpisodeSearching = uiState.isEpisodeSearching,
                         audiobookshelfResults = uiState.audiobookshelfSearchResults,
-                        jellyseerrResults = uiState.jellyseerrSearchResults,
                         musicResults = uiState.musicSearchResults,
                         isAudiobookshelfSearching = uiState.isAudiobookshelfSearching,
-                        isJellyseerrSearching = uiState.isJellyseerrSearching,
                         isMusicSearching = uiState.isMusicSearching,
                         serverUrl = uiState.audiobookshelfServerUrl,
                         onItemClick = onItemClick,
@@ -385,7 +354,6 @@ fun SearchScreen(
                         onMusicTrackFavorite = { trackId ->
                             viewModel.toggleTrackFavorite(trackId)
                         },
-                        onRequestClick = { item -> onNavigateToSeerrMedia(item) },
                         trackAdminActions = trackAdminActions,
                     )
                 }
@@ -551,7 +519,6 @@ private fun SearchFilterRow(
     selectedFilter: SearchFilter,
     audiobookshelfLibraries: List<Library>,
     selectedAudiobookshelfLibraryId: String?,
-    isJellyseerrAuthenticated: Boolean,
     isAudiobookshelfAuthenticated: Boolean,
     onLibrarySelected: (AfinityCollection?) -> Unit,
     onAudiobookshelfLibrarySelected: (String?) -> Unit,
@@ -572,10 +539,10 @@ private fun SearchFilterRow(
 
     val scopeOptions =
         remember(libraries, audiobookshelfLibraries, isAudiobooksScope, selectedFilter) {
-            when {
-                selectedFilter == SearchFilter.REQUEST -> emptyList()
-                isAudiobooksScope -> audiobookshelfLibraries.map { ScopeOption(it.id, it.name) }
-                else -> libraries.map { ScopeOption(it.id.toString(), it.name) }
+            if (isAudiobooksScope) {
+                audiobookshelfLibraries.map { ScopeOption(it.id, it.name) }
+            } else {
+                libraries.map { ScopeOption(it.id.toString(), it.name) }
             }
         }
 
@@ -599,7 +566,6 @@ private fun SearchFilterRow(
             hasMusicLibrary,
             hasBooksLibrary,
             hasVideosLibrary,
-            isJellyseerrAuthenticated,
             isAudiobookshelfAuthenticated,
         ) {
             buildList {
@@ -625,9 +591,6 @@ private fun SearchFilterRow(
                         add(SearchFilter.EPISODES to R.string.section_episodes)
                     }
                     else -> {
-                        if (isJellyseerrAuthenticated) {
-                            add(SearchFilter.REQUEST to R.string.filter_request)
-                        }
                         if (isAudiobookshelfAuthenticated) {
                             add(SearchFilter.AUDIOBOOKS to R.string.filter_audiobooks)
                         }
@@ -1109,189 +1072,6 @@ private fun SearchResultItem(item: AfinityItem, onClick: () -> Unit) {
 }
 
 @Composable
-private fun JellyseerrSearchResultsContent(
-    results: List<SearchResultItem>,
-    onRequestClick: (SearchResultItem) -> Unit,
-) {
-    val playerClearance = playerClearance()
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding =
-            PaddingValues(
-                start = 16.dp,
-                top = 16.dp,
-                end = 16.dp,
-                bottom = 16.dp + playerClearance,
-            ),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        item {
-            Text(
-                text =
-                    pluralStringResource(
-                        R.plurals.search_results_count_fmt,
-                        results.size,
-                        results.size,
-                    ),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
-        items(results, key = { "${it.mediaType}_${it.id}" }) { item ->
-            JellyseerrSearchResultItem(item = item, onRequestClick = { onRequestClick(item) })
-        }
-    }
-}
-
-@Composable
-private fun JellyseerrSearchResultItem(item: SearchResultItem, onRequestClick: () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Card(
-                modifier = Modifier.width(80.dp).height(120.dp),
-                shape = RoundedCornerShape(8.dp),
-            ) {
-                AsyncImage(
-                    imageUrl = item.getPosterUrl(),
-                    contentDescription = item.getDisplayTitle(),
-                    blurHash = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                    targetWidth = 80.dp,
-                    targetHeight = 120.dp,
-                )
-            }
-
-            Column(
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = item.getDisplayTitle(),
-                    style =
-                        MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Text(
-                        text =
-                            when (item.getMediaType()) {
-                                MediaType.MOVIE -> stringResource(R.string.media_type_movie)
-                                MediaType.TV -> stringResource(R.string.media_type_tv)
-                                else -> stringResource(R.string.media_type_unknown)
-                            },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-
-                    item.releaseDate?.let { releaseDate ->
-                        if (releaseDate.length >= 4) {
-                            val year = releaseDate.take(4)
-                            Text(
-                                text = "•",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                text = year,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-
-                item.overview?.let { overview ->
-                    if (overview.isNotBlank()) {
-                        Text(
-                            text = overview,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-
-            val status = item.getDisplayStatus()
-            val canRequest = !item.hasExistingRequest() || status == MediaStatus.PARTIALLY_AVAILABLE
-
-            if (
-                item.hasExistingRequest() &&
-                    status != null &&
-                    status != MediaStatus.PARTIALLY_AVAILABLE
-            ) {
-                Surface(
-                    modifier = Modifier.align(Alignment.CenterVertically),
-                    shape = RoundedCornerShape(16.dp),
-                    color =
-                        when (status) {
-                            MediaStatus.UNKNOWN -> MaterialTheme.colorScheme.surfaceVariant
-                            MediaStatus.PENDING -> MaterialTheme.colorScheme.tertiary
-                            MediaStatus.PROCESSING -> MaterialTheme.colorScheme.primary
-                            MediaStatus.AVAILABLE -> MaterialTheme.colorScheme.secondary
-                            MediaStatus.DELETED -> MaterialTheme.colorScheme.error
-                            MediaStatus.BLOCKLISTED -> MaterialTheme.colorScheme.error
-                        },
-                ) {
-                    val statusText =
-                        when (status) {
-                            MediaStatus.PENDING -> stringResource(R.string.status_pending)
-                            MediaStatus.PROCESSING -> stringResource(R.string.status_processing)
-                            MediaStatus.AVAILABLE -> stringResource(R.string.status_available)
-                            MediaStatus.DELETED -> stringResource(R.string.status_deleted)
-                            MediaStatus.BLOCKLISTED -> stringResource(R.string.status_blocklisted)
-                            else -> stringResource(R.string.status_unknown)
-                        }
-
-                    Text(
-                        text = statusText,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        style = MaterialTheme.typography.labelMedium,
-                        color =
-                            when (status) {
-                                MediaStatus.UNKNOWN -> MaterialTheme.colorScheme.onSurfaceVariant
-                                MediaStatus.PENDING -> MaterialTheme.colorScheme.onTertiary
-                                MediaStatus.PROCESSING -> MaterialTheme.colorScheme.onPrimary
-                                MediaStatus.AVAILABLE -> MaterialTheme.colorScheme.onSecondary
-                                MediaStatus.DELETED -> MaterialTheme.colorScheme.onError
-                                MediaStatus.BLOCKLISTED -> MaterialTheme.colorScheme.onError
-                            },
-                    )
-                }
-            }
-
-            if (canRequest) {
-                IconButton(
-                    onClick = onRequestClick,
-                    modifier = Modifier.align(Alignment.CenterVertically),
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_add),
-                        contentDescription = stringResource(R.string.cd_request_add),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun getGenreIcon(genre: String, isAudiobookshelf: Boolean = false): Painter {
     val normalizedGenre = genre.lowercase()
     return when {
@@ -1545,10 +1325,8 @@ private fun CombinedSearchResultsContent(
     episodeResults: List<AfinityEpisode>,
     isEpisodeSearching: Boolean,
     audiobookshelfResults: List<LibraryItem>,
-    jellyseerrResults: List<SearchResultItem>,
     musicResults: MusicSearchResults?,
     isAudiobookshelfSearching: Boolean,
-    isJellyseerrSearching: Boolean,
     isMusicSearching: Boolean,
     serverUrl: String?,
     onItemClick: (AfinityItem) -> Unit,
@@ -1559,7 +1337,6 @@ private fun CombinedSearchResultsContent(
     onMusicArtistClick: (String) -> Unit,
     onMusicInstantMix: (java.util.UUID) -> Unit,
     onMusicTrackFavorite: (java.util.UUID) -> Unit,
-    onRequestClick: (SearchResultItem) -> Unit,
     trackAdminActions: TrackAdminActions? = null,
 ) {
     val collections =
@@ -1654,23 +1431,6 @@ private fun CombinedSearchResultsContent(
             item { SearchSectionHeader(stringResource(R.string.filter_format_photos)) }
             items(photos, key = { "photo_${it.id}" }) { item ->
                 SearchResultItem(item = item, onClick = { onItemClick(item) })
-            }
-        }
-
-        if (jellyseerrResults.isNotEmpty() || isJellyseerrSearching) {
-            item {
-                SearchSectionHeader(
-                    stringResource(R.string.section_discover_request),
-                    isLoading = isJellyseerrSearching,
-                )
-            }
-            items(jellyseerrResults, key = { "jellyseerr_${it.mediaType}_${it.id}" }) { item ->
-                SeerrImages {
-                    JellyseerrSearchResultItem(
-                        item = item,
-                        onRequestClick = { onRequestClick(item) },
-                    )
-                }
             }
         }
 

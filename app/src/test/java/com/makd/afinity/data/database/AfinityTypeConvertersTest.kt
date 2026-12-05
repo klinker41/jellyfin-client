@@ -1,6 +1,5 @@
 package com.makd.afinity.data.database
 
-import com.makd.afinity.data.models.jellyseerr.SeasonRequest
 import com.makd.afinity.data.models.lastfm.LastFmTrackPopularity
 import com.makd.afinity.data.models.mdblist.MdbListRating
 import com.makd.afinity.data.models.mdblist.MdbListRatingBadges
@@ -158,13 +157,6 @@ class AfinityTypeConvertersTest {
 
     @Test
     fun metadataAndExternalApiConvertersRoundTripAndRejectMalformedInput() {
-        val seasons = listOf(SeasonRequest(id = 1, seasonNumber = 2, status = 3))
-        assertEquals(
-            seasons,
-            converters.toSeasonRequestList(converters.fromSeasonRequestList(seasons)),
-        )
-        assertNull(converters.toSeasonRequestList("bad"))
-
         val reviews =
             listOf(
                 TmdbReview(
