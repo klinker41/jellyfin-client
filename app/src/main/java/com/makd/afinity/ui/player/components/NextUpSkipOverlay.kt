@@ -40,9 +40,7 @@ import com.makd.afinity.data.models.media.AfinitySegment
 import com.makd.afinity.data.models.media.AfinitySegmentType
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.components.AsyncImage
-import com.makd.afinity.ui.components.episodeBlur
 import com.makd.afinity.ui.components.rememberRatingMetadataScale
-import com.makd.afinity.ui.components.shouldBlurEpisode
 import com.makd.afinity.ui.components.windowWidthDp
 import java.util.Locale
 
@@ -54,7 +52,6 @@ fun NextUpSkipOverlay(
     onSkipClick: (AfinitySegment) -> Unit,
     modifier: Modifier = Modifier,
     countdownMs: Long = 8000L,
-    isAutoSkip: Boolean = false,
 ) {
     val nextEpisode = nextItem as? AfinityEpisode
     val overlayColor = Color.Black.copy(alpha = 0.9f)
@@ -91,11 +88,7 @@ fun NextUpSkipOverlay(
                                 imageUrl = primaryImageUrl,
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
-                                modifier =
-                                    Modifier.fillMaxSize()
-                                        .episodeBlur(
-                                            shouldBlurEpisode(nextEpisode, primaryImageUrl),
-                                        ),
+                                modifier = Modifier.fillMaxSize(),
                                 targetWidth = thumbnailWidth,
                                 targetHeight = thumbnailWidth * 9f / 16f,
                             )
@@ -182,7 +175,6 @@ fun NextUpSkipOverlay(
                             skipButtonText = skipButtonText,
                             onClick = onSkipClick,
                             countdownMs = countdownMs,
-                            isAutoSkip = isAutoSkip,
                         )
                     }
                 }
@@ -195,7 +187,6 @@ fun NextUpSkipOverlay(
             onClick = onSkipClick,
             modifier = modifier,
             countdownMs = countdownMs,
-            isAutoSkip = isAutoSkip,
         )
     }
 }

@@ -8,7 +8,6 @@ import com.makd.afinity.cast.CastEvent
 import com.makd.afinity.cast.CastManager
 import com.makd.afinity.cast.CastSessionState
 import com.makd.afinity.data.manager.SessionManager
-import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.navigation.Destination
 import com.makd.afinity.player.ContinueListeningQueue
 import com.makd.afinity.player.audiobook.JellyfinAudiobookStarter
@@ -63,10 +62,6 @@ class AudiobookshelfPlayerViewModelTest {
         val jellyfinAudiobookStarter: JellyfinAudiobookStarter =
             mockk(relaxed = true) { coEvery { start(any(), any()) } returns Result.success(Unit) }
         val sessionManager: SessionManager = mockk(relaxed = true)
-        val preferencesRepository: PreferencesRepository =
-            mockk(relaxed = true) {
-                every { getAbsSwipeToSkipFlow() } returns MutableStateFlow(true)
-            }
 
         fun createViewModel(args: Map<String, Any?>): AudiobookshelfPlayerViewModel =
             AudiobookshelfPlayerViewModel(
@@ -79,7 +74,6 @@ class AudiobookshelfPlayerViewModelTest {
                 castManager = castManager,
                 jellyfinAudiobookStarter = jellyfinAudiobookStarter,
                 sessionManager = sessionManager,
-                preferencesRepository = preferencesRepository,
                 continueListeningQueue = ContinueListeningQueue(),
                 playerSettings = mockk<AudiobookPlayerSettings>(relaxed = true),
             )

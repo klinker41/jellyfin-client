@@ -11,12 +11,8 @@ import com.makd.afinity.data.manager.MediaRefreshBus
 import com.makd.afinity.data.manager.Session
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.manager.UserImageStore
-import com.makd.afinity.data.models.HeroContentSource
-import com.makd.afinity.data.models.HomeRow
 import com.makd.afinity.data.models.common.CollectionType
 import com.makd.afinity.data.repository.home.HomeCacheRepository
-import com.makd.afinity.data.repository.home.HomeLayoutPreferencesRepository
-import com.makd.afinity.data.repository.home.HomeSectionsRepository
 import com.makd.afinity.data.repository.livetv.LiveTvRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.music.MusicRepository
@@ -31,10 +27,8 @@ import com.makd.afinity.testutil.TestMediaFixtures.testTrack
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
 import com.makd.afinity.util.JellyfinImageUrlBuilder
 import io.mockk.coEvery
-import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.verify
 import java.util.UUID
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
@@ -44,7 +38,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -92,18 +85,11 @@ class AppDataRepositoryTest {
                 coEvery { getFavoritesCountResult() } returns Result.success(0)
                 coEvery { getUserDataByIds(any()) } returns emptyList()
             }
-        val preferencesRepository: PreferencesRepository =
-            mockk(relaxed = true) {
-                every { getHeroContentSourceFlow(any(), any()) } returns emptyFlow()
-                coEvery { getHeroContentSource(any(), any()) } returns HeroContentSource()
-                coEvery { getHomeSortByDateAdded() } returns true
-            }
+        val preferencesRepository: PreferencesRepository = mockk(relaxed = true)
         val userImageStore: UserImageStore = mockk(relaxed = true)
         val imageUrlBuilder: JellyfinImageUrlBuilder = mockk(relaxed = true)
         val liveTvRepository: LiveTvRepository =
             mockk(relaxed = true) { every { channelFavoriteChanges } returns MutableSharedFlow() }
-        val genreRepository: GenreRepository = mockk(relaxed = true)
-        val peopleRepository: PeopleRepository = mockk(relaxed = true)
         val serverRepository: ServerRepository =
             mockk(relaxed = true) { every { currentBaseUrl } returns MutableStateFlow(baseUrl) }
         val mediaRefreshBus = MediaRefreshBus()
@@ -124,16 +110,6 @@ class AppDataRepositoryTest {
             )
         val musicRepository: MusicRepository = mockk(relaxed = true)
         val homeCacheRepository: HomeCacheRepository = mockk(relaxed = true)
-        val homeSectionsRepository: HomeSectionsRepository =
-            mockk(relaxed = true) {
-                every { watchAgain } returns MutableStateFlow(emptyList())
-                every { criticsChoice } returns MutableStateFlow(emptyList())
-            }
-        val homeLayoutPreferencesRepository: HomeLayoutPreferencesRepository =
-            mockk(relaxed = true) {
-                every { hiddenRows } returns MutableStateFlow(emptySet())
-                coEvery { getHiddenRows() } returns emptySet()
-            }
         val adminChangeBroadcaster = AdminChangeBroadcaster()
         val persistedDeletedIds = mutableSetOf<String>()
         val deletedItemDao: DeletedItemDao =
@@ -157,15 +133,11 @@ class AppDataRepositoryTest {
                 userImageStore = userImageStore,
                 jellyfinImageUrlBuilder = imageUrlBuilder,
                 liveTvRepository = liveTvRepository,
-                genreRepository = genreRepository,
-                peopleRepository = peopleRepository,
                 serverRepository = serverRepository,
                 mediaRefreshBus = mediaRefreshBus,
                 mediaChangeManager = mediaChangeManager,
                 musicRepository = musicRepository,
                 homeCacheRepository = homeCacheRepository,
-                homeSectionsRepository = homeSectionsRepository,
-                homeLayoutPreferencesRepository = homeLayoutPreferencesRepository,
                 itemStore = itemStore,
                 adminChangeBroadcaster = adminChangeBroadcaster,
                 deletedItemsRepository = deletedItemsRepository,
@@ -290,7 +262,6 @@ class AppDataRepositoryTest {
                 h.adminChangeBroadcaster.notifyItemChanged(cachedMovie.id.toString())
                 runCurrent()
                 assertEquals("Fresh New Title", repo.latestMovies.value.firstOrNull()?.name)
-                coVerify { h.homeSectionsRepository.updateItem(updatedMovie) }
 
                 coEvery {
                     h.mediaRepository.getLatestMedia(
@@ -311,7 +282,6 @@ class AppDataRepositoryTest {
                     com.makd.afinity.util.ItemIds.normalize(cachedMovie.id.toString()) in
                         h.deletedItemsRepository.deletedIds(),
                 )
-                verify { h.homeSectionsRepository.removeItem(cachedMovie.id.toString()) }
             } finally {
                 h.dispose()
             }
@@ -383,9 +353,6 @@ class AppDataRepositoryTest {
                 assertEquals(1, sections.size)
                 assertEquals(podcastLib.id, sections.single().first.id)
                 assertEquals(listOf(episodeId), sections.single().second.map { it.id })
-                coVerify {
-                    h.homeSectionsRepository.recordRowFilled(HomeRow.CONTINUE_LISTENING, true)
-                }
             } finally {
                 h.dispose()
             }

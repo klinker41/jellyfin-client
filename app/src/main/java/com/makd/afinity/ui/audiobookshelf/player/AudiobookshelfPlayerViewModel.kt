@@ -14,7 +14,6 @@ import com.makd.afinity.cast.MIN_CAST_SPEED
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.player.PlaybackStats
 import com.makd.afinity.data.models.player.SeekStep
-import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.player.ContinueListeningQueue
 import com.makd.afinity.player.ContinueListeningQueueItem
 import com.makd.afinity.player.audiobook.AudiobookNotFoundException
@@ -55,7 +54,6 @@ constructor(
     private val jellyfinAudiobookStarter: JellyfinAudiobookStarter,
     private val sessionManager: SessionManager,
     private val playerSettings: AudiobookPlayerSettings,
-    preferencesRepository: PreferencesRepository,
     private val continueListeningQueue: ContinueListeningQueue,
 ) : ViewModel() {
 
@@ -83,11 +81,6 @@ constructor(
         castManager.castState
             .map { it.isAbsCasting }
             .stateIn(viewModelScope, SharingStarted.Eagerly, false)
-
-    val swipeToSkipEnabled: StateFlow<Boolean> =
-        preferencesRepository
-            .getAbsSwipeToSkipFlow()
-            .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     init {
         startPlayback()

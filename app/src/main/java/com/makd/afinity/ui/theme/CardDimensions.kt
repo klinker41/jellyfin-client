@@ -7,7 +7,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
@@ -15,41 +14,26 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
-import com.makd.afinity.data.models.CustomSectionCardStyle
-import com.makd.afinity.data.models.common.CardSize
 import com.makd.afinity.ui.components.LocalPinnedDrawerStartInset
 import com.makd.afinity.ui.components.windowHeightDp
 import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import kotlin.math.roundToInt
 
-val LocalCardSize = staticCompositionLocalOf { CardSize.SMALL }
-
 private fun Density.steppedCellSizes(
     availableSize: Int,
     spacing: Int,
     baseCardWidth: Dp,
-    cardSize: CardSize,
     minCount: Int,
     minCardWidth: Dp,
 ): List<Int> {
     if (availableSize <= 0) return List(minCount) { 0 }
 
     val basePx = baseCardWidth.roundToPx()
-    val baseCount =
+    var count =
         ((availableSize + spacing).toFloat() / (basePx + spacing))
             .roundToInt()
             .coerceAtLeast(minCount)
-
-    val columnDelta =
-        when (cardSize) {
-            CardSize.LARGE -> -1
-            CardSize.DEFAULT -> 0
-            CardSize.SMALL -> 1
-            CardSize.EXTRA_SMALL -> 2
-        }
-
-    var count = (baseCount + columnDelta).coerceAtLeast(minCount)
 
     val minCardPx = minCardWidth.roundToPx()
     while (count > minCount) {
@@ -66,23 +50,20 @@ private fun Density.steppedCellSizes(
 
 private data class SteppedGridCells(
     val baseCardWidth: Dp,
-    val cardSize: CardSize,
     val minCount: Int = 2,
     val minCardWidth: Dp = 56.dp,
 ) : GridCells {
     override fun Density.calculateCrossAxisCellSizes(availableSize: Int, spacing: Int): List<Int> =
-        steppedCellSizes(availableSize, spacing, baseCardWidth, cardSize, minCount, minCardWidth)
+        steppedCellSizes(availableSize, spacing, baseCardWidth, minCount, minCardWidth)
 }
 
 private data class SteppedStaggeredGridCells(
     val baseCardWidth: Dp,
-    val cardSize: CardSize,
     val minCount: Int = 2,
     val minCardWidth: Dp = 56.dp,
 ) : StaggeredGridCells {
     override fun Density.calculateCrossAxisCellSizes(availableSize: Int, spacing: Int): IntArray =
-        steppedCellSizes(availableSize, spacing, baseCardWidth, cardSize, minCount, minCardWidth)
-            .toIntArray()
+        steppedCellSizes(availableSize, spacing, baseCardWidth, minCount, minCardWidth).toIntArray()
 }
 
 object CardDimensions {
@@ -180,12 +161,8 @@ object CardDimensions {
         (posterWidth * LANDSCAPE_POSTER_SPAN +
             RowGap * (LANDSCAPE_POSTER_SPAN - LANDSCAPE_CARD_SPAN)) / LANDSCAPE_CARD_SPAN
 
-    @Composable
-    @ReadOnlyComposable
-    private fun Dp.cardScaled(): Dp = this * LocalCardSize.current.scale
-
     val posterCardWidth: Dp
-        @Composable @ReadOnlyComposable get() = defaultPosterWidth().cardScaled()
+        @Composable @ReadOnlyComposable get() = defaultPosterWidth()
 
     val landscapeCardWidth: Dp
         @Composable @ReadOnlyComposable get() = landscapeWidthFor(posterCardWidth)
@@ -209,9 +186,7 @@ object CardDimensions {
         @Composable @ReadOnlyComposable get() = posterCardWidth
 
     val squareCarouselWidthFraction: Float
-        @Composable
-        @ReadOnlyComposable
-        get() = SQUARE_CAROUSEL_WIDTH_FRACTION * LocalCardSize.current.scale
+        get() = SQUARE_CAROUSEL_WIDTH_FRACTION
 
     fun rankedDigitHeight(
         cardHeight: Dp,
@@ -231,7 +206,6 @@ object CardDimensions {
     fun gridCells(): GridCells =
         SteppedGridCells(
             baseCardWidth = gridPosterWidth(),
-            cardSize = LocalCardSize.current,
             minCount = 2,
             minCardWidth = 56.dp,
         )
@@ -241,23 +215,21 @@ object CardDimensions {
     fun staggeredGridCells(): StaggeredGridCells =
         SteppedStaggeredGridCells(
             baseCardWidth = gridPosterWidth(),
-            cardSize = LocalCardSize.current,
             minCount = 2,
             minCardWidth = 56.dp,
         )
 
     @Composable
     @ReadOnlyComposable
-    fun landscapeGridCells(followCardSize: Boolean = true): GridCells =
+    fun landscapeGridCells(): GridCells =
         SteppedGridCells(
             baseCardWidth = landscapeWidthFor(gridPosterWidth()),
-            cardSize = if (followCardSize) LocalCardSize.current else CardSize.DEFAULT,
             minCount = 1,
             minCardWidth = 120.dp,
         )
 
     val downloadGridCells: GridCells
-        @Composable @ReadOnlyComposable get() = GridCells.Adaptive(Values.DownloadGrid.cardScaled())
+        get() = GridCells.Adaptive(Values.DownloadGrid)
 
     fun spotlightAspectRatio(isLandscape: Boolean): Float =
         if (isLandscape) ASPECT_RATIO_SPOTLIGHT else ASPECT_RATIO_SPOTLIGHT_PORTRAIT
@@ -382,19 +354,4 @@ object CardDimensions {
             titleHeight +
             metadataHeight +
             if (LocalIsTelevision.current) TvRowFocusVerticalPadding * 2 else 0.dp
-
-    @Composable
-    @ReadOnlyComposable
-    fun cardWidthFor(style: CustomSectionCardStyle): Dp =
-        when (style) {
-            CustomSectionCardStyle.LANDSCAPE -> landscapeCardWidth
-            else -> posterCardWidth
-        }
-
-    fun aspectRatioFor(style: CustomSectionCardStyle): Float =
-        when (style) {
-            CustomSectionCardStyle.LANDSCAPE -> ASPECT_RATIO_LANDSCAPE
-            CustomSectionCardStyle.SQUARE -> ASPECT_RATIO_SQUARE
-            else -> ASPECT_RATIO_PORTRAIT
-        }
 }

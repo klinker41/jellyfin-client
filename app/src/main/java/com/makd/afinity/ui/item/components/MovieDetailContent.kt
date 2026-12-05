@@ -31,7 +31,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
-import com.makd.afinity.data.models.common.DetailLayout
 import com.makd.afinity.data.models.extensions.primaryBlurHash
 import com.makd.afinity.data.models.extensions.primaryImageUrl
 import com.makd.afinity.data.models.extensions.thumbBlurHash
@@ -68,7 +67,6 @@ fun LazyListScope.movieDetailItems(
     onPersonClick: ((String) -> Unit)?,
     widthSizeClass: WindowWidthSizeClass,
     horizontalPadding: Dp,
-    detailLayout: DetailLayout,
     selectedSourceId: String? = null,
     showExternalLinks: Boolean = true,
 ) {
@@ -84,7 +82,6 @@ fun LazyListScope.movieDetailItems(
             onPersonClick?.let { click -> { personId: UUID -> click(personId.toString()) } },
         widthSizeClass = widthSizeClass,
         horizontalPadding = horizontalPadding,
-        detailLayout = detailLayout,
     ) {
         if (parts.isNotEmpty()) {
             detailRowItem("parts") {

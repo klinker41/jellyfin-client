@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -25,8 +24,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
@@ -45,7 +42,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
@@ -56,7 +52,6 @@ import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
-import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -66,8 +61,6 @@ import androidx.navigation.navArgument
 import com.makd.afinity.AuthenticationState
 import com.makd.afinity.R
 import com.makd.afinity.data.manager.OfflineModeManager
-import com.makd.afinity.data.models.common.DrawerLibrariesMode
-import com.makd.afinity.data.models.common.HeroStyle
 import com.makd.afinity.data.models.common.SortBy
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.AfinityBook
@@ -92,7 +85,6 @@ import com.makd.afinity.ui.components.AppModalNavigationDrawer
 import com.makd.afinity.ui.components.AppNavigationDrawerContent
 import com.makd.afinity.ui.components.AppPinnedNavigationDrawer
 import com.makd.afinity.ui.components.LocalNetworkPermissionGrantButton
-import com.makd.afinity.ui.components.LocalOriginalImages
 import com.makd.afinity.ui.components.LocalPinnedDrawerStartInset
 import com.makd.afinity.ui.components.PinnedDrawerStartOccupancy
 import com.makd.afinity.ui.components.UnsupportedServerDialog
@@ -111,8 +103,6 @@ import com.makd.afinity.ui.favorites.FavoritesScreen
 import com.makd.afinity.ui.home.HomeScreen
 import com.makd.afinity.ui.home.HomeViewModel
 import com.makd.afinity.ui.item.ItemDetailScreen
-import com.makd.afinity.ui.item.components.shared.LocalDetailLayout
-import com.makd.afinity.ui.libraries.LibrariesScreen
 import com.makd.afinity.ui.library.LibraryContentScreen
 import com.makd.afinity.ui.login.LoginScreen
 import com.makd.afinity.ui.main.MainViewModel
@@ -134,14 +124,11 @@ import com.makd.afinity.ui.search.GenreResultsScreen
 import com.makd.afinity.ui.search.SearchScreen
 import com.makd.afinity.ui.settings.SessionSwitcherBottomSheet
 import com.makd.afinity.ui.settings.SettingsScreen
-import com.makd.afinity.ui.settings.appearance.AppearanceOptionsScreen
 import com.makd.afinity.ui.settings.downloads.DownloadSettingsScreen
 import com.makd.afinity.ui.settings.downloads.StorageSettingsScreen
-import com.makd.afinity.ui.settings.home.CustomSectionsScreen
 import com.makd.afinity.ui.settings.player.PlayerOptionsScreen
 import com.makd.afinity.ui.settings.servers.AddEditServerScreen
 import com.makd.afinity.ui.settings.servers.ServerManagementScreen
-import com.makd.afinity.ui.theme.LocalCardSize
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.util.ReportAppStartupReady
 import kotlinx.coroutines.CancellationException
@@ -151,9 +138,6 @@ import timber.log.Timber
 val LocalPlayerOffset = compositionLocalOf { 0.dp }
 val LocalSideSheetEnabled = staticCompositionLocalOf { true }
 val LocalShowRatings = staticCompositionLocalOf { true }
-val LocalBlurUnwatchedEpisodes = staticCompositionLocalOf { false }
-
-val LocalHeroStyle = staticCompositionLocalOf { HeroStyle.FULL_BLEED }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -172,16 +156,6 @@ fun MainNavigation(
     val isOffline by offlineModeManager.isOffline.collectAsStateWithLifecycle(initialValue = false)
     val connectionType by offlineModeManager.connectionType.collectAsStateWithLifecycle()
     val hasActiveAudioPlayback by viewModel.hasActiveAudioPlayback.collectAsStateWithLifecycle()
-    val showRatings by viewModel.showRatings.collectAsStateWithLifecycle()
-    val blurUnwatchedEpisodes by viewModel.blurUnwatchedEpisodes.collectAsStateWithLifecycle()
-    val originalImages by viewModel.originalImages.collectAsStateWithLifecycle()
-    val cardSize by viewModel.cardSize.collectAsStateWithLifecycle()
-    val heroStyle by viewModel.heroStyle.collectAsStateWithLifecycle()
-    val detailLayout by viewModel.detailLayout.collectAsStateWithLifecycle()
-    val episodeLayout by viewModel.episodeLayout.collectAsStateWithLifecycle()
-    val sideSheetEnabled by viewModel.sideSheetEnabled.collectAsStateWithLifecycle()
-    val navigationDrawerEnabled by viewModel.navigationDrawerEnabled.collectAsStateWithLifecycle()
-    val drawerLibrariesMode by viewModel.drawerLibrariesMode.collectAsStateWithLifecycle()
     val libraries by viewModel.libraries.collectAsStateWithLifecycle()
     val serverName by viewModel.serverName.collectAsStateWithLifecycle()
     val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
@@ -254,20 +228,17 @@ fun MainNavigation(
         currentDestination?.route?.let { route -> Destination.entries.any { it.route == route } }
             ?: false
 
-    val useNavRail = widthSizeClass != WindowWidthSizeClass.Compact
     val isTelevision = LocalIsTelevision.current
     val tvLauncherStatus = LocalTvLauncherStatus.current
     val context = LocalContext.current
-    val effectiveNavigationDrawerEnabled = navigationDrawerEnabled || isTelevision
-    val shouldPinDrawer = shouldPinNavigationDrawer(effectiveNavigationDrawerEnabled)
+    val shouldPinDrawer = shouldPinNavigationDrawer(navigationDrawerEnabled = true)
     var homeScrollToTopTrigger by rememberSaveable { mutableLongStateOf(0L) }
     val latestIsPreAuth by rememberUpdatedState(isPreAuth)
-    val latestDrawerEnabled by rememberUpdatedState(effectiveNavigationDrawerEnabled)
     val latestShouldPinDrawer by rememberUpdatedState(shouldPinDrawer)
 
     LaunchedEffect(Unit) {
         viewModel.homeRequested.collect {
-            if (latestDrawerEnabled && !latestShouldPinDrawer) {
+            if (!latestShouldPinDrawer) {
                 railState.collapse()
             }
             if (!latestIsPreAuth) {
@@ -279,12 +250,10 @@ fun MainNavigation(
         }
     }
     val onMenuClick: (() -> Unit)? =
-        if (effectiveNavigationDrawerEnabled && !shouldPinDrawer) {
+        if (!shouldPinDrawer) {
             { coroutineScope.launch { railState.expand() } }
         } else null
-    val showIndividualLibraries =
-        effectiveNavigationDrawerEnabled && drawerLibrariesMode == DrawerLibrariesMode.EACH
-    val libraryMenuClick = if (showIndividualLibraries) onMenuClick else null
+    val libraryMenuClick = onMenuClick
     val isOnLibraryEntry =
         currentRoute == Destination.LIBRARY_CONTENT_ROUTE ||
             currentRoute == Destination.MUSIC_LIBRARY_ROUTE
@@ -333,1574 +302,1332 @@ fun MainNavigation(
         }
     }
 
-    LaunchedEffect(effectiveNavigationDrawerEnabled, drawerLibrariesMode, currentDestination) {
-        if (
-            currentDestination?.route == Destination.LIBRARIES.route &&
-                !(effectiveNavigationDrawerEnabled &&
-                    drawerLibrariesMode == DrawerLibrariesMode.SCREEN)
-        ) {
-            Timber.d("Libraries menu entry removed, navigating to HOME")
-            navController.navigate(Destination.HOME.route) {
-                popUpTo(Destination.HOME.route) { saveState = true }
-                launchSingleTop = true
-                restoreState = true
-            }
-        }
-    }
-
-    val activeNavigationRoute = rememberActiveNavigationRoute(currentRoute)
-
     Box(modifier = modifier.fillMaxSize()) {
-        NavigationSuiteScaffold(
-            state = rememberAnimatedNavigationSuiteState(visible = shouldShowNavigation),
-            layoutType =
-                when {
-                    authState !is AuthenticationState.Authenticated -> NavigationSuiteType.None
-                    isPreAuth -> NavigationSuiteType.None
-                    effectiveNavigationDrawerEnabled -> NavigationSuiteType.None
-                    useNavRail -> NavigationSuiteType.NavigationRail
-                    else -> NavigationSuiteType.NavigationBar
-                },
-            navigationSuiteItems = {
-                Destination.entries.forEach { destination ->
-                    if (isOffline && destination != Destination.HOME) {
-                        return@forEach
-                    }
+        val isOnAudiobookshelfPlayer =
+            currentDestination?.route?.startsWith("audiobookshelf/player/") == true
+        val isOnMusicPlayer = currentDestination?.route == Destination.MUSIC_PLAYER_ROUTE
+        val isOnBookReader = currentDestination?.route == Destination.BOOK_READER_ROUTE
+        val isOnPhotoViewer = currentDestination?.route == Destination.PHOTO_VIEWER_ROUTE
+        val isOnAnyPlayer =
+            isOnAudiobookshelfPlayer || isOnMusicPlayer || isOnBookReader || isOnPhotoViewer
+        val isMiniPlayerEligible = hasActiveAudioPlayback && !isOnAnyPlayer
+        var miniPlayerCardHeight by remember { mutableStateOf(80.dp) }
+        val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val targetOffset =
+            if (isMiniPlayerEligible) {
+                miniPlayerCardHeight + navBarBottom
+            } else {
+                0.dp
+            }
+        val globalPlayerOffset by
+            animateDpAsState(
+                targetValue = targetOffset,
+                label = "globalPlayerOffset",
+            )
+        val drawerBody: @Composable () -> Unit = {
+            CompositionLocalProvider(
+                LocalPlayerOffset provides globalPlayerOffset,
+                LocalPinnedDrawerStartInset provides pinnedDrawerStartInset,
+            ) {
+                SharedTransitionLayout {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        NavHost(
+                            navController = navController,
+                            startDestination = Destination.SPLASH_ROUTE,
+                            modifier = Modifier.fillMaxSize(),
+                            predictivePopEnterTransition = {
+                                fadeIn(animationSpec = tween(700))
+                            },
+                            predictivePopExitTransition = {
+                                fadeOut(animationSpec = tween(700))
+                            },
+                        ) {
+                            composable(Destination.SPLASH_ROUTE) {
+                                LaunchedEffect(authState) {
+                                    if (authState is AuthenticationState.Authenticated) {
+                                        Timber.d("Splash: authenticated → home")
+                                        navController.navigate(Destination.HOME.route) {
+                                            popUpTo(0) { inclusive = true }
+                                        }
+                                    }
+                                }
 
-                    if (destination == Destination.LIBRARIES) {
-                        return@forEach
-                    }
-
-                    if (destination == Destination.FAVORITES && favoritesCount == 0) {
-                        return@forEach
-                    }
-
-                    if (destination == Destination.LIVE_TV && !hasLiveTvAccess) {
-                        return@forEach
-                    }
-
-                    val selected =
-                        activeNavigationRoute == destination.route ||
-                            currentDestination?.hierarchy?.any { it.route == destination.route } ==
-                                true
-
-                    item(
-                        selected = selected,
-                        onClick = {
-                            navController.navigate(destination.route) {
-                                popUpTo(Destination.HOME.route) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
+                                Box(modifier = Modifier.fillMaxSize())
                             }
-                        },
-                        icon = {
-                            Icon(
-                                painter =
-                                    painterResource(
-                                        id =
-                                            if (selected) {
-                                                destination.selectedIconRes
-                                            } else {
-                                                destination.unselectedIconRes
-                                            },
-                                    ),
-                                contentDescription = stringResource(destination.titleRes),
-                            )
-                        },
-                        label = {
-                            if (selected) {
-                                Text(
-                                    text = stringResource(destination.titleRes),
-                                    style = MaterialTheme.typography.labelSmall,
+
+                            composable(Destination.HOME.route) {
+                                BackHandler(
+                                    enabled = isTelevision && tvLauncherStatus.isDefaultLauncher,
+                                ) {
+                                    coroutineScope.launch {
+                                        if (!shouldPinDrawer) {
+                                            railState.collapse()
+                                        }
+                                        homeScrollToTopTrigger++
+                                    }
+                                }
+                                HomeScreen(
+                                    onItemClick = { item ->
+                                        navController.navigateToItem(item)
+                                    },
+                                    onPlayClick = { item ->
+                                        coroutineScope.launch {
+                                            try {
+                                                val playableItem =
+                                                    viewModel.resolvePlayableItem(item)
+
+                                                if (playableItem == null) {
+                                                    Timber.w(
+                                                        "Could not playbackCompletionResolved playable item for: ${item.name}",
+                                                    )
+                                                    return@launch
+                                                }
+
+                                                PlayerLauncher.launch(
+                                                    context = navController.context,
+                                                    itemId = playableItem.id,
+                                                    mediaSourceId =
+                                                        playableItem.sources.firstOrNull()?.id
+                                                            ?: "",
+                                                    audioStreamIndex = null,
+                                                    subtitleStreamIndex = null,
+                                                    startPositionMs = 0L,
+                                                    explicitStart = true,
+                                                )
+                                            } catch (e: CancellationException) {
+                                                throw e
+                                            } catch (e: Exception) {
+                                                Timber.e(
+                                                    e,
+                                                    "Failed to handle play click for: ${item.name}",
+                                                )
+                                            }
+                                        }
+                                    },
+                                    onProfileClick = { navController.navigateToSettings() },
+                                    onSearchClick = { navController.navigateToSearch() },
+                                    onServerManagementClick = {
+                                        navController.navigate(
+                                            Destination.createServerManagementRoute(),
+                                        )
+                                    },
+                                    onDownloadedCategoryClick = { category ->
+                                        navController.navigate(
+                                            Destination.createDownloadedCategoryRoute(
+                                                category.name,
+                                            ),
+                                        )
+                                    },
+                                    onMusicAlbumClick = { albumId ->
+                                        navController.navigateToMusicAlbum(albumId)
+                                    },
+                                    onOpenMusicPlayer = {
+                                        navController.navigateToMusicPlayer()
+                                    },
+                                    onSeriesClick = { seriesId ->
+                                        navController.navigateToSeries(seriesId)
+                                    },
+                                    onPersonClick = { personId ->
+                                        navController.navigateToPerson(personId)
+                                    },
+                                    onPodcastEpisodeClick = { episodeId ->
+                                        navController.navigate(
+                                            Destination.createPodcastEpisodeDetailRoute(
+                                                episodeId,
+                                            ),
+                                        )
+                                    },
+                                    onPlayAudiobook = { book ->
+                                        navController.navigate(
+                                            Destination.createAudiobookshelfPlayerRoute(
+                                                itemId = book.playableParts.first().id.toString(),
+                                                source = Destination.AUDIOBOOK_SOURCE_JELLYFIN,
+                                                autoPlay = true,
+                                            ),
+                                        )
+                                    },
+                                    snackbarHostState = snackbarHostState,
+                                    mainUiState = mainUiState,
+                                    modifier = Modifier.fillMaxSize(),
+                                    widthSizeClass = widthSizeClass,
+                                    onMenuClick = onMenuClick,
+                                    homeScrollToTopTrigger = homeScrollToTopTrigger,
                                 )
                             }
-                        },
-                    )
-                }
-            },
-            modifier = Modifier.fillMaxSize(),
-            containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            navigationSuiteColors =
-                androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults.colors(
-                    navigationBarContainerColor = MaterialTheme.colorScheme.surface,
-                    navigationRailContainerColor = MaterialTheme.colorScheme.surface,
-                ),
-        ) {
-            val isOnAudiobookshelfPlayer =
-                currentDestination?.route?.startsWith("audiobookshelf/player/") == true
-            val isOnMusicPlayer = currentDestination?.route == Destination.MUSIC_PLAYER_ROUTE
-            val isOnBookReader = currentDestination?.route == Destination.BOOK_READER_ROUTE
-            val isOnPhotoViewer = currentDestination?.route == Destination.PHOTO_VIEWER_ROUTE
-            val isOnAnyPlayer =
-                isOnAudiobookshelfPlayer || isOnMusicPlayer || isOnBookReader || isOnPhotoViewer
-            val isMiniPlayerEligible = hasActiveAudioPlayback && !isOnAnyPlayer
-            var miniPlayerCardHeight by remember { mutableStateOf(80.dp) }
-            val navBarBottom =
-                WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-            val targetOffset =
-                if (isMiniPlayerEligible) {
-                    miniPlayerCardHeight + navBarBottom
-                } else {
-                    0.dp
-                }
-            val globalPlayerOffset by
-                animateDpAsState(
-                    targetValue = targetOffset,
-                    label = "globalPlayerOffset",
-                )
-            val drawerBody: @Composable () -> Unit = {
-                CompositionLocalProvider(
-                    LocalPlayerOffset provides globalPlayerOffset,
-                    LocalSideSheetEnabled provides sideSheetEnabled,
-                    LocalPinnedDrawerStartInset provides pinnedDrawerStartInset,
-                    LocalShowRatings provides showRatings,
-                    LocalBlurUnwatchedEpisodes provides blurUnwatchedEpisodes,
-                    LocalOriginalImages provides originalImages,
-                    LocalCardSize provides cardSize,
-                    LocalHeroStyle provides heroStyle,
-                    LocalDetailLayout provides detailLayout,
-                ) {
-                    SharedTransitionLayout {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            NavHost(
-                                navController = navController,
-                                startDestination = Destination.SPLASH_ROUTE,
-                                modifier = Modifier.fillMaxSize(),
-                                predictivePopEnterTransition = {
-                                    fadeIn(animationSpec = tween(700))
-                                },
-                                predictivePopExitTransition = {
-                                    fadeOut(animationSpec = tween(700))
-                                },
+
+                            composable(
+                                route = Destination.LIBRARY_CONTENT_ROUTE,
+                                arguments =
+                                    listOf(
+                                        navArgument("libraryId") { type = NavType.StringType },
+                                        navArgument("libraryName") {
+                                            type = NavType.StringType
+                                        },
+                                    ),
                             ) {
-                                composable(Destination.SPLASH_ROUTE) {
-                                    LaunchedEffect(authState) {
-                                        if (authState is AuthenticationState.Authenticated) {
-                                            Timber.d("Splash: authenticated → home")
-                                            navController.navigate(Destination.HOME.route) {
-                                                popUpTo(0) { inclusive = true }
-                                            }
-                                        }
-                                    }
+                                val up = rememberUpNavigation(navController, it)
+                                LibraryContentScreen(
+                                    onBackClick = up.onBack,
+                                    onItemClick = { item ->
+                                        navController.navigateToItem(item)
+                                    },
+                                    onProfileClick = { navController.navigateToSettings() },
+                                    onSearchClick = { navController.navigateToSearch() },
+                                    onFolderClick = { folder, gallery ->
+                                        navController.navigate(
+                                            Destination.createFolderContentRoute(
+                                                folder.id.toString(),
+                                                folder.name,
+                                                gallery,
+                                            ),
+                                        )
+                                    },
+                                    onSeriesClick = { seriesId ->
+                                        navController.navigateToSeries(seriesId)
+                                    },
+                                    onPersonClick = { personId ->
+                                        navController.navigateToPerson(personId)
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                    onMenuClick = libraryMenuClick,
+                                    onPhotoClick = { photo, sortBy, descending ->
+                                        navController.navigateToPhoto(photo, sortBy, descending)
+                                    },
+                                )
+                            }
 
-                                    Box(modifier = Modifier.fillMaxSize())
-                                }
+                            composable(
+                                route = Destination.FOLDER_CONTENT_ROUTE,
+                                arguments =
+                                    listOf(
+                                        navArgument("folderId") { type = NavType.StringType },
+                                        navArgument("folderName") { type = NavType.StringType },
+                                        navArgument("gallery") {
+                                            type = NavType.BoolType
+                                            defaultValue = false
+                                        },
+                                    ),
+                            ) {
+                                val up = rememberUpNavigation(navController, it)
+                                LibraryContentScreen(
+                                    onBackClick = up.onBack,
+                                    onHomeClick = up.onHome,
+                                    onItemClick = { item ->
+                                        navController.navigateToItem(item)
+                                    },
+                                    onProfileClick = { navController.navigateToSettings() },
+                                    onSearchClick = { navController.navigateToSearch() },
+                                    onFolderClick = { folder, gallery ->
+                                        navController.navigate(
+                                            Destination.createFolderContentRoute(
+                                                folder.id.toString(),
+                                                folder.name,
+                                                gallery,
+                                            ),
+                                        )
+                                    },
+                                    onSeriesClick = { seriesId ->
+                                        navController.navigateToSeries(seriesId)
+                                    },
+                                    onPersonClick = { personId ->
+                                        navController.navigateToPerson(personId)
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                    onPhotoClick = { photo, sortBy, descending ->
+                                        navController.navigateToPhoto(photo, sortBy, descending)
+                                    },
+                                )
+                            }
 
-                                composable(Destination.HOME.route) {
-                                    BackHandler(
-                                        enabled =
-                                            isTelevision && tvLauncherStatus.isDefaultLauncher,
-                                    ) {
+                            composable(
+                                route = Destination.PHOTO_VIEWER_ROUTE,
+                                arguments =
+                                    listOf(
+                                        navArgument("parentId") { type = NavType.StringType },
+                                        navArgument("startId") { type = NavType.StringType },
+                                        navArgument("sortBy") {
+                                            type = NavType.StringType
+                                            defaultValue = SortBy.NAME.name
+                                        },
+                                        navArgument("desc") {
+                                            type = NavType.BoolType
+                                            defaultValue = false
+                                        },
+                                    ),
+                            ) { backStackEntry ->
+                                PhotoViewerScreen(
+                                    onBack = { navController.popIfCurrent(backStackEntry) },
+                                )
+                            }
+
+                            composable(
+                                route = Destination.ITEM_DETAIL_ROUTE,
+                                arguments =
+                                    listOf(
+                                        navArgument("itemId") { type = NavType.StringType },
+                                        navArgument("itemType") {
+                                            type = NavType.StringType
+                                            nullable = true
+                                            defaultValue = null
+                                        },
+                                        navArgument("seriesId") {
+                                            type = NavType.StringType
+                                            nullable = true
+                                            defaultValue = null
+                                        },
+                                    ),
+                            ) { backStackEntry ->
+                                val up = rememberUpNavigation(navController, backStackEntry)
+                                ItemDetailScreen(
+                                    onMusicArtistClick = { artistId ->
+                                        navController.navigateToMusicArtist(artistId)
+                                    },
+                                    onMusicAlbumClick = { albumId ->
+                                        navController.navigateToMusicAlbum(albumId)
+                                    },
+                                    onItemClick = { item ->
+                                        navController.navigateToItem(item)
+                                    },
+                                    onSeriesClick = { seriesId ->
+                                        navController.navigateToSeries(seriesId)
+                                    },
+                                    onSeasonClick = { season ->
+                                        navController.navigateToSeason(season)
+                                    },
+                                    onPersonClick = { personId ->
+                                        navController.navigateToPerson(personId)
+                                    },
+                                    onItemDeleted = {
+                                        navController.popIfCurrent(backStackEntry)
+                                    },
+                                    onShowSnackbar = { message ->
                                         coroutineScope.launch {
-                                            if (
-                                                effectiveNavigationDrawerEnabled && !shouldPinDrawer
-                                            ) {
-                                                railState.collapse()
-                                            }
-                                            homeScrollToTopTrigger++
+                                            snackbarHostState.showSnackbar(message)
                                         }
-                                    }
-                                    HomeScreen(
-                                        onItemClick = { item ->
-                                            navController.navigateToItem(item)
-                                        },
-                                        onPlayClick = { item ->
-                                            coroutineScope.launch {
-                                                try {
-                                                    val playableItem =
-                                                        viewModel.resolvePlayableItem(item)
-
-                                                    if (playableItem == null) {
-                                                        Timber.w(
-                                                            "Could not playbackCompletionResolved playable item for: ${item.name}",
-                                                        )
-                                                        return@launch
-                                                    }
-
-                                                    PlayerLauncher.launch(
-                                                        context = navController.context,
-                                                        itemId = playableItem.id,
-                                                        mediaSourceId =
-                                                            playableItem.sources.firstOrNull()?.id
-                                                                ?: "",
-                                                        audioStreamIndex = null,
-                                                        subtitleStreamIndex = null,
-                                                        startPositionMs = 0L,
-                                                        explicitStart = true,
-                                                    )
-                                                } catch (e: CancellationException) {
-                                                    throw e
-                                                } catch (e: Exception) {
-                                                    Timber.e(
-                                                        e,
-                                                        "Failed to handle play click for: ${item.name}",
-                                                    )
-                                                }
+                                    },
+                                    onCollectionCreated = { collectionId, message ->
+                                        coroutineScope.launch {
+                                            val result =
+                                                snackbarHostState.showSnackbar(
+                                                    message = message,
+                                                    actionLabel = openCollectionLabel,
+                                                    duration = SnackbarDuration.Long,
+                                                )
+                                            if (result == SnackbarResult.ActionPerformed) {
+                                                navController.navigate(
+                                                    Destination.createItemDetailRoute(
+                                                        collectionId,
+                                                    ),
+                                                )
                                             }
-                                        },
-                                        onProfileClick = { navController.navigateToSettings() },
-                                        onSearchClick = { navController.navigateToSearch() },
-                                        onServerManagementClick = {
-                                            navController.navigate(
-                                                Destination.createServerManagementRoute(),
-                                            )
-                                        },
-                                        onLibraryClick = { library ->
-                                            navController.navigate(
-                                                Destination.createLibraryRoute(library),
-                                            )
-                                        },
-                                        onDownloadedCategoryClick = { category ->
-                                            navController.navigate(
-                                                Destination.createDownloadedCategoryRoute(
-                                                    category.name,
-                                                ),
-                                            )
-                                        },
-                                        onMusicAlbumClick = { albumId ->
-                                            navController.navigateToMusicAlbum(albumId)
-                                        },
-                                        onOpenMusicPlayer = {
-                                            navController.navigateToMusicPlayer()
-                                        },
-                                        onStudioClick = { studioName ->
-                                            navController.navigate(
-                                                Destination.createStudioContentRoute(studioName),
-                                            )
-                                        },
-                                        onCustomSectionClick = { sectionId ->
-                                            navController.navigate(
-                                                Destination.createCustomSectionContentRoute(
-                                                    sectionId,
-                                                ),
-                                            )
-                                        },
-                                        onSeriesClick = { seriesId ->
-                                            navController.navigateToSeries(seriesId)
-                                        },
-                                        onPersonClick = { personId ->
-                                            navController.navigateToPerson(personId)
-                                        },
-                                        onPodcastEpisodeClick = { episodeId ->
-                                            navController.navigate(
-                                                Destination.createPodcastEpisodeDetailRoute(
-                                                    episodeId,
-                                                ),
-                                            )
-                                        },
-                                        onPlayAudiobook = { book ->
-                                            navController.navigate(
-                                                Destination.createAudiobookshelfPlayerRoute(
-                                                    itemId =
-                                                        book.playableParts.first().id.toString(),
-                                                    source = Destination.AUDIOBOOK_SOURCE_JELLYFIN,
-                                                    autoPlay = true,
-                                                ),
-                                            )
-                                        },
-                                        snackbarHostState = snackbarHostState,
-                                        mainUiState = mainUiState,
-                                        modifier = Modifier.fillMaxSize(),
-                                        widthSizeClass = widthSizeClass,
-                                        onMenuClick = onMenuClick,
-                                        hideLibrariesSection =
-                                            effectiveNavigationDrawerEnabled &&
-                                                drawerLibrariesMode != DrawerLibrariesMode.OFF,
-                                        homeScrollToTopTrigger = homeScrollToTopTrigger,
-                                    )
-                                }
+                                        }
+                                    },
+                                    onBackClick = up.onBack,
+                                    onHomeClick = up.onHome,
+                                    onPlayClick = { item, selection ->
+                                        PlayerLauncher.launch(
+                                            context = navController.context,
+                                            itemId = item.id,
+                                            mediaSourceId =
+                                                selection?.mediaSourceId
+                                                    ?: item.sources.firstOrNull()?.id
+                                                    ?: "",
+                                            audioStreamIndex = selection?.audioStreamIndex,
+                                            subtitleStreamIndex = selection?.subtitleStreamIndex,
+                                            startPositionMs = selection?.startPositionMs ?: 0L,
+                                            explicitStart = selection?.explicitStart == true,
+                                        )
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                    widthSizeClass = widthSizeClass,
+                                )
+                            }
 
-                                composable(Destination.LIBRARIES.route) {
-                                    LibrariesScreen(
-                                        onMenuClick = onMenuClick,
-                                        onLibraryClick = { library ->
-                                            navController.navigate(
-                                                Destination.createLibraryRoute(library),
-                                            )
-                                        },
-                                        onProfileClick = { navController.navigateToSettings() },
-                                        onSearchClick = { navController.navigateToSearch() },
-                                        mainUiState = mainUiState,
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.LIBRARY_CONTENT_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            navArgument("libraryId") { type = NavType.StringType },
-                                            navArgument("libraryName") {
-                                                type = NavType.StringType
-                                            },
-                                        ),
-                                ) {
-                                    val up = rememberUpNavigation(navController, it)
-                                    LibraryContentScreen(
-                                        onBackClick = up.onBack,
-                                        onItemClick = { item ->
-                                            navController.navigateToItem(item)
-                                        },
-                                        onProfileClick = { navController.navigateToSettings() },
-                                        onSearchClick = { navController.navigateToSearch() },
-                                        onFolderClick = { folder, gallery ->
-                                            navController.navigate(
-                                                Destination.createFolderContentRoute(
-                                                    folder.id.toString(),
-                                                    folder.name,
-                                                    gallery,
-                                                ),
-                                            )
-                                        },
-                                        onSeriesClick = { seriesId ->
-                                            navController.navigateToSeries(seriesId)
-                                        },
-                                        onPersonClick = { personId ->
-                                            navController.navigateToPerson(personId)
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                        onMenuClick = libraryMenuClick,
-                                        onPhotoClick = { photo, sortBy, descending ->
-                                            navController.navigateToPhoto(photo, sortBy, descending)
-                                        },
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.CUSTOM_SECTION_CONTENT_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            navArgument("sectionId") { type = NavType.StringType },
-                                        ),
-                                ) {
-                                    val up = rememberUpNavigation(navController, it)
-                                    LibraryContentScreen(
-                                        onBackClick = up.onBack,
-                                        onItemClick = { item ->
-                                            navController.navigateToItem(item)
-                                        },
-                                        onProfileClick = { navController.navigateToSettings() },
-                                        onSearchClick = { navController.navigateToSearch() },
-                                        onFolderClick = { folder, gallery ->
-                                            navController.navigate(
-                                                Destination.createFolderContentRoute(
-                                                    folder.id.toString(),
-                                                    folder.name,
-                                                    gallery,
-                                                ),
-                                            )
-                                        },
-                                        onSeriesClick = { seriesId ->
-                                            navController.navigateToSeries(seriesId)
-                                        },
-                                        onPersonClick = { personId ->
-                                            navController.navigateToPerson(personId)
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.STUDIO_CONTENT_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            navArgument("studioName") { type = NavType.StringType },
-                                        ),
-                                ) {
-                                    val up = rememberUpNavigation(navController, it)
-                                    LibraryContentScreen(
-                                        onBackClick = up.onBack,
-                                        onItemClick = { item ->
-                                            navController.navigateToItem(item)
-                                        },
-                                        onProfileClick = { navController.navigateToSettings() },
-                                        onSearchClick = { navController.navigateToSearch() },
-                                        onFolderClick = { folder, gallery ->
-                                            navController.navigate(
-                                                Destination.createFolderContentRoute(
-                                                    folder.id.toString(),
-                                                    folder.name,
-                                                    gallery,
-                                                ),
-                                            )
-                                        },
-                                        onSeriesClick = { seriesId ->
-                                            navController.navigateToSeries(seriesId)
-                                        },
-                                        onPersonClick = { personId ->
-                                            navController.navigateToPerson(personId)
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.FOLDER_CONTENT_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            navArgument("folderId") { type = NavType.StringType },
-                                            navArgument("folderName") { type = NavType.StringType },
-                                            navArgument("gallery") {
-                                                type = NavType.BoolType
-                                                defaultValue = false
-                                            },
-                                        ),
-                                ) {
-                                    val up = rememberUpNavigation(navController, it)
-                                    LibraryContentScreen(
-                                        onBackClick = up.onBack,
-                                        onHomeClick = up.onHome,
-                                        onItemClick = { item ->
-                                            navController.navigateToItem(item)
-                                        },
-                                        onProfileClick = { navController.navigateToSettings() },
-                                        onSearchClick = { navController.navigateToSearch() },
-                                        onFolderClick = { folder, gallery ->
-                                            navController.navigate(
-                                                Destination.createFolderContentRoute(
-                                                    folder.id.toString(),
-                                                    folder.name,
-                                                    gallery,
-                                                ),
-                                            )
-                                        },
-                                        onSeriesClick = { seriesId ->
-                                            navController.navigateToSeries(seriesId)
-                                        },
-                                        onPersonClick = { personId ->
-                                            navController.navigateToPerson(personId)
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                        onPhotoClick = { photo, sortBy, descending ->
-                                            navController.navigateToPhoto(photo, sortBy, descending)
-                                        },
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.PHOTO_VIEWER_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            navArgument("parentId") { type = NavType.StringType },
-                                            navArgument("startId") { type = NavType.StringType },
-                                            navArgument("sortBy") {
-                                                type = NavType.StringType
-                                                defaultValue = SortBy.NAME.name
-                                            },
-                                            navArgument("desc") {
-                                                type = NavType.BoolType
-                                                defaultValue = false
-                                            },
-                                        ),
-                                ) { backStackEntry ->
-                                    PhotoViewerScreen(
-                                        onBack = { navController.popIfCurrent(backStackEntry) },
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.ITEM_DETAIL_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            navArgument("itemId") { type = NavType.StringType },
-                                            navArgument("itemType") {
-                                                type = NavType.StringType
-                                                nullable = true
-                                                defaultValue = null
-                                            },
-                                            navArgument("seriesId") {
-                                                type = NavType.StringType
-                                                nullable = true
-                                                defaultValue = null
-                                            },
-                                        ),
-                                ) { backStackEntry ->
-                                    val up = rememberUpNavigation(navController, backStackEntry)
-                                    ItemDetailScreen(
-                                        onMusicArtistClick = { artistId ->
-                                            navController.navigateToMusicArtist(artistId)
-                                        },
-                                        onMusicAlbumClick = { albumId ->
-                                            navController.navigateToMusicAlbum(albumId)
-                                        },
-                                        onItemClick = { item ->
-                                            navController.navigateToItem(item)
-                                        },
-                                        onSeriesClick = { seriesId ->
-                                            navController.navigateToSeries(seriesId)
-                                        },
-                                        onSeasonClick = { season ->
-                                            navController.navigateToSeason(season)
-                                        },
-                                        onPersonClick = { personId ->
-                                            navController.navigateToPerson(personId)
-                                        },
-                                        onItemDeleted = {
-                                            navController.popIfCurrent(backStackEntry)
-                                        },
-                                        onShowSnackbar = { message ->
-                                            coroutineScope.launch {
-                                                snackbarHostState.showSnackbar(message)
-                                            }
-                                        },
-                                        onCollectionCreated = { collectionId, message ->
-                                            coroutineScope.launch {
-                                                val result =
-                                                    snackbarHostState.showSnackbar(
-                                                        message = message,
-                                                        actionLabel = openCollectionLabel,
-                                                        duration = SnackbarDuration.Long,
-                                                    )
-                                                if (result == SnackbarResult.ActionPerformed) {
-                                                    navController.navigate(
-                                                        Destination.createItemDetailRoute(
-                                                            collectionId,
-                                                        ),
-                                                    )
-                                                }
-                                            }
-                                        },
-                                        onBackClick = up.onBack,
-                                        onHomeClick = up.onHome,
-                                        onPlayClick = { item, selection ->
+                            composable(
+                                route = Destination.EPISODE_LIST_ROUTE,
+                                arguments =
+                                    listOf(
+                                        navArgument("seasonId") { type = NavType.StringType },
+                                        navArgument("seasonName") { type = NavType.StringType },
+                                    ),
+                            ) { backStackEntry ->
+                                val up = rememberUpNavigation(navController, backStackEntry)
+                                ItemDetailScreen(
+                                    onMusicArtistClick = { artistId ->
+                                        navController.navigateToMusicArtist(artistId)
+                                    },
+                                    onMusicAlbumClick = { albumId ->
+                                        navController.navigateToMusicAlbum(albumId)
+                                    },
+                                    onPlayClick = { item, selection ->
+                                        if (selection != null) {
                                             PlayerLauncher.launch(
                                                 context = navController.context,
                                                 itemId = item.id,
-                                                mediaSourceId =
-                                                    selection?.mediaSourceId
-                                                        ?: item.sources.firstOrNull()?.id
-                                                        ?: "",
-                                                audioStreamIndex = selection?.audioStreamIndex,
-                                                subtitleStreamIndex =
-                                                    selection?.subtitleStreamIndex,
-                                                startPositionMs = selection?.startPositionMs ?: 0L,
-                                                explicitStart = selection?.explicitStart == true,
+                                                mediaSourceId = selection.mediaSourceId,
+                                                audioStreamIndex = selection.audioStreamIndex,
+                                                subtitleStreamIndex = selection.subtitleStreamIndex,
+                                                startPositionMs = selection.startPositionMs,
+                                                explicitStart = selection.explicitStart,
                                             )
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                        widthSizeClass = widthSizeClass,
-                                        episodeLayout = episodeLayout,
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.EPISODE_LIST_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            navArgument("seasonId") { type = NavType.StringType },
-                                            navArgument("seasonName") { type = NavType.StringType },
-                                        ),
-                                ) { backStackEntry ->
-                                    val up = rememberUpNavigation(navController, backStackEntry)
-                                    ItemDetailScreen(
-                                        onMusicArtistClick = { artistId ->
-                                            navController.navigateToMusicArtist(artistId)
-                                        },
-                                        onMusicAlbumClick = { albumId ->
-                                            navController.navigateToMusicAlbum(albumId)
-                                        },
-                                        onPlayClick = { item, selection ->
-                                            if (selection != null) {
-                                                PlayerLauncher.launch(
-                                                    context = navController.context,
-                                                    itemId = item.id,
-                                                    mediaSourceId = selection.mediaSourceId,
-                                                    audioStreamIndex = selection.audioStreamIndex,
-                                                    subtitleStreamIndex =
-                                                        selection.subtitleStreamIndex,
-                                                    startPositionMs = selection.startPositionMs,
-                                                    explicitStart = selection.explicitStart,
-                                                )
-                                            }
-                                        },
-                                        onItemClick = { item ->
-                                            navController.navigateToItem(item)
-                                        },
-                                        onSeriesClick = { seriesId ->
-                                            navController.navigateToSeries(seriesId)
-                                        },
-                                        onSeasonClick = { season ->
-                                            navController.navigateToSeason(season)
-                                        },
-                                        onPersonClick = { personId ->
-                                            navController.navigateToPerson(personId)
-                                        },
-                                        onItemDeleted = {
-                                            navController.popIfCurrent(backStackEntry)
-                                        },
-                                        onShowSnackbar = { message ->
-                                            coroutineScope.launch {
-                                                snackbarHostState.showSnackbar(message)
-                                            }
-                                        },
-                                        onCollectionCreated = { collectionId, message ->
-                                            coroutineScope.launch {
-                                                val result =
-                                                    snackbarHostState.showSnackbar(
-                                                        message = message,
-                                                        actionLabel = openCollectionLabel,
-                                                        duration = SnackbarDuration.Long,
-                                                    )
-                                                if (result == SnackbarResult.ActionPerformed) {
-                                                    navController.navigate(
-                                                        Destination.createItemDetailRoute(
-                                                            collectionId,
-                                                        ),
-                                                    )
-                                                }
-                                            }
-                                        },
-                                        onBackClick = up.onBack,
-                                        onHomeClick = up.onHome,
-                                        widthSizeClass = widthSizeClass,
-                                        episodeLayout = episodeLayout,
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.PERSON_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            navArgument("personId") { type = NavType.StringType },
-                                        ),
-                                ) {
-                                    val up = rememberUpNavigation(navController, it)
-                                    PersonScreen(
-                                        onItemClick = { item ->
-                                            navController.navigateToItem(item)
-                                        },
-                                        onBackClick = up.onBack,
-                                        onHomeClick = up.onHome,
-                                        modifier = Modifier.fillMaxSize(),
-                                        widthSizeClass = widthSizeClass,
-                                    )
-                                }
-
-                                composable(Destination.FAVORITES.route) {
-                                    FavoritesScreen(
-                                        onMenuClick = onMenuClick,
-                                        onItemClick = { item ->
-                                            navController.navigateToItem(item)
-                                        },
-                                        onPersonClick = { personId ->
-                                            navController.navigateToPerson(personId)
-                                        },
-                                        onViewAllClick = { category ->
-                                            navController.navigate(
-                                                Destination.createFavoritesCategoryRoute(
-                                                    category.name,
-                                                ),
-                                            )
-                                        },
-                                        onSearchClick = { navController.navigateToSearch() },
-                                        onProfileClick = { navController.navigateToSettings() },
-                                        onBrowseMediaClick = { navController.browseHome() },
-                                        onSeriesClick = { seriesId ->
-                                            navController.navigateToSeries(seriesId)
-                                        },
-                                        onMusicAlbumClick = { albumId ->
-                                            navController.navigateToMusicAlbum(albumId)
-                                        },
-                                        onMusicArtistClick = { artistId ->
-                                            navController.navigateToMusicArtist(artistId)
-                                        },
-                                        onMusicPlaylistClick = { playlistId ->
-                                            navController.navigateToMusicPlaylist(playlistId)
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                        mainUiState = mainUiState,
-                                        widthSizeClass = widthSizeClass,
-                                    )
-                                }
-
-                                composable(Destination.LIVE_TV.route) {
-                                    com.makd.afinity.ui.livetv.LiveTvScreen(
-                                        onMenuClick = onMenuClick,
-                                        onSearchClick = { navController.navigateToSearch() },
-                                        onProfileClick = { navController.navigateToSettings() },
-                                        onGuideClick = {
-                                            navController.navigate(Destination.LIVE_TV_GUIDE_ROUTE)
-                                        },
-                                        onChannelsClick = {
-                                            navController.navigate(
-                                                Destination.LIVE_TV_CHANNELS_ROUTE,
-                                            )
-                                        },
-                                        onRecordingsClick = {
-                                            navController.navigate(
-                                                Destination.LIVE_TV_RECORDINGS_ROUTE,
-                                            )
-                                        },
-                                        onProgramClick = { programId ->
-                                            navController.navigateToLiveTvProgram(programId)
-                                        },
-                                        mainUiState = mainUiState,
-                                        modifier = Modifier.fillMaxSize(),
-                                        widthSizeClass = widthSizeClass,
-                                    )
-                                }
-
-                                composable(Destination.LIVE_TV_GUIDE_ROUTE) {
-                                    val up = rememberUpNavigation(navController, it)
-                                    com.makd.afinity.ui.livetv.guide.LiveTvGuideScreen(
-                                        onBackClick = up.onBack,
-                                        mainUiState = mainUiState,
-                                        onSearchClick = { navController.navigateToSearch() },
-                                        onProfileClick = { navController.navigateToSettings() },
-                                        onChannelClick = { channelId ->
-                                            navController.navigateToLiveTvChannel(channelId)
-                                        },
-                                        onProgramClick = { programId ->
-                                            navController.navigateToLiveTvProgram(programId)
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                        widthSizeClass = widthSizeClass,
-                                    )
-                                }
-
-                                composable(Destination.LIVE_TV_CHANNELS_ROUTE) {
-                                    val up = rememberUpNavigation(navController, it)
-                                    com.makd.afinity.ui.livetv.channels.LiveTvChannelsScreen(
-                                        onBackClick = up.onBack,
-                                        mainUiState = mainUiState,
-                                        onSearchClick = { navController.navigateToSearch() },
-                                        onProfileClick = { navController.navigateToSettings() },
-                                        onChannelClick = { channelId ->
-                                            navController.navigateToLiveTvChannel(channelId)
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-
-                                composable(Destination.LIVE_TV_RECORDINGS_ROUTE) {
-                                    val up = rememberUpNavigation(navController, it)
-                                    com.makd.afinity.ui.livetv.recordings.LiveTvRecordingsScreen(
-                                        onBackClick = up.onBack,
-                                        mainUiState = mainUiState,
-                                        onSearchClick = { navController.navigateToSearch() },
-                                        onProfileClick = { navController.navigateToSettings() },
-                                        onProgramClick = { programId ->
-                                            navController.navigateToLiveTvProgram(programId)
-                                        },
-                                        onItemClick = { item ->
-                                            navController.navigateToItem(item)
-                                        },
-                                        onSeriesClick = { seriesId ->
-                                            navController.navigateToSeries(seriesId)
-                                        },
-                                        onPersonClick = { personId ->
-                                            navController.navigateToPerson(personId)
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.LIVE_TV_PROGRAM_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            navArgument("programId") { type = NavType.StringType },
-                                        ),
-                                ) {
-                                    val up = rememberUpNavigation(navController, it)
-                                    com.makd.afinity.ui.livetv.program.LiveTvProgramScreen(
-                                        onChannelClick = { channelId ->
-                                            navController.navigateToLiveTvChannel(channelId)
-                                        },
-                                        onProgramClick = { programId ->
-                                            navController.navigateToLiveTvProgram(programId)
-                                        },
-                                        onItemClick = { item ->
-                                            navController.navigateToItem(item)
-                                        },
-                                        onBackClick = up.onBack,
-                                        onHomeClick = up.onHome,
-                                        modifier = Modifier.fillMaxSize(),
-                                        widthSizeClass = widthSizeClass,
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.LIVE_TV_CHANNEL_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            navArgument("channelId") { type = NavType.StringType },
-                                        ),
-                                ) {
-                                    val up = rememberUpNavigation(navController, it)
-                                    com.makd.afinity.ui.livetv.channel.LiveTvChannelScreen(
-                                        onProgramClick = { programId ->
-                                            navController.navigateToLiveTvProgram(programId)
-                                        },
-                                        onBackClick = up.onBack,
-                                        onHomeClick = up.onHome,
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.FAVORITES_CATEGORY_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            navArgument("category") { type = NavType.StringType },
-                                        ),
-                                ) { backStackEntry ->
-                                    val categoryName =
-                                        backStackEntry.arguments?.getString("category")
-                                            ?: return@composable
-                                    val category = FavoritesCategory.valueOf(categoryName)
-
-                                    val up = rememberUpNavigation(navController, backStackEntry)
-                                    FavoritesCategoryScreen(
-                                        onBackClick = up.onBack,
-                                        category = category,
-                                        mainUiState = mainUiState,
-                                        onItemClick = { item ->
-                                            navController.navigateToItem(item)
-                                        },
-                                        onPersonClick = { personId ->
-                                            navController.navigateToPerson(personId)
-                                        },
-                                        onSearchClick = { navController.navigateToSearch() },
-                                        onProfileClick = { navController.navigateToSettings() },
-                                        onSeriesClick = { seriesId ->
-                                            navController.navigateToSeries(seriesId)
-                                        },
-                                        onMusicAlbumClick = { albumId ->
-                                            navController.navigateToMusicAlbum(albumId)
-                                        },
-                                        onMusicArtistClick = { artistId ->
-                                            navController.navigateToMusicArtist(artistId)
-                                        },
-                                        onMusicPlaylistClick = { playlistId ->
-                                            navController.navigateToMusicPlaylist(playlistId)
-                                        },
-                                        widthSizeClass = widthSizeClass,
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.DOWNLOADED_CATEGORY_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            navArgument("category") { type = NavType.StringType },
-                                        ),
-                                ) { backStackEntry ->
-                                    val categoryName =
-                                        backStackEntry.arguments?.getString("category")
-                                            ?: return@composable
-                                    val category = DownloadedCategory.valueOf(categoryName)
-                                    val homeEntry =
-                                        remember(backStackEntry) {
-                                            navController.getBackStackEntry(Destination.HOME.route)
                                         }
-                                    val homeViewModel: HomeViewModel = hiltViewModel(homeEntry)
-
-                                    val up = rememberUpNavigation(navController, backStackEntry)
-                                    DownloadedCategoryScreen(
-                                        onBackClick = up.onBack,
-                                        category = category,
-                                        mainUiState = mainUiState,
-                                        homeViewModel = homeViewModel,
-                                        onItemClick = { item ->
-                                            navController.navigateToItem(item)
-                                        },
-                                        onProfileClick = { navController.navigateToSettings() },
-                                        onMusicAlbumClick = { albumId ->
-                                            navController.navigateToMusicAlbum(albumId)
-                                        },
-                                        onOpenMusicPlayer = {
-                                            navController.navigateToMusicPlayer()
-                                        },
-                                        widthSizeClass = widthSizeClass,
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-
-                                pinnedDrawerComposable(
-                                    Destination.SEARCH_ROUTE,
-                                    { MaterialTheme.colorScheme.background },
-                                ) {
-                                    SearchScreen(
-                                        onBackClick =
-                                            dropUnlessResumed { navController.popBackStack() },
-                                        onItemClick = { item ->
-                                            navController.navigateToItem(item)
-                                        },
-                                        onSeriesClick = { seriesId ->
-                                            navController.navigateToSeries(seriesId)
-                                        },
-                                        onPersonClick = { personId ->
-                                            navController.navigateToPerson(personId)
-                                        },
-                                        onGenreClick = { genre ->
-                                            val route = Destination.createGenreResultsRoute(genre)
-                                            navController.navigate(route)
-                                        },
-                                        onMusicAlbumClick = { albumId ->
-                                            navController.navigateToMusicAlbum(albumId)
-                                        },
-                                        onMusicArtistClick = { artistId ->
-                                            navController.navigateToMusicArtist(artistId)
-                                        },
-                                        onMusicPlaylistClick = { playlistId ->
-                                            navController.navigate(
-                                                Destination.createPlaylistRoute(playlistId),
-                                            )
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.GENRE_RESULTS_ROUTE,
-                                    arguments =
-                                        listOf(navArgument("genre") { type = NavType.StringType }),
-                                ) {
-                                    GenreResultsScreen(
-                                        genre = it.arguments?.getString("genre") ?: "",
-                                        onBackClick =
-                                            dropUnlessResumed { navController.popBackStack() },
-                                        onItemClick = { item ->
-                                            navController.navigateToItem(item)
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                        widthSizeClass = widthSizeClass,
-                                    )
-                                }
-
-                                pinnedDrawerComposable(
-                                    Destination.SETTINGS_ROUTE,
-                                    { MaterialTheme.colorScheme.surface },
-                                ) {
-                                    SettingsScreen(
-                                        onBackClick =
-                                            dropUnlessResumed { navController.popBackStack() },
-                                        onAddAccountClick = { serverUrl ->
-                                            navController.navigate(
-                                                Destination.createLoginRoute(serverUrl = serverUrl),
-                                            )
-                                        },
-                                        onAppearanceClick = {
-                                            navController.navigate(
-                                                Destination.APPEARANCE_OPTIONS_ROUTE,
-                                            )
-                                        },
-                                        onPlayerOptionsClick = {
-                                            navController.navigate(Destination.PLAYER_OPTIONS_ROUTE)
-                                        },
-                                        onStorageClick = {
-                                            navController.navigate(
-                                                Destination.STORAGE_SETTINGS_ROUTE,
-                                            )
-                                        },
-                                        onDownloadSettingsClick = {
-                                            navController.navigate(
-                                                Destination.DOWNLOAD_SETTINGS_ROUTE,
-                                            )
-                                        },
-                                        onServerManagementClick = {
-                                            navController.navigate(
-                                                Destination.SERVER_MANAGEMENT_ROUTE,
-                                            )
-                                        },
-                                        onAddServerClick = {
-                                            navController.navigate(
-                                                Destination.createAddEditServerRoute(
-                                                    serverId = null,
-                                                ),
-                                            )
-                                        },
-                                        onEditServerClick = { serverId ->
-                                            navController.navigate(
-                                                Destination.createAddEditServerRoute(
-                                                    serverId = serverId,
-                                                ),
-                                            )
-                                        },
-                                    )
-                                }
-
-                                composable(Destination.DOWNLOAD_SETTINGS_ROUTE) {
-                                    DownloadSettingsScreen(
-                                        onBackClick =
-                                            dropUnlessResumed { navController.popBackStack() },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-
-                                composable(Destination.STORAGE_SETTINGS_ROUTE) {
-                                    StorageSettingsScreen(
-                                        onBackClick =
-                                            dropUnlessResumed { navController.popBackStack() },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-
-                                composable(Destination.PLAYER_OPTIONS_ROUTE) {
-                                    PlayerOptionsScreen(
-                                        onBackClick =
-                                            dropUnlessResumed { navController.popBackStack() },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-
-                                composable(Destination.APPEARANCE_OPTIONS_ROUTE) {
-                                    AppearanceOptionsScreen(
-                                        onBackClick =
-                                            dropUnlessResumed { navController.popBackStack() },
-                                        onCustomSectionsClick =
-                                            dropUnlessResumed {
+                                    },
+                                    onItemClick = { item ->
+                                        navController.navigateToItem(item)
+                                    },
+                                    onSeriesClick = { seriesId ->
+                                        navController.navigateToSeries(seriesId)
+                                    },
+                                    onSeasonClick = { season ->
+                                        navController.navigateToSeason(season)
+                                    },
+                                    onPersonClick = { personId ->
+                                        navController.navigateToPerson(personId)
+                                    },
+                                    onItemDeleted = {
+                                        navController.popIfCurrent(backStackEntry)
+                                    },
+                                    onShowSnackbar = { message ->
+                                        coroutineScope.launch {
+                                            snackbarHostState.showSnackbar(message)
+                                        }
+                                    },
+                                    onCollectionCreated = { collectionId, message ->
+                                        coroutineScope.launch {
+                                            val result =
+                                                snackbarHostState.showSnackbar(
+                                                    message = message,
+                                                    actionLabel = openCollectionLabel,
+                                                    duration = SnackbarDuration.Long,
+                                                )
+                                            if (result == SnackbarResult.ActionPerformed) {
                                                 navController.navigate(
-                                                    Destination.CUSTOM_SECTIONS_ROUTE,
-                                                )
-                                            },
-                                    )
-                                }
-
-                                composable(Destination.CUSTOM_SECTIONS_ROUTE) {
-                                    CustomSectionsScreen(
-                                        onBackClick =
-                                            dropUnlessResumed { navController.popBackStack() },
-                                    )
-                                }
-
-                                composable(Destination.SERVER_MANAGEMENT_ROUTE) {
-                                    ServerManagementScreen(
-                                        onBackClick =
-                                            dropUnlessResumed { navController.popBackStack() },
-                                        onAddServerClick = {
-                                            val route =
-                                                Destination.createAddEditServerRoute(
-                                                    serverId = null,
-                                                )
-                                            navController.navigate(route)
-                                        },
-                                        onEditServerClick = { serverId ->
-                                            val route =
-                                                Destination.createAddEditServerRoute(
-                                                    serverId = serverId,
-                                                )
-                                            navController.navigate(route)
-                                        },
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.ADD_EDIT_SERVER_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            navArgument("serverId") {
-                                                type = NavType.StringType
-                                                nullable = true
-                                                defaultValue = null
-                                            },
-                                        ),
-                                ) {
-                                    AddEditServerScreen(
-                                        onBackClick =
-                                            dropUnlessResumed { navController.popBackStack() },
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.LOGIN_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            navArgument("serverUrl") {
-                                                type = NavType.StringType
-                                                nullable = true
-                                                defaultValue = null
-                                            },
-                                        ),
-                                ) {
-                                    val up = rememberUpNavigation(navController, it)
-                                    LoginScreen(
-                                        onBackClick = if (up.hasPrevious) up.onBack else null,
-                                        onLoginSuccess = {
-                                            Timber.d("Login success → ${Destination.HOME.route}")
-                                            navController.navigate(Destination.HOME.route) {
-                                                popUpTo(0) { inclusive = true }
-                                            }
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                        widthSizeClass = widthSizeClass,
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.MUSIC_LIBRARY_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            navArgument("libraryId") { type = NavType.StringType },
-                                            navArgument("libraryName") {
-                                                type = NavType.StringType
-                                            },
-                                        ),
-                                ) {
-                                    val up = rememberUpNavigation(navController, it)
-                                    MusicLibraryScreen(
-                                        onBackClick = up.onBack,
-                                        onProfileClick = { navController.navigateToSettings() },
-                                        onSearchClick = { navController.navigateToSearch() },
-                                        onMusicAlbumClick = { albumId ->
-                                            navController.navigateToMusicAlbum(albumId)
-                                        },
-                                        onMusicArtistClick = { artistId ->
-                                            navController.navigateToMusicArtist(artistId)
-                                        },
-                                        onBrowseClick = { libraryId, libraryName, tab ->
-                                            navController.navigate(
-                                                Destination.createMusicBrowseRoute(
-                                                    libraryId = libraryId,
-                                                    libraryName = libraryName,
-                                                    tab = tab,
-                                                ),
-                                            )
-                                        },
-                                        onOpenMusicPlayer = {
-                                            navController.navigateToMusicPlayer()
-                                        },
-                                        onMenuClick = libraryMenuClick,
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.MUSIC_BROWSE_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            navArgument("libraryId") { type = NavType.StringType },
-                                            navArgument("libraryName") {
-                                                type = NavType.StringType
-                                            },
-                                            navArgument("tab") { type = NavType.StringType },
-                                        ),
-                                ) { backStackEntry ->
-                                    val tabName =
-                                        backStackEntry.arguments?.getString("tab") ?: "Albums"
-                                    val tab =
-                                        LibraryFilter.entries.firstOrNull { it.name == tabName }
-                                            ?: LibraryFilter.Albums
-                                    val up = rememberUpNavigation(navController, backStackEntry)
-                                    MusicBrowseScreen(
-                                        onBackClick = up.onBack,
-                                        tab = tab,
-                                        onProfileClick = { navController.navigateToSettings() },
-                                        onSearchClick = { navController.navigateToSearch() },
-                                        onMusicAlbumClick = { albumId ->
-                                            navController.navigateToMusicAlbum(albumId)
-                                        },
-                                        onMusicArtistClick = { artistId ->
-                                            navController.navigateToMusicArtist(artistId)
-                                        },
-                                        onMusicPlaylistClick = { playlistId ->
-                                            navController.navigateToMusicPlaylist(playlistId)
-                                        },
-                                        onMusicGenreClick = { genre, libraryId ->
-                                            navController.navigate(
-                                                Destination.createMusicGenreRoute(
-                                                    genreName = genre.name,
-                                                    imageUrl = genre.imageUrl,
-                                                    genreId = genre.id,
-                                                    libraryId = libraryId,
-                                                ),
-                                            )
-                                        },
-                                        onOpenMusicPlayer = {
-                                            navController.navigateToMusicPlayer()
-                                        },
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.AUDIOBOOK_DETAIL_ROUTE,
-                                    arguments =
-                                        listOf(navArgument("itemId") { type = NavType.StringType }),
-                                ) {
-                                    val up = rememberUpNavigation(navController, it)
-                                    AudiobookDetailScreen(
-                                        onBackClick = up.onBack,
-                                        onHomeClick = up.onHome,
-                                        onPersonClick = { personId ->
-                                            navController.navigateToPerson(personId.toString())
-                                        },
-                                        onPlayClick = { book, startSeconds ->
-                                            navController.navigate(
-                                                Destination.createAudiobookshelfPlayerRoute(
-                                                    itemId =
-                                                        book.playableParts.first().id.toString(),
-                                                    startPosition = startSeconds,
-                                                    source = Destination.AUDIOBOOK_SOURCE_JELLYFIN,
-                                                ),
-                                            )
-                                        },
-                                        widthSizeClass = widthSizeClass,
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.PODCAST_EPISODE_DETAIL_ROUTE,
-                                    arguments =
-                                        listOf(navArgument("itemId") { type = NavType.StringType }),
-                                ) {
-                                    PodcastEpisodeDetailScreen(
-                                        onHomeClick = { navController.navigateHome() },
-                                        onShowClick = { albumId ->
-                                            navController.navigateToMusicAlbum(albumId.toString())
-                                        },
-                                        onOpenMusicPlayer = {
-                                            navController.navigateToMusicPlayer()
-                                        },
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.BOOK_DETAIL_ROUTE,
-                                    arguments =
-                                        listOf(navArgument("itemId") { type = NavType.StringType }),
-                                ) {
-                                    val bookContext = LocalContext.current
-                                    val up = rememberUpNavigation(navController, it)
-                                    BookDetailScreen(
-                                        onBackClick = up.onBack,
-                                        onHomeClick = up.onHome,
-                                        onPersonClick = { personId ->
-                                            navController.navigateToPerson(personId.toString())
-                                        },
-                                        onBookClick = { book ->
-                                            navController.navigateToItem(book)
-                                        },
-                                        onReadClick = { book ->
-                                            if (book.format == BookFormat.EPUB) {
-                                                bookContext.startActivity(
-                                                    EpubReaderActivity.intent(bookContext, book.id),
-                                                )
-                                            } else {
-                                                navController.navigate(
-                                                    Destination.createBookReaderRoute(
-                                                        book.id.toString(),
+                                                    Destination.createItemDetailRoute(
+                                                        collectionId,
                                                     ),
                                                 )
                                             }
-                                        },
-                                        widthSizeClass = widthSizeClass,
-                                    )
-                                }
+                                        }
+                                    },
+                                    onBackClick = up.onBack,
+                                    onHomeClick = up.onHome,
+                                    widthSizeClass = widthSizeClass,
+                                )
+                            }
 
-                                composable(
-                                    route = Destination.BOOK_READER_ROUTE,
-                                    arguments =
-                                        listOf(navArgument("itemId") { type = NavType.StringType }),
-                                ) { backStackEntry ->
-                                    val readerContext = LocalContext.current
-                                    PageReaderScreen(
-                                        onBack = { navController.popIfCurrent(backStackEntry) },
-                                        onOpenBook = { next ->
-                                            if (next.format == BookFormat.EPUB) {
-                                                navController.popIfCurrent(backStackEntry)
-                                                readerContext.startActivity(
-                                                    EpubReaderActivity.intent(
-                                                        readerContext,
-                                                        next.id,
-                                                    ),
-                                                )
-                                            } else {
-                                                navController.navigate(
-                                                    Destination.createBookReaderRoute(
-                                                        next.id.toString(),
-                                                    ),
-                                                ) {
-                                                    popUpTo(Destination.BOOK_READER_ROUTE) {
-                                                        inclusive = true
-                                                    }
+                            composable(
+                                route = Destination.PERSON_ROUTE,
+                                arguments =
+                                    listOf(
+                                        navArgument("personId") { type = NavType.StringType },
+                                    ),
+                            ) {
+                                val up = rememberUpNavigation(navController, it)
+                                PersonScreen(
+                                    onItemClick = { item ->
+                                        navController.navigateToItem(item)
+                                    },
+                                    onBackClick = up.onBack,
+                                    onHomeClick = up.onHome,
+                                    modifier = Modifier.fillMaxSize(),
+                                    widthSizeClass = widthSizeClass,
+                                )
+                            }
+
+                            composable(Destination.FAVORITES.route) {
+                                FavoritesScreen(
+                                    onMenuClick = onMenuClick,
+                                    onItemClick = { item ->
+                                        navController.navigateToItem(item)
+                                    },
+                                    onPersonClick = { personId ->
+                                        navController.navigateToPerson(personId)
+                                    },
+                                    onViewAllClick = { category ->
+                                        navController.navigate(
+                                            Destination.createFavoritesCategoryRoute(
+                                                category.name,
+                                            ),
+                                        )
+                                    },
+                                    onSearchClick = { navController.navigateToSearch() },
+                                    onProfileClick = { navController.navigateToSettings() },
+                                    onBrowseMediaClick = { navController.browseHome() },
+                                    onSeriesClick = { seriesId ->
+                                        navController.navigateToSeries(seriesId)
+                                    },
+                                    onMusicAlbumClick = { albumId ->
+                                        navController.navigateToMusicAlbum(albumId)
+                                    },
+                                    onMusicArtistClick = { artistId ->
+                                        navController.navigateToMusicArtist(artistId)
+                                    },
+                                    onMusicPlaylistClick = { playlistId ->
+                                        navController.navigateToMusicPlaylist(playlistId)
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                    mainUiState = mainUiState,
+                                    widthSizeClass = widthSizeClass,
+                                )
+                            }
+
+                            composable(Destination.LIVE_TV.route) {
+                                com.makd.afinity.ui.livetv.LiveTvScreen(
+                                    onMenuClick = onMenuClick,
+                                    onSearchClick = { navController.navigateToSearch() },
+                                    onProfileClick = { navController.navigateToSettings() },
+                                    onGuideClick = {
+                                        navController.navigate(Destination.LIVE_TV_GUIDE_ROUTE)
+                                    },
+                                    onChannelsClick = {
+                                        navController.navigate(
+                                            Destination.LIVE_TV_CHANNELS_ROUTE,
+                                        )
+                                    },
+                                    onRecordingsClick = {
+                                        navController.navigate(
+                                            Destination.LIVE_TV_RECORDINGS_ROUTE,
+                                        )
+                                    },
+                                    onProgramClick = { programId ->
+                                        navController.navigateToLiveTvProgram(programId)
+                                    },
+                                    mainUiState = mainUiState,
+                                    modifier = Modifier.fillMaxSize(),
+                                    widthSizeClass = widthSizeClass,
+                                )
+                            }
+
+                            composable(Destination.LIVE_TV_GUIDE_ROUTE) {
+                                val up = rememberUpNavigation(navController, it)
+                                com.makd.afinity.ui.livetv.guide.LiveTvGuideScreen(
+                                    onBackClick = up.onBack,
+                                    mainUiState = mainUiState,
+                                    onSearchClick = { navController.navigateToSearch() },
+                                    onProfileClick = { navController.navigateToSettings() },
+                                    onChannelClick = { channelId ->
+                                        navController.navigateToLiveTvChannel(channelId)
+                                    },
+                                    onProgramClick = { programId ->
+                                        navController.navigateToLiveTvProgram(programId)
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                    widthSizeClass = widthSizeClass,
+                                )
+                            }
+
+                            composable(Destination.LIVE_TV_CHANNELS_ROUTE) {
+                                val up = rememberUpNavigation(navController, it)
+                                com.makd.afinity.ui.livetv.channels.LiveTvChannelsScreen(
+                                    onBackClick = up.onBack,
+                                    mainUiState = mainUiState,
+                                    onSearchClick = { navController.navigateToSearch() },
+                                    onProfileClick = { navController.navigateToSettings() },
+                                    onChannelClick = { channelId ->
+                                        navController.navigateToLiveTvChannel(channelId)
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+
+                            composable(Destination.LIVE_TV_RECORDINGS_ROUTE) {
+                                val up = rememberUpNavigation(navController, it)
+                                com.makd.afinity.ui.livetv.recordings.LiveTvRecordingsScreen(
+                                    onBackClick = up.onBack,
+                                    mainUiState = mainUiState,
+                                    onSearchClick = { navController.navigateToSearch() },
+                                    onProfileClick = { navController.navigateToSettings() },
+                                    onProgramClick = { programId ->
+                                        navController.navigateToLiveTvProgram(programId)
+                                    },
+                                    onItemClick = { item ->
+                                        navController.navigateToItem(item)
+                                    },
+                                    onSeriesClick = { seriesId ->
+                                        navController.navigateToSeries(seriesId)
+                                    },
+                                    onPersonClick = { personId ->
+                                        navController.navigateToPerson(personId)
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+
+                            composable(
+                                route = Destination.LIVE_TV_PROGRAM_ROUTE,
+                                arguments =
+                                    listOf(
+                                        navArgument("programId") { type = NavType.StringType },
+                                    ),
+                            ) {
+                                val up = rememberUpNavigation(navController, it)
+                                com.makd.afinity.ui.livetv.program.LiveTvProgramScreen(
+                                    onChannelClick = { channelId ->
+                                        navController.navigateToLiveTvChannel(channelId)
+                                    },
+                                    onProgramClick = { programId ->
+                                        navController.navigateToLiveTvProgram(programId)
+                                    },
+                                    onItemClick = { item ->
+                                        navController.navigateToItem(item)
+                                    },
+                                    onBackClick = up.onBack,
+                                    onHomeClick = up.onHome,
+                                    modifier = Modifier.fillMaxSize(),
+                                    widthSizeClass = widthSizeClass,
+                                )
+                            }
+
+                            composable(
+                                route = Destination.LIVE_TV_CHANNEL_ROUTE,
+                                arguments =
+                                    listOf(
+                                        navArgument("channelId") { type = NavType.StringType },
+                                    ),
+                            ) {
+                                val up = rememberUpNavigation(navController, it)
+                                com.makd.afinity.ui.livetv.channel.LiveTvChannelScreen(
+                                    onProgramClick = { programId ->
+                                        navController.navigateToLiveTvProgram(programId)
+                                    },
+                                    onBackClick = up.onBack,
+                                    onHomeClick = up.onHome,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+
+                            composable(
+                                route = Destination.FAVORITES_CATEGORY_ROUTE,
+                                arguments =
+                                    listOf(
+                                        navArgument("category") { type = NavType.StringType },
+                                    ),
+                            ) { backStackEntry ->
+                                val categoryName =
+                                    backStackEntry.arguments?.getString("category")
+                                        ?: return@composable
+                                val category = FavoritesCategory.valueOf(categoryName)
+
+                                val up = rememberUpNavigation(navController, backStackEntry)
+                                FavoritesCategoryScreen(
+                                    onBackClick = up.onBack,
+                                    category = category,
+                                    mainUiState = mainUiState,
+                                    onItemClick = { item ->
+                                        navController.navigateToItem(item)
+                                    },
+                                    onPersonClick = { personId ->
+                                        navController.navigateToPerson(personId)
+                                    },
+                                    onSearchClick = { navController.navigateToSearch() },
+                                    onProfileClick = { navController.navigateToSettings() },
+                                    onSeriesClick = { seriesId ->
+                                        navController.navigateToSeries(seriesId)
+                                    },
+                                    onMusicAlbumClick = { albumId ->
+                                        navController.navigateToMusicAlbum(albumId)
+                                    },
+                                    onMusicArtistClick = { artistId ->
+                                        navController.navigateToMusicArtist(artistId)
+                                    },
+                                    onMusicPlaylistClick = { playlistId ->
+                                        navController.navigateToMusicPlaylist(playlistId)
+                                    },
+                                    widthSizeClass = widthSizeClass,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+
+                            composable(
+                                route = Destination.DOWNLOADED_CATEGORY_ROUTE,
+                                arguments =
+                                    listOf(
+                                        navArgument("category") { type = NavType.StringType },
+                                    ),
+                            ) { backStackEntry ->
+                                val categoryName =
+                                    backStackEntry.arguments?.getString("category")
+                                        ?: return@composable
+                                val category = DownloadedCategory.valueOf(categoryName)
+                                val homeEntry =
+                                    remember(backStackEntry) {
+                                        navController.getBackStackEntry(Destination.HOME.route)
+                                    }
+                                val homeViewModel: HomeViewModel = hiltViewModel(homeEntry)
+
+                                val up = rememberUpNavigation(navController, backStackEntry)
+                                DownloadedCategoryScreen(
+                                    onBackClick = up.onBack,
+                                    category = category,
+                                    mainUiState = mainUiState,
+                                    homeViewModel = homeViewModel,
+                                    onItemClick = { item ->
+                                        navController.navigateToItem(item)
+                                    },
+                                    onProfileClick = { navController.navigateToSettings() },
+                                    onMusicAlbumClick = { albumId ->
+                                        navController.navigateToMusicAlbum(albumId)
+                                    },
+                                    onOpenMusicPlayer = {
+                                        navController.navigateToMusicPlayer()
+                                    },
+                                    widthSizeClass = widthSizeClass,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+
+                            pinnedDrawerComposable(
+                                Destination.SEARCH_ROUTE,
+                                { MaterialTheme.colorScheme.background },
+                            ) {
+                                SearchScreen(
+                                    onBackClick =
+                                        dropUnlessResumed { navController.popBackStack() },
+                                    onItemClick = { item ->
+                                        navController.navigateToItem(item)
+                                    },
+                                    onSeriesClick = { seriesId ->
+                                        navController.navigateToSeries(seriesId)
+                                    },
+                                    onPersonClick = { personId ->
+                                        navController.navigateToPerson(personId)
+                                    },
+                                    onGenreClick = { genre ->
+                                        val route = Destination.createGenreResultsRoute(genre)
+                                        navController.navigate(route)
+                                    },
+                                    onMusicAlbumClick = { albumId ->
+                                        navController.navigateToMusicAlbum(albumId)
+                                    },
+                                    onMusicArtistClick = { artistId ->
+                                        navController.navigateToMusicArtist(artistId)
+                                    },
+                                    onMusicPlaylistClick = { playlistId ->
+                                        navController.navigate(
+                                            Destination.createPlaylistRoute(playlistId),
+                                        )
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+
+                            composable(
+                                route = Destination.GENRE_RESULTS_ROUTE,
+                                arguments =
+                                    listOf(navArgument("genre") { type = NavType.StringType }),
+                            ) {
+                                GenreResultsScreen(
+                                    genre = it.arguments?.getString("genre") ?: "",
+                                    onBackClick =
+                                        dropUnlessResumed { navController.popBackStack() },
+                                    onItemClick = { item ->
+                                        navController.navigateToItem(item)
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                    widthSizeClass = widthSizeClass,
+                                )
+                            }
+
+                            pinnedDrawerComposable(
+                                Destination.SETTINGS_ROUTE,
+                                { MaterialTheme.colorScheme.surface },
+                            ) {
+                                SettingsScreen(
+                                    onBackClick =
+                                        dropUnlessResumed { navController.popBackStack() },
+                                    onAddAccountClick = { serverUrl ->
+                                        navController.navigate(
+                                            Destination.createLoginRoute(serverUrl = serverUrl),
+                                        )
+                                    },
+                                    onPlayerOptionsClick = {
+                                        navController.navigate(Destination.PLAYER_OPTIONS_ROUTE)
+                                    },
+                                    onStorageClick = {
+                                        navController.navigate(
+                                            Destination.STORAGE_SETTINGS_ROUTE,
+                                        )
+                                    },
+                                    onDownloadSettingsClick = {
+                                        navController.navigate(
+                                            Destination.DOWNLOAD_SETTINGS_ROUTE,
+                                        )
+                                    },
+                                    onServerManagementClick = {
+                                        navController.navigate(
+                                            Destination.SERVER_MANAGEMENT_ROUTE,
+                                        )
+                                    },
+                                    onAddServerClick = {
+                                        navController.navigate(
+                                            Destination.createAddEditServerRoute(
+                                                serverId = null,
+                                            ),
+                                        )
+                                    },
+                                    onEditServerClick = { serverId ->
+                                        navController.navigate(
+                                            Destination.createAddEditServerRoute(
+                                                serverId = serverId,
+                                            ),
+                                        )
+                                    },
+                                )
+                            }
+
+                            composable(Destination.DOWNLOAD_SETTINGS_ROUTE) {
+                                DownloadSettingsScreen(
+                                    onBackClick =
+                                        dropUnlessResumed { navController.popBackStack() },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+
+                            composable(Destination.STORAGE_SETTINGS_ROUTE) {
+                                StorageSettingsScreen(
+                                    onBackClick =
+                                        dropUnlessResumed { navController.popBackStack() },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+
+                            composable(Destination.PLAYER_OPTIONS_ROUTE) {
+                                PlayerOptionsScreen(
+                                    onBackClick =
+                                        dropUnlessResumed { navController.popBackStack() },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+
+                            composable(Destination.SERVER_MANAGEMENT_ROUTE) {
+                                ServerManagementScreen(
+                                    onBackClick =
+                                        dropUnlessResumed { navController.popBackStack() },
+                                    onAddServerClick = {
+                                        val route =
+                                            Destination.createAddEditServerRoute(
+                                                serverId = null,
+                                            )
+                                        navController.navigate(route)
+                                    },
+                                    onEditServerClick = { serverId ->
+                                        val route =
+                                            Destination.createAddEditServerRoute(
+                                                serverId = serverId,
+                                            )
+                                        navController.navigate(route)
+                                    },
+                                )
+                            }
+
+                            composable(
+                                route = Destination.ADD_EDIT_SERVER_ROUTE,
+                                arguments =
+                                    listOf(
+                                        navArgument("serverId") {
+                                            type = NavType.StringType
+                                            nullable = true
+                                            defaultValue = null
+                                        },
+                                    ),
+                            ) {
+                                AddEditServerScreen(
+                                    onBackClick =
+                                        dropUnlessResumed { navController.popBackStack() },
+                                )
+                            }
+
+                            composable(
+                                route = Destination.LOGIN_ROUTE,
+                                arguments =
+                                    listOf(
+                                        navArgument("serverUrl") {
+                                            type = NavType.StringType
+                                            nullable = true
+                                            defaultValue = null
+                                        },
+                                    ),
+                            ) {
+                                val up = rememberUpNavigation(navController, it)
+                                LoginScreen(
+                                    onBackClick = if (up.hasPrevious) up.onBack else null,
+                                    onLoginSuccess = {
+                                        Timber.d("Login success → ${Destination.HOME.route}")
+                                        navController.navigate(Destination.HOME.route) {
+                                            popUpTo(0) { inclusive = true }
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                    widthSizeClass = widthSizeClass,
+                                )
+                            }
+
+                            composable(
+                                route = Destination.MUSIC_LIBRARY_ROUTE,
+                                arguments =
+                                    listOf(
+                                        navArgument("libraryId") { type = NavType.StringType },
+                                        navArgument("libraryName") {
+                                            type = NavType.StringType
+                                        },
+                                    ),
+                            ) {
+                                val up = rememberUpNavigation(navController, it)
+                                MusicLibraryScreen(
+                                    onBackClick = up.onBack,
+                                    onProfileClick = { navController.navigateToSettings() },
+                                    onSearchClick = { navController.navigateToSearch() },
+                                    onMusicAlbumClick = { albumId ->
+                                        navController.navigateToMusicAlbum(albumId)
+                                    },
+                                    onMusicArtistClick = { artistId ->
+                                        navController.navigateToMusicArtist(artistId)
+                                    },
+                                    onBrowseClick = { libraryId, libraryName, tab ->
+                                        navController.navigate(
+                                            Destination.createMusicBrowseRoute(
+                                                libraryId = libraryId,
+                                                libraryName = libraryName,
+                                                tab = tab,
+                                            ),
+                                        )
+                                    },
+                                    onOpenMusicPlayer = {
+                                        navController.navigateToMusicPlayer()
+                                    },
+                                    onMenuClick = libraryMenuClick,
+                                )
+                            }
+
+                            composable(
+                                route = Destination.MUSIC_BROWSE_ROUTE,
+                                arguments =
+                                    listOf(
+                                        navArgument("libraryId") { type = NavType.StringType },
+                                        navArgument("libraryName") {
+                                            type = NavType.StringType
+                                        },
+                                        navArgument("tab") { type = NavType.StringType },
+                                    ),
+                            ) { backStackEntry ->
+                                val tabName = backStackEntry.arguments?.getString("tab") ?: "Albums"
+                                val tab =
+                                    LibraryFilter.entries.firstOrNull { it.name == tabName }
+                                        ?: LibraryFilter.Albums
+                                val up = rememberUpNavigation(navController, backStackEntry)
+                                MusicBrowseScreen(
+                                    onBackClick = up.onBack,
+                                    tab = tab,
+                                    onProfileClick = { navController.navigateToSettings() },
+                                    onSearchClick = { navController.navigateToSearch() },
+                                    onMusicAlbumClick = { albumId ->
+                                        navController.navigateToMusicAlbum(albumId)
+                                    },
+                                    onMusicArtistClick = { artistId ->
+                                        navController.navigateToMusicArtist(artistId)
+                                    },
+                                    onMusicPlaylistClick = { playlistId ->
+                                        navController.navigateToMusicPlaylist(playlistId)
+                                    },
+                                    onMusicGenreClick = { genre, libraryId ->
+                                        navController.navigate(
+                                            Destination.createMusicGenreRoute(
+                                                genreName = genre.name,
+                                                imageUrl = genre.imageUrl,
+                                                genreId = genre.id,
+                                                libraryId = libraryId,
+                                            ),
+                                        )
+                                    },
+                                    onOpenMusicPlayer = {
+                                        navController.navigateToMusicPlayer()
+                                    },
+                                )
+                            }
+
+                            composable(
+                                route = Destination.AUDIOBOOK_DETAIL_ROUTE,
+                                arguments =
+                                    listOf(navArgument("itemId") { type = NavType.StringType }),
+                            ) {
+                                val up = rememberUpNavigation(navController, it)
+                                AudiobookDetailScreen(
+                                    onBackClick = up.onBack,
+                                    onHomeClick = up.onHome,
+                                    onPersonClick = { personId ->
+                                        navController.navigateToPerson(personId.toString())
+                                    },
+                                    onPlayClick = { book, startSeconds ->
+                                        navController.navigate(
+                                            Destination.createAudiobookshelfPlayerRoute(
+                                                itemId = book.playableParts.first().id.toString(),
+                                                startPosition = startSeconds,
+                                                source = Destination.AUDIOBOOK_SOURCE_JELLYFIN,
+                                            ),
+                                        )
+                                    },
+                                    widthSizeClass = widthSizeClass,
+                                )
+                            }
+
+                            composable(
+                                route = Destination.PODCAST_EPISODE_DETAIL_ROUTE,
+                                arguments =
+                                    listOf(navArgument("itemId") { type = NavType.StringType }),
+                            ) {
+                                PodcastEpisodeDetailScreen(
+                                    onHomeClick = { navController.navigateHome() },
+                                    onShowClick = { albumId ->
+                                        navController.navigateToMusicAlbum(albumId.toString())
+                                    },
+                                    onOpenMusicPlayer = {
+                                        navController.navigateToMusicPlayer()
+                                    },
+                                )
+                            }
+
+                            composable(
+                                route = Destination.BOOK_DETAIL_ROUTE,
+                                arguments =
+                                    listOf(navArgument("itemId") { type = NavType.StringType }),
+                            ) {
+                                val bookContext = LocalContext.current
+                                val up = rememberUpNavigation(navController, it)
+                                BookDetailScreen(
+                                    onBackClick = up.onBack,
+                                    onHomeClick = up.onHome,
+                                    onPersonClick = { personId ->
+                                        navController.navigateToPerson(personId.toString())
+                                    },
+                                    onBookClick = { book ->
+                                        navController.navigateToItem(book)
+                                    },
+                                    onReadClick = { book ->
+                                        if (book.format == BookFormat.EPUB) {
+                                            bookContext.startActivity(
+                                                EpubReaderActivity.intent(bookContext, book.id),
+                                            )
+                                        } else {
+                                            navController.navigate(
+                                                Destination.createBookReaderRoute(
+                                                    book.id.toString(),
+                                                ),
+                                            )
+                                        }
+                                    },
+                                    widthSizeClass = widthSizeClass,
+                                )
+                            }
+
+                            composable(
+                                route = Destination.BOOK_READER_ROUTE,
+                                arguments =
+                                    listOf(navArgument("itemId") { type = NavType.StringType }),
+                            ) { backStackEntry ->
+                                val readerContext = LocalContext.current
+                                PageReaderScreen(
+                                    onBack = { navController.popIfCurrent(backStackEntry) },
+                                    onOpenBook = { next ->
+                                        if (next.format == BookFormat.EPUB) {
+                                            navController.popIfCurrent(backStackEntry)
+                                            readerContext.startActivity(
+                                                EpubReaderActivity.intent(
+                                                    readerContext,
+                                                    next.id,
+                                                ),
+                                            )
+                                        } else {
+                                            navController.navigate(
+                                                Destination.createBookReaderRoute(
+                                                    next.id.toString(),
+                                                ),
+                                            ) {
+                                                popUpTo(Destination.BOOK_READER_ROUTE) {
+                                                    inclusive = true
                                                 }
                                             }
-                                        },
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.MUSIC_ALBUM_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            navArgument("albumId") { type = NavType.StringType },
-                                        ),
-                                ) { backStackEntry ->
-                                    val up = rememberUpNavigation(navController, backStackEntry)
-                                    MusicAlbumScreen(
-                                        onMusicAlbumClick = { albumId ->
-                                            navController.navigateToMusicAlbum(albumId)
-                                        },
-                                        onMusicArtistClick = { artistId ->
-                                            navController.navigateToMusicArtist(artistId)
-                                        },
-                                        onMusicVideoClick = { videoId ->
-                                            navController.navigate(
-                                                Destination.createItemDetailRoute(videoId),
-                                            )
-                                        },
-                                        onPodcastEpisodeClick = { episodeId ->
-                                            navController.navigate(
-                                                Destination.createPodcastEpisodeDetailRoute(
-                                                    episodeId,
-                                                ),
-                                            )
-                                        },
-                                        onBackClick = up.onBack,
-                                        onHomeClick = up.onHome,
-                                        onNavigateUp = {
-                                            navController.popIfCurrent(backStackEntry)
-                                        },
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.MUSIC_ARTIST_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            navArgument("artistId") { type = NavType.StringType },
-                                        ),
-                                ) { backStackEntry ->
-                                    val up = rememberUpNavigation(navController, backStackEntry)
-                                    MusicArtistScreen(
-                                        onMusicAlbumClick = { albumId ->
-                                            navController.navigateToMusicAlbum(albumId)
-                                        },
-                                        onMusicVideoClick = { videoId ->
-                                            navController.navigate(
-                                                Destination.createItemDetailRoute(videoId),
-                                            )
-                                        },
-                                        onBackClick = up.onBack,
-                                        onHomeClick = up.onHome,
-                                        onNavigateUp = {
-                                            navController.popIfCurrent(backStackEntry)
-                                        },
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.PLAYLIST_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            navArgument("playlistId") { type = NavType.StringType },
-                                            navArgument("audioOnly") {
-                                                type = NavType.StringType
-                                                defaultValue = "false"
-                                            },
-                                        ),
-                                ) {
-                                    val up = rememberUpNavigation(navController, it)
-                                    PlaylistScreen(
-                                        onPlaylistDeleted = { navController.popBackStack() },
-                                        onBackClick = up.onBack,
-                                        onHomeClick = up.onHome,
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.MUSIC_GENRE_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            navArgument("genreName") { type = NavType.StringType },
-                                            navArgument("imageUrl") {
-                                                type = NavType.StringType
-                                                nullable = true
-                                                defaultValue = null
-                                            },
-                                            navArgument("genreId") {
-                                                type = NavType.StringType
-                                                nullable = true
-                                                defaultValue = null
-                                            },
-                                            navArgument("libraryId") {
-                                                type = NavType.StringType
-                                                nullable = true
-                                                defaultValue = null
-                                            },
-                                        ),
-                                ) {
-                                    val up = rememberUpNavigation(navController, it)
-                                    MusicGenreScreen(
-                                        onMusicAlbumClick = { albumId ->
-                                            navController.navigateToMusicAlbum(albumId)
-                                        },
-                                        onMusicArtistClick = { artistId ->
-                                            navController.navigateToMusicArtist(artistId)
-                                        },
-                                        onBackClick = up.onBack,
-                                        onHomeClick = up.onHome,
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.AUDIOBOOKSHELF_PLAYER_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            navArgument("itemId") { type = NavType.StringType },
-                                            navArgument("startPosition") {
-                                                type = NavType.StringType
-                                                nullable = true
-                                                defaultValue = null
-                                            },
-                                            navArgument("source") {
-                                                type = NavType.StringType
-                                                nullable = true
-                                                defaultValue = null
-                                            },
-                                            navArgument("autoPlay") {
-                                                type = NavType.StringType
-                                                nullable = true
-                                                defaultValue = null
-                                            },
-                                        ),
-                                ) {
-                                    AudiobookshelfPlayerScreen(
-                                        onNavigateBack =
-                                            dropUnlessResumed { navController.popBackStack() },
-                                        animatedVisibilityScope = this@composable,
-                                    )
-                                }
-
-                                composable(route = Destination.MUSIC_PLAYER_ROUTE) { playerEntry ->
-                                    MusicPlayerScreen(
-                                        onNavigateBack =
-                                            dropUnlessResumed { navController.popBackStack() },
-                                        onNavigateToAlbum = { albumId ->
-                                            if (playerEntry.isResumed()) {
-                                                navController.leaveMusicPlayerForAlbum(albumId)
-                                            }
-                                        },
-                                        onNavigateToArtist = { artistId ->
-                                            if (playerEntry.isResumed()) {
-                                                navController.leaveMusicPlayerForArtist(artistId)
-                                            }
-                                        },
-                                        animatedVisibilityScope = this@composable,
-                                    )
-                                }
+                                        }
+                                    },
+                                )
                             }
 
-                            SnackbarHost(
-                                hostState = snackbarHostState,
-                                snackbar = { data -> AFinitySnackbar(data) },
-                                modifier =
-                                    Modifier.align(Alignment.BottomCenter)
-                                        .padding(
-                                            start = pinnedDrawerStartInset,
-                                            bottom = max(globalPlayerOffset, navBarBottom) + 8.dp,
-                                        ),
-                            )
+                            composable(
+                                route = Destination.MUSIC_ALBUM_ROUTE,
+                                arguments =
+                                    listOf(
+                                        navArgument("albumId") { type = NavType.StringType },
+                                    ),
+                            ) { backStackEntry ->
+                                val up = rememberUpNavigation(navController, backStackEntry)
+                                MusicAlbumScreen(
+                                    onMusicAlbumClick = { albumId ->
+                                        navController.navigateToMusicAlbum(albumId)
+                                    },
+                                    onMusicArtistClick = { artistId ->
+                                        navController.navigateToMusicArtist(artistId)
+                                    },
+                                    onMusicVideoClick = { videoId ->
+                                        navController.navigate(
+                                            Destination.createItemDetailRoute(videoId),
+                                        )
+                                    },
+                                    onPodcastEpisodeClick = { episodeId ->
+                                        navController.navigate(
+                                            Destination.createPodcastEpisodeDetailRoute(
+                                                episodeId,
+                                            ),
+                                        )
+                                    },
+                                    onBackClick = up.onBack,
+                                    onHomeClick = up.onHome,
+                                    onNavigateUp = {
+                                        navController.popIfCurrent(backStackEntry)
+                                    },
+                                )
+                            }
 
-                            AudioMiniPlayerOverlay(
-                                visible = isMiniPlayerEligible && !isPreAuth,
-                                audiobookshelfPlaybackManager =
-                                    viewModel.audiobookshelfPlaybackManager,
-                                musicPlaybackManager = viewModel.musicPlaybackManager,
-                                audiobookshelfPlayer = viewModel.audiobookshelfPlayer,
-                                castManager = viewModel.castManager,
-                                navController = navController,
-                                onMeasuredHeightDp = { miniPlayerCardHeight = it },
-                                modifier =
-                                    Modifier.align(Alignment.BottomCenter)
-                                        .padding(start = pinnedDrawerStartInset),
-                            )
-                        }
-                    }
-                }
-            }
+                            composable(
+                                route = Destination.MUSIC_ARTIST_ROUTE,
+                                arguments =
+                                    listOf(
+                                        navArgument("artistId") { type = NavType.StringType },
+                                    ),
+                            ) { backStackEntry ->
+                                val up = rememberUpNavigation(navController, backStackEntry)
+                                MusicArtistScreen(
+                                    onMusicAlbumClick = { albumId ->
+                                        navController.navigateToMusicAlbum(albumId)
+                                    },
+                                    onMusicVideoClick = { videoId ->
+                                        navController.navigate(
+                                            Destination.createItemDetailRoute(videoId),
+                                        )
+                                    },
+                                    onBackClick = up.onBack,
+                                    onHomeClick = up.onHome,
+                                    onNavigateUp = {
+                                        navController.popIfCurrent(backStackEntry)
+                                    },
+                                )
+                            }
 
-            val pinnedDrawerBlurState =
-                rememberPinnedDrawerBlurState(enabled = { isPinnedDrawerVisible })
-            val renderDrawerContent: @Composable (Boolean) -> Unit = { isPinned ->
-                AppNavigationDrawerContent(
-                    currentDestination = currentDestination,
-                    userName = mainUiState.userName,
-                    userProfileImageUrl = mainUiState.userProfileImageUrl,
-                    serverName = serverName,
-                    connectionType = connectionType,
-                    isAdmin = isAdmin,
-                    isOffline = isOffline,
-                    favoritesCount = favoritesCount,
-                    hasLiveTvAccess = hasLiveTvAccess,
-                    librariesInDrawer = drawerLibrariesMode == DrawerLibrariesMode.SCREEN,
-                    libraries = if (showIndividualLibraries) libraries else emptyList(),
-                    selectedLibraryId = selectedLibraryId,
-                    onDestinationClick = { destination ->
-                        if (!isPinned) {
-                            coroutineScope.launch { railState.collapse() }
-                        }
-                        navController.navigate(destination.route) {
-                            popUpTo(Destination.HOME.route) { saveState = shouldShowNavigation }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
-                    onLibraryClick = { library ->
-                        if (!isPinned) {
-                            coroutineScope.launch { railState.collapse() }
-                        }
-                        if (library.id.toString() != selectedLibraryId) {
-                            navController.navigate(
-                                Destination.createLibraryRoute(library),
+                            composable(
+                                route = Destination.PLAYLIST_ROUTE,
+                                arguments =
+                                    listOf(
+                                        navArgument("playlistId") { type = NavType.StringType },
+                                        navArgument("audioOnly") {
+                                            type = NavType.StringType
+                                            defaultValue = "false"
+                                        },
+                                    ),
                             ) {
-                                popUpTo(Destination.HOME.route) { saveState = shouldShowNavigation }
+                                val up = rememberUpNavigation(navController, it)
+                                PlaylistScreen(
+                                    onPlaylistDeleted = { navController.popBackStack() },
+                                    onBackClick = up.onBack,
+                                    onHomeClick = up.onHome,
+                                )
+                            }
+
+                            composable(
+                                route = Destination.MUSIC_GENRE_ROUTE,
+                                arguments =
+                                    listOf(
+                                        navArgument("genreName") { type = NavType.StringType },
+                                        navArgument("imageUrl") {
+                                            type = NavType.StringType
+                                            nullable = true
+                                            defaultValue = null
+                                        },
+                                        navArgument("genreId") {
+                                            type = NavType.StringType
+                                            nullable = true
+                                            defaultValue = null
+                                        },
+                                        navArgument("libraryId") {
+                                            type = NavType.StringType
+                                            nullable = true
+                                            defaultValue = null
+                                        },
+                                    ),
+                            ) {
+                                val up = rememberUpNavigation(navController, it)
+                                MusicGenreScreen(
+                                    onMusicAlbumClick = { albumId ->
+                                        navController.navigateToMusicAlbum(albumId)
+                                    },
+                                    onMusicArtistClick = { artistId ->
+                                        navController.navigateToMusicArtist(artistId)
+                                    },
+                                    onBackClick = up.onBack,
+                                    onHomeClick = up.onHome,
+                                )
+                            }
+
+                            composable(
+                                route = Destination.AUDIOBOOKSHELF_PLAYER_ROUTE,
+                                arguments =
+                                    listOf(
+                                        navArgument("itemId") { type = NavType.StringType },
+                                        navArgument("startPosition") {
+                                            type = NavType.StringType
+                                            nullable = true
+                                            defaultValue = null
+                                        },
+                                        navArgument("source") {
+                                            type = NavType.StringType
+                                            nullable = true
+                                            defaultValue = null
+                                        },
+                                        navArgument("autoPlay") {
+                                            type = NavType.StringType
+                                            nullable = true
+                                            defaultValue = null
+                                        },
+                                    ),
+                            ) {
+                                AudiobookshelfPlayerScreen(
+                                    onNavigateBack =
+                                        dropUnlessResumed { navController.popBackStack() },
+                                    animatedVisibilityScope = this@composable,
+                                )
+                            }
+
+                            composable(route = Destination.MUSIC_PLAYER_ROUTE) { playerEntry ->
+                                MusicPlayerScreen(
+                                    onNavigateBack =
+                                        dropUnlessResumed { navController.popBackStack() },
+                                    onNavigateToAlbum = { albumId ->
+                                        if (playerEntry.isResumed()) {
+                                            navController.leaveMusicPlayerForAlbum(albumId)
+                                        }
+                                    },
+                                    onNavigateToArtist = { artistId ->
+                                        if (playerEntry.isResumed()) {
+                                            navController.leaveMusicPlayerForArtist(artistId)
+                                        }
+                                    },
+                                    animatedVisibilityScope = this@composable,
+                                )
                             }
                         }
-                    },
-                    onSettingsClick = {
-                        if (!isPinned) {
-                            coroutineScope.launch { railState.collapse() }
-                        }
-                        navController.navigate(Destination.createSettingsRoute()) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onAddAccountClick = { server ->
-                        if (!isPinned) {
-                            coroutineScope.launch { railState.collapse() }
-                        }
-                        navController.navigate(
-                            Destination.createLoginRoute(serverUrl = server.address),
+
+                        SnackbarHost(
+                            hostState = snackbarHostState,
+                            snackbar = { data -> AFinitySnackbar(data) },
+                            modifier =
+                                Modifier.align(Alignment.BottomCenter)
+                                    .padding(
+                                        start = pinnedDrawerStartInset,
+                                        bottom = max(globalPlayerOffset, navBarBottom) + 8.dp,
+                                    ),
                         )
-                    },
-                    onCloseDrawer = {
-                        if (!isPinned) {
-                            coroutineScope.launch { railState.collapse() }
+
+                        AudioMiniPlayerOverlay(
+                            visible = isMiniPlayerEligible && !isPreAuth,
+                            audiobookshelfPlaybackManager = viewModel.audiobookshelfPlaybackManager,
+                            musicPlaybackManager = viewModel.musicPlaybackManager,
+                            audiobookshelfPlayer = viewModel.audiobookshelfPlayer,
+                            castManager = viewModel.castManager,
+                            navController = navController,
+                            onMeasuredHeightDp = { miniPlayerCardHeight = it },
+                            modifier =
+                                Modifier.align(Alignment.BottomCenter)
+                                    .padding(start = pinnedDrawerStartInset),
+                        )
+                    }
+                }
+            }
+        }
+
+        val pinnedDrawerBlurState =
+            rememberPinnedDrawerBlurState(enabled = { isPinnedDrawerVisible })
+        val renderDrawerContent: @Composable (Boolean) -> Unit = { isPinned ->
+            AppNavigationDrawerContent(
+                currentDestination = currentDestination,
+                userName = mainUiState.userName,
+                userProfileImageUrl = mainUiState.userProfileImageUrl,
+                serverName = serverName,
+                connectionType = connectionType,
+                isAdmin = isAdmin,
+                isOffline = isOffline,
+                favoritesCount = favoritesCount,
+                hasLiveTvAccess = hasLiveTvAccess,
+                libraries = libraries,
+                selectedLibraryId = selectedLibraryId,
+                onDestinationClick = { destination ->
+                    if (!isPinned) {
+                        coroutineScope.launch { railState.collapse() }
+                    }
+                    navController.navigate(destination.route) {
+                        popUpTo(Destination.HOME.route) { saveState = shouldShowNavigation }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+                onLibraryClick = { library ->
+                    if (!isPinned) {
+                        coroutineScope.launch { railState.collapse() }
+                    }
+                    if (library.id.toString() != selectedLibraryId) {
+                        navController.navigate(
+                            Destination.createLibraryRoute(library),
+                        ) {
+                            popUpTo(Destination.HOME.route) { saveState = shouldShowNavigation }
                         }
-                    },
-                    isPinned = isPinned,
-                    onSystemSettingsClick =
-                        if (isTelevision && tvLauncherStatus.isLauncherUiActive) {
-                            {
-                                if (!isPinned) {
-                                    coroutineScope.launch { railState.collapse() }
-                                }
-                                TvLauncherManager.openSystemSettings(context)
+                    }
+                },
+                onSettingsClick = {
+                    if (!isPinned) {
+                        coroutineScope.launch { railState.collapse() }
+                    }
+                    navController.navigate(Destination.createSettingsRoute()) {
+                        launchSingleTop = true
+                    }
+                },
+                onAddAccountClick = { server ->
+                    if (!isPinned) {
+                        coroutineScope.launch { railState.collapse() }
+                    }
+                    navController.navigate(
+                        Destination.createLoginRoute(serverUrl = server.address),
+                    )
+                },
+                onCloseDrawer = {
+                    if (!isPinned) {
+                        coroutineScope.launch { railState.collapse() }
+                    }
+                },
+                isPinned = isPinned,
+                onSystemSettingsClick =
+                    if (isTelevision && tvLauncherStatus.isLauncherUiActive) {
+                        {
+                            if (!isPinned) {
+                                coroutineScope.launch { railState.collapse() }
                             }
-                        } else null,
-                )
+                            TvLauncherManager.openSystemSettings(context)
+                        }
+                    } else null,
+            )
+        }
+
+        Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier.fillMaxSize().pinnedDrawerBlurSource(pinnedDrawerBlurState),
+            ) {
+                drawerBody()
             }
 
-            Box(modifier = Modifier.fillMaxSize()) {
-                Box(
-                    modifier = Modifier.fillMaxSize().pinnedDrawerBlurSource(pinnedDrawerBlurState),
+            if (isPinnedDrawerVisible) {
+                AppPinnedNavigationDrawer(
+                    blurState = pinnedDrawerBlurState,
+                    modifier = Modifier.align(Alignment.TopStart),
                 ) {
-                    drawerBody()
+                    renderDrawerContent(true)
                 }
-
-                if (isPinnedDrawerVisible) {
-                    AppPinnedNavigationDrawer(
-                        blurState = pinnedDrawerBlurState,
-                        modifier = Modifier.align(Alignment.TopStart),
-                    ) {
-                        renderDrawerContent(true)
-                    }
-                } else if (effectiveNavigationDrawerEnabled && !shouldPinDrawer) {
-                    AppModalNavigationDrawer(state = railState) { renderDrawerContent(false) }
-                }
+            } else if (!shouldPinDrawer) {
+                AppModalNavigationDrawer(state = railState) { renderDrawerContent(false) }
             }
         }
 

@@ -99,7 +99,7 @@ class FocusIndicationRobolectricTest {
         var isFocusScaleIndication = false
 
         composeTestRule.setContent {
-            AFinityTheme(themeMode = ThemeMode.DARK.name, dynamicColor = false) {
+            AFinityTheme(darkTheme = true, dynamicColor = false) {
                 val inputModeManager = LocalInputModeManager.current
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
                 isFocusScaleIndication = LocalIndication.current is FocusScaleIndication
@@ -140,7 +140,7 @@ class FocusIndicationRobolectricTest {
     @Test
     fun `focusOutline supports Material Card, combinedClickable, and indication-null clickable`() {
         composeTestRule.setContent {
-            AFinityTheme(themeMode = ThemeMode.DARK.name, dynamicColor = false) {
+            AFinityTheme(darkTheme = true, dynamicColor = false) {
                 val inputModeManager = LocalInputModeManager.current
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
                 Column {
@@ -204,7 +204,7 @@ class FocusIndicationRobolectricTest {
     @Test
     fun `CardRow with focusRestorer renders items and accepts focus`() {
         composeTestRule.setContent {
-            AFinityTheme(themeMode = ThemeMode.DARK.name, dynamicColor = false) {
+            AFinityTheme(darkTheme = true, dynamicColor = false) {
                 val inputModeManager = LocalInputModeManager.current
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
                 CardRow {
@@ -239,7 +239,7 @@ class FocusIndicationRobolectricTest {
         val blackArgb = Color.Black.toArgb()
 
         composeTestRule.setContent {
-            AFinityTheme(themeMode = ThemeMode.DARK.name, dynamicColor = false) {
+            AFinityTheme(darkTheme = true, dynamicColor = false) {
                 hostView = LocalView.current
                 inputModeManager = LocalInputModeManager.current
                 outsideInsetPx = with(LocalDensity.current) { 2.dp.toPx().roundToInt() }
@@ -366,7 +366,7 @@ class FocusIndicationRobolectricTest {
         var borderOffsetPx = 0
 
         composeTestRule.setContent {
-            AFinityTheme(themeMode = ThemeMode.DARK.name, dynamicColor = false) {
+            AFinityTheme(darkTheme = true, dynamicColor = false) {
                 hostView = LocalView.current
                 val inputModeManager = LocalInputModeManager.current
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
@@ -445,7 +445,7 @@ class FocusIndicationRobolectricTest {
         var pulseState by mutableStateOf(1f)
 
         composeTestRule.setContent {
-            AFinityTheme(themeMode = ThemeMode.DARK.name, dynamicColor = false) {
+            AFinityTheme(darkTheme = true, dynamicColor = false) {
                 hostView = LocalView.current
                 borderOffsetPx = with(LocalDensity.current) { 1.5.dp.toPx().roundToInt() }
 
@@ -591,7 +591,7 @@ class FocusIndicationRobolectricTest {
         val cache = FocusHighlightCache()
 
         composeTestRule.setContent {
-            AFinityTheme(themeMode = ThemeMode.DARK.name, dynamicColor = false) {
+            AFinityTheme(darkTheme = true, dynamicColor = false) {
                 hostView = LocalView.current
                 Box(modifier = Modifier.fillMaxSize().background(Color.Black).padding(16.dp)) {
                     Box(
@@ -676,7 +676,7 @@ class FocusIndicationRobolectricTest {
         lateinit var hostView: View
 
         composeTestRule.setContent {
-            AFinityTheme(themeMode = ThemeMode.DARK.name, dynamicColor = false) {
+            AFinityTheme(darkTheme = true, dynamicColor = false) {
                 inputModeManager = LocalInputModeManager.current
                 hostView = LocalView.current
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
@@ -789,7 +789,7 @@ class FocusIndicationRobolectricTest {
         var borderOffsetPx = 0
 
         composeTestRule.setContent {
-            AFinityTheme(themeMode = ThemeMode.DARK.name, dynamicColor = false) {
+            AFinityTheme(darkTheme = true, dynamicColor = false) {
                 hostView = LocalView.current
                 borderOffsetPx = with(LocalDensity.current) { 1.5.dp.toPx().roundToInt() }
                 val inputModeManager = LocalInputModeManager.current

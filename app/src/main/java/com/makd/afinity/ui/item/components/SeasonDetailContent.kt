@@ -2,14 +2,11 @@ package com.makd.afinity.ui.item.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -20,30 +17,21 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
 import com.makd.afinity.R
-import com.makd.afinity.data.models.common.DetailLayout
-import com.makd.afinity.data.models.common.EpisodeLayout
 import com.makd.afinity.data.models.media.AfinityBoxSet
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinitySeason
-import com.makd.afinity.ui.components.CardRow
-import com.makd.afinity.ui.components.ContinueWatchingCard
 import com.makd.afinity.ui.components.EpisodeListCard
-import com.makd.afinity.ui.components.LocalDetailEdgePadding
 import com.makd.afinity.ui.item.components.shared.DetailItemBox
 import com.makd.afinity.ui.item.components.shared.DetailSectionTitle
 import com.makd.afinity.ui.item.components.shared.baseMediaDetailItems
 import com.makd.afinity.ui.item.components.shared.detailItem
-import com.makd.afinity.ui.item.components.shared.detailRowItem
-import com.makd.afinity.ui.theme.CardDimensions
-import com.makd.afinity.ui.theme.CardDimensions.landscapeWidth
 import com.makd.afinity.ui.theme.CardDimensions.scaledLandscapeWidth
 import java.util.UUID
 
 fun LazyListScope.seasonDetailItems(
     season: AfinitySeason,
     lazyEpisodeItems: LazyPagingItems<AfinityEpisode>?,
-    episodeLayout: EpisodeLayout,
     specialFeatures: List<AfinityItem>,
     containingBoxSets: List<AfinityBoxSet>,
     onEpisodeClick: (AfinityEpisode) -> Unit,
@@ -52,7 +40,6 @@ fun LazyListScope.seasonDetailItems(
     onPersonClick: ((String) -> Unit)?,
     widthSizeClass: WindowWidthSizeClass,
     horizontalPadding: Dp,
-    detailLayout: DetailLayout,
     showExternalLinks: Boolean = true,
 ) {
     baseMediaDetailItems(
@@ -66,13 +53,11 @@ fun LazyListScope.seasonDetailItems(
             onPersonClick?.let { click -> { personId: UUID -> click(personId.toString()) } },
         widthSizeClass = widthSizeClass,
         horizontalPadding = horizontalPadding,
-        detailLayout = detailLayout,
     ) {
         if (lazyEpisodeItems != null) {
             episodesItems(
                 lazyEpisodeItems = lazyEpisodeItems,
                 onEpisodeClick = onEpisodeClick,
-                layout = episodeLayout,
                 widthSizeClass = widthSizeClass,
                 horizontalPadding = horizontalPadding,
             )
@@ -85,7 +70,6 @@ private val EpisodesInnerGap = 12.dp
 private fun LazyListScope.episodesItems(
     lazyEpisodeItems: LazyPagingItems<AfinityEpisode>,
     onEpisodeClick: (AfinityEpisode) -> Unit,
-    layout: EpisodeLayout,
     widthSizeClass: WindowWidthSizeClass,
     horizontalPadding: Dp,
 ) {
@@ -93,35 +77,21 @@ private fun LazyListScope.episodesItems(
         DetailSectionTitle(text = stringResource(R.string.season_episodes_title))
     }
 
-    when (layout) {
-        EpisodeLayout.HORIZONTAL -> {
-            detailRowItem("episodes_row", gap = EpisodesInnerGap) {
-                HorizontalEpisodesList(
-                    lazyEpisodeItems = lazyEpisodeItems,
-                    onEpisodeClick = onEpisodeClick,
-                    cardWidth = widthSizeClass.landscapeWidth,
+    items(
+        count = lazyEpisodeItems.itemCount,
+        key = lazyEpisodeItems.itemKey { "episode_${it.id}" },
+        contentType = lazyEpisodeItems.itemContentType { "episode" },
+    ) { index ->
+        DetailItemBox(
+            horizontalPadding = horizontalPadding,
+            gap = if (index == 0) EpisodesInnerGap else 0.dp,
+        ) {
+            lazyEpisodeItems[index]?.let { episode ->
+                EpisodeListCard(
+                    item = episode,
+                    onClick = { onEpisodeClick(episode) },
+                    thumbnailWidth = widthSizeClass.scaledLandscapeWidth,
                 )
-            }
-        }
-
-        EpisodeLayout.VERTICAL -> {
-            items(
-                count = lazyEpisodeItems.itemCount,
-                key = lazyEpisodeItems.itemKey { "episode_${it.id}" },
-                contentType = lazyEpisodeItems.itemContentType { "episode" },
-            ) { index ->
-                DetailItemBox(
-                    horizontalPadding = horizontalPadding,
-                    gap = if (index == 0) EpisodesInnerGap else 0.dp,
-                ) {
-                    lazyEpisodeItems[index]?.let { episode ->
-                        EpisodeListCard(
-                            item = episode,
-                            onClick = { onEpisodeClick(episode) },
-                            thumbnailWidth = widthSizeClass.scaledLandscapeWidth,
-                        )
-                    }
-                }
             }
         }
     }
@@ -133,36 +103,6 @@ private fun LazyListScope.episodesItems(
                 contentAlignment = Alignment.Center,
             ) {
                 CircularProgressIndicator(modifier = Modifier.size(32.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun HorizontalEpisodesList(
-    lazyEpisodeItems: LazyPagingItems<AfinityEpisode>,
-    onEpisodeClick: (AfinityEpisode) -> Unit,
-    cardWidth: Dp,
-) {
-    val fixedRowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_LANDSCAPE)
-    val edgePadding = LocalDetailEdgePadding.current
-
-    CardRow(
-        modifier = Modifier.fillMaxWidth().height(fixedRowHeight),
-        contentPadding = edgePadding.asPaddingValues(),
-    ) {
-        items(
-            count = lazyEpisodeItems.itemCount,
-            key = lazyEpisodeItems.itemKey { it.id },
-            contentType = lazyEpisodeItems.itemContentType { "episode" },
-        ) { index ->
-            lazyEpisodeItems[index]?.let { episode ->
-                ContinueWatchingCard(
-                    item = episode,
-                    onClick = { onEpisodeClick(episode) },
-                    modifier = Modifier.width(cardWidth),
-                    cardWidth = cardWidth,
-                )
             }
         }
     }

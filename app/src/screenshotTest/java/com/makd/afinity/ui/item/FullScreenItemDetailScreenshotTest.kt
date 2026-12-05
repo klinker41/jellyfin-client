@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
-import com.makd.afinity.data.models.common.DetailLayout
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.ui.components.BackdropStyle
@@ -73,7 +72,6 @@ fun MovieDetailFullScreenScreenshotTest() {
                     onPersonClick = {},
                     widthSizeClass = widthClass,
                     horizontalPadding = horizontalPadding,
-                    detailLayout = DetailLayout.MODERN,
                 )
             },
         )
@@ -129,7 +127,6 @@ fun SeriesDetailFullScreenScreenshotTest() {
                     onPersonClick = {},
                     widthSizeClass = widthClass,
                     horizontalPadding = horizontalPadding,
-                    detailLayout = DetailLayout.MODERN,
                 )
             },
         )

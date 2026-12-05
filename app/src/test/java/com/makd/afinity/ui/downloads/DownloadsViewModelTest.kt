@@ -80,7 +80,7 @@ class DownloadsViewModelTest {
                 coEvery { usage() } returns
                     CacheUsage(
                         bytes = mapOf(CacheStore.IMAGES to 2048L),
-                        entries = mapOf(CacheKind.GENRES to 5),
+                        entries = mapOf(CacheKind.HOME_ROWS to 5),
                     )
             }
 

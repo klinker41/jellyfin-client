@@ -19,9 +19,6 @@ private val googleFontProvider =
     )
 
 private val googleSansFlexFont = GoogleFont("Google Sans Flex")
-private val quicksandFont = GoogleFont("Quicksand")
-private val ibmPlexSansFont = GoogleFont("IBM Plex Sans")
-private val ibmPlexSansCondensedFont = GoogleFont("IBM Plex Sans Condensed")
 
 val GoogleSansFlex =
     FontFamily(
@@ -36,45 +33,14 @@ val GoogleSansFlex =
         Font(googleSansFlexFont, googleFontProvider, FontWeight.Black),
     )
 
-val Quicksand =
-    FontFamily(
-        Font(quicksandFont, googleFontProvider, FontWeight.Light),
-        Font(quicksandFont, googleFontProvider, FontWeight.Normal),
-        Font(quicksandFont, googleFontProvider, FontWeight.Medium),
-        Font(quicksandFont, googleFontProvider, FontWeight.SemiBold),
-        Font(quicksandFont, googleFontProvider, FontWeight.Bold),
-    )
-
-val IBMPlexSans =
-    FontFamily(
-        Font(ibmPlexSansFont, googleFontProvider, FontWeight.Normal),
-        Font(ibmPlexSansFont, googleFontProvider, FontWeight.Medium),
-        Font(ibmPlexSansFont, googleFontProvider, FontWeight.Bold),
-    )
-
-val IBMPlexSansCondensed =
-    FontFamily(
-        Font(ibmPlexSansCondensedFont, googleFontProvider, FontWeight.Normal),
-        Font(ibmPlexSansCondensedFont, googleFontProvider, FontWeight.Medium),
-        Font(ibmPlexSansCondensedFont, googleFontProvider, FontWeight.Bold),
-    )
-
 val CenterLineHeightStyle =
     LineHeightStyle(alignment = LineHeightStyle.Alignment.Center, trim = LineHeightStyle.Trim.None)
 
 private val NoPaddingPlatformTextStyle = PlatformTextStyle(includeFontPadding = false)
 
-fun getAppTypography(appFont: AppFont): Typography {
-    val selectedFontFamily =
-        when (appFont) {
-            AppFont.DEFAULT -> FontFamily.Default
-            AppFont.GOOGLE_SANS -> GoogleSansFlex
-            AppFont.QUICKSAND -> Quicksand
-            AppFont.IBM_PLEX_SANS -> IBMPlexSans
-            AppFont.IBM_PLEX_SANS_CONDENSED -> IBMPlexSansCondensed
-        }
-
-    return Typography(
+val AppTypography = run {
+    val selectedFontFamily = GoogleSansFlex
+    Typography(
         displayLarge =
             TextStyle(
                 fontFamily = selectedFontFamily,

@@ -24,7 +24,6 @@ import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -52,22 +51,12 @@ import com.makd.afinity.ui.components.StatusBarIconsEffect
 import com.makd.afinity.ui.components.StatusBarIconsState
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.theme.AFinityTheme
-import com.makd.afinity.ui.theme.ThemeMode
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.isTelevision
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-
-@Immutable
-private data class ThemePreferences(
-    val themeMode: String = "SYSTEM",
-    val dynamicColors: Boolean = true,
-    val appFont: String = "DEFAULT",
-)
 
 @Composable
 private fun RemoteMessageOverlay(
@@ -115,41 +104,10 @@ class MainActivity : AppCompatActivity() {
         setContent {
             @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
             val windowSize = calculateWindowSizeClass(this)
-            val themePreferencesFlow = remember {
-                combine(
-                        preferencesRepository.getThemeModeFlow(),
-                        preferencesRepository.getDynamicColorsFlow(),
-                        preferencesRepository.getAppFontFlow(),
-                    ) { themeMode, dynamicColors, appFont ->
-                        ThemePreferences(
-                            themeMode = themeMode,
-                            dynamicColors = dynamicColors,
-                            appFont = appFont,
-                        )
-                    }
-                    .distinctUntilChanged()
-            }
-            val themePreferences by
-                themePreferencesFlow.collectAsStateWithLifecycle(
-                    initialValue = ThemePreferences(),
-                )
-            AFinityTheme(
-                themeMode = themePreferences.themeMode,
-                dynamicColor = themePreferences.dynamicColors,
-                appFont = themePreferences.appFont,
-            ) {
+            AFinityTheme {
                 val windowInsetsController =
                     remember(window) { WindowCompat.getInsetsController(window, window.decorView) }
-                val mode = ThemeMode.fromString(themePreferences.themeMode)
-                val systemInDarkTheme = isSystemInDarkTheme()
-
-                val isLightTheme =
-                    when (mode) {
-                        ThemeMode.SYSTEM -> !systemInDarkTheme
-                        ThemeMode.LIGHT -> true
-                        ThemeMode.DARK,
-                        ThemeMode.AMOLED -> false
-                    }
+                val isLightTheme = !isSystemInDarkTheme()
 
                 val statusBarIcons = remember { StatusBarIconsState() }
                 StatusBarIconsEffect(windowInsetsController, isLightTheme, statusBarIcons)

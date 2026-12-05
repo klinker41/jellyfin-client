@@ -5,14 +5,10 @@ import com.makd.afinity.data.manager.Connectivity
 import com.makd.afinity.data.manager.DownloadPermissions
 import com.makd.afinity.data.manager.MediaChangeManager
 import com.makd.afinity.data.manager.OfflineModeManager
-import com.makd.afinity.data.models.HeroContentSource
-import com.makd.afinity.data.models.HomeRow
-import com.makd.afinity.data.models.media.ContinueWatchingOrder
 import com.makd.afinity.data.models.media.UserDataPatch
 import com.makd.afinity.data.repository.AppDataRepository
+import com.makd.afinity.data.repository.PlaybackRow
 import com.makd.afinity.data.repository.auth.AuthRepository
-import com.makd.afinity.data.repository.home.HomeLayoutPreferencesRepository
-import com.makd.afinity.data.repository.home.HomeSectionsRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.store.ItemStore
 import com.makd.afinity.player.ContinueListeningQueue
@@ -22,8 +18,6 @@ import com.makd.afinity.testutil.TestMediaFixtures.testEpisode
 import com.makd.afinity.testutil.TestMediaFixtures.testMovie
 import com.makd.afinity.testutil.TestMediaFixtures.testTrack
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
-import io.mockk.coEvery
-import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -75,8 +69,6 @@ class HomeViewModelTest {
         val initialLoadFailedFlow = MutableStateFlow(false)
         val connectivityFlow = MutableStateFlow<Connectivity>(Connectivity.Online)
         val isOfflineFlow = MutableStateFlow(false)
-        val filledRowsFlow = MutableStateFlow<Set<HomeRow>>(emptySet())
-        val hiddenRowsFlow = MutableStateFlow<Set<HomeRow>>(emptySet())
         val mediaChangesFlow =
             MutableSharedFlow<com.makd.afinity.data.manager.MediaChangeEvent>(
                 extraBufferCapacity = 4,
@@ -91,8 +83,7 @@ class HomeViewModelTest {
                 every { homeEssentialsReady } returns homeEssentialsReadyFlow
                 every { heroCarouselItems } returns heroItemsFlow
                 every { heroLoaded } returns heroLoadedFlow
-                every { heroSettings } returns MutableStateFlow(HeroContentSource())
-                every { loadedPlaybackRows } returns MutableStateFlow(emptySet())
+                every { loadedPlaybackRows } returns MutableStateFlow(emptySet<PlaybackRow>())
                 every { latestBookSections } returns MutableStateFlow(emptyList())
                 every { latestAudiobookSections } returns MutableStateFlow(emptyList())
                 every { latestPodcastSections } returns latestPodcastSectionsFlow
@@ -100,17 +91,10 @@ class HomeViewModelTest {
                 every { latestMusicVideoSections } returns MutableStateFlow(emptyList())
                 every { latestMovies } returns latestMoviesFlow
                 every { latestTvSeries } returns MutableStateFlow(emptyList())
-                every { getCombineLibrarySectionsFlow() } returns MutableStateFlow(false)
-                every { getHomeSortByDateAddedFlow() } returns MutableStateFlow(true)
-                every { getMergeContinueWatchingNextUpFlow() } returns MutableStateFlow(false)
-                every { getNextUpMaxDaysFlow() } returns MutableStateFlow(0)
                 every { separateMovieLibrarySections } returns MutableStateFlow(emptyList())
                 every { libraries } returns librariesFlow
                 every { separateTvLibrarySections } returns MutableStateFlow(emptyList())
                 every { separateMixedLibrarySections } returns MutableStateFlow(emptyList())
-                every { genreMovies } returns MutableStateFlow(emptyMap())
-                every { genreShows } returns MutableStateFlow(emptyMap())
-                every { combinedGenres } returns MutableStateFlow(emptyList())
                 every { initialLoadFailed } returns initialLoadFailedFlow
                 every { userDataOverlay } returns MutableStateFlow(emptyMap())
             }
@@ -120,9 +104,7 @@ class HomeViewModelTest {
                 every { continueReading } returns MutableStateFlow(emptyList())
                 every { continueListening } returns MutableStateFlow(emptyList())
                 every { continueListeningPodcasts } returns continueListeningPodcastsFlow
-                every { continueWatchingOrder } returns MutableStateFlow(ContinueWatchingOrder())
                 every { getNextUpFlow() } returns nextUpFlow
-                coEvery { getUpcomingEpisodes(any()) } returns emptyList()
             }
         val offlineModeManager: OfflineModeManager = mockk {
             every { connectivity } returns connectivityFlow
@@ -137,22 +119,6 @@ class HomeViewModelTest {
                 every { libraryMetadataChanges } returns MutableSharedFlow()
                 every { libraryContentChanges } returns MutableSharedFlow()
             }
-        val homeSectionsRepository: HomeSectionsRepository =
-            mockk(relaxed = true) {
-                every { filledRows } returns filledRowsFlow
-                every { layout } returns MutableStateFlow(emptyList())
-                every { pinnedLayout } returns MutableStateFlow(emptyList())
-                every { content } returns MutableStateFlow(emptyMap())
-                every { watchAgain } returns MutableStateFlow(emptyList())
-                every { watchAgainLoaded } returns MutableStateFlow(false)
-                every { popularStudios } returns MutableStateFlow(emptyList())
-                every { popularStudiosLoaded } returns MutableStateFlow(false)
-                every { criticsChoice } returns MutableStateFlow(emptyList())
-                every { criticsChoiceLoaded } returns MutableStateFlow(false)
-            }
-        val homeLayoutPreferencesRepository: HomeLayoutPreferencesRepository = mockk {
-            every { hiddenRows } returns hiddenRowsFlow
-        }
         val downloadPermissions: DownloadPermissions = mockk {
             every { isAllowedByServer } returns MutableStateFlow(true)
             every { isAllowedOnNetwork } returns MutableStateFlow(true)
@@ -171,8 +137,6 @@ class HomeViewModelTest {
                 mediaRepository = mediaRepository,
                 mediaChangeManager = mediaChangeManager,
                 itemUserDataDelegate = mockk(relaxed = true),
-                homeSectionsRepository = homeSectionsRepository,
-                homeLayoutPreferencesRepository = homeLayoutPreferencesRepository,
                 downloadPermissions = downloadPermissions,
                 itemStore = itemStore,
                 bookMetadataStore = mockk(relaxed = true),
@@ -182,7 +146,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `initial load clears loading flag and triggers ensureLayout when online`() = runTest {
+    fun `initial load clears loading flag and populates online home state`() = runTest {
         val harness = Harness()
         val movie = testMovie(id = testUuid(1), played = false)
         val watchedMovie = testMovie(id = testUuid(2), played = true)
@@ -201,7 +165,6 @@ class HomeViewModelTest {
         assertTrue(state.heroLoaded)
         assertEquals(listOf(hero), state.heroCarouselItems)
         assertEquals(listOf(movie), state.latestMovies)
-        coVerify { harness.homeSectionsRepository.ensureLayout() }
     }
 
     @Test

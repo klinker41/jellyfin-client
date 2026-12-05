@@ -9,7 +9,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
@@ -43,7 +42,6 @@ fun SkipButton(
     onClick: (AfinitySegment) -> Unit,
     modifier: Modifier = Modifier,
     countdownMs: Long = 8000L,
-    isAutoSkip: Boolean = false,
 ) {
     val timerProgress = remember { Animatable(1f) }
 
@@ -82,17 +80,8 @@ fun SkipButton(
                     trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
                 )
                 Icon(
-                    painter =
-                        painterResource(
-                            id =
-                                if (isAutoSkip) R.drawable.ic_close
-                                else R.drawable.ic_player_skip_forward,
-                        ),
-                    contentDescription =
-                        stringResource(
-                            if (isAutoSkip) R.string.cd_cancel_auto_skip
-                            else R.string.cd_skip_button_icon,
-                        ),
+                    painter = painterResource(id = R.drawable.ic_player_skip_forward),
+                    contentDescription = stringResource(R.string.cd_skip_button_icon),
                     modifier = Modifier.size(14.dp),
                     tint = MaterialTheme.colorScheme.primary,
                 )
@@ -100,26 +89,11 @@ fun SkipButton(
 
             Spacer(modifier = Modifier.width(10.dp))
 
-            if (isAutoSkip) {
-                Column {
-                    Text(
-                        text = skipButtonText,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = stringResource(R.string.skip_tap_to_cancel),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            } else {
-                Text(
-                    text = skipButtonText,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
+            Text(
+                text = skipButtonText,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+            )
         }
     }
 }

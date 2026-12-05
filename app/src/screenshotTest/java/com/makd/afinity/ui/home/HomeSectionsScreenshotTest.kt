@@ -11,11 +11,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
-import com.makd.afinity.data.models.CustomSectionCardStyle
 import com.makd.afinity.ui.home.components.HomeSectionHeader
-import com.makd.afinity.ui.home.components.ItemsRowSection
 import com.makd.afinity.ui.home.components.NextUpSection
-import com.makd.afinity.ui.home.components.PopularStudiosSection
+import com.makd.afinity.ui.home.components.OptimizedLatestMoviesSection
 import com.makd.afinity.ui.home.components.SquareMediaTile
 import com.makd.afinity.ui.preview.PreviewData
 import com.makd.afinity.ui.preview.ScreenshotComponentPreviews
@@ -75,19 +73,11 @@ fun HomeSectionsScreenshotTest() {
                 )
             }
 
-            PopularStudiosSection(
-                studios = ScreenshotPreviewFixtures.studios,
-                onStudioClick = {},
-                widthSizeClass = widthClass,
-            )
-
-            ItemsRowSection(
+            OptimizedLatestMoviesSection(
                 title = "Sci-Fi Essentials",
                 items = PreviewData.posterRow,
-                sectionKey = "scifi",
                 onItemClick = {},
-                cardStyle = CustomSectionCardStyle.PORTRAIT,
-                onViewAllClick = {},
+                widthSizeClass = widthClass,
             )
 
             NextUpSection(

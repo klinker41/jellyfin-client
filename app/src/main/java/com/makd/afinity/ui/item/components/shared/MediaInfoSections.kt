@@ -20,7 +20,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextLayoutResult
@@ -29,14 +28,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
-import com.makd.afinity.data.models.common.DetailLayout
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityMusicVideo
-import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.ui.utils.htmlToAnnotatedString
-import org.jellyfin.sdk.model.api.PersonKind
 
 @Composable
 fun OverviewSection(item: AfinityItem) {
@@ -67,13 +63,8 @@ fun OverviewSection(overview: String, modifier: Modifier = Modifier) {
 
     if (overview.isNotEmpty()) {
         Column(modifier = modifier) {
-            val isModern = LocalDetailLayout.current == DetailLayout.MODERN
-            val textStyle =
-                if (isModern) MaterialTheme.typography.bodyMedium
-                else MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
-            val textColor =
-                if (isModern) MaterialTheme.colorScheme.onSurfaceVariant
-                else MaterialTheme.colorScheme.onBackground
+            val textStyle = MaterialTheme.typography.bodyMedium
+            val textColor = MaterialTheme.colorScheme.onSurfaceVariant
             val textMaxLines = if (isExpanded) Int.MAX_VALUE else 3
             val textOverflow = if (isExpanded) TextOverflow.Visible else TextOverflow.Ellipsis
             val onTextLayout: (TextLayoutResult) -> Unit = { result ->
@@ -167,42 +158,4 @@ fun TaglineSection(item: AfinityItem) {
                 modifier = Modifier.padding(vertical = 4.dp),
             )
         }
-}
-
-@Composable
-fun DirectorSection(item: AfinityItem) {
-    CreditLine(
-        people = item.peopleOfKind(PersonKind.DIRECTOR),
-        pluralRes = R.plurals.director_prefix,
-    )
-}
-
-@Composable
-fun WriterSection(item: AfinityItem) {
-    CreditLine(people = item.peopleOfKind(PersonKind.WRITER), pluralRes = R.plurals.writers_prefix)
-}
-
-@Composable
-fun ProducerSection(item: AfinityItem) {
-    CreditLine(
-        people = item.peopleOfKind(PersonKind.PRODUCER),
-        pluralRes = R.plurals.producers_prefix,
-    )
-}
-
-@Composable
-private fun CreditLine(people: List<AfinityPerson>, pluralRes: Int) {
-    val named = people.distinctBy { it.id }
-    if (named.isEmpty()) return
-
-    Text(
-        text =
-            pluralStringResource(
-                pluralRes,
-                named.size,
-                named.joinToString(", ") { it.name },
-            ),
-        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
 }

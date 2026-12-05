@@ -52,7 +52,6 @@ import com.makd.afinity.ui.preview.PreviewHost
 import com.makd.afinity.ui.settings.SessionSwitcherState
 import com.makd.afinity.ui.settings.SessionSwitcherViewModel
 import com.makd.afinity.ui.theme.CardDimensions
-import com.makd.afinity.ui.theme.ThemeMode
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import io.mockk.every
 import io.mockk.mockk
@@ -133,7 +132,6 @@ class PinnedNavigationDrawerRobolectricTest {
                                 isOffline = false,
                                 favoritesCount = 2,
                                 hasLiveTvAccess = true,
-                                librariesInDrawer = false,
                                 libraries = emptyList(),
                                 selectedLibraryId = null,
                                 onDestinationClick = {},
@@ -484,7 +482,7 @@ class PinnedNavigationDrawerRobolectricTest {
         var backgroundArgb = 0
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 hostView = LocalView.current
                 expectedContainerArgb = MaterialTheme.colorScheme.surfaceContainerHigh.toArgb()
                 backgroundArgb = MaterialTheme.colorScheme.background.toArgb()
@@ -556,7 +554,7 @@ class PinnedNavigationDrawerRobolectricTest {
         var lowerBodyOffsetPx = 0f
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 hostView = LocalView.current
                 val density = LocalDensity.current
                 expectedContainerArgb = MaterialTheme.colorScheme.surfaceContainerHigh.toArgb()
@@ -582,7 +580,6 @@ class PinnedNavigationDrawerRobolectricTest {
                             isOffline = false,
                             favoritesCount = 0,
                             hasLiveTvAccess = false,
-                            librariesInDrawer = false,
                             libraries = emptyList(),
                             selectedLibraryId = null,
                             sessionState = SessionSwitcherState(),

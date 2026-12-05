@@ -37,7 +37,6 @@ import com.makd.afinity.data.models.server.ConnectionType
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.server.ServerRepository
 import com.makd.afinity.ui.preview.PreviewHost
-import com.makd.afinity.ui.theme.ThemeMode
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.LocalTopBarButtonsFocusable
 import io.mockk.every
@@ -85,7 +84,7 @@ class TouchModeFocusRobolectricTest {
         var buttonsFocusable by mutableStateOf(true)
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 inputModeManager = LocalInputModeManager.current
                 val directive = listDetailPaneDirective()
                 val navigator =
@@ -165,7 +164,7 @@ class TouchModeFocusRobolectricTest {
         val wrapperFocusRequester = FocusRequester()
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 inputModeManager = LocalInputModeManager.current
                 CompositionLocalProvider(LocalIsTelevision provides false) {
                     Box(

@@ -107,11 +107,9 @@ import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.MetadataOverflowRow
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.components.afinityTopAppBarHeight
-import com.makd.afinity.ui.components.episodeBlur
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberRatingMetadataScale
 import com.makd.afinity.ui.components.rememberSyncedTextFieldState
-import com.makd.afinity.ui.components.shouldBlurEpisode
 import com.makd.afinity.ui.music.components.MusicAdminDialogs
 import com.makd.afinity.ui.music.components.MusicAdminRequest
 import com.makd.afinity.ui.music.components.MusicAdminViewModel
@@ -785,8 +783,7 @@ private fun SearchResultItem(item: AfinityItem, onClick: () -> Unit) {
                         imageUrl = imageUrl,
                         contentDescription = item.name,
                         blurHash = item.images.primaryBlurHash,
-                        modifier =
-                            Modifier.fillMaxSize().episodeBlur(shouldBlurEpisode(item, imageUrl)),
+                        modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop,
                         targetWidth = imgTargetW,
                         targetHeight = imgTargetH,

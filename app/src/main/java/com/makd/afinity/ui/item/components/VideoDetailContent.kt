@@ -19,7 +19,6 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
-import com.makd.afinity.data.models.common.DetailLayout
 import com.makd.afinity.data.models.media.AfinityBoxSet
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMusicVideo
@@ -43,7 +42,6 @@ fun LazyListScope.videoDetailItems(
     onMusicAlbumClick: ((String) -> Unit)?,
     widthSizeClass: WindowWidthSizeClass,
     horizontalPadding: Dp,
-    detailLayout: DetailLayout,
     selectedSourceId: String? = null,
     showExternalLinks: Boolean = true,
 ) {
@@ -59,7 +57,6 @@ fun LazyListScope.videoDetailItems(
             onPersonClick?.let { click -> { personId: UUID -> click(personId.toString()) } },
         widthSizeClass = widthSizeClass,
         horizontalPadding = horizontalPadding,
-        detailLayout = detailLayout,
     ) {
         if (item is AfinityMusicVideo && (item.artists.isNotEmpty() || item.album != null)) {
             detailItem("music_video_credits", horizontalPadding) {

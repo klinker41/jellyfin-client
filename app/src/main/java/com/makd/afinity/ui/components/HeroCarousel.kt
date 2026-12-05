@@ -3,7 +3,6 @@ package com.makd.afinity.ui.components
 import android.content.Context
 import android.graphics.Bitmap
 import android.util.LruCache
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
@@ -11,11 +10,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,7 +22,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -53,12 +49,10 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
@@ -83,9 +77,6 @@ import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import com.makd.afinity.R
-import com.makd.afinity.data.models.HeroContentSource
-import com.makd.afinity.data.models.HeroIndicator
-import com.makd.afinity.data.models.common.HeroStyle
 import com.makd.afinity.data.models.extensions.backdropBlurHash
 import com.makd.afinity.data.models.extensions.backdropImageUrl
 import com.makd.afinity.data.models.extensions.logoImageUrlWithTransparency
@@ -95,7 +86,6 @@ import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityShow
-import com.makd.afinity.navigation.LocalHeroStyle
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.focusOutline
@@ -110,6 +100,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
+private const val DEFAULT_HERO_SLIDE_SECONDS = 5
 private val HeroMaxHeight = 560.dp
 private val HeroBottomOverlap = 40.dp
 internal val HeroFadeHeight = 135.dp
@@ -128,25 +119,6 @@ private val HeroDarkText = Color(0xFF111111)
 private val HeroTextShadowBlur = 6.dp
 private const val HeroTextShadowAlpha = 0.45f
 
-private val HeroPeekTopGap = 8.dp
-private const val HeroPeekPortraitFraction = 0.6f
-private val HeroPeekMaxCardHeight = 520.dp
-private val HeroPeekMinCardHeight = 220.dp
-private val HeroPeekIndicatorHeight = 32.dp
-private val HeroPeekPortraitPadding = 40.dp
-private val HeroPeekLandscapePadding = 48.dp
-private val HeroPeekPageSpacing = 10.dp
-private const val HeroPeekSideScale = 0.92f
-private val HeroInsetPadding = 16.dp
-private val HeroInsetPageSpacing = 16.dp
-private val HeroPeekLogoHeight = 120.dp
-private const val HeroPeekLogoWidthFraction = 0.85f
-private val HeroPeekLandscapeLogoHeight = 88.dp
-private const val HeroPeekLandscapeContentFraction = 0.55f
-private const val HeroPeekLandscapeLogoWidthFraction = 0.8f
-private val HeroPeekLandscapeContentStart = 28.dp
-private val HeroPeekLandscapeContentBottom = 24.dp
-private val HeroPeekLandscapeButtonSize = 44.dp
 private val HeroButtonSize = 48.dp
 private val HeroButtonIconSize = 22.dp
 private val HeroButtonPlayIconSize = 24.dp
@@ -169,26 +141,6 @@ internal val HeroFadeStops =
         Color.Black.copy(alpha = 0.02f),
         Color.Transparent,
     )
-
-private val HeroLandscapeSideScrim =
-    Brush.horizontalGradient(
-        0f to Color.Black.copy(alpha = 0.85f),
-        0.4f to Color.Black.copy(alpha = 0.47f),
-        0.7f to Color.Transparent,
-    )
-
-private val HeroPeekPortraitScrim =
-    Brush.verticalGradient(
-        0f to Color.Transparent,
-        0.3f to Color.Transparent,
-        0.6f to Color.Black.copy(alpha = 0.48f),
-        1f to Color.Black.copy(alpha = 0.88f),
-    )
-
-private val HeroPeekLandscapeBottomScrim =
-    Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.51f))
-
-private val LocalHeroIndicator = staticCompositionLocalOf { HeroIndicator.DOTS }
 
 private val HeroFadeStopAlphas = FloatArray(HeroFadeStops.size) { HeroFadeStops[it].alpha }
 
@@ -230,11 +182,6 @@ private class HeroTextRegionTracker {
     }
 }
 
-private data class HeroPeekMetrics(val top: Dp, val cardHeight: Dp, val indicatorHeight: Dp) {
-    val total: Dp
-        get() = top + cardHeight + indicatorHeight
-}
-
 private fun heroLogoUrl(item: AfinityItem): String? = item.images.logoImageUrlWithTransparency()
 
 private fun heroGenres(item: AfinityItem): List<String> =
@@ -243,9 +190,6 @@ private fun heroGenres(item: AfinityItem): List<String> =
         is AfinityShow -> item.genres
         else -> emptyList()
     }
-
-private fun PagerState.offsetFrom(page: Int): Float =
-    (currentPage - page) + currentPageOffsetFraction
 
 private fun heroBackdropUrl(item: AfinityItem): String? =
     item.images.backdropImageUrl ?: item.images.primaryImageUrl
@@ -300,49 +244,6 @@ private fun heroTextTone(
         ?.tone
 }
 
-@Composable
-private fun heroPeekMetrics(
-    screenHeightDp: Dp,
-    isLandscape: Boolean,
-    isTelevision: Boolean = false,
-): HeroPeekMetrics {
-    val top =
-        WindowInsets.statusBars.asPaddingValues().calculateTopPadding() +
-            afinityTopAppBarHeight() +
-            HeroPeekTopGap
-    return if (isLandscape) {
-        val heightFraction =
-            resolveHeroHeightFraction(
-                isLandscape = true,
-                isTelevision = isTelevision,
-                portraitFraction = HeroPortraitFraction,
-                landscapeFraction = HeroLandscapeFraction,
-            )
-        HeroPeekMetrics(
-            top = top,
-            cardHeight =
-                ((screenHeightDp * heightFraction).coerceAtMost(HeroMaxHeight) - top).coerceAtLeast(
-                    HeroPeekMinCardHeight,
-                ),
-            indicatorHeight = 0.dp,
-        )
-    } else {
-        HeroPeekMetrics(
-            top = top,
-            cardHeight =
-                (screenHeightDp * HeroPeekPortraitFraction).coerceAtMost(HeroPeekMaxCardHeight),
-            indicatorHeight = HeroPeekIndicatorHeight,
-        )
-    }
-}
-
-private fun heroCardSidePadding(isLandscape: Boolean, peek: Boolean): Dp =
-    when {
-        !peek -> HeroInsetPadding
-        isLandscape -> HeroPeekLandscapePadding
-        else -> HeroPeekPortraitPadding
-    }
-
 private fun heroFullBleedHeight(
     screenHeightDp: Dp,
     isLandscape: Boolean,
@@ -360,25 +261,13 @@ private fun heroFullBleedHeight(
 private fun heroLandscapeLogoHeight(containerHeight: Dp, maxHeight: Dp): Dp =
     minOf(maxHeight, containerHeight * HeroLandscapeLogoHeightFraction)
 
-private fun heroPeekLogoSize(cardWidth: Dp, cardHeight: Dp, isLandscape: Boolean): DpSize =
-    if (isLandscape) {
-        DpSize(
-            (cardWidth * HeroPeekLandscapeContentFraction - HeroPeekLandscapeContentStart) *
-                HeroPeekLandscapeLogoWidthFraction,
-            heroLandscapeLogoHeight(cardHeight, HeroPeekLandscapeLogoHeight),
-        )
-    } else {
-        DpSize(cardWidth * HeroPeekLogoWidthFraction, HeroPeekLogoHeight)
-    }
-
 @Composable
+@ReadOnlyComposable
 fun heroCarouselLayoutHeight(): Dp {
     val screenHeightDp = windowHeightDp()
     val isLandscape = isLandscapeWindow()
     val isTelevision = LocalIsTelevision.current
     return when {
-        LocalHeroStyle.current != HeroStyle.FULL_BLEED ->
-            heroPeekMetrics(screenHeightDp, isLandscape, isTelevision).total
         isLandscape ->
             heroFullBleedHeight(screenHeightDp, isLandscape = true, isTelevision = isTelevision) -
                 HeroBottomOverlap
@@ -396,21 +285,16 @@ fun HeroCarousel(
     modifier: Modifier = Modifier,
     isScrolling: Boolean = false,
     isScrollingProvider: (() -> Boolean)? = null,
-    slideSeconds: Int = HeroContentSource.DEFAULT_SLIDE_SECONDS,
-    indicator: HeroIndicator = HeroIndicator.DOTS,
+    slideSeconds: Int = DEFAULT_HERO_SLIDE_SECONDS,
 ) {
     if (items.isEmpty()) return
 
     val isLandscape = isLandscapeWindow()
     val isTelevision = LocalIsTelevision.current
-    val heroStyle = LocalHeroStyle.current
-    val isCard = heroStyle != HeroStyle.FULL_BLEED
-    val peek = heroStyle == HeroStyle.PEEK
 
     val density = LocalDensity.current
     val screenWidthDp = windowWidthDp()
     val screenHeightDp = windowHeightDp()
-    val pinnedDrawerInset = LocalPinnedDrawerStartInset.current
 
     val infinitePageCount = Int.MAX_VALUE
     val middleStart = infinitePageCount / 2
@@ -419,23 +303,14 @@ fun HeroCarousel(
     val pagerState =
         rememberPagerState(initialPage = adjustedStart, pageCount = { infinitePageCount })
 
-    val cardWidth =
-        (screenWidthDp - pinnedDrawerInset - heroCardSidePadding(isLandscape, peek) * 2)
-            .coerceAtLeast(1.dp)
-    val peekMetrics =
-        if (isCard) heroPeekMetrics(screenHeightDp, isLandscape, isTelevision) else null
+    val fullBleedHeight = heroFullBleedHeight(screenHeightDp, isLandscape, isTelevision)
     val logoSize =
-        if (peekMetrics != null) {
-            heroPeekLogoSize(cardWidth, peekMetrics.cardHeight, isLandscape)
-        } else {
-            val fullBleedHeight = heroFullBleedHeight(screenHeightDp, isLandscape, isTelevision)
-            DpSize(
-                screenWidthDp *
-                    (if (isLandscape) HeroLogoLandscapeWidthFraction
-                    else HeroLogoPortraitWidthFraction),
-                minOf(HeroLogoHeight, fullBleedHeight * 0.25f),
-            )
-        }
+        DpSize(
+            screenWidthDp *
+                (if (isLandscape) HeroLogoLandscapeWidthFraction
+                else HeroLogoPortraitWidthFraction),
+            minOf(HeroLogoHeight, fullBleedHeight * 0.25f),
+        )
 
     var isHeroFocused by remember { mutableStateOf(false) }
 
@@ -450,38 +325,19 @@ fun HeroCarousel(
         logoHeightPx = with(density) { logoSize.height.toPx().toInt() },
     )
 
-    CompositionLocalProvider(LocalHeroIndicator provides indicator) {
-        val focusTrackedModifier = modifier.onFocusChanged { isHeroFocused = it.hasFocus }
-        if (peekMetrics != null) {
-            HeroCardCarousel(
-                pagerState = pagerState,
-                items = items,
-                metrics = peekMetrics,
-                isLandscape = isLandscape,
-                peek = peek,
-                cardWidth = cardWidth,
-                logoSize = logoSize,
-                onWatchNowClick = onWatchNowClick,
-                onPlayTrailerClick = onPlayTrailerClick,
-                onMoreInformationClick = onMoreInformationClick,
-                modifier = focusTrackedModifier,
-            )
-        } else {
-            HeroFullBleed(
-                pagerState = pagerState,
-                items = items,
-                isLandscape = isLandscape,
-                isTelevision = isTelevision,
-                screenWidthDp = screenWidthDp,
-                screenHeightDp = screenHeightDp,
-                logoHeight = logoSize.height,
-                onWatchNowClick = onWatchNowClick,
-                onPlayTrailerClick = onPlayTrailerClick,
-                onMoreInformationClick = onMoreInformationClick,
-                modifier = focusTrackedModifier,
-            )
-        }
-    }
+    HeroFullBleed(
+        pagerState = pagerState,
+        items = items,
+        isLandscape = isLandscape,
+        isTelevision = isTelevision,
+        screenWidthDp = screenWidthDp,
+        screenHeightDp = screenHeightDp,
+        logoHeight = logoSize.height,
+        onWatchNowClick = onWatchNowClick,
+        onPlayTrailerClick = onPlayTrailerClick,
+        onMoreInformationClick = onMoreInformationClick,
+        modifier = modifier.onFocusChanged { isHeroFocused = it.hasFocus },
+    )
 }
 
 @Composable
@@ -807,388 +663,6 @@ private fun HeroBackdrop(
 }
 
 @Composable
-private fun HeroCardCarousel(
-    pagerState: PagerState,
-    items: List<AfinityItem>,
-    metrics: HeroPeekMetrics,
-    isLandscape: Boolean,
-    peek: Boolean,
-    cardWidth: Dp,
-    logoSize: DpSize,
-    onWatchNowClick: (AfinityItem) -> Unit,
-    onPlayTrailerClick: (AfinityItem) -> Unit,
-    onMoreInformationClick: (AfinityItem) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val cardShape = MaterialTheme.shapes.extraLarge
-    val sidePadding = heroCardSidePadding(isLandscape, peek)
-    val pinnedDrawerInset = LocalPinnedDrawerStartInset.current
-    val sideScale = if (peek) HeroPeekSideScale else 1f
-
-    Box(modifier = modifier.fillMaxWidth().height(metrics.total)) {
-        Box(
-            modifier =
-                Modifier.padding(top = metrics.top)
-                    .fillMaxWidth()
-                    .height(metrics.cardHeight)
-                    .windowInsetsPadding(
-                        WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal),
-                    ),
-        ) {
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding =
-                    PaddingValues(start = sidePadding + pinnedDrawerInset, end = sidePadding),
-                pageSpacing = if (peek) HeroPeekPageSpacing else HeroInsetPageSpacing,
-                beyondViewportPageCount = 1,
-                key = { page -> "hero_page_$page" },
-            ) { page ->
-                val item = items[page % items.size]
-                Box(
-                    modifier =
-                        Modifier.fillMaxSize().graphicsLayer {
-                            val offset = pagerState.offsetFrom(page)
-                            val scale =
-                                1f - (1f - sideScale) * kotlin.math.abs(offset).coerceIn(0f, 1f)
-                            scaleX = scale
-                            scaleY = scale
-                            transformOrigin = TransformOrigin(if (offset > 0f) 1f else 0f, 0.5f)
-                            shape = cardShape
-                            clip = true
-                        },
-                ) {
-                    AsyncImage(
-                        imageUrl = item.images.backdropImageUrl ?: item.images.primaryImageUrl,
-                        contentDescription = item.name,
-                        blurHash = item.images.backdropBlurHash ?: item.images.primaryBlurHash,
-                        targetWidth = cardWidth,
-                        targetHeight = metrics.cardHeight,
-                        contentScale = ContentScale.Crop,
-                        modifier =
-                            Modifier.fillMaxSize().drawWithContent {
-                                drawContent()
-                                if (isLandscape) {
-                                    drawRect(HeroLandscapeSideScrim)
-                                    drawRect(HeroPeekLandscapeBottomScrim)
-                                } else {
-                                    drawRect(HeroPeekPortraitScrim)
-                                }
-                            },
-                    )
-
-                    HeroTextColors {
-                        val contentModifier = Modifier.graphicsLayer {
-                            alpha =
-                                1f -
-                                    (kotlin.math.abs(pagerState.offsetFrom(page)) * 2f).coerceIn(
-                                        0f,
-                                        1f,
-                                    )
-                        }
-                        val isCurrent = pagerState.currentPage == page
-                        if (isLandscape) {
-                            HeroPeekContentRich(
-                                item = item,
-                                enabled = isCurrent,
-                                logoSize = logoSize,
-                                modifier = contentModifier,
-                                onWatchNowClick = onWatchNowClick,
-                                onPlayTrailerClick = onPlayTrailerClick,
-                                onMoreInformationClick = onMoreInformationClick,
-                            )
-                        } else {
-                            HeroPeekContentCentered(
-                                item = item,
-                                enabled = isCurrent,
-                                logoSize = logoSize,
-                                modifier = contentModifier,
-                                onWatchNowClick = onWatchNowClick,
-                                onPlayTrailerClick = onPlayTrailerClick,
-                                onMoreInformationClick = onMoreInformationClick,
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (isLandscape && items.size > 1) {
-                HeroTextColors {
-                    Box(
-                        modifier =
-                            Modifier.align(Alignment.BottomEnd)
-                                .padding(
-                                    end = sidePadding + HeroPeekLandscapeContentStart,
-                                    bottom = HeroPeekLandscapeContentBottom,
-                                )
-                                .height(HeroPeekLandscapeButtonSize),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        HeroTvPagerControls(
-                            pagerState = pagerState,
-                            itemCount = items.size,
-                            buttonSize = HeroPeekLandscapeButtonSize,
-                            iconSize = 22.dp,
-                            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                            iconTint = MaterialTheme.colorScheme.onSurface,
-                        ) {
-                            HeroPagerIndicator(pagerState = pagerState, size = items.size)
-                        }
-                    }
-                }
-            }
-        }
-
-        if (!isLandscape && items.size > 1) {
-            Box(
-                modifier =
-                    Modifier.align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .height(metrics.indicatorHeight),
-                contentAlignment = Alignment.Center,
-            ) {
-                HeroPagerIndicator(pagerState = pagerState, size = items.size)
-            }
-        }
-    }
-}
-
-@Composable
-private fun BoxScope.HeroPeekContentCentered(
-    item: AfinityItem,
-    enabled: Boolean,
-    logoSize: DpSize,
-    modifier: Modifier,
-    onWatchNowClick: (AfinityItem) -> Unit,
-    onPlayTrailerClick: (AfinityItem) -> Unit,
-    onMoreInformationClick: (AfinityItem) -> Unit,
-) {
-    Column(
-        modifier =
-            modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        HeroPeekLogo(item = item, logoSize = logoSize, alignStart = false)
-
-        HeroMetadata(item)
-
-        val genres = heroGenres(item)
-        if (genres.isNotEmpty()) {
-            Text(
-                text = genres.take(3).joinToString(" • "),
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            HeroRoundButton(
-                iconRes = R.drawable.ic_info,
-                contentDescription = stringResource(R.string.hero_btn_more_info),
-                onClick = { onMoreInformationClick(item) },
-                enabled = enabled,
-                size = HeroButtonSize,
-                iconSize = HeroButtonIconSize,
-                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                iconTint = MaterialTheme.colorScheme.onSurface,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                HeroRoundButton(
-                    iconRes = R.drawable.ic_video,
-                    contentDescription = stringResource(R.string.hero_btn_play_trailer),
-                    onClick = { onPlayTrailerClick(item) },
-                    enabled = enabled,
-                    size = HeroButtonSize,
-                    iconSize = HeroButtonIconSize,
-                    containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                    iconTint = MaterialTheme.colorScheme.onSurface,
-                )
-                HeroRoundButton(
-                    iconRes = R.drawable.ic_player_play_filled,
-                    contentDescription = stringResource(R.string.hero_btn_play_media),
-                    onClick = { onWatchNowClick(item) },
-                    enabled = enabled,
-                    size = HeroButtonSize,
-                    iconSize = HeroButtonPlayIconSize,
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    iconTint = MaterialTheme.colorScheme.onPrimary,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun BoxScope.HeroPeekContentRich(
-    item: AfinityItem,
-    enabled: Boolean,
-    logoSize: DpSize,
-    modifier: Modifier,
-    onWatchNowClick: (AfinityItem) -> Unit,
-    onPlayTrailerClick: (AfinityItem) -> Unit,
-    onMoreInformationClick: (AfinityItem) -> Unit,
-) {
-    Column(
-        modifier =
-            modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth(HeroPeekLandscapeContentFraction)
-                .padding(
-                    start = HeroPeekLandscapeContentStart,
-                    bottom = HeroPeekLandscapeContentBottom,
-                ),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Column(
-            modifier = Modifier.weight(1f, fill = false),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            HeroPeekLogo(item = item, logoSize = logoSize, alignStart = true)
-
-            HeroMetadata(item)
-
-            val genres = heroGenres(item)
-            if (genres.isNotEmpty()) {
-                Text(
-                    text = genres.take(3).joinToString(" • "),
-                    style =
-                        MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-
-            Text(
-                text = item.overview,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                minLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-
-        Row(
-            modifier = Modifier.padding(top = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            HeroRoundButton(
-                iconRes = R.drawable.ic_info,
-                contentDescription = stringResource(R.string.hero_btn_more_info),
-                onClick = { onMoreInformationClick(item) },
-                enabled = enabled,
-                size = HeroPeekLandscapeButtonSize,
-                iconSize = 22.dp,
-                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                iconTint = MaterialTheme.colorScheme.onSurface,
-            )
-            HeroRoundButton(
-                iconRes = R.drawable.ic_video,
-                contentDescription = stringResource(R.string.hero_btn_play_trailer),
-                onClick = { onPlayTrailerClick(item) },
-                enabled = enabled,
-                size = HeroPeekLandscapeButtonSize,
-                iconSize = 22.dp,
-                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                iconTint = MaterialTheme.colorScheme.onSurface,
-            )
-            HeroRoundButton(
-                iconRes = R.drawable.ic_player_play_filled,
-                contentDescription = stringResource(R.string.hero_btn_watch_now),
-                onClick = { onWatchNowClick(item) },
-                enabled = enabled,
-                size = HeroPeekLandscapeButtonSize,
-                iconSize = 22.dp,
-                containerColor = MaterialTheme.colorScheme.primary,
-                iconTint = MaterialTheme.colorScheme.onPrimary,
-            )
-        }
-    }
-}
-
-@Composable
-private fun HeroPeekLogo(item: AfinityItem, logoSize: DpSize, alignStart: Boolean) {
-    val alignment = if (alignStart) Alignment.CenterStart else Alignment.Center
-
-    Box(
-        modifier = Modifier.width(logoSize.width).height(logoSize.height),
-        contentAlignment = alignment,
-    ) {
-        if (item.images.logo != null) {
-            AsyncImage(
-                imageUrl = heroLogoUrl(item),
-                contentDescription = item.name,
-                blurHash = null,
-                targetWidth = logoSize.width,
-                targetHeight = logoSize.height,
-                modifier =
-                    Modifier.fillMaxHeight()
-                        .wrapContentWidth(
-                            if (alignStart) Alignment.Start else Alignment.CenterHorizontally,
-                        ),
-                contentScale = ContentScale.Fit,
-                alignment = alignment,
-            )
-        } else {
-            Text(
-                text = item.name,
-                style =
-                    (if (alignStart) MaterialTheme.typography.headlineLarge
-                        else MaterialTheme.typography.displaySmall)
-                        .copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = if (alignStart) TextAlign.Start else TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-@Composable
-private fun HeroRoundButton(
-    @DrawableRes iconRes: Int,
-    contentDescription: String,
-    onClick: () -> Unit,
-    enabled: Boolean,
-    size: Dp,
-    iconSize: Dp,
-    containerColor: Color,
-    iconTint: Color,
-    modifier: Modifier = Modifier,
-) {
-    val scale = heroButtonScale(size)
-    IconButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier =
-            modifier
-                .size(size * scale)
-                .focusOutline(CircleShape)
-                .background(containerColor, CircleShape),
-    ) {
-        Icon(
-            painter = painterResource(id = iconRes),
-            contentDescription = contentDescription,
-            tint = iconTint,
-            modifier = Modifier.size(iconSize * scale),
-        )
-    }
-}
-
-@Composable
 @ReadOnlyComposable
 private fun heroButtonScale(baseSize: Dp): Float =
     CardDimensions.fontScaled(baseSize)
@@ -1197,31 +671,15 @@ private fun heroButtonScale(baseSize: Dp): Float =
 @Composable
 private fun HeroPagerIndicator(pagerState: PagerState, size: Int, modifier: Modifier = Modifier) {
     val colorScheme = LocalHeroPageColorScheme.current ?: MaterialTheme.colorScheme
-    when (LocalHeroIndicator.current) {
-        HeroIndicator.DOTS ->
-            WormPagerIndicator(
-                pageCount = size,
-                pageFractionProvider = {
-                    pagerState.currentPage % size + pagerState.currentPageOffsetFraction
-                },
-                activeColor = colorScheme.primary,
-                inactiveColor = colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                modifier = modifier,
-            )
-        HeroIndicator.COUNTER ->
-            Text(
-                text =
-                    stringResource(
-                        R.string.hero_indicator_counter_fmt,
-                        pagerState.currentPage % size + 1,
-                        size,
-                    ),
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
-                color = colorScheme.onSurfaceVariant,
-                modifier = modifier,
-            )
-        HeroIndicator.HIDDEN -> Unit
-    }
+    WormPagerIndicator(
+        pageCount = size,
+        pageFractionProvider = {
+            pagerState.currentPage % size + pagerState.currentPageOffsetFraction
+        },
+        activeColor = colorScheme.primary,
+        inactiveColor = colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+        modifier = modifier,
+    )
 }
 
 @Composable

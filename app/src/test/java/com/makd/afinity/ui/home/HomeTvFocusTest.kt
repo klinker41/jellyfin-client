@@ -1,6 +1,6 @@
 package com.makd.afinity.ui.home
 
-import com.makd.afinity.data.models.HomeRow
+import com.makd.afinity.data.repository.PlaybackRow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -11,18 +11,8 @@ class HomeTvFocusTest {
 
     private fun resolve(
         isOffline: Boolean = false,
-        hiddenRows: Set<HomeRow> = HomeRow.defaultHidden,
-        loadedPlaybackRows: Set<HomeRow> =
-            setOf(
-                HomeRow.CONTINUE_WATCHING,
-                HomeRow.CONTINUE_READING,
-                HomeRow.CONTINUE_LISTENING,
-                HomeRow.NEXT_UP,
-            ),
-        nextUpMerged: Boolean = false,
-        combineLibrarySections: Boolean = false,
+        loadedPlaybackRows: Set<PlaybackRow> = PlaybackRow.entries.toSet(),
         showTvLauncherApps: Boolean = false,
-        showLibrariesSection: Boolean = false,
         showContinueWatchingSlot: Boolean = false,
         hasContinueWatchingItems: Boolean = false,
         showContinueReadingSlot: Boolean = false,
@@ -42,12 +32,8 @@ class HomeTvFocusTest {
     ): HomeTvFocusTarget? =
         resolveInitialTvFocusTarget(
             isOffline = isOffline,
-            hiddenRows = hiddenRows,
             loadedPlaybackRows = loadedPlaybackRows,
-            nextUpMerged = nextUpMerged,
-            combineLibrarySections = combineLibrarySections,
             showTvLauncherApps = showTvLauncherApps,
-            showLibrariesSection = showLibrariesSection,
             showContinueWatchingSlot = showContinueWatchingSlot,
             hasContinueWatchingItems = hasContinueWatchingItems,
             showContinueReadingSlot = showContinueReadingSlot,
@@ -85,7 +71,6 @@ class HomeTvFocusTest {
         val target =
             resolve(
                 loadedPlaybackRows = emptySet(),
-                combineLibrarySections = true,
                 latestMoviesNonEmpty = true,
             )
 
@@ -107,12 +92,10 @@ class HomeTvFocusTest {
     }
 
     @Test
-    fun `online waits while next up is still loading when not merged`() {
+    fun `online waits while next up is still loading`() {
         val target =
             resolve(
-                loadedPlaybackRows = setOf(HomeRow.CONTINUE_WATCHING),
-                nextUpMerged = false,
-                combineLibrarySections = true,
+                loadedPlaybackRows = setOf(PlaybackRow.CONTINUE_WATCHING),
                 latestMoviesNonEmpty = true,
             )
 
@@ -120,10 +103,9 @@ class HomeTvFocusTest {
     }
 
     @Test
-    fun `online selects combined latest movies when continue watching and next up are empty`() {
+    fun `online falls back to combined latest movies when library rows are empty`() {
         val target =
             resolve(
-                combineLibrarySections = true,
                 latestMoviesNonEmpty = true,
                 latestTvNonEmpty = true,
             )
@@ -132,10 +114,9 @@ class HomeTvFocusTest {
     }
 
     @Test
-    fun `online selects combined latest tv when latest movies is empty`() {
+    fun `online falls back to combined latest tv when latest movies and library rows are empty`() {
         val target =
             resolve(
-                combineLibrarySections = true,
                 latestMoviesNonEmpty = false,
                 latestTvNonEmpty = true,
             )
@@ -144,10 +125,10 @@ class HomeTvFocusTest {
     }
 
     @Test
-    fun `online selects first separate library row when combineLibrarySections is false`() {
+    fun `online selects first separate library row when available`() {
         val target =
             resolve(
-                combineLibrarySections = false,
+                latestMoviesNonEmpty = true,
                 latestLibraryRowKeys = listOf("movie_lib_movies", "tv_lib_shows"),
             )
 
@@ -155,40 +136,25 @@ class HomeTvFocusTest {
     }
 
     @Test
-    fun `hidden continue watching and next up do not block latest movies`() {
-        val target =
-            resolve(
-                hiddenRows = setOf(HomeRow.CONTINUE_WATCHING, HomeRow.NEXT_UP),
-                loadedPlaybackRows = emptySet(),
-                combineLibrarySections = true,
-                latestMoviesNonEmpty = true,
-            )
-
-        assertEquals(HomeTvFocusTarget("latest_movies_combined", itemIndex = 1), target)
-    }
-
-    @Test
-    fun `item index accounts for tv launcher apps and libraries rows above target`() {
+    fun `item index accounts for tv launcher apps row above target`() {
         val target =
             resolve(
                 showTvLauncherApps = true,
-                showLibrariesSection = true,
                 showContinueWatchingSlot = true,
                 hasContinueWatchingItems = false,
                 showNextUpSlot = true,
                 hasNextUpItems = true,
             )
 
-        // Index 0: hero_carousel, 1: tv_launcher_apps, 2: libraries_section,
-        // 3: continue_watching (skeleton), 4: next_up
-        assertEquals(HomeTvFocusTarget("next_up", itemIndex = 4), target)
+        // Index 0: hero_carousel, 1: tv_launcher_apps,
+        // 2: continue_watching (skeleton), 3: next_up
+        assertEquals(HomeTvFocusTarget("next_up", itemIndex = 3), target)
     }
 
     @Test
-    fun `online falls back to fallback rows then libraries then tv launcher apps`() {
+    fun `online falls back to fallback rows then tv launcher apps`() {
         val fallbackTarget =
             resolve(
-                showLibrariesSection = true,
                 showTvLauncherApps = true,
                 fallbackOnlineRows =
                     listOf(
@@ -197,10 +163,7 @@ class HomeTvFocusTest {
                         "custom_1" to true,
                     ),
             )
-        assertEquals(HomeTvFocusTarget("custom_1", itemIndex = 5), fallbackTarget)
-
-        val librariesTarget = resolve(showLibrariesSection = true, showTvLauncherApps = true)
-        assertEquals(HomeTvFocusTarget("libraries_section", itemIndex = 2), librariesTarget)
+        assertEquals(HomeTvFocusTarget("custom_1", itemIndex = 4), fallbackTarget)
 
         val launcherOnlyTarget = resolve(showTvLauncherApps = true)
         assertEquals(HomeTvFocusTarget("tv_launcher_apps", itemIndex = 1), launcherOnlyTarget)
@@ -244,10 +207,7 @@ class HomeTvFocusTest {
             resolveTopmostTvFocusRowKey(
                 showCarousel = true,
                 isOffline = false,
-                hiddenRows = HomeRow.defaultHidden,
-                combineLibrarySections = true,
                 showTvLauncherApps = true,
-                showLibrariesSection = true,
                 showContinueWatchingSlot = true,
                 hasContinueWatchingItems = true,
                 showContinueReadingSlot = false,
@@ -272,10 +232,7 @@ class HomeTvFocusTest {
             resolveTopmostTvFocusRowKey(
                 showCarousel = false,
                 isOffline = false,
-                hiddenRows = HomeRow.defaultHidden,
-                combineLibrarySections = true,
                 showTvLauncherApps = true,
-                showLibrariesSection = true,
                 showContinueWatchingSlot = true,
                 hasContinueWatchingItems = true,
                 showContinueReadingSlot = false,
@@ -300,10 +257,7 @@ class HomeTvFocusTest {
             resolveTopmostTvFocusRowKey(
                 showCarousel = false,
                 isOffline = false,
-                hiddenRows = HomeRow.defaultHidden,
-                combineLibrarySections = true,
                 showTvLauncherApps = false,
-                showLibrariesSection = false,
                 showContinueWatchingSlot = true,
                 hasContinueWatchingItems = true,
                 showContinueReadingSlot = false,
@@ -328,10 +282,7 @@ class HomeTvFocusTest {
             resolveTopmostTvFocusRowKey(
                 showCarousel = false,
                 isOffline = true,
-                hiddenRows = HomeRow.defaultHidden,
-                combineLibrarySections = true,
                 showTvLauncherApps = false,
-                showLibrariesSection = false,
                 showContinueWatchingSlot = false,
                 hasContinueWatchingItems = false,
                 showContinueReadingSlot = false,
@@ -356,10 +307,7 @@ class HomeTvFocusTest {
             resolveTopmostTvFocusRowKey(
                 showCarousel = false,
                 isOffline = false,
-                hiddenRows = HomeRow.defaultHidden,
-                combineLibrarySections = true,
                 showTvLauncherApps = false,
-                showLibrariesSection = false,
                 showContinueWatchingSlot = false,
                 hasContinueWatchingItems = false,
                 showContinueReadingSlot = false,
@@ -383,10 +331,7 @@ class HomeTvFocusTest {
             resolveTopmostTvFocusRowKey(
                 showCarousel = false,
                 isOffline = false,
-                hiddenRows = HomeRow.defaultHidden,
-                combineLibrarySections = true,
                 showTvLauncherApps = false,
-                showLibrariesSection = false,
                 showContinueWatchingSlot = false,
                 hasContinueWatchingItems = false,
                 showContinueReadingSlot = false,

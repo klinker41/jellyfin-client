@@ -11,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
-import com.makd.afinity.data.models.CustomSectionCardStyle
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityScreenMode
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
@@ -20,10 +19,9 @@ import com.makd.afinity.ui.components.HeroCarousel
 import com.makd.afinity.ui.components.rememberTopBarBlurState
 import com.makd.afinity.ui.components.topBarBlurBackdrop
 import com.makd.afinity.ui.components.topBarBlurSource
-import com.makd.afinity.ui.home.components.ItemsRowSection
 import com.makd.afinity.ui.home.components.NextUpSection
 import com.makd.afinity.ui.home.components.OptimizedContinueWatchingSection
-import com.makd.afinity.ui.home.components.PopularStudiosSection
+import com.makd.afinity.ui.home.components.OptimizedLatestMoviesSection
 import com.makd.afinity.ui.preview.PreviewData
 import com.makd.afinity.ui.preview.ScreenshotFullScreenPreviews
 import com.makd.afinity.ui.preview.ScreenshotPreviewFixtures
@@ -92,22 +90,12 @@ fun HomeFullScreenScreenshotTest() {
                     )
                 }
 
-                item(key = "popular_studios") {
-                    PopularStudiosSection(
-                        studios = ScreenshotPreviewFixtures.studios,
-                        onStudioClick = {},
-                        widthSizeClass = widthClass,
-                    )
-                }
-
                 item(key = "scifi_row") {
-                    ItemsRowSection(
+                    OptimizedLatestMoviesSection(
                         title = "Sci-Fi Essentials",
                         items = PreviewData.posterRow,
-                        sectionKey = "scifi",
                         onItemClick = {},
-                        cardStyle = CustomSectionCardStyle.PORTRAIT,
-                        onViewAllClick = {},
+                        widthSizeClass = widthClass,
                     )
                 }
             }
@@ -189,22 +177,12 @@ fun HomeScrolledTopBarScreenshotTest() {
                     )
                 }
 
-                item(key = "popular_studios") {
-                    PopularStudiosSection(
-                        studios = ScreenshotPreviewFixtures.studios,
-                        onStudioClick = {},
-                        widthSizeClass = widthClass,
-                    )
-                }
-
                 item(key = "scifi_row") {
-                    ItemsRowSection(
+                    OptimizedLatestMoviesSection(
                         title = "Sci-Fi Essentials",
                         items = PreviewData.posterRow,
-                        sectionKey = "scifi",
                         onItemClick = {},
-                        cardStyle = CustomSectionCardStyle.PORTRAIT,
-                        onViewAllClick = {},
+                        widthSizeClass = widthClass,
                     )
                 }
             }

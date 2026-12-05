@@ -11,11 +11,6 @@ import com.makd.afinity.data.manager.MediaRefreshBus
 import com.makd.afinity.data.manager.RefreshTrigger
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.manager.UserImageStore
-import com.makd.afinity.data.models.CustomSectionSourceType
-import com.makd.afinity.data.models.GenreItem
-import com.makd.afinity.data.models.HeroContentMode
-import com.makd.afinity.data.models.HeroContentSource
-import com.makd.afinity.data.models.HomeRow
 import com.makd.afinity.data.models.common.CollectionType
 import com.makd.afinity.data.models.common.SortBy
 import com.makd.afinity.data.models.extensions.toAfinityAudiobook
@@ -55,8 +50,6 @@ import com.makd.afinity.data.podcasts.isPodcastLibrary
 import com.makd.afinity.data.podcasts.podcastLibraries
 import com.makd.afinity.data.podcasts.sortedByRecency
 import com.makd.afinity.data.repository.home.HomeCacheRepository
-import com.makd.afinity.data.repository.home.HomeLayoutPreferencesRepository
-import com.makd.afinity.data.repository.home.HomeSectionsRepository
 import com.makd.afinity.data.repository.livetv.LiveTvRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.music.MusicRepository
@@ -95,7 +88,6 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -124,15 +116,11 @@ constructor(
     private val userImageStore: UserImageStore,
     private val jellyfinImageUrlBuilder: JellyfinImageUrlBuilder,
     private val liveTvRepository: LiveTvRepository,
-    private val genreRepository: GenreRepository,
-    private val peopleRepository: PeopleRepository,
     private val serverRepository: ServerRepository,
     private val mediaRefreshBus: MediaRefreshBus,
     private val mediaChangeManager: MediaChangeManager,
     private val musicRepository: MusicRepository,
     private val homeCacheRepository: HomeCacheRepository,
-    private val homeSectionsRepository: HomeSectionsRepository,
-    private val homeLayoutPreferencesRepository: HomeLayoutPreferencesRepository,
     private val itemStore: ItemStore,
     private val adminChangeBroadcaster: AdminChangeBroadcaster,
     private val deletedItemsRepository: DeletedItemsRepository,
@@ -177,9 +165,6 @@ constructor(
 
     private val _heroLoaded = MutableStateFlow(false)
     val heroLoaded: StateFlow<Boolean> = _heroLoaded.asStateFlow()
-
-    private val _heroSettings = MutableStateFlow(HeroContentSource())
-    val heroSettings: StateFlow<HeroContentSource> = _heroSettings.asStateFlow()
 
     private val _libraries = MutableStateFlow<List<AfinityCollection>>(emptyList())
     val libraries: StateFlow<List<AfinityCollection>> = _libraries.asStateFlow()
@@ -262,12 +247,6 @@ constructor(
                 ) {
                     refreshPlaybackSections()
                 }
-                if (change.kind == AdminChangeKind.METADATA) {
-                    homeSectionsRepository.refreshCustomSections(
-                        "admin metadata edit",
-                        HomeSectionsRepository.ADMIN_REFRESH_DEBOUNCE_MS,
-                    )
-                }
             }
         }
 
@@ -307,9 +286,6 @@ constructor(
 
                 itemIds.forEach { itemId ->
                     mediaRepository.removeItemFromCache(itemId)
-                    homeSectionsRepository.removeItem(itemId)
-                    genreRepository.removeItem(itemId)
-                    peopleRepository.removeItem(itemId)
                 }
 
                 mediaRepository.invalidateAllCaches()
@@ -379,26 +355,6 @@ constructor(
         explicitNulls = false
     }
 
-    fun getCombineLibrarySectionsFlow(): Flow<Boolean> {
-        return preferencesRepository.getCombineLibrarySectionsFlow()
-    }
-
-    fun getHomeSortByDateAddedFlow(): Flow<Boolean> {
-        return preferencesRepository.getHomeSortByDateAddedFlow()
-    }
-
-    fun getMergeContinueWatchingNextUpFlow(): Flow<Boolean> {
-        return preferencesRepository.getMergeContinueWatchingNextUpFlow()
-    }
-
-    fun getNextUpMaxDaysFlow(): Flow<Int> {
-        return preferencesRepository.getNextUpMaxDaysFlow()
-    }
-
-    val combinedGenres: StateFlow<List<GenreItem>> = genreRepository.combinedGenres
-    val genreMovies: StateFlow<Map<String, List<AfinityMovie>>> = genreRepository.genreMovies
-    val genreShows: StateFlow<Map<String, List<AfinityShow>>> = genreRepository.genreShows
-
     private val _favoritesData = MutableStateFlow(FavoritesData())
     val favoritesData: StateFlow<FavoritesData> = _favoritesData.asStateFlow()
 
@@ -424,8 +380,8 @@ constructor(
     private val _isInitialDataLoaded = MutableStateFlow(false)
     val isInitialDataLoaded: StateFlow<Boolean> = _isInitialDataLoaded.asStateFlow()
 
-    private val _loadedPlaybackRows = MutableStateFlow<Set<HomeRow>>(emptySet())
-    val loadedPlaybackRows: StateFlow<Set<HomeRow>> = _loadedPlaybackRows.asStateFlow()
+    private val _loadedPlaybackRows = MutableStateFlow<Set<PlaybackRow>>(emptySet())
+    val loadedPlaybackRows: StateFlow<Set<PlaybackRow>> = _loadedPlaybackRows.asStateFlow()
 
     private val _homeEssentialsReady = MutableStateFlow(false)
     val homeEssentialsReady: StateFlow<Boolean> = _homeEssentialsReady.asStateFlow()
@@ -504,13 +460,8 @@ constructor(
         shows: List<AfinityShow>,
     ) {
         launch {
-            val hiddenRows = homeLayoutPreferencesRepository.getHiddenRows()
-            if (HomeRow.LATEST_MOVIES !in hiddenRows) {
-                homeCacheRepository.putLatestMovies("latest_movies_$cacheKey", movies)
-            }
-            if (HomeRow.LATEST_TV !in hiddenRows) {
-                homeCacheRepository.putLatestShows("latest_shows_$cacheKey", shows)
-            }
+            homeCacheRepository.putLatestMovies("latest_movies_$cacheKey", movies)
+            homeCacheRepository.putLatestShows("latest_shows_$cacheKey", shows)
         }
     }
 
@@ -518,7 +469,6 @@ constructor(
         libraries: List<AfinityCollection>,
     ): Pair<List<CachedBookShelf>?, List<CachedBookShelf>?> {
         val bookLibraries = libraries.filter { it.type == CollectionType.Books }
-        val hidden = homeLayoutPreferencesRepository.getHiddenRows()
         suspend fun shelves(
             limit: Int,
             fields: List<ItemFields>,
@@ -546,17 +496,14 @@ constructor(
         }
         return coroutineScope {
             val books = async {
-                if (HomeRow.LATEST_BOOKS in hidden) null
-                else shelves(LATEST_BOOKS_LIMIT, FieldSets.BOOK_SHELF, BaseItemKind.BOOK)
+                shelves(LATEST_BOOKS_LIMIT, FieldSets.BOOK_SHELF, BaseItemKind.BOOK)
             }
             val audiobooks = async {
-                if (HomeRow.LATEST_AUDIOBOOKS in hidden) null
-                else
-                    shelves(
-                        LATEST_AUDIOBOOK_PARTS_LIMIT,
-                        FieldSets.AUDIOBOOK_GRID,
-                        BaseItemKind.AUDIO_BOOK,
-                    )
+                shelves(
+                    LATEST_AUDIOBOOK_PARTS_LIMIT,
+                    FieldSets.AUDIOBOOK_GRID,
+                    BaseItemKind.AUDIO_BOOK,
+                )
             }
             books.await() to audiobooks.await()
         }
@@ -641,23 +588,14 @@ constructor(
         }
     }
 
-    private suspend fun restoreBookShelves(
-        cacheKey: String,
-        hiddenRows: Set<HomeRow>? = null,
-    ) {
-        val hidden = hiddenRows ?: homeLayoutPreferencesRepository.getHiddenRows()
+    private suspend fun restoreBookShelves(cacheKey: String) {
         val (books, audiobooks) =
             coroutineScope {
                 val booksDeferred = async {
-                    if (HomeRow.LATEST_BOOKS in hidden) null
-                    else decodeCachedShelf(homeCacheRepository.getRaw("latest_books_$cacheKey"))
+                    decodeCachedShelf(homeCacheRepository.getRaw("latest_books_$cacheKey"))
                 }
                 val audiobooksDeferred = async {
-                    if (HomeRow.LATEST_AUDIOBOOKS in hidden) null
-                    else
-                        decodeCachedShelf(
-                            homeCacheRepository.getRaw("latest_audiobooks_$cacheKey"),
-                        )
+                    decodeCachedShelf(homeCacheRepository.getRaw("latest_audiobooks_$cacheKey"))
                 }
                 booksDeferred.await() to audiobooksDeferred.await()
             }
@@ -667,8 +605,6 @@ constructor(
     private suspend fun loadPodcastShelves(
         libraries: List<AfinityCollection>,
     ): List<CachedBookShelf>? {
-        val hidden = homeLayoutPreferencesRepository.getHiddenRows()
-        if (HomeRow.LATEST_PODCASTS in hidden) return null
         val podcastLibs = libraries.podcastLibraries()
         if (podcastLibs.isEmpty()) return emptyList()
         return coroutineScope {
@@ -740,12 +676,7 @@ constructor(
         }
     }
 
-    private suspend fun restorePodcastShelves(
-        cacheKey: String,
-        hiddenRows: Set<HomeRow>? = null,
-    ) {
-        val hidden = hiddenRows ?: homeLayoutPreferencesRepository.getHiddenRows()
-        if (HomeRow.LATEST_PODCASTS in hidden) return
+    private suspend fun restorePodcastShelves(cacheKey: String) {
         val podcasts = decodeCachedShelf(homeCacheRepository.getRaw("latest_podcasts_$cacheKey"))
         applyPodcastShelves(podcasts)
     }
@@ -753,7 +684,6 @@ constructor(
     private suspend fun loadVideoShelves(
         libraries: List<AfinityCollection>,
     ): Pair<List<CachedBookShelf>?, List<CachedBookShelf>?> {
-        val hidden = homeLayoutPreferencesRepository.getHiddenRows()
         suspend fun shelves(
             types: Set<CollectionType>,
             fields: List<ItemFields>,
@@ -783,18 +713,15 @@ constructor(
         }
         return coroutineScope {
             val home = async {
-                if (HomeRow.LATEST_HOME_VIDEOS in hidden) null
-                else shelves(CollectionType.gallery, FieldSets.PHOTO_GRID, true, null)
+                shelves(CollectionType.gallery, FieldSets.PHOTO_GRID, true, null)
             }
             val music = async {
-                if (HomeRow.LATEST_MUSIC_VIDEOS in hidden) null
-                else
-                    shelves(
-                        setOf(CollectionType.MusicVideos),
-                        FieldSets.MUSIC_VIDEO_GRID,
-                        false,
-                        listOf(BaseItemKind.MUSIC_VIDEO),
-                    )
+                shelves(
+                    setOf(CollectionType.MusicVideos),
+                    FieldSets.MUSIC_VIDEO_GRID,
+                    false,
+                    listOf(BaseItemKind.MUSIC_VIDEO),
+                )
             }
             home.await() to music.await()
         }
@@ -855,26 +782,14 @@ constructor(
         }
     }
 
-    private suspend fun restoreVideoShelves(
-        cacheKey: String,
-        hiddenRows: Set<HomeRow>? = null,
-    ) {
-        val hidden = hiddenRows ?: homeLayoutPreferencesRepository.getHiddenRows()
+    private suspend fun restoreVideoShelves(cacheKey: String) {
         val (home, music) =
             coroutineScope {
                 val homeDeferred = async {
-                    if (HomeRow.LATEST_HOME_VIDEOS in hidden) null
-                    else
-                        decodeCachedShelf(
-                            homeCacheRepository.getRaw("latest_home_videos_$cacheKey"),
-                        )
+                    decodeCachedShelf(homeCacheRepository.getRaw("latest_home_videos_$cacheKey"))
                 }
                 val musicDeferred = async {
-                    if (HomeRow.LATEST_MUSIC_VIDEOS in hidden) null
-                    else
-                        decodeCachedShelf(
-                            homeCacheRepository.getRaw("latest_music_videos_$cacheKey"),
-                        )
+                    decodeCachedShelf(homeCacheRepository.getRaw("latest_music_videos_$cacheKey"))
                 }
                 homeDeferred.await() to musicDeferred.await()
             }
@@ -882,44 +797,23 @@ constructor(
     }
 
     private suspend fun refreshContinueBookRows() {
-        val hidden = homeLayoutPreferencesRepository.getHiddenRows()
         coroutineScope {
-            if (HomeRow.CONTINUE_READING !in hidden) {
-                launch {
-                    refreshPlaybackRow(HomeRow.CONTINUE_READING) {
-                        mediaRepository.invalidateContinueReadingCache()
-                    }
+            launch {
+                refreshPlaybackRow(PlaybackRow.CONTINUE_READING) {
+                    mediaRepository.invalidateContinueReadingCache()
                 }
-            } else {
-                _loadedPlaybackRows.update { it + HomeRow.CONTINUE_READING }
             }
-            if (HomeRow.CONTINUE_LISTENING !in hidden) {
-                launch {
-                    refreshPlaybackRow(HomeRow.CONTINUE_LISTENING) {
-                        mediaRepository.invalidateContinueListeningCache()
-                    }
+            launch {
+                refreshPlaybackRow(PlaybackRow.CONTINUE_LISTENING) {
+                    mediaRepository.invalidateContinueListeningCache()
                 }
-            } else {
-                _loadedPlaybackRows.update { it + HomeRow.CONTINUE_LISTENING }
             }
         }
     }
 
-    private suspend fun refreshPlaybackRow(row: HomeRow, refresh: suspend () -> Unit) {
+    private suspend fun refreshPlaybackRow(row: PlaybackRow, refresh: suspend () -> Unit) {
         refresh()
-        val filled =
-            when (row) {
-                HomeRow.CONTINUE_WATCHING ->
-                    mediaRepository.getContinueWatchingFlow().first().isNotEmpty()
-                HomeRow.NEXT_UP -> mediaRepository.getNextUpFlow().first().isNotEmpty()
-                HomeRow.CONTINUE_READING -> mediaRepository.continueReading.first().isNotEmpty()
-                HomeRow.CONTINUE_LISTENING ->
-                    mediaRepository.continueListening.first().isNotEmpty() ||
-                        mediaRepository.continueListeningPodcasts.first().isNotEmpty()
-                else -> return
-            }
         _loadedPlaybackRows.update { it + row }
-        homeSectionsRepository.recordRowFilled(row, filled)
     }
 
     private fun currentCacheKey(): String? =
@@ -974,25 +868,17 @@ constructor(
 
             if (hasSession) {
                 val currentBaseUrl = mediaRepository.getBaseUrl()
-                val (hiddenRows, cachedMovies) =
-                    coroutineScope {
-                        launch { seedNavCounts(session.serverId, session.userId.toString()) }
-                        launch { mediaRepository.seedHasLiveTvLibrary() }
-                        val hiddenDeferred = async {
-                            homeLayoutPreferencesRepository.getHiddenRows()
-                        }
-                        val cachedMoviesDeferred = async {
-                            homeCacheRepository.getLatestMovies(
-                                "latest_movies_$cacheKey",
-                                currentBaseUrl,
-                            )
-                        }
-                        hiddenDeferred.await() to cachedMoviesDeferred.await()
-                    }
-                val latestMoviesHidden = HomeRow.LATEST_MOVIES in hiddenRows
-                if (cachedMovies != null || latestMoviesHidden) {
+                val cachedMovies = coroutineScope {
+                    launch { seedNavCounts(session.serverId, session.userId.toString()) }
+                    launch { mediaRepository.seedHasLiveTvLibrary() }
+                    homeCacheRepository.getLatestMovies(
+                        "latest_movies_$cacheKey",
+                        currentBaseUrl,
+                    )
+                }
+                if (cachedMovies != null) {
                     Timber.d("Cache hit — rendering immediately, refreshing in the background")
-                    _latestMovies.value = cachedMovies.orEmpty()
+                    _latestMovies.value = cachedMovies
                     coroutineScope {
                         val showsDeferred = async {
                             homeCacheRepository.getLatestShows(
@@ -1001,9 +887,9 @@ constructor(
                             ) ?: emptyList()
                         }
                         val libsDeferred = async { mediaRepository.restoreCachedLibraries() }
-                        launch { restoreBookShelves(cacheKey, hiddenRows) }
-                        launch { restorePodcastShelves(cacheKey, hiddenRows) }
-                        launch { restoreVideoShelves(cacheKey, hiddenRows) }
+                        launch { restoreBookShelves(cacheKey) }
+                        launch { restorePodcastShelves(cacheKey) }
+                        launch { restoreVideoShelves(cacheKey) }
                         _latestTvSeries.value = showsDeferred.await()
                         libsDeferred.await()?.let { _libraries.value = it }
                     }
@@ -1045,12 +931,12 @@ constructor(
                     updateProgress(0.1f, context.getString(R.string.loading_phase_connecting))
 
                     val continueWatchingDeferred = async {
-                        refreshPlaybackRow(HomeRow.CONTINUE_WATCHING) {
+                        refreshPlaybackRow(PlaybackRow.CONTINUE_WATCHING) {
                             mediaRepository.invalidateContinueWatchingCache()
                         }
                     }
                     val nextUpDeferred = async {
-                        refreshPlaybackRow(HomeRow.NEXT_UP) {
+                        refreshPlaybackRow(PlaybackRow.NEXT_UP) {
                             mediaRepository.invalidateNextUpCache()
                         }
                     }
@@ -1113,12 +999,14 @@ constructor(
             coroutineScope {
                 val librariesDeferred = async { mediaRepository.getLibrariesResult() }
                 val continueWatchingDeferred = async {
-                    refreshPlaybackRow(HomeRow.CONTINUE_WATCHING) {
+                    refreshPlaybackRow(PlaybackRow.CONTINUE_WATCHING) {
                         mediaRepository.invalidateContinueWatchingCache()
                     }
                 }
                 val nextUpDeferred = async {
-                    refreshPlaybackRow(HomeRow.NEXT_UP) { mediaRepository.invalidateNextUpCache() }
+                    refreshPlaybackRow(PlaybackRow.NEXT_UP) {
+                        mediaRepository.invalidateNextUpCache()
+                    }
                 }
                 val continueBookRowsDeferred = async { refreshContinueBookRows() }
 
@@ -1211,33 +1099,6 @@ constructor(
             }
 
             launch {
-                var previousHidden: Set<HomeRow>? = null
-                homeLayoutPreferencesRepository.hiddenRows.distinctUntilChanged().collect { hidden
-                    ->
-                    val before = previousHidden
-                    previousHidden = hidden
-                    if (before == null) return@collect
-                    if (!_isInitialDataLoaded.value) return@collect
-                    val reEnabled = before.filterTo(mutableSetOf()) { it !in hidden }
-                    if (
-                        HomeRow.CONTINUE_READING in reEnabled ||
-                            HomeRow.CONTINUE_LISTENING in reEnabled
-                    ) {
-                        refreshContinueBookRows()
-                    }
-                    if (
-                        (LATEST_ROWS + LATEST_BOOK_ROWS + LATEST_VIDEO_ROWS).none {
-                            it in reEnabled
-                        }
-                    ) {
-                        return@collect
-                    }
-                    Timber.d("Latest row re-enabled — refreshing library sections")
-                    refreshLibrarySections()
-                }
-            }
-
-            launch {
                 mediaChangeManager.batches.collect { batch ->
                     if (!batch.changes.any { it.mayReenterLatest() }) return@collect
                     val now = System.currentTimeMillis()
@@ -1326,15 +1187,6 @@ constructor(
             ),
         )
 
-    private suspend fun getLatestShowsCombined(limit: Int): List<AfinityShow> =
-        resolveLatestShows(
-            mediaRepository.getLatestMedia(
-                limit = limit,
-                groupItems = true,
-                includeItemTypes = listOf(BaseItemKind.EPISODE),
-            ),
-        )
-
     private suspend fun resolveLatestShows(raw: List<AfinityItem>): List<AfinityShow> {
         val rankedSeriesIds = mutableListOf<UUID>()
         val seenIds = mutableSetOf<UUID>()
@@ -1364,31 +1216,14 @@ constructor(
         return rankedSeriesIds.mapNotNull { directShows[it] ?: fetchedShows[it] }
     }
 
-    private suspend fun loadLatestMixed(libraryId: UUID, byDateAdded: Boolean): List<AfinityItem> {
+    private suspend fun loadLatestMixed(libraryId: UUID): List<AfinityItem> {
         val items =
-            if (byDateAdded) {
-                mediaRepository.getLatestMedia(
-                    parentId = libraryId,
-                    limit = 30,
-                    groupItems = true,
-                    includeItemTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES),
-                )
-            } else {
-                val baseUrl = mediaRepository.getBaseUrl()
-                mediaRepository
-                    .getItems(
-                        parentId = libraryId,
-                        sortBy = SortBy.RELEASE_DATE,
-                        sortDescending = true,
-                        limit = 30,
-                        includeItemTypes = listOf("MOVIE", "SERIES"),
-                        fields = FieldSets.MEDIA_ITEM_CARDS,
-                        recursive = true,
-                        criteria = ItemFilterCriteria(isPlayed = false),
-                    )
-                    .items
-                    .mapNotNull { it.toAfinityItem(baseUrl) }
-            }
+            mediaRepository.getLatestMedia(
+                parentId = libraryId,
+                limit = 30,
+                groupItems = true,
+                includeItemTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES),
+            )
         return items.filter { it is AfinityMovie || it is AfinityShow }.distinctBy { it.id }
     }
 
@@ -1417,220 +1252,26 @@ constructor(
     }
 
     private suspend fun loadHeroCarousel(): List<AfinityItem> {
-        val session = sessionManager.currentSession.value
-        val source =
-            if (session == null) HeroContentSource()
-            else
-                preferencesRepository.getHeroContentSource(
-                    session.serverId,
-                    session.userId.toString(),
-                )
-        _heroSettings.value = source
-        val items =
-            try {
-                when (source.mode) {
-                    HeroContentMode.RANDOM -> loadHeroItems(SortBy.RANDOM, source)
-                    HeroContentMode.RECENTLY_ADDED -> loadHeroItems(SortBy.DATE_ADDED, source)
-                    HeroContentMode.RECOMMENDED -> loadRecommendedHeroItems(source)
-                    HeroContentMode.COLLECTION,
-                    HeroContentMode.CUSTOM_FILTER -> loadCustomHeroItems(source)
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to load ${source.mode} hero carousel items")
-                emptyList()
-            }
-        if (items.isNotEmpty() || source.mode == HeroContentMode.RANDOM) return items
         return try {
-            loadHeroItems(SortBy.RANDOM, source)
+            val baseUrl = mediaRepository.getBaseUrl()
+            mediaRepository
+                .getItems(
+                    includeItemTypes = listOf("MOVIE", "SERIES"),
+                    sortBy = SortBy.RANDOM,
+                    limit = DEFAULT_HERO_SLIDE_COUNT,
+                    fields = FieldSets.HERO_CAROUSEL,
+                    imageTypes = listOf("Logo", "Backdrop"),
+                    criteria = ItemFilterCriteria(isPlayed = false, hasOverview = true),
+                )
+                .items
+                .mapNotNull { it.toAfinityItem(baseUrl) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Timber.e(e, "Failed to load fallback hero carousel items")
+            Timber.e(e, "Failed to load hero carousel items")
             emptyList()
         }
     }
-
-    private suspend fun loadHeroItems(
-        sortBy: SortBy,
-        source: HeroContentSource,
-    ): List<AfinityItem> = coroutineScope {
-        val baseUrl = mediaRepository.getBaseUrl()
-        val limit = source.heroLimit()
-        val criteria =
-            ItemFilterCriteria(
-                isPlayed = if (source.includeWatched) null else false,
-                hasOverview = true,
-                maxOfficialRating = source.maxOfficialRating,
-            )
-        val parents: List<UUID?> = source.libraryUuids.ifEmpty { listOf(null) }
-        val items =
-            parents
-                .map { parentId ->
-                    async {
-                        mediaRepository
-                            .getItems(
-                                parentId = parentId,
-                                includeItemTypes = listOf("MOVIE", "SERIES"),
-                                sortBy = sortBy,
-                                sortDescending = sortBy == SortBy.DATE_ADDED,
-                                limit = limit,
-                                fields = FieldSets.HERO_CAROUSEL,
-                                imageTypes = listOf("Logo", "Backdrop"),
-                                recursive = if (parentId == null) null else true,
-                                criteria = criteria,
-                            )
-                            .items
-                            .mapNotNull { it.toAfinityItem(baseUrl) }
-                    }
-                }
-                .awaitAll()
-                .flatten()
-                .distinctBy { it.id }
-        if (parents.size == 1) items
-        else {
-            when (sortBy) {
-                SortBy.DATE_ADDED -> items.sortedByDescending { it.heroDateAdded() }
-                else -> items.shuffled()
-            }.take(limit)
-        }
-    }
-
-    private suspend fun loadRecommendedHeroItems(source: HeroContentSource): List<AfinityItem> =
-        coroutineScope {
-            val libraries = source.libraryUuids
-            val parents: List<UUID?> = libraries.ifEmpty { listOf(null) }
-            val movieRecommendations = parents.map { parentId ->
-                async {
-                    mediaRepository.getMovieRecommendations(
-                        parentId = parentId,
-                        categoryLimit = HERO_RECOMMENDATION_CATEGORIES,
-                        fields = FieldSets.HERO_CAROUSEL,
-                    )
-                }
-            }
-            val allowedSeries = if (libraries.isEmpty()) null else async { seriesIdsIn(libraries) }
-            val similarToRecent = async {
-                parents
-                    .map { parentId ->
-                        async {
-                            mediaRepository
-                                .getItems(
-                                    parentId = parentId,
-                                    includeItemTypes =
-                                        if (libraries.isEmpty()) listOf("MOVIE", "EPISODE")
-                                        else listOf("EPISODE"),
-                                    sortBy = SortBy.DATE_PLAYED,
-                                    sortDescending = true,
-                                    limit = HERO_RECOMMENDATION_SEEDS,
-                                    recursive = if (parentId == null) null else true,
-                                    criteria = ItemFilterCriteria(isPlayed = true),
-                                )
-                                .items
-                        }
-                    }
-                    .awaitAll()
-                    .flatten()
-                    .sortedByDescending { it.userData?.lastPlayedDate }
-                    .map { it.seriesId ?: it.id }
-                    .distinct()
-                    .take(HERO_RECOMMENDATION_SEEDS)
-                    .map { seedId ->
-                        async {
-                            mediaRepository.getSimilarItems(
-                                itemId = seedId,
-                                limit = 10,
-                                fields = FieldSets.HERO_CAROUSEL,
-                            )
-                        }
-                    }
-                    .awaitAll()
-                    .flatten()
-            }
-            val allowed = allowedSeries?.await()
-            val similar =
-                similarToRecent.await().let { found ->
-                    if (allowed == null) found else found.filter { it.id in allowed }
-                }
-            val candidates =
-                (movieRecommendations.awaitAll().flatten() + similar)
-                    .filter { it is AfinityMovie || it is AfinityShow }
-                    .filter { source.includeWatched || !it.played }
-                    .filter { it.images.logo != null && it.images.backdrop != null }
-                    .distinctBy { it.id }
-            withinRating(candidates, source.maxOfficialRating).shuffled().take(source.heroLimit())
-        }
-
-    private suspend fun loadCustomHeroItems(source: HeroContentSource): List<AfinityItem> {
-        val section = source.toCustomSection() ?: return emptyList()
-        val items =
-            homeSectionsRepository
-                .fetchCustomSectionItems(
-                    section = section,
-                    limit = source.heroLimit(),
-                    fields = FieldSets.HERO_CAROUSEL,
-                    imageTypes = listOf("Logo", "Backdrop"),
-                    maxOfficialRating = source.maxOfficialRating,
-                )
-                .filter { it.images.logo != null && it.images.backdrop != null }
-        return if (section.sourceType == CustomSectionSourceType.PLAYLIST) {
-            withinRating(items, source.maxOfficialRating)
-        } else {
-            items
-        }
-    }
-
-    private suspend fun seriesIdsIn(libraries: List<UUID>): Set<UUID> = coroutineScope {
-        libraries
-            .map { libraryId ->
-                async {
-                    mediaRepository
-                        .getItems(
-                            parentId = libraryId,
-                            includeItemTypes = listOf("SERIES"),
-                            recursive = true,
-                            fields = emptyList(),
-                        )
-                        .items
-                        .map { it.id }
-                }
-            }
-            .awaitAll()
-            .flatten()
-            .toSet()
-    }
-
-    private suspend fun withinRating(
-        items: List<AfinityItem>,
-        maxOfficialRating: String?,
-    ): List<AfinityItem> {
-        if (maxOfficialRating == null || items.isEmpty()) return items
-        val allowed =
-            mediaRepository
-                .getItems(
-                    fields = emptyList(),
-                    criteria =
-                        ItemFilterCriteria(
-                            ids = items.map { it.id },
-                            maxOfficialRating = maxOfficialRating,
-                        ),
-                )
-                .items
-                .map { it.id }
-                .toSet()
-        return items.filter { it.id in allowed }
-    }
-
-    private fun HeroContentSource.heroLimit(): Int =
-        slideCount.coerceIn(HeroContentSource.MIN_SLIDE_COUNT, HeroContentSource.MAX_SLIDE_COUNT)
-
-    private fun AfinityItem.heroDateAdded() =
-        when (this) {
-            is AfinityMovie -> dateCreated
-            is AfinityShow -> dateCreated
-            else -> null
-        }
 
     private suspend fun loadLibraries(reportFailure: Boolean = false): List<AfinityCollection> {
         return mediaRepository.getLibrariesResult().getOrElse { e ->
@@ -1654,22 +1295,9 @@ constructor(
                     .toSet()
             val latestLibraries = libraries.filterNot { it.id in latestExcludes }
 
-            val hiddenRows = homeLayoutPreferencesRepository.getHiddenRows()
-            val movieLibraries =
-                if (HomeRow.LATEST_MOVIES in hiddenRows) emptyList()
-                else latestLibraries.filter { it.type == CollectionType.Movies }
-            val tvLibraries =
-                if (HomeRow.LATEST_TV in hiddenRows) emptyList()
-                else latestLibraries.filter { it.type == CollectionType.TvShows }
-            val mixedLibraries =
-                if (hiddenRows.containsAll(LATEST_ROWS)) emptyList()
-                else latestLibraries.filter { it.type == CollectionType.Mixed }
-
-            val useJellyfinDefault = preferencesRepository.getHomeSortByDateAdded()
-            val combinedTvLatest =
-                useJellyfinDefault &&
-                    tvLibraries.isNotEmpty() &&
-                    preferencesRepository.getCombineLibrarySections()
+            val movieLibraries = latestLibraries.filter { it.type == CollectionType.Movies }
+            val tvLibraries = latestLibraries.filter { it.type == CollectionType.TvShows }
+            val mixedLibraries = latestLibraries.filter { it.type == CollectionType.Mixed }
 
             val (latestResults, mixedResults) =
                 coroutineScope {
@@ -1678,7 +1306,7 @@ constructor(
                             .map { library ->
                                 async {
                                     try {
-                                        library to loadLatestMixed(library.id, useJellyfinDefault)
+                                        library to loadLatestMixed(library.id)
                                     } catch (e: CancellationException) {
                                         throw e
                                     } catch (e: Exception) {
@@ -1688,74 +1316,18 @@ constructor(
                             }
                             .awaitAll()
                     }
-                    val combinedShowsDeferred = async {
-                        if (combinedTvLatest) getLatestShowsCombined(limit = COMBINED_LATEST_FETCH)
-                        else emptyList()
-                    }
                     val moviesDeferred = async {
-                        if (useJellyfinDefault) {
-                            movieLibraries
-                                .map { library ->
-                                    async {
-                                        try {
-                                            val items =
-                                                mediaRepository
-                                                    .getLatestMedia(
-                                                        parentId = library.id,
-                                                        limit = 30,
-                                                    )
-                                                    .filterIsInstance<AfinityMovie>()
-                                            library to items
-                                        } catch (e: CancellationException) {
-                                            throw e
-                                        } catch (e: Exception) {
-                                            library to emptyList()
-                                        }
-                                    }
-                                }
-                                .awaitAll()
-                        } else {
-                            movieLibraries
-                                .map { library ->
-                                    async {
-                                        try {
-                                            library to
-                                                mediaRepository.getMovies(
-                                                    parentId = library.id,
-                                                    sortBy = SortBy.RELEASE_DATE,
-                                                    sortDescending = true,
-                                                    limit = 30,
-                                                    isPlayed = false,
-                                                )
-                                        } catch (e: CancellationException) {
-                                            throw e
-                                        } catch (e: Exception) {
-                                            library to emptyList()
-                                        }
-                                    }
-                                }
-                                .awaitAll()
-                        }
-                    }
-
-                    val showsDeferred = async {
-                        if (combinedTvLatest) return@async emptyList()
-                        tvLibraries
+                        movieLibraries
                             .map { library ->
                                 async {
                                     try {
                                         val items =
-                                            if (useJellyfinDefault) {
-                                                getLatestShowsForLibrary(library.id, limit = 30)
-                                            } else {
-                                                mediaRepository.getShows(
+                                            mediaRepository
+                                                .getLatestMedia(
                                                     parentId = library.id,
-                                                    sortBy = SortBy.RELEASE_DATE,
-                                                    sortDescending = true,
                                                     limit = 30,
-                                                    isPlayed = false,
                                                 )
-                                            }
+                                                .filterIsInstance<AfinityMovie>()
                                         library to items
                                     } catch (e: CancellationException) {
                                         throw e
@@ -1767,13 +1339,26 @@ constructor(
                             .awaitAll()
                     }
 
-                    Triple(
-                        moviesDeferred.await(),
-                        showsDeferred.await(),
-                        combinedShowsDeferred.await(),
-                    ) to mixedDeferred.await()
+                    val showsDeferred = async {
+                        tvLibraries
+                            .map { library ->
+                                async {
+                                    try {
+                                        val items = getLatestShowsForLibrary(library.id, limit = 30)
+                                        library to items
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (e: Exception) {
+                                        library to emptyList()
+                                    }
+                                }
+                            }
+                            .awaitAll()
+                    }
+
+                    Pair(moviesDeferred.await(), showsDeferred.await()) to mixedDeferred.await()
                 }
-            val (movieResults, showResults, combinedShows) = latestResults
+            val (movieResults, showResults) = latestResults
 
             _separateMixedLibrarySections.value =
                 mixedResults
@@ -1800,24 +1385,13 @@ constructor(
             val mixedShows = mixedItems.filterIsInstance<AfinityShow>()
             val allLatestMovies =
                 movieResults.flatMap { it.second } + mixedItems.filterIsInstance<AfinityMovie>()
-            val allLatestSeries = showResults.flatMap { it.second } + mixedShows
 
             val latestMovies =
-                if (useJellyfinDefault) {
-                    allLatestMovies.sortedByDescending { it.dateCreated }.take(LATEST_RETAINED)
-                } else {
-                    allLatestMovies.sortedByDescending { it.premiereDate }.take(LATEST_RETAINED)
-                }
+                allLatestMovies.sortedByDescending { it.dateCreated }.take(LATEST_RETAINED)
 
             val latestTvSeries =
-                if (combinedTvLatest) {
-                    combinedShows.take(LATEST_RETAINED)
-                } else if (useJellyfinDefault) {
-                    mergeByRank(showResults.map { it.second } + listOf(mixedShows))
-                        .take(LATEST_RETAINED)
-                } else {
-                    allLatestSeries.sortedByDescending { it.premiereDate }.take(LATEST_RETAINED)
-                }
+                mergeByRank(showResults.map { it.second } + listOf(mixedShows))
+                    .take(LATEST_RETAINED)
 
             Pair(mergeStoreUserData(latestMovies), mergeStoreUserData(latestTvSeries))
         } catch (e: CancellationException) {
@@ -1827,8 +1401,6 @@ constructor(
             Pair(emptyList(), emptyList())
         }
     }
-
-    suspend fun loadCombinedGenres() = genreRepository.loadCombinedGenres()
 
     private fun updateProgress(progress: Float, phase: String) {
         _loadingProgress.value = progress
@@ -1846,22 +1418,18 @@ constructor(
             try {
                 coroutineScope {
                     launch {
-                        refreshPlaybackRow(HomeRow.CONTINUE_WATCHING) {
+                        refreshPlaybackRow(PlaybackRow.CONTINUE_WATCHING) {
                             mediaRepository.invalidateContinueWatchingCache()
                         }
                     }
                     launch {
-                        refreshPlaybackRow(HomeRow.NEXT_UP) {
+                        refreshPlaybackRow(PlaybackRow.NEXT_UP) {
                             mediaRepository.invalidateNextUpCache()
                         }
                     }
-                    if (
-                        _libraries.value.any { it.type == CollectionType.Books } &&
-                            HomeRow.CONTINUE_READING !in
-                                homeLayoutPreferencesRepository.getHiddenRows()
-                    ) {
+                    if (_libraries.value.any { it.type == CollectionType.Books }) {
                         launch {
-                            refreshPlaybackRow(HomeRow.CONTINUE_READING) {
+                            refreshPlaybackRow(PlaybackRow.CONTINUE_READING) {
                                 mediaRepository.invalidateContinueReadingCache()
                             }
                         }
@@ -1869,21 +1437,15 @@ constructor(
                     if (
                         _libraries.value.any {
                             it.type == CollectionType.Books || it.isPodcastLibrary()
-                        } &&
-                            HomeRow.CONTINUE_LISTENING !in
-                                homeLayoutPreferencesRepository.getHiddenRows()
+                        }
                     ) {
                         launch {
-                            refreshPlaybackRow(HomeRow.CONTINUE_LISTENING) {
+                            refreshPlaybackRow(PlaybackRow.CONTINUE_LISTENING) {
                                 mediaRepository.invalidateContinueListeningCache()
                             }
                         }
                     }
-                    if (
-                        _libraries.value.any { it.isPodcastLibrary() } &&
-                            HomeRow.LATEST_PODCASTS !in
-                                homeLayoutPreferencesRepository.getHiddenRows()
-                    ) {
+                    if (_libraries.value.any { it.isPodcastLibrary() }) {
                         launch { refreshPodcastShelves(_libraries.value, currentCacheKey()) }
                     }
                 }
@@ -1961,10 +1523,6 @@ constructor(
     }
 
     suspend fun updateItemInCaches(updatedItem: AfinityItem) {
-        genreRepository.updateItemInCaches(updatedItem)
-        peopleRepository.updateItemInCaches(updatedItem)
-        homeSectionsRepository.updateItem(updatedItem)
-
         when (updatedItem) {
             is AfinityMovie -> {
                 _latestMovies.update { it.replacedWith(updatedItem) }
@@ -2376,12 +1934,10 @@ constructor(
         navCountsJob?.cancel()
         favoritesRecountJob?.cancel()
         favoritesLoadJob?.cancel()
-        homeSectionsRepository.clearAllData()
         mediaRepository.clearPlaybackCaches()
         itemStore.clear()
         _heroCarouselItems.value = emptyList()
         _heroLoaded.value = false
-        _heroSettings.value = HeroContentSource()
         _libraries.value = emptyList()
         _latestMovies.value = emptyList()
         _latestTvSeries.value = emptyList()
@@ -2403,12 +1959,9 @@ constructor(
         _favoritesLoadFailed.value = false
         _favoritesProbeCount.value = 0
         _favoritesData.value = FavoritesData()
-        preferencesRepository.setLastCacheInvalidatedAt(0L)
         homeCacheRepository.invalidateAll()
 
         try {
-            peopleRepository.clearAllData()
-            genreRepository.clearAllData()
             deletedItemsRepository.clear()
         } catch (e: CancellationException) {
             throw e
@@ -2421,27 +1974,22 @@ constructor(
         const val LATEST_RETAINED = 25
         const val LATEST_DISPLAYED = 15
         const val COMBINED_LATEST_FETCH = 60
-        private const val HERO_RECOMMENDATION_CATEGORIES = 4
-        private const val HERO_RECOMMENDATION_SEEDS = 3
+        private const val DEFAULT_HERO_SLIDE_COUNT = 15
         private const val REINSERT_REFRESH_COOLDOWN_MS = 5_000L
         private const val PLAYBACK_SECTIONS_COALESCE_MS = 5_000L
         private const val FAVORITES_RECOUNT_DEBOUNCE_MS = 2_000L
-        private val LATEST_ROWS = setOf(HomeRow.LATEST_MOVIES, HomeRow.LATEST_TV)
-        private val LATEST_BOOK_ROWS =
-            setOf(HomeRow.LATEST_BOOKS, HomeRow.LATEST_AUDIOBOOKS, HomeRow.LATEST_PODCASTS)
-        private val LATEST_VIDEO_ROWS =
-            setOf(HomeRow.LATEST_HOME_VIDEOS, HomeRow.LATEST_MUSIC_VIDEOS)
-        private val PLAYBACK_ROWS =
-            setOf(
-                HomeRow.CONTINUE_WATCHING,
-                HomeRow.NEXT_UP,
-                HomeRow.CONTINUE_READING,
-                HomeRow.CONTINUE_LISTENING,
-            )
+        private val PLAYBACK_ROWS = PlaybackRow.entries.toSet()
         private const val LATEST_BOOKS_LIMIT = 16
         private const val LATEST_AUDIOBOOK_PARTS_LIMIT = 100
         private const val LATEST_VIDEOS_LIMIT = 16
     }
+}
+
+enum class PlaybackRow {
+    CONTINUE_WATCHING,
+    NEXT_UP,
+    CONTINUE_READING,
+    CONTINUE_LISTENING,
 }
 
 @Serializable

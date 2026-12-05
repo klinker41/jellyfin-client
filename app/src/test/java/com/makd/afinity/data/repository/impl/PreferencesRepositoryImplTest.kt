@@ -1,17 +1,11 @@
 package com.makd.afinity.data.repository.impl
 
-import android.graphics.Color
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import com.makd.afinity.data.models.HeroContentMode
-import com.makd.afinity.data.models.HeroContentSource
-import com.makd.afinity.data.models.HeroIndicator
-import com.makd.afinity.data.models.common.CardSize
-import com.makd.afinity.data.models.common.DetailLayout
-import com.makd.afinity.data.models.common.SortBy
-import com.makd.afinity.data.models.media.AfinitySegmentType
-import com.makd.afinity.data.models.player.SkipMode
-import com.makd.afinity.data.models.player.SubtitleOutlineStyle
-import com.makd.afinity.data.models.player.SubtitlePreferences
+import com.makd.afinity.data.models.livetv.ChannelSortOrder
+import com.makd.afinity.data.models.livetv.LiveTvViewOptions
+import com.makd.afinity.data.models.player.MusicQuality
+import com.makd.afinity.data.models.player.VideoQuality
+import com.makd.afinity.player.common.TrackSelection
 import java.io.File
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
@@ -47,129 +41,103 @@ class PreferencesRepositoryImplTest {
         runTest(timeout = 30.seconds) {
             val (repo, scope) = createRepo("defaults")
             try {
-                assertNull(repo.getCurrentUserId())
-                assertEquals(SortBy.NAME, repo.getDefaultSortBy())
-                assertFalse(repo.getSortDescending())
-                assertTrue(repo.getAutoPlay())
                 assertFalse(repo.getNeverTranscode())
-                assertFalse(repo.getCombineLibrarySections())
-                assertTrue(repo.getHomeSortByDateAdded())
                 assertFalse(repo.getOfflineMode())
-                assertEquals(SkipMode.BUTTON, repo.getSegmentSkipMode(AfinitySegmentType.INTRO))
-                assertEquals(SkipMode.BUTTON, repo.getSegmentSkipMode(AfinitySegmentType.OUTRO))
-                assertEquals(HeroContentSource(), repo.getHeroContentSource("srv-1", "usr-1"))
+                assertTrue(repo.getAllowHdrPassthrough())
+                assertEquals(64, repo.getBufferSizeMb())
+                assertEquals(VideoQuality.ORIGINAL_BITRATE, repo.getVideoQualityWifi())
+                assertEquals(MusicQuality.ORIGINAL_BITRATE, repo.getMusicQualityWifi())
+                assertEquals(16_000_000, repo.getCastMaxBitrate())
+                assertFalse(repo.getCastHevcEnabled())
+                assertEquals(
+                    TrackSelection.FOLLOW_SERVER_LANGUAGE,
+                    repo.getPreferredAudioLanguage(),
+                )
+                assertEquals(
+                    TrackSelection.FOLLOW_SERVER_LANGUAGE,
+                    repo.getPreferredSubtitleLanguage(),
+                )
+                assertEquals("", repo.getSubtitleModeOverride())
+                assertFalse(repo.getPreferSdhSubtitles())
+                assertTrue(repo.getDownloadOverWifiOnly())
+                assertEquals(3, repo.getMaxDownloads())
+                assertEquals("primary", repo.getDownloadStorageVolumeId())
+                assertTrue(repo.getImageCacheEnabled())
+                assertEquals(512, repo.getImageCacheSizeMb())
+                assertEquals(1024, repo.getVideoCacheSizeMb())
+                assertFalse(repo.getReaderVerticalScroll())
+                assertFalse(repo.getReaderRightToLeft())
                 assertNull(repo.getNavFavoritesCount("srv-1", "usr-1"))
                 assertNull(repo.getNavHasLiveTv("srv-1", "usr-1"))
-                assertEquals(CardSize.SMALL, repo.getCardSizeFlow().first())
-                assertEquals(DetailLayout.MODERN, repo.getDetailLayoutFlow().first())
-
-                val defaultSubtitles = repo.getSubtitlePreferences()
-                assertEquals(SubtitlePreferences.DEFAULT, defaultSubtitles)
-                assertEquals(SubtitlePreferences.DEFAULT, repo.getSubtitlePreferencesFlow().first())
-                assertEquals(SubtitleOutlineStyle.DROP_SHADOW, defaultSubtitles.outlineStyle)
-                assertEquals(Color.BLACK, defaultSubtitles.outlineColor)
             } finally {
                 scope.cancel()
             }
         }
 
     @Test
-    fun `playback, UI, download, and per-account scoped keys round-trip across reads and flows`() =
+    fun `playback, download, reader, and per-account scoped keys round-trip across reads and flows`() =
         runTest(timeout = 30.seconds) {
             val (repo, scope) = createRepo("roundtrip")
             try {
-                repo.setCurrentUserId("usr-99")
-                assertEquals("usr-99", repo.getCurrentUserId())
-
-                repo.setAutoPlay(false)
                 repo.setNeverTranscode(true)
-                repo.setDefaultSortBy(SortBy.DATE_ADDED)
-                repo.setSortDescending(true)
+                repo.setAllowHdrPassthrough(false)
+                repo.setBufferSizeMb(128)
+                repo.setVideoQualityWifi(8_000_000)
+                repo.setVideoQualityCellular(4_000_000)
+                repo.setTranscodeMaxAudioChannels(2)
                 repo.setPreferredAudioLanguage("jpn")
                 repo.setPreferredSubtitleLanguage("eng")
+                repo.setSubtitleModeOverride("Always")
                 repo.setPreferSdhSubtitles(true)
-                repo.setSegmentSkipMode(AfinitySegmentType.INTRO, SkipMode.AUTO_SKIP)
-                repo.setAppFont("JetBrains Mono")
+                repo.setCastHevcEnabled(true)
+                repo.setCastMaxBitrate(20_000_000)
                 repo.setImageCacheEnabled(false)
-                repo.setImageCacheSizeMb(512)
+                repo.setImageCacheSizeMb(256)
+                repo.setVideoCacheSizeMb(2048)
+                repo.setReaderVerticalScroll(true)
+                repo.setReaderRightToLeft(true)
 
-                assertFalse(repo.getAutoPlay())
                 assertTrue(repo.getNeverTranscode())
-                assertEquals(SortBy.DATE_ADDED, repo.getDefaultSortBy())
-                assertTrue(repo.getSortDescending())
+                assertFalse(repo.getAllowHdrPassthroughFlow().first())
+                assertEquals(128, repo.getBufferSizeMbFlow().first())
+                assertEquals(8_000_000, repo.getVideoQualityWifiFlow().first())
+                assertEquals(4_000_000, repo.getVideoQualityCellularFlow().first())
+                assertEquals(2, repo.getTranscodeMaxAudioChannelsFlow().first())
                 assertEquals("jpn", repo.getPreferredAudioLanguage())
                 assertEquals("eng", repo.getPreferredSubtitleLanguageFlow().first())
-                assertTrue(repo.getPreferSdhSubtitles())
-                assertEquals(
-                    SkipMode.AUTO_SKIP,
-                    repo.getSegmentSkipModeFlow(AfinitySegmentType.INTRO).first(),
-                )
-                assertEquals("JetBrains Mono", repo.getAppFontFlow().first())
+                assertEquals("Always", repo.getSubtitleModeOverrideFlow().first())
+                assertTrue(repo.getPreferSdhSubtitlesFlow().first())
+                assertTrue(repo.getCastHevcEnabledFlow().first())
+                assertEquals(20_000_000, repo.getCastMaxBitrateFlow().first())
                 assertFalse(repo.getImageCacheEnabled())
-                assertEquals(512, repo.getImageCacheSizeMb())
+                assertEquals(256, repo.getImageCacheSizeMb())
+                assertEquals(2048, repo.getVideoCacheSizeMb())
+                assertTrue(repo.getReaderVerticalScroll())
+                assertTrue(repo.getReaderRightToLeft())
 
-                val updatedSubs =
-                    repo
-                        .getSubtitlePreferences()
-                        .copy(
-                            textSize = 1.4f,
-                            bold = true,
-                            outlineStyle = SubtitleOutlineStyle.OUTLINE,
-                        )
-                repo.setSubtitlePreferences(updatedSubs)
-                assertEquals(1.4f, repo.getSubtitlePreferencesFlow().first().textSize, 0.001f)
-                assertTrue(repo.getSubtitlePreferences().bold)
-                assertEquals(
-                    SubtitleOutlineStyle.OUTLINE,
-                    repo.getSubtitlePreferences().outlineStyle,
-                )
-
-                repo.setSubtitlePreferences(
-                    updatedSubs.copy(outlineStyle = SubtitleOutlineStyle.NONE),
-                )
-                assertEquals(
-                    SubtitleOutlineStyle.NONE,
-                    repo.getSubtitlePreferencesFlow().first().outlineStyle,
-                )
+                val liveTvOptions =
+                    LiveTvViewOptions(
+                        channelSort = ChannelSortOrder.NAME,
+                        favoritesFirst = false,
+                        favoritesOnly = true,
+                    )
+                repo.setLiveTvViewOptions(liveTvOptions)
+                assertEquals(liveTvOptions, repo.getLiveTvViewOptionsFlow().first())
 
                 repo.setDownloadOverWifiOnly(false)
                 repo.setMaxDownloads(5)
+                repo.setDownloadStorageVolumeId("sd-1")
                 assertFalse(repo.getDownloadOverWifiOnly())
                 assertEquals(5, repo.getMaxDownloads())
-
-                repo.setCardSize(CardSize.DEFAULT)
-                assertEquals(CardSize.DEFAULT, repo.getCardSizeFlow().first())
-                repo.setCardSize(CardSize.LARGE)
-                assertEquals(CardSize.LARGE, repo.getCardSizeFlow().first())
-
-                repo.setDetailLayout(DetailLayout.CLASSIC)
-                assertEquals(DetailLayout.CLASSIC, repo.getDetailLayoutFlow().first())
-                repo.setDetailLayout(DetailLayout.MODERN)
-                assertEquals(DetailLayout.MODERN, repo.getDetailLayoutFlow().first())
+                assertEquals("sd-1", repo.getDownloadStorageVolumeId())
 
                 // Scoped per serverId & userId keys remain isolated between accounts
-                val heroA =
-                    HeroContentSource(
-                        mode = HeroContentMode.RECENTLY_ADDED,
-                        slideSeconds = 12,
-                        slideCount = 8,
-                        indicator = HeroIndicator.COUNTER,
-                    )
-                repo.setHeroContentSource("srv-1", "usr-1", heroA)
-                assertEquals(heroA, repo.getHeroContentSourceFlow("srv-1", "usr-1").first())
-                assertEquals(HeroContentSource(), repo.getHeroContentSource("srv-1", "usr-2"))
-
                 repo.setNavFavoritesCount("srv-1", "usr-1", 17)
                 repo.setNavHasLiveTv("srv-1", "usr-1", true)
                 assertEquals(17, repo.getNavFavoritesCount("srv-1", "usr-1"))
                 assertEquals(true, repo.getNavHasLiveTv("srv-1", "usr-1"))
-
-                repo.clearUserPreferences()
-                assertNull(repo.getCurrentUserId())
-                repo.clearAllPreferences()
-                assertTrue(repo.getAutoPlay())
-                assertEquals(CardSize.SMALL, repo.getCardSizeFlow().first())
-                assertEquals(DetailLayout.MODERN, repo.getDetailLayoutFlow().first())
+                assertNull(repo.getNavFavoritesCount("srv-1", "usr-2"))
+                assertNull(repo.getNavHasLiveTv("srv-1", "usr-2"))
             } finally {
                 scope.cancel()
             }

@@ -53,11 +53,9 @@ import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AsyncImage
-import com.makd.afinity.ui.components.episodeBlur
 import com.makd.afinity.ui.components.formatRuntimeTicks
 import com.makd.afinity.ui.components.rememberAfinitySheetState
 import com.makd.afinity.ui.components.rememberRatingMetadataScale
-import com.makd.afinity.ui.components.shouldBlurEpisode
 import com.makd.afinity.ui.player.components.EqualizerIndicator
 import java.util.Locale
 import java.util.UUID
@@ -153,11 +151,10 @@ private fun CastEpisodeCard(
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         ) {
             val imageUrl = episode.images.primaryImageUrl
-            val shouldBlur = !isCurrentlyPlaying && shouldBlurEpisode(episode, imageUrl)
             AsyncImage(
                 imageUrl = imageUrl,
                 contentDescription = episode.name,
-                modifier = Modifier.fillMaxSize().episodeBlur(shouldBlur),
+                modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
                 blurHash = episode.images.primaryBlurHash,
                 targetWidth = 140.dp,

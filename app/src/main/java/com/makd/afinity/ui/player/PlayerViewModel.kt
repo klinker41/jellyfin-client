@@ -70,7 +70,6 @@ import com.makd.afinity.data.models.player.PlayerEvent
 import com.makd.afinity.data.models.player.SLEEP_TIMER_EXTEND_MINUTES
 import com.makd.afinity.data.models.player.SLEEP_TIMER_PROMPT_THRESHOLD_MS
 import com.makd.afinity.data.models.player.SeekStep
-import com.makd.afinity.data.models.player.SkipMode
 import com.makd.afinity.data.models.player.SleepTimerMode
 import com.makd.afinity.data.models.player.StreamDecision
 import com.makd.afinity.data.models.player.VideoQuality
@@ -226,13 +225,11 @@ constructor(
     private var controlsHideJob: Job? = null
     private var statsPollingJob: Job? = null
     private var speedBeforeLongPress: Float? = null
-    private var chapterSkipGestureEnabled: Boolean = false
     private var currentMediaSegments: List<AfinitySegment> = emptyList()
     private var segmentCheckingJob: Job? = null
     private var skipButtonHideJob: Job? = null
     private var undoSkipHideJob: Job? = null
     private var lastShownSegmentKey: String? = null
-    private var lastSegmentPollPositionMs: Long = -1L
 
     private var sleepTimerJob: Job? = null
     private var sleepTimerFadeJob: Job? = null
@@ -276,8 +273,6 @@ constructor(
 
     private val SKIP_BUTTON_TIMEOUT_MS = 8000L
     private val SKIP_BUTTON_MIN_DURATION_MS = 3000L
-    private val AUTO_SKIP_MIN_DURATION_MS = 1000L
-    private val AUTO_SKIP_END_MARGIN_MS = 1000L
     private val UNDO_SKIP_TIMEOUT_MS = 5000L
 
     init {
@@ -305,14 +300,6 @@ constructor(
             }
             startPositionUpdateLoop()
             startProgressReporting()
-            initializeVideoZoomMode()
-            initializeLogoAutoHide()
-            initializePauseScreen()
-            initializeSeekSteps()
-            initializeChapterSkipGesture()
-            initializeSwapGestureIndicators()
-            initializeSwipeGestures()
-            initializeBackgroundPlay()
             observeCastState()
             observeServerUrlChanges()
         }
@@ -361,81 +348,6 @@ constructor(
             subtitleStreamIndex = jfSubIndex,
             startPositionMs = position,
         )
-    }
-
-    private fun initializeVideoZoomMode() {
-        viewModelScope.launch {
-            try {
-                currentZoomMode = preferencesRepository.getDefaultVideoZoomMode()
-                updateUiState { it.copy(videoZoomMode = currentZoomMode) }
-                applyZoomMode(currentZoomMode)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to load default video zoom mode, using FIT")
-                currentZoomMode = VideoZoomMode.FIT
-                updateUiState { it.copy(videoZoomMode = currentZoomMode) }
-                applyZoomMode(VideoZoomMode.FIT)
-            }
-        }
-    }
-
-    private fun initializeLogoAutoHide() {
-        viewModelScope.launch {
-            val logoAutoHide = preferencesRepository.getLogoAutoHide()
-            updateUiState { it.copy(logoAutoHide = logoAutoHide) }
-        }
-    }
-
-    private fun initializePauseScreen() {
-        viewModelScope.launch {
-            val pauseScreenEnabled = preferencesRepository.getPauseScreenEnabled()
-            val pauseScreenDelaySeconds = preferencesRepository.getPauseScreenDelaySeconds()
-            updateUiState {
-                it.copy(
-                    pauseScreenEnabled = pauseScreenEnabled,
-                    pauseScreenDelaySeconds = pauseScreenDelaySeconds,
-                )
-            }
-        }
-    }
-
-    private fun initializeSeekSteps() {
-        viewModelScope.launch {
-            val seekBackStep = preferencesRepository.getSeekBackStep()
-            val seekForwardStep = preferencesRepository.getSeekForwardStep()
-            updateUiState {
-                it.copy(seekBackStep = seekBackStep, seekForwardStep = seekForwardStep)
-            }
-        }
-    }
-
-    private fun initializeChapterSkipGesture() {
-        viewModelScope.launch {
-            chapterSkipGestureEnabled = preferencesRepository.getChapterSkipGesture()
-        }
-    }
-
-    private fun initializeSwapGestureIndicators() {
-        viewModelScope.launch {
-            val swapGestureIndicators = preferencesRepository.getSwapGestureIndicators()
-            updateUiState { it.copy(swapGestureIndicators = swapGestureIndicators) }
-        }
-    }
-
-    private fun initializeSwipeGestures() {
-        viewModelScope.launch {
-            val seekGestureEnabled = preferencesRepository.getSeekGestureEnabled()
-            val brightnessGestureEnabled = preferencesRepository.getBrightnessGestureEnabled()
-            val volumeGestureEnabled = preferencesRepository.getVolumeGestureEnabled()
-            updateUiState {
-                it.copy(
-                    seekGestureEnabled = seekGestureEnabled,
-                    brightnessGestureEnabled = brightnessGestureEnabled,
-                    volumeGestureEnabled = volumeGestureEnabled,
-                )
-            }
-        }
     }
 
     private fun observeCastState() {
@@ -543,14 +455,6 @@ constructor(
 
     fun dismissCastChooser() {
         updateUiState { it.copy(showCastChooser = false) }
-    }
-
-    private fun initializeBackgroundPlay() {
-        viewModelScope.launch {
-            preferencesRepository.getPipBackgroundPlayFlow().collect { enabled ->
-                updateUiState { it.copy(pipBackgroundPlay = enabled) }
-            }
-        }
     }
 
     private fun getSystemBrightness(): Float {
@@ -997,12 +901,11 @@ constructor(
 
     private fun advanceAfterItemEnd() {
         viewModelScope.launch {
-            val isIntro = _uiState.value.isPlayingIntro
-            val autoPlay = preferencesRepository.getAutoPlay()
             val stopAtItemEnd =
-                !isIntro && _uiState.value.sleepTimerMode is SleepTimerMode.EndOfItem
+                !_uiState.value.isPlayingIntro &&
+                    _uiState.value.sleepTimerMode is SleepTimerMode.EndOfItem
             val nextItem =
-                if ((isIntro || autoPlay) && !stopAtItemEnd && playlistManager.canAutoAdvance()) {
+                if (!stopAtItemEnd && playlistManager.canAutoAdvance()) {
                     playlistManager.next()
                 } else null
             when {
@@ -1252,11 +1155,7 @@ constructor(
                     val state = _uiState.value
                     val segment = state.currentSegment
                     if (state.showSkipButton && segment != null) {
-                        if (state.skipPromptIsAuto) {
-                            cancelAutoSkip()
-                        } else {
-                            handlePlayerEvent(PlayerEvent.SkipSegment(segment))
-                        }
+                        handlePlayerEvent(PlayerEvent.SkipSegment(segment))
                     }
                 }
 
@@ -2854,7 +2753,6 @@ constructor(
         segmentCheckingJob?.cancel()
         currentMediaSegments = emptyList()
         lastShownSegmentKey = null
-        lastSegmentPollPositionMs = -1L
         clearUndoSkip()
         updateUiState { it.copy(currentSegment = null, showSkipButton = false) }
 
@@ -2886,12 +2784,10 @@ constructor(
         }
     }
 
-    private suspend fun updateCurrentSegment() {
+    private fun updateCurrentSegment() {
         if (currentMediaSegments.isEmpty()) return
 
         val currentPositionMs = _playbackProgress.value.currentPosition
-        val previousPositionMs = lastSegmentPollPositionMs
-        lastSegmentPollPositionMs = currentPositionMs
 
         val segment = currentMediaSegments.find { segment ->
             currentPositionMs in segment.startTicks..<(segment.endTicks - 100L)
@@ -2912,17 +2808,11 @@ constructor(
         skipButtonHideJob?.cancel()
         updateUiState { it.copy(currentSegment = null, showSkipButton = false) }
 
-        val skipMode = preferencesRepository.getSegmentSkipMode(segment.type)
         val durationMs = segment.endTicks - segment.startTicks
-        val enteredBySeekingBack = previousPositionMs > segment.startTicks
-
-        when {
-            skipMode == SkipMode.DISABLED -> Unit
-            skipMode == SkipMode.AUTO_SKIP &&
-                !enteredBySeekingBack &&
-                durationMs >= AUTO_SKIP_MIN_DURATION_MS ->
-                autoSkipSegment(segment, currentPositionMs, durationMs)
-            durationMs >= SKIP_BUTTON_MIN_DURATION_MS -> showSkipButton(segment)
+        val isSupportedSegment =
+            segment.type == AfinitySegmentType.INTRO || segment.type == AfinitySegmentType.OUTRO
+        if (isSupportedSegment && durationMs >= SKIP_BUTTON_MIN_DURATION_MS) {
+            showSkipButton(segment)
         }
     }
 
@@ -2931,9 +2821,8 @@ constructor(
         updateUiState {
             it.copy(
                 currentSegment = segment,
-                skipButtonText = getSkipButtonText(segment, SkipMode.BUTTON),
+                skipButtonText = getSkipButtonText(segment),
                 skipCountdownMs = SKIP_BUTTON_TIMEOUT_MS,
-                skipPromptIsAuto = false,
                 showSkipButton = true,
             )
         }
@@ -2941,37 +2830,6 @@ constructor(
             delay(SKIP_BUTTON_TIMEOUT_MS.milliseconds)
             updateUiState { it.copy(showSkipButton = false) }
         }
-    }
-
-    private fun autoSkipSegment(segment: AfinitySegment, positionMs: Long, durationMs: Long) {
-        val speed = _uiState.value.playbackSpeed.takeIf { it > 0f } ?: 1f
-        val remainingMs = segment.endTicks - positionMs - AUTO_SKIP_END_MARGIN_MS
-        val countdownMs = minOf(SKIP_BUTTON_TIMEOUT_MS, (remainingMs / speed).toLong())
-
-        if (durationMs < SKIP_BUTTON_MIN_DURATION_MS || countdownMs <= 0L) {
-            handlePlayerEvent(PlayerEvent.SkipSegment(segment, undoPositionMs = positionMs))
-            return
-        }
-
-        clearUndoSkip()
-        updateUiState {
-            it.copy(
-                currentSegment = segment,
-                skipButtonText = getSkipButtonText(segment, SkipMode.AUTO_SKIP),
-                skipCountdownMs = countdownMs,
-                skipPromptIsAuto = true,
-                showSkipButton = true,
-            )
-        }
-        skipButtonHideJob = viewModelScope.launch {
-            delay(countdownMs.milliseconds)
-            handlePlayerEvent(PlayerEvent.SkipSegment(segment))
-        }
-    }
-
-    private fun cancelAutoSkip() {
-        skipButtonHideJob?.cancel()
-        updateUiState { it.copy(showSkipButton = false) }
     }
 
     private fun offerUndoSkip(positionMs: Long) {
@@ -2996,22 +2854,15 @@ constructor(
         executeSegmentSeek(positionMs)
     }
 
-    private fun getSkipButtonText(segment: AfinitySegment, skipMode: SkipMode): String {
-        val autoSkip = skipMode == SkipMode.AUTO_SKIP
+    private fun getSkipButtonText(segment: AfinitySegment): String {
         val resId =
             when (segment.type) {
-                AfinitySegmentType.INTRO ->
-                    if (autoSkip) R.string.skipping_intro else R.string.skip_intro
-                AfinitySegmentType.OUTRO ->
-                    if (autoSkip) R.string.skipping_outro else R.string.skip_outro
-                AfinitySegmentType.RECAP ->
-                    if (autoSkip) R.string.skipping_recap else R.string.skip_recap
-                AfinitySegmentType.PREVIEW ->
-                    if (autoSkip) R.string.skipping_preview else R.string.skip_preview
-                AfinitySegmentType.COMMERCIAL ->
-                    if (autoSkip) R.string.skipping_commercial else R.string.skip_commercial
-                AfinitySegmentType.UNKNOWN ->
-                    if (autoSkip) R.string.skipping_generic else R.string.skip_generic
+                AfinitySegmentType.INTRO -> R.string.skip_intro
+                AfinitySegmentType.OUTRO -> R.string.skip_outro
+                AfinitySegmentType.RECAP -> R.string.skip_recap
+                AfinitySegmentType.PREVIEW -> R.string.skip_preview
+                AfinitySegmentType.COMMERCIAL -> R.string.skip_commercial
+                AfinitySegmentType.UNKNOWN -> R.string.skip_generic
             }
         return context.getString(resId)
     }
@@ -3239,7 +3090,7 @@ constructor(
 
     fun onLongPress(xFraction: Float) {
         val chapters = _uiState.value.chapters
-        if (chapterSkipGestureEnabled && chapters.isNotEmpty()) {
+        if (chapters.isNotEmpty()) {
             when {
                 xFraction < 0.25f -> {
                     seekToPreviousChapter()
@@ -3306,7 +3157,7 @@ constructor(
         val state = _uiState.value
         if (state.isLiveChannel) return null
 
-        val step = if (isForward) state.seekForwardStep else state.seekBackStep
+        val step = if (isForward) SeekStep.defaultForward else SeekStep.defaultBack
         handlePlayerEvent(PlayerEvent.SeekRelative(if (isForward) step.millis else -step.millis))
         return step
     }
@@ -3854,7 +3705,6 @@ constructor(
         val showSkipButton: Boolean = false,
         val skipButtonText: String = "Skip",
         val skipCountdownMs: Long = 8000L,
-        val skipPromptIsAuto: Boolean = false,
         val undoSkipPositionMs: Long? = null,
         val showBrightnessIndicator: Boolean = false,
         val showVolumeIndicator: Boolean = false,
@@ -3865,20 +3715,10 @@ constructor(
         val dragStartPosition: Long = 0L,
         val showRemainingTime: Boolean = false,
         val isInPictureInPictureMode: Boolean = false,
-        val pipBackgroundPlay: Boolean = true,
         val isControlsVisible: Boolean = true,
         val videoZoomMode: VideoZoomMode = VideoZoomMode.FIT,
         val videoAspectRatio: Float = 0f,
         val resolvedOrientation: Int = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED,
-        val logoAutoHide: Boolean = false,
-        val swapGestureIndicators: Boolean = false,
-        val seekGestureEnabled: Boolean = true,
-        val brightnessGestureEnabled: Boolean = true,
-        val volumeGestureEnabled: Boolean = true,
-        val pauseScreenEnabled: Boolean = false,
-        val pauseScreenDelaySeconds: Int = 0,
-        val seekBackStep: SeekStep = SeekStep.defaultBack,
-        val seekForwardStep: SeekStep = SeekStep.defaultForward,
         val isLiveChannel: Boolean = false,
         val isCasting: Boolean = false,
         val showCastChooser: Boolean = false,

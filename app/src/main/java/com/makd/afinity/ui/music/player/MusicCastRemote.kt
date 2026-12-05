@@ -56,7 +56,6 @@ fun MusicCastRemote(
 ) {
     val playbackState by viewModel.playbackState.collectAsStateWithLifecycle()
     val castState by viewModel.castManager.castState.collectAsStateWithLifecycle()
-    val swipeEnabled by viewModel.swipeToSkipEnabled.collectAsStateWithLifecycle()
     var showDeviceSheet by remember { mutableStateOf(false) }
 
     val track = playbackState.currentTrack
@@ -179,7 +178,7 @@ fun MusicCastRemote(
         artwork = { modifier ->
             SwipeableCover(
                 current = SwipeCoverItem(track?.id ?: Unit, coverUrl),
-                enabled = swipeEnabled,
+                enabled = true,
                 hasPrevious = true,
                 hasNext = true,
                 onPrevious = viewModel::skipToPreviousTrack,

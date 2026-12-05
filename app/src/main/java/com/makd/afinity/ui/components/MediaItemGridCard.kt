@@ -29,10 +29,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
-import com.makd.afinity.data.models.common.CardSize
 import com.makd.afinity.data.models.extensions.landscapeBlurHash
 import com.makd.afinity.data.models.extensions.landscapeImageUrl
 import com.makd.afinity.data.models.extensions.posterBlurHash
@@ -49,7 +47,6 @@ import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinityVideo
 import com.makd.afinity.data.models.media.AfinityVideoPlaylist
 import com.makd.afinity.navigation.LocalShowRatings
-import com.makd.afinity.ui.preview.CardSizePreviewProvider
 import com.makd.afinity.ui.preview.FontScalePreviews
 import com.makd.afinity.ui.preview.PreviewData
 import com.makd.afinity.ui.preview.PreviewHost
@@ -283,8 +280,8 @@ private fun LetterboxedCover(item: AfinityItem, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun MediaItemGridCardPreviewContent(cardSize: CardSize) {
-    PreviewHost(cardSize = cardSize) {
+private fun MediaItemGridCardPreviewContent() {
+    PreviewHost {
         LazyVerticalGrid(
             columns = CardDimensions.gridCells(),
             modifier = Modifier.fillMaxWidth().height(640.dp),
@@ -299,24 +296,18 @@ private fun MediaItemGridCardPreviewContent(cardSize: CardSize) {
 
 @WidthPreviews
 @Composable
-private fun MediaItemGridCardWidthPreview(
-    @PreviewParameter(CardSizePreviewProvider::class) cardSize: CardSize,
-) {
-    MediaItemGridCardPreviewContent(cardSize)
+private fun MediaItemGridCardWidthPreview() {
+    MediaItemGridCardPreviewContent()
 }
 
 @FontScalePreviews
 @Composable
-private fun MediaItemGridCardFontScalePreview(
-    @PreviewParameter(CardSizePreviewProvider::class) cardSize: CardSize,
-) {
-    MediaItemGridCardPreviewContent(cardSize)
+private fun MediaItemGridCardFontScalePreview() {
+    MediaItemGridCardPreviewContent()
 }
 
 @StressPreviews
 @Composable
-private fun MediaItemGridCardStressPreview(
-    @PreviewParameter(CardSizePreviewProvider::class) cardSize: CardSize,
-) {
-    MediaItemGridCardPreviewContent(cardSize)
+private fun MediaItemGridCardStressPreview() {
+    MediaItemGridCardPreviewContent()
 }

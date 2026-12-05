@@ -97,10 +97,8 @@ import com.makd.afinity.ui.components.connectionIndicatorColor
 import com.makd.afinity.ui.components.connectionLabel
 import com.makd.afinity.ui.components.listDetailPaneDirective
 import com.makd.afinity.ui.components.rememberAfinitySheetState
-import com.makd.afinity.ui.settings.appearance.AppearanceOptionsScreen
 import com.makd.afinity.ui.settings.downloads.DownloadSettingsScreen
 import com.makd.afinity.ui.settings.downloads.StorageSettingsScreen
-import com.makd.afinity.ui.settings.home.CustomSectionsScreen
 import com.makd.afinity.ui.settings.player.PlayerOptionsScreen
 import com.makd.afinity.ui.settings.servers.ServerManagementScreen
 import com.makd.afinity.ui.utils.LocalIsTelevision
@@ -116,7 +114,6 @@ fun SettingsScreen(
     onAddServerClick: () -> Unit,
     onEditServerClick: (serverId: String) -> Unit,
     modifier: Modifier = Modifier,
-    onAppearanceClick: () -> Unit = {},
     onPlayerOptionsClick: () -> Unit = {},
     onStorageClick: () -> Unit = {},
     onDownloadSettingsClick: () -> Unit = {},
@@ -164,7 +161,7 @@ fun SettingsScreen(
                 )
 
             if (isDualPane) {
-                val detailPane = activePane ?: SettingsPaneDestination.Appearance
+                val detailPane = activePane ?: SettingsPaneDestination.Player
                 initialHistory.add(
                     ThreePaneScaffoldDestinationItem(
                         ListDetailPaneScaffoldRole.Detail,
@@ -350,18 +347,6 @@ fun SettingsScreen(
                                         checked = effectiveOfflineMode,
                                         onCheckedChange = viewModel::toggleOfflineMode,
                                         enabled = isNetworkAvailable,
-                                    )
-                                    SettingsDivider()
-                                    SettingsItem(
-                                        icon = painterResource(id = R.drawable.ic_color_swatch),
-                                        title = stringResource(R.string.pref_appearance),
-                                        subtitle = stringResource(R.string.pref_appearance_summary),
-                                        onClick = {
-                                            openSection(
-                                                SettingsPaneDestination.Appearance,
-                                                onAppearanceClick,
-                                            )
-                                        },
                                     )
                                     SettingsDivider()
                                     SettingsItem(
@@ -571,22 +556,6 @@ fun SettingsScreen(
                     ),
             ) {
                 when (navigator.currentDestination?.contentKey) {
-                    is SettingsPaneDestination.Appearance ->
-                        AppearanceOptionsScreen(
-                            onBackClick = { scope.launch { navigator.navigateBack() } },
-                            onCustomSectionsClick = {
-                                scope.launch {
-                                    navigator.navigateTo(
-                                        ListDetailPaneScaffoldRole.Detail,
-                                        SettingsPaneDestination.CustomSections,
-                                    )
-                                }
-                            },
-                        )
-                    is SettingsPaneDestination.CustomSections ->
-                        CustomSectionsScreen(
-                            onBackClick = { scope.launch { navigator.navigateBack() } },
-                        )
                     is SettingsPaneDestination.Player ->
                         PlayerOptionsScreen(
                             onBackClick = { scope.launch { navigator.navigateBack() } },

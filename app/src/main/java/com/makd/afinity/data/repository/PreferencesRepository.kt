@@ -1,37 +1,13 @@
 package com.makd.afinity.data.repository
 
-import com.makd.afinity.data.models.HeroContentSource
-import com.makd.afinity.data.models.common.CardSize
-import com.makd.afinity.data.models.common.DetailLayout
-import com.makd.afinity.data.models.common.DrawerLibrariesMode
-import com.makd.afinity.data.models.common.EpisodeLayout
-import com.makd.afinity.data.models.common.HeroStyle
-import com.makd.afinity.data.models.common.SortBy
 import com.makd.afinity.data.models.livetv.LiveTvViewOptions
-import com.makd.afinity.data.models.media.AfinitySegmentType
-import com.makd.afinity.data.models.player.SeekStep
-import com.makd.afinity.data.models.player.SkipMode
-import com.makd.afinity.data.models.player.SubtitlePreferences
-import com.makd.afinity.data.models.player.VideoZoomMode
 import kotlinx.coroutines.flow.Flow
 
 interface PreferencesRepository {
 
-    suspend fun setCurrentUserId(userId: String?)
-
-    suspend fun getCurrentUserId(): String?
-
     suspend fun setStringPreference(key: String, value: String?)
 
     suspend fun getStringPreference(key: String): String?
-
-    suspend fun setDefaultSortBy(sortBy: SortBy)
-
-    suspend fun getDefaultSortBy(): SortBy
-
-    suspend fun setSortDescending(descending: Boolean)
-
-    suspend fun getSortDescending(): Boolean
 
     suspend fun setReaderVerticalScroll(enabled: Boolean)
 
@@ -40,16 +16,6 @@ interface PreferencesRepository {
     suspend fun setReaderRightToLeft(enabled: Boolean)
 
     suspend fun getReaderRightToLeft(): Boolean
-
-    suspend fun setAutoPlay(autoPlay: Boolean)
-
-    suspend fun getAutoPlay(): Boolean
-
-    fun getAutoPlayFlow(): Flow<Boolean>
-
-    suspend fun setMaxBitrate(bitrate: Int?)
-
-    suspend fun getMaxBitrate(): Int?
 
     suspend fun setVideoQualityWifi(bitrate: Int)
 
@@ -97,32 +63,6 @@ interface PreferencesRepository {
 
     fun getMusicNeverTranscodeFlow(): Flow<Boolean>
 
-    suspend fun setMusicSwipeToSkip(enabled: Boolean)
-
-    fun getMusicSwipeToSkipFlow(): Flow<Boolean>
-
-    suspend fun setAbsSwipeToSkip(enabled: Boolean)
-
-    fun getAbsSwipeToSkipFlow(): Flow<Boolean>
-
-    suspend fun setSkipIntroMode(mode: SkipMode)
-
-    suspend fun getSkipIntroMode(): SkipMode
-
-    fun getSkipIntroModeFlow(): Flow<SkipMode>
-
-    suspend fun setSkipOutroMode(mode: SkipMode)
-
-    suspend fun getSkipOutroMode(): SkipMode
-
-    fun getSkipOutroModeFlow(): Flow<SkipMode>
-
-    suspend fun setSegmentSkipMode(type: AfinitySegmentType, mode: SkipMode)
-
-    suspend fun getSegmentSkipMode(type: AfinitySegmentType): SkipMode
-
-    fun getSegmentSkipModeFlow(type: AfinitySegmentType): Flow<SkipMode>
-
     suspend fun setPreferredAudioLanguage(language: String)
 
     suspend fun getPreferredAudioLanguage(): String
@@ -147,18 +87,6 @@ interface PreferencesRepository {
 
     fun getPreferSdhSubtitlesFlow(): Flow<Boolean>
 
-    suspend fun setThemeMode(mode: String)
-
-    suspend fun getThemeMode(): String
-
-    fun getThemeModeFlow(): Flow<String>
-
-    suspend fun setAppFont(font: String)
-
-    suspend fun getAppFont(): String
-
-    fun getAppFontFlow(): Flow<String>
-
     suspend fun setImageCacheEnabled(enabled: Boolean)
 
     suspend fun getImageCacheEnabled(): Boolean
@@ -175,87 +103,19 @@ interface PreferencesRepository {
 
     suspend fun setNavHasLiveTv(serverId: String, userId: String, hasLiveTv: Boolean)
 
-    suspend fun getHeroContentSource(serverId: String, userId: String): HeroContentSource
-
-    fun getHeroContentSourceFlow(serverId: String, userId: String): Flow<HeroContentSource>
-
-    suspend fun setHeroContentSource(serverId: String, userId: String, source: HeroContentSource)
-
     suspend fun setVideoCacheSizeMb(sizeMb: Int)
 
     suspend fun getVideoCacheSizeMb(): Int
 
-    suspend fun setDynamicColors(enabled: Boolean)
-
-    suspend fun getDynamicColors(): Boolean
-
-    fun getDynamicColorsFlow(): Flow<Boolean>
-
-    suspend fun setPipGestureEnabled(enabled: Boolean)
-
-    suspend fun getPipGestureEnabled(): Boolean
-
-    fun getPipGestureEnabledFlow(): Flow<Boolean>
-
-    suspend fun setPipBackgroundPlay(enabled: Boolean)
-
-    suspend fun getPipBackgroundPlay(): Boolean
-
-    fun getPipBackgroundPlayFlow(): Flow<Boolean>
-
-    suspend fun setCombineLibrarySections(combine: Boolean)
-
-    suspend fun getCombineLibrarySections(): Boolean
-
-    fun getCombineLibrarySectionsFlow(): Flow<Boolean>
-
-    suspend fun setNavigationDrawerEnabled(enabled: Boolean)
-
-    suspend fun getNavigationDrawerEnabled(): Boolean
-
-    fun getNavigationDrawerEnabledFlow(): Flow<Boolean>
-
-    suspend fun setDrawerLibrariesMode(mode: DrawerLibrariesMode)
-
-    fun getDrawerLibrariesModeFlow(): Flow<DrawerLibrariesMode>
-
     suspend fun setLiveTvViewOptions(options: LiveTvViewOptions)
 
     fun getLiveTvViewOptionsFlow(): Flow<LiveTvViewOptions>
-
-    suspend fun setSideSheetEnabled(enabled: Boolean)
-
-    suspend fun getSideSheetEnabled(): Boolean
-
-    fun getSideSheetEnabledFlow(): Flow<Boolean>
-
-    suspend fun setHomeSortByDateAdded(sortByDateAdded: Boolean)
-
-    suspend fun getHomeSortByDateAdded(): Boolean
-
-    fun getHomeSortByDateAddedFlow(): Flow<Boolean>
-
-    suspend fun setMergeContinueWatchingNextUp(merge: Boolean)
-
-    suspend fun getMergeContinueWatchingNextUp(): Boolean
-
-    fun getMergeContinueWatchingNextUpFlow(): Flow<Boolean>
-
-    suspend fun setNextUpMaxDays(days: Int)
-
-    suspend fun getNextUpMaxDays(): Int
-
-    fun getNextUpMaxDaysFlow(): Flow<Int>
 
     suspend fun setDownloadOverWifiOnly(wifiOnly: Boolean)
 
     suspend fun getDownloadOverWifiOnly(): Boolean
 
     fun getDownloadWifiOnlyFlow(): Flow<Boolean>
-
-    suspend fun setDownloadQuality(quality: String)
-
-    suspend fun getDownloadQuality(): String
 
     suspend fun setVideoDownloadQuality(bitrate: Int)
 
@@ -275,125 +135,11 @@ interface PreferencesRepository {
 
     suspend fun getDownloadStorageVolumeId(): String
 
-    suspend fun setSyncInterval(intervalMinutes: Int)
-
-    suspend fun getSyncInterval(): Int
-
-    suspend fun setLastCacheInvalidatedAt(timestamp: Long)
-
-    suspend fun getLastCacheInvalidatedAt(): Long
-
     suspend fun setOfflineMode(enabled: Boolean)
 
     suspend fun getOfflineMode(): Boolean
 
     fun getOfflineModeFlow(): Flow<Boolean>
-
-    suspend fun setSubtitlePreferences(preferences: SubtitlePreferences)
-
-    suspend fun getSubtitlePreferences(): SubtitlePreferences
-
-    fun getSubtitlePreferencesFlow(): Flow<SubtitlePreferences>
-
-    suspend fun setLogoAutoHide(enabled: Boolean)
-
-    suspend fun getLogoAutoHide(): Boolean
-
-    fun getLogoAutoHideFlow(): Flow<Boolean>
-
-    suspend fun setPauseScreenEnabled(enabled: Boolean)
-
-    suspend fun getPauseScreenEnabled(): Boolean
-
-    fun getPauseScreenEnabledFlow(): Flow<Boolean>
-
-    suspend fun setPauseScreenDelaySeconds(seconds: Int)
-
-    suspend fun getPauseScreenDelaySeconds(): Int
-
-    fun getPauseScreenDelaySecondsFlow(): Flow<Int>
-
-    suspend fun setSeekBackStep(step: SeekStep)
-
-    suspend fun getSeekBackStep(): SeekStep
-
-    fun getSeekBackStepFlow(): Flow<SeekStep>
-
-    suspend fun setSeekForwardStep(step: SeekStep)
-
-    suspend fun getSeekForwardStep(): SeekStep
-
-    fun getSeekForwardStepFlow(): Flow<SeekStep>
-
-    suspend fun setChapterSkipGesture(enabled: Boolean)
-
-    suspend fun getChapterSkipGesture(): Boolean
-
-    fun getChapterSkipGestureFlow(): Flow<Boolean>
-
-    suspend fun setSwapGestureIndicators(enabled: Boolean)
-
-    suspend fun getSwapGestureIndicators(): Boolean
-
-    fun getSwapGestureIndicatorsFlow(): Flow<Boolean>
-
-    suspend fun setSeekGestureEnabled(enabled: Boolean)
-
-    suspend fun getSeekGestureEnabled(): Boolean
-
-    fun getSeekGestureEnabledFlow(): Flow<Boolean>
-
-    suspend fun setBrightnessGestureEnabled(enabled: Boolean)
-
-    suspend fun getBrightnessGestureEnabled(): Boolean
-
-    fun getBrightnessGestureEnabledFlow(): Flow<Boolean>
-
-    suspend fun setVolumeGestureEnabled(enabled: Boolean)
-
-    suspend fun getVolumeGestureEnabled(): Boolean
-
-    fun getVolumeGestureEnabledFlow(): Flow<Boolean>
-
-    suspend fun setDefaultVideoZoomMode(mode: VideoZoomMode)
-
-    suspend fun getDefaultVideoZoomMode(): VideoZoomMode
-
-    fun getDefaultVideoZoomModeFlow(): Flow<VideoZoomMode>
-
-    suspend fun setEpisodeLayout(layout: EpisodeLayout)
-
-    suspend fun getEpisodeLayout(): EpisodeLayout
-
-    fun getEpisodeLayoutFlow(): Flow<EpisodeLayout>
-
-    suspend fun setDetailLayout(layout: DetailLayout)
-
-    fun getDetailLayoutFlow(): Flow<DetailLayout>
-
-    suspend fun setCardSize(size: CardSize)
-
-    fun getCardSizeFlow(): Flow<CardSize>
-
-    suspend fun setHeroStyle(style: HeroStyle)
-
-    fun getHeroStyleFlow(): Flow<HeroStyle>
-
-    suspend fun setShowRatings(enabled: Boolean)
-
-    suspend fun getShowRatings(): Boolean
-
-    fun getShowRatingsFlow(): Flow<Boolean>
-
-    suspend fun setBlurUnwatchedEpisodes(enabled: Boolean)
-
-    suspend fun getBlurUnwatchedEpisodes(): Boolean
-
-    fun getBlurUnwatchedEpisodesFlow(): Flow<Boolean>
-
-    suspend fun setOriginalImages(enabled: Boolean)
-
-    fun getOriginalImagesFlow(): Flow<Boolean>
 
     suspend fun setNotificationPermissionDeclined(declined: Boolean)
 
@@ -416,8 +162,4 @@ interface PreferencesRepository {
     suspend fun getBufferSizeMb(): Int
 
     fun getBufferSizeMbFlow(): Flow<Int>
-
-    suspend fun clearAllPreferences()
-
-    suspend fun clearUserPreferences()
 }

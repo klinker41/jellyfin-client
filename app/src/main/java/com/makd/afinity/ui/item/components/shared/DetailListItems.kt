@@ -8,12 +8,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.makd.afinity.data.models.common.DetailLayout
 import com.makd.afinity.ui.components.DetailEdgePadding
 import com.makd.afinity.ui.components.LocalDetailEdgePadding
 import com.makd.afinity.ui.components.LocalPinnedDrawerStartInset
@@ -21,8 +19,6 @@ import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.utils.gapIfNotEmpty
 
 val DetailSectionGap = 16.dp
-
-val LocalDetailLayout = staticCompositionLocalOf { DetailLayout.MODERN }
 
 fun LazyListScope.detailItem(
     key: Any,

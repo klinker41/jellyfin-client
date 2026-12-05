@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -59,6 +60,7 @@ import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hierarchy
 import com.makd.afinity.BuildConfig
 import com.makd.afinity.R
+import com.makd.afinity.data.models.common.CollectionType
 import com.makd.afinity.data.models.media.AfinityCollection
 import com.makd.afinity.data.models.server.ConnectionType
 import com.makd.afinity.data.models.server.Server
@@ -81,7 +83,6 @@ fun AppNavigationDrawerContent(
     isOffline: Boolean,
     favoritesCount: Int,
     hasLiveTvAccess: Boolean,
-    librariesInDrawer: Boolean,
     libraries: List<AfinityCollection>,
     selectedLibraryId: String?,
     onDestinationClick: (Destination) -> Unit,
@@ -105,7 +106,6 @@ fun AppNavigationDrawerContent(
         isOffline = isOffline,
         favoritesCount = favoritesCount,
         hasLiveTvAccess = hasLiveTvAccess,
-        librariesInDrawer = librariesInDrawer,
         libraries = libraries,
         selectedLibraryId = selectedLibraryId,
         sessionState = sessionState,
@@ -133,7 +133,6 @@ fun AppNavigationDrawerContent(
     isOffline: Boolean,
     favoritesCount: Int,
     hasLiveTvAccess: Boolean,
-    librariesInDrawer: Boolean,
     libraries: List<AfinityCollection>,
     selectedLibraryId: String?,
     sessionState: SessionSwitcherState,
@@ -331,41 +330,9 @@ fun AppNavigationDrawerContent(
                     modifier = Modifier.fillMaxWidth().then(cutoutModifier),
                 ) {
                     Destination.entries.forEach { destination ->
-                        if (destination == Destination.LIBRARIES && !isOffline) {
-                            libraries.forEach { library ->
-                                NavigationDrawerItem(
-                                    label = {
-                                        Text(
-                                            text = library.name,
-                                            style = MaterialTheme.typography.labelLarge,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    },
-                                    selected = library.id.toString() == selectedLibraryId,
-                                    onClick = { onLibraryClick(library) },
-                                    icon = {
-                                        Icon(
-                                            painter = libraryTypeIcon(library.type),
-                                            contentDescription = library.name,
-                                        )
-                                    },
-                                    colors = drawerItemColors,
-                                    modifier =
-                                        Modifier.padding(
-                                                horizontal = itemHorizontalPadding,
-                                                vertical = 2.dp,
-                                            )
-                                            .focusOutline(RoundedCornerShape(16.dp)),
-                                    shape = RoundedCornerShape(16.dp),
-                                )
-                            }
-                        }
-
                         val visible =
                             when {
                                 isOffline && destination != Destination.HOME -> false
-                                destination == Destination.LIBRARIES -> librariesInDrawer
                                 destination == Destination.FAVORITES -> favoritesCount > 0
                                 destination == Destination.LIVE_TV -> hasLiveTvAccess
                                 else -> true
@@ -420,6 +387,37 @@ fun AppNavigationDrawerContent(
                                     .focusOutline(RoundedCornerShape(16.dp)),
                             shape = RoundedCornerShape(16.dp),
                         )
+
+                        if (destination == Destination.HOME && !isOffline) {
+                            libraries.forEach { library ->
+                                NavigationDrawerItem(
+                                    label = {
+                                        Text(
+                                            text = library.name,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    },
+                                    selected = library.id.toString() == selectedLibraryId,
+                                    onClick = { onLibraryClick(library) },
+                                    icon = {
+                                        Icon(
+                                            painter = libraryTypeIcon(library.type),
+                                            contentDescription = library.name,
+                                        )
+                                    },
+                                    colors = drawerItemColors,
+                                    modifier =
+                                        Modifier.padding(
+                                                horizontal = itemHorizontalPadding,
+                                                vertical = 2.dp,
+                                            )
+                                            .focusOutline(RoundedCornerShape(16.dp)),
+                                    shape = RoundedCornerShape(16.dp),
+                                )
+                            }
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
@@ -499,3 +497,20 @@ fun AppNavigationDrawerContent(
         }
     }
 }
+
+@Composable
+private fun libraryTypeIcon(type: CollectionType): Painter =
+    when (type) {
+        CollectionType.Movies -> painterResource(id = R.drawable.ic_movie)
+        CollectionType.TvShows -> painterResource(id = R.drawable.ic_tv)
+        CollectionType.Music -> painterResource(id = R.drawable.ic_music)
+        CollectionType.Books -> painterResource(id = R.drawable.ic_books)
+        CollectionType.HomeVideos,
+        CollectionType.Photos -> painterResource(id = R.drawable.ic_video)
+        CollectionType.MusicVideos -> painterResource(id = R.drawable.ic_music_video)
+        CollectionType.Playlists -> painterResource(id = R.drawable.ic_playlist)
+        CollectionType.LiveTv -> painterResource(id = R.drawable.ic_live_tv_nav)
+        CollectionType.BoxSets -> painterResource(id = R.drawable.ic_collection)
+        CollectionType.Mixed -> painterResource(id = R.drawable.ic_mixed)
+        CollectionType.Unknown -> painterResource(id = R.drawable.ic_folder)
+    }

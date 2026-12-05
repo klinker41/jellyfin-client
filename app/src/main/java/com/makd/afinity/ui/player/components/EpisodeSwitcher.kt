@@ -64,10 +64,8 @@ import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.components.AsyncImage
-import com.makd.afinity.ui.components.episodeBlur
 import com.makd.afinity.ui.components.formatRuntimeTicks
 import com.makd.afinity.ui.components.rememberRatingMetadataScale
-import com.makd.afinity.ui.components.shouldBlurEpisode
 import com.makd.afinity.ui.theme.focusOutline
 import java.util.Locale
 import java.util.UUID
@@ -324,21 +322,10 @@ private fun EpisodeSwitcherCard(
                 } else {
                     episode.images.primaryBlurHash
                 }
-            val watched =
-                episode.played || (liveProgress != null && liveProgress >= PLAYED_FRACTION)
-            val shouldBlur =
-                !isCurrentlyPlaying &&
-                    shouldBlurEpisode(
-                        item = episode,
-                        imageUrl = cardImageUrl,
-                        watched = watched,
-                        started = episode.playbackPositionTicks > 0L || (liveProgress ?: 0f) > 0f,
-                    )
-
             AsyncImage(
                 imageUrl = cardImageUrl.toString(),
                 contentDescription = displayItem.name,
-                modifier = Modifier.fillMaxSize().episodeBlur(shouldBlur),
+                modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
                 blurHash = cardBlurHash,
                 targetWidth = 140.dp,
@@ -358,6 +345,8 @@ private fun EpisodeSwitcherCard(
                     },
             )
 
+            val watched =
+                episode.played || (liveProgress != null && liveProgress >= PLAYED_FRACTION)
             if (watched) {
                 Box(
                     modifier =

@@ -40,7 +40,6 @@ fun AbsCastRemote(
     onOpenSpeed: () -> Unit,
 ) {
     val castState by viewModel.castManager.castState.collectAsStateWithLifecycle()
-    val swipeEnabled by viewModel.swipeToSkipEnabled.collectAsStateWithLifecycle()
     val seekBackStep by viewModel.seekBackStep.collectAsStateWithLifecycle()
     val seekForwardStep by viewModel.seekForwardStep.collectAsStateWithLifecycle()
     var showDeviceSheet by remember { mutableStateOf(false) }
@@ -148,7 +147,7 @@ fun AbsCastRemote(
         artwork = { modifier ->
             SwipeableCover(
                 current = SwipeCoverItem(chapterIndex, coverUrl),
-                enabled = swipeEnabled,
+                enabled = true,
                 hasPrevious = chapters.isNotEmpty() && chapterIndex > 0,
                 hasNext = chapters.isNotEmpty() && chapterIndex < chapters.lastIndex,
                 onPrevious = { viewModel.seekToChapter(chapterIndex - 1) },

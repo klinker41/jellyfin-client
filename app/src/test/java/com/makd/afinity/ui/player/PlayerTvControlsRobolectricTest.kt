@@ -54,7 +54,6 @@ import com.makd.afinity.data.models.media.AfinityChapter
 import com.makd.afinity.data.models.media.AfinitySource
 import com.makd.afinity.data.models.player.PlaybackStats
 import com.makd.afinity.data.models.player.PlayerEvent
-import com.makd.afinity.data.models.player.SeekStep
 import com.makd.afinity.data.models.player.SleepTimerMode
 import com.makd.afinity.data.models.player.VideoQuality
 import com.makd.afinity.testutil.TestMediaFixtures
@@ -71,7 +70,6 @@ import com.makd.afinity.ui.player.components.VersionPickerSheet
 import com.makd.afinity.ui.player.components.resolveSeekBarTargetStyle
 import com.makd.afinity.ui.preview.PreviewData
 import com.makd.afinity.ui.preview.PreviewHost
-import com.makd.afinity.ui.theme.ThemeMode
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import io.mockk.every
 import io.mockk.mockk
@@ -181,8 +179,6 @@ class PlayerTvControlsRobolectricTest {
             isBuffering = isBuffering,
             playWhenReady = playWhenReady,
             duration = 300_000L,
-            seekBackStep = SeekStep.TEN,
-            seekForwardStep = SeekStep.TEN,
             availableQualities = qualities,
             videoQuality = VideoQuality.ORIGINAL,
             outputVideoWidth = 1920,
@@ -206,7 +202,7 @@ class PlayerTvControlsRobolectricTest {
         val uiState = mutableStateOf(defaultUiState())
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 val inputModeManager = LocalInputModeManager.current
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
                 CompositionLocalProvider(LocalIsTelevision provides true) {
@@ -246,42 +242,42 @@ class PlayerTvControlsRobolectricTest {
         seekBarNode.performSemanticsAction(SemanticsActions.RequestFocus)
         seekBarNode.assertIsFocused()
 
-        // Press Right twice (60s -> 70s -> 80s), then press Center to commit immediately
+        // Press Right twice (60s -> 90s -> 120s), then press Center to commit immediately
         seekBarNode.performKeyInput {
             pressKey(Key.DirectionRight)
             pressKey(Key.DirectionRight)
         }
         composeTestRule.waitForIdle()
         assertTrue(events.contains(PlayerEvent.OnSeekBarDragStart))
-        assertTrue(events.contains(PlayerEvent.OnSeekBarValueChange(70_000L)))
-        assertTrue(events.contains(PlayerEvent.OnSeekBarValueChange(80_000L)))
+        assertTrue(events.contains(PlayerEvent.OnSeekBarValueChange(90_000L)))
+        assertTrue(events.contains(PlayerEvent.OnSeekBarValueChange(120_000L)))
         assertFalse(events.any { it is PlayerEvent.OnSeekBarDragFinished })
 
-        // Press Left once (80s -> 70s), then press Center to commit 70s
+        // Press Left once (120s -> 110s), then press Center to commit 110s
         seekBarNode.performKeyInput {
             pressKey(Key.DirectionLeft)
             pressKey(Key.DirectionCenter)
         }
         composeTestRule.waitForIdle()
         assertEquals(
-            PlayerEvent.OnSeekBarDragFinished(70_000L),
+            PlayerEvent.OnSeekBarDragFinished(110_000L),
             events.last { it is PlayerEvent.OnSeekBarDragFinished },
         )
-        assertEquals(70_000L, progressState.value.currentPosition)
+        assertEquals(110_000L, progressState.value.currentPosition)
 
         // Pressing Center when not scrubbing toggles Play/Pause
         seekBarNode.performKeyInput { pressKey(Key.DirectionCenter) }
         composeTestRule.waitForIdle()
         assertTrue(events.last() is PlayerEvent.Pause)
 
-        // Scrub right (70s -> 80s), then press Up to commit 80s and move focus off SeekBar
+        // Scrub right (110s -> 140s), then press Up to commit 140s and move focus off SeekBar
         seekBarNode.performKeyInput {
             pressKey(Key.DirectionRight)
             pressKey(Key.DirectionUp)
         }
         composeTestRule.waitForIdle()
         assertEquals(
-            PlayerEvent.OnSeekBarDragFinished(80_000L),
+            PlayerEvent.OnSeekBarDragFinished(140_000L),
             events.last { it is PlayerEvent.OnSeekBarDragFinished },
         )
         seekBarNode.assertIsNotFocused()
@@ -351,7 +347,7 @@ class PlayerTvControlsRobolectricTest {
         var seekRelativeEvents = 0
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 CompositionLocalProvider(LocalIsTelevision provides true) {
                     PlayerControls(
                         uiState = uiState.value,
@@ -369,7 +365,7 @@ class PlayerTvControlsRobolectricTest {
         }
 
         val rewindDesc = context.getString(R.string.cd_rewind_seconds_fmt, 10)
-        val forwardDesc = context.getString(R.string.cd_forward_seconds_fmt, 10)
+        val forwardDesc = context.getString(R.string.cd_forward_seconds_fmt, 30)
         val pauseDesc = context.getString(R.string.cd_pause)
 
         composeTestRule.onNodeWithContentDescription(rewindDesc).performClick()
@@ -401,7 +397,7 @@ class PlayerTvControlsRobolectricTest {
             )
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 val inputModeManager = LocalInputModeManager.current
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
                 backDispatcher = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
@@ -458,7 +454,7 @@ class PlayerTvControlsRobolectricTest {
         var showPanel by mutableStateOf(true)
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 val inputModeManager = LocalInputModeManager.current
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
                 backDispatcher = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
@@ -529,7 +525,7 @@ class PlayerTvControlsRobolectricTest {
             )
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 val inputModeManager = LocalInputModeManager.current
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
                 backDispatcher = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
@@ -666,54 +662,6 @@ class PlayerTvControlsRobolectricTest {
     }
 
     @Test
-    fun `pause details overlay focuses resume button and dismisses on back`() {
-        var showControlsCalls = 0
-        lateinit var backDispatcher: OnBackPressedDispatcher
-        val progressState =
-            mutableStateOf(
-                PlayerViewModel.PlaybackProgress(
-                    currentPosition = 60_000L,
-                    bufferedPosition = 90_000L,
-                ),
-            )
-
-        composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
-                val inputModeManager = LocalInputModeManager.current
-                LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
-                backDispatcher = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
-                CompositionLocalProvider(LocalIsTelevision provides true) {
-                    PlayerControls(
-                        uiState =
-                            defaultUiState(
-                                    showControls = false,
-                                    showPlayButton = false,
-                                    isPlaying = false,
-                                    playWhenReady = false,
-                                )
-                                .copy(pauseScreenEnabled = true, pauseScreenDelaySeconds = 0),
-                        playbackProgress = progressState,
-                        player = mockPlayer(),
-                        onPlayerEvent = {},
-                        onBackClick = {},
-                        onShowControls = { showControlsCalls++ },
-                    )
-                }
-            }
-        }
-
-        val resumeText = context.getString(R.string.player_resume)
-        composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText(resumeText).assertIsDisplayed()
-        composeTestRule.onNodeWithText(resumeText).assertIsFocused()
-
-        composeTestRule.runOnIdle { backDispatcher.onBackPressed() }
-        composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText(resumeText).assertDoesNotExist()
-        assertEquals(1, showControlsCalls)
-    }
-
-    @Test
     fun `sleep timer ended overlay marks panel open, traps focus, and resumes on dpad center`() {
         var panelOpen = false
         val events = mutableListOf<PlayerEvent>()
@@ -726,7 +674,7 @@ class PlayerTvControlsRobolectricTest {
             )
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 val inputModeManager = LocalInputModeManager.current
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
                 CompositionLocalProvider(LocalIsTelevision provides true) {
@@ -808,7 +756,7 @@ class PlayerTvControlsRobolectricTest {
             )
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 CompositionLocalProvider(LocalIsTelevision provides isTv) {
                     PlayerControls(
                         uiState = defaultUiState(),
@@ -872,7 +820,7 @@ class PlayerTvControlsRobolectricTest {
             )
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 hostView = LocalView.current
                 density = LocalDensity.current
                 CompositionLocalProvider(LocalIsTelevision provides true) {

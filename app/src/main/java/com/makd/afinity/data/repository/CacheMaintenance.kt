@@ -4,7 +4,6 @@ import android.content.Context
 import coil3.SingletonImageLoader
 import com.makd.afinity.data.database.AfinityDatabase
 import com.makd.afinity.data.repository.home.HomeCacheRepository
-import com.makd.afinity.data.repository.home.HomeSectionsRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -21,9 +20,6 @@ private const val AVATARS_DIR = "user_avatars"
 
 enum class CacheKind {
     HOME_ROWS,
-    GENRES,
-    PEOPLE,
-    PERSON_DETAILS,
     JELLYFIN_STATS,
 }
 
@@ -54,9 +50,6 @@ enum class CacheSection {
                 JELLYFIN_METADATA ->
                     setOf(
                         CacheKind.HOME_ROWS,
-                        CacheKind.GENRES,
-                        CacheKind.PEOPLE,
-                        CacheKind.PERSON_DETAILS,
                         CacheKind.JELLYFIN_STATS,
                     )
                 else -> emptySet()
@@ -88,10 +81,7 @@ constructor(
     @param:ApplicationContext private val context: Context,
     private val database: AfinityDatabase,
     private val homeCacheRepository: HomeCacheRepository,
-    private val homeSectionsRepository: HomeSectionsRepository,
     private val mediaRepository: MediaRepository,
-    private val genreRepository: GenreRepository,
-    private val peopleRepository: PeopleRepository,
     private val appDataRepository: AppDataRepository,
     private val videoCacheCleaner: VideoCacheCleaner,
     private val okHttpClient: OkHttpClient,
@@ -115,9 +105,6 @@ constructor(
             val counters =
                 mapOf<CacheKind, suspend () -> Int>(
                     CacheKind.HOME_ROWS to { database.homeCacheDao().cachedEntryCount() },
-                    CacheKind.GENRES to { database.genreCacheDao().cachedEntryCount() },
-                    CacheKind.PEOPLE to { database.topPeopleDao().cachedEntryCount() },
-                    CacheKind.PERSON_DETAILS to { database.personSectionDao().cachedEntryCount() },
                     CacheKind.JELLYFIN_STATS to { database.jellyfinStatsDao().cachedEntryCount() },
                 )
 
@@ -154,14 +141,8 @@ constructor(
             if (CacheSection.JELLYFIN_METADATA in sections) {
                 runCatching { homeCacheRepository.invalidateAll() }
                     .onFailure { Timber.e(it, "Failed to clear home cache") }
-                runCatching { genreRepository.clearAllData() }
-                    .onFailure { Timber.e(it, "Failed to clear genre cache") }
-                runCatching { peopleRepository.clearAllData() }
-                    .onFailure { Timber.e(it, "Failed to clear people cache") }
                 runCatching { mediaRepository.invalidateAllCaches() }
                     .onFailure { Timber.e(it, "Failed to invalidate media caches") }
-                runCatching { homeSectionsRepository.clearAllData() }
-                    .onFailure { Timber.e(it, "Failed to clear home sections") }
                 runCatching { database.jellyfinStatsDao().clearAll() }
                     .onFailure { Timber.e(it, "Failed to clear Jellyfin stats cache") }
                 runCatching { database.serverStorageDao().clearAll() }
@@ -176,8 +157,6 @@ constructor(
                 runCatching { appDataRepository.reloadHomeData() }
                     .onFailure { Timber.e(it, "Failed to reload home data") }
             }
-
-            homeSectionsRepository.ensureLayout(force = true)
         }
 
     suspend fun pruneExpiredData() =

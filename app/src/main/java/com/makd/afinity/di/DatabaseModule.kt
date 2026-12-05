@@ -6,12 +6,9 @@ import com.makd.afinity.data.database.AfinityDatabase
 import com.makd.afinity.data.database.DatabaseMigrations
 import com.makd.afinity.data.database.dao.BookAnnotationDao
 import com.makd.afinity.data.database.dao.BookDao
-import com.makd.afinity.data.database.dao.CustomHomeSectionDao
 import com.makd.afinity.data.database.dao.DeletedItemDao
 import com.makd.afinity.data.database.dao.EpisodeDao
-import com.makd.afinity.data.database.dao.GenreCacheDao
 import com.makd.afinity.data.database.dao.HomeCacheDao
-import com.makd.afinity.data.database.dao.HomeLayoutPreferenceDao
 import com.makd.afinity.data.database.dao.JellyfinStatsDao
 import com.makd.afinity.data.database.dao.MediaStreamDao
 import com.makd.afinity.data.database.dao.MovieDao
@@ -20,7 +17,6 @@ import com.makd.afinity.data.database.dao.MusicLyricsDao
 import com.makd.afinity.data.database.dao.MusicQueueDao
 import com.makd.afinity.data.database.dao.MusicTrackDao
 import com.makd.afinity.data.database.dao.OfflinePlayDao
-import com.makd.afinity.data.database.dao.PersonSectionDao
 import com.makd.afinity.data.database.dao.SeasonDao
 import com.makd.afinity.data.database.dao.ServerAddressDao
 import com.makd.afinity.data.database.dao.ServerAddressMemoryDao
@@ -29,7 +25,6 @@ import com.makd.afinity.data.database.dao.ServerDatabaseDao
 import com.makd.afinity.data.database.dao.ServerStorageDao
 import com.makd.afinity.data.database.dao.ShowDao
 import com.makd.afinity.data.database.dao.SourceDao
-import com.makd.afinity.data.database.dao.TopPeopleDao
 import com.makd.afinity.data.database.dao.UserDao
 import com.makd.afinity.data.database.dao.UserDataDao
 import com.makd.afinity.data.database.dao.VideoDao
@@ -127,21 +122,6 @@ object DatabaseModule {
     }
 
     @Provides
-    fun provideGenreCacheDao(database: AfinityDatabase): GenreCacheDao {
-        return database.genreCacheDao()
-    }
-
-    @Provides
-    fun provideTopPeopleDao(database: AfinityDatabase): TopPeopleDao {
-        return database.topPeopleDao()
-    }
-
-    @Provides
-    fun providePersonSectionDao(database: AfinityDatabase): PersonSectionDao {
-        return database.personSectionDao()
-    }
-
-    @Provides
     fun provideMusicQueueDao(database: AfinityDatabase): MusicQueueDao {
         return database.musicQueueDao()
     }
@@ -184,16 +164,6 @@ object DatabaseModule {
     @Provides
     fun provideHomeCacheDao(database: AfinityDatabase): HomeCacheDao {
         return database.homeCacheDao()
-    }
-
-    @Provides
-    fun provideCustomHomeSectionDao(database: AfinityDatabase): CustomHomeSectionDao {
-        return database.customHomeSectionDao()
-    }
-
-    @Provides
-    fun provideHomeLayoutPreferenceDao(database: AfinityDatabase): HomeLayoutPreferenceDao {
-        return database.homeLayoutPreferenceDao()
     }
 
     @Provides

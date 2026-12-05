@@ -1,19 +1,11 @@
 package com.makd.afinity.ui.settings.player
 
-import android.graphics.Color
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,76 +14,48 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
-import androidx.core.graphics.toColorInt
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
-import com.makd.afinity.data.models.media.AfinitySegmentType
 import com.makd.afinity.data.models.player.MusicQuality
-import com.makd.afinity.data.models.player.SeekStep
-import com.makd.afinity.data.models.player.SkipMode
-import com.makd.afinity.data.models.player.SubtitleOutlineStyle
-import com.makd.afinity.data.models.player.SubtitlePreferences
 import com.makd.afinity.data.models.player.VideoQuality
-import com.makd.afinity.data.models.player.VideoZoomMode
-import com.makd.afinity.di.PreferencesEntryPoint
 import com.makd.afinity.navigation.LocalPlayerOffset
-import com.makd.afinity.player.audiobookshelf.BedtimeTimerSettings
 import com.makd.afinity.ui.components.AfinityBackButton
 import com.makd.afinity.ui.components.AfinityScreen
-import com.makd.afinity.ui.components.AfinitySlider
-import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
 import com.makd.afinity.ui.components.EndAlignedDropdownMenu
@@ -104,19 +68,12 @@ import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.player.components.musicQualityLabel
 import com.makd.afinity.ui.player.components.settingsQualityLabel
 import com.makd.afinity.ui.settings.SettingsViewModel
-import dagger.hilt.android.EntryPointAccessors
-import java.time.LocalTime
-import java.util.Locale
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import org.jellyfin.sdk.model.api.SubtitlePlaybackMode
 
 private enum class PlaybackSection {
     VideoQuality,
     MusicQuality,
     Tracks,
-    SubtitleAppearance,
-    Controls,
     Chromecast,
     Advanced,
 }
@@ -128,9 +85,6 @@ private fun playbackSectionTitle(section: PlaybackSection?): String =
         PlaybackSection.VideoQuality -> stringResource(R.string.playback_section_video_quality)
         PlaybackSection.MusicQuality -> stringResource(R.string.playback_section_music_quality)
         PlaybackSection.Tracks -> stringResource(R.string.playback_section_tracks)
-        PlaybackSection.SubtitleAppearance ->
-            stringResource(R.string.playback_section_subtitle_appearance)
-        PlaybackSection.Controls -> stringResource(R.string.playback_section_controls)
         PlaybackSection.Chromecast -> stringResource(R.string.pref_group_chromecast)
         PlaybackSection.Advanced -> stringResource(R.string.playback_section_advanced)
     }
@@ -143,24 +97,10 @@ fun PlayerOptionsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val bedtimeTimer by viewModel.bedtimeTimer.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
     var section by rememberSaveable { mutableStateOf<PlaybackSection?>(null) }
 
     BackHandler(enabled = section != null) { section = null }
 
-    val context = LocalContext.current
-    val preferencesRepository = remember {
-        EntryPointAccessors.fromApplication(
-                context.applicationContext,
-                PreferencesEntryPoint::class.java,
-            )
-            .preferencesRepository()
-    }
-    val subtitlePrefsFlow =
-        remember(preferencesRepository) { preferencesRepository.getSubtitlePreferencesFlow() }
-    val subtitlePrefs by
-        subtitlePrefsFlow.collectAsStateWithLifecycle(initialValue = SubtitlePreferences.DEFAULT)
     val playerOffset = LocalPlayerOffset.current
 
     AfinityScreen(
@@ -221,23 +161,6 @@ fun PlayerOptionsScreen(
                             title = stringResource(R.string.playback_section_tracks),
                             subtitle = stringResource(R.string.playback_section_tracks_summary),
                             onClick = { section = PlaybackSection.Tracks },
-                        )
-                        SettingsDivider()
-                        SettingsItem(
-                            icon = painterResource(id = R.drawable.ic_subtitles_settings),
-                            title = stringResource(R.string.playback_section_subtitle_appearance),
-                            subtitle =
-                                stringResource(
-                                    R.string.playback_section_subtitle_appearance_summary,
-                                ),
-                            onClick = { section = PlaybackSection.SubtitleAppearance },
-                        )
-                        SettingsDivider()
-                        SettingsItem(
-                            icon = painterResource(id = R.drawable.ic_player_play_filled),
-                            title = stringResource(R.string.playback_section_controls),
-                            subtitle = stringResource(R.string.playback_section_controls_summary),
-                            onClick = { section = PlaybackSection.Controls },
                         )
                         SettingsDivider()
                         SettingsItem(
@@ -312,241 +235,6 @@ fun PlayerOptionsScreen(
                             checked = uiState.preferSdhSubtitles,
                             onCheckedChange = viewModel::togglePreferSdhSubtitles,
                             enabled = uiState.sdhPreferenceApplies,
-                        )
-                    }
-                }
-
-            if (section == PlaybackSection.Controls)
-                item {
-                    SettingsGroup(title = stringResource(R.string.pref_group_interface)) {
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_player_play_filled),
-                            title = stringResource(R.string.pref_autoplay_title),
-                            subtitle = stringResource(R.string.pref_autoplay_summary),
-                            checked = uiState.autoPlay,
-                            onCheckedChange = viewModel::toggleAutoPlay,
-                        )
-                        SettingsDivider()
-                        SkipModeSelectorItem(
-                            icon = painterResource(id = R.drawable.ic_player_skip_forward),
-                            title = stringResource(R.string.pref_skip_intro_title),
-                            selectedMode = uiState.skipIntroMode,
-                            onModeSelected = viewModel::setSkipIntroMode,
-                        )
-                        SettingsDivider()
-                        SkipModeSelectorItem(
-                            icon = painterResource(id = R.drawable.ic_eye),
-                            title = stringResource(R.string.pref_skip_preview_title),
-                            selectedMode = uiState.skipPreviewMode,
-                            onModeSelected = {
-                                viewModel.setSegmentSkipMode(AfinitySegmentType.PREVIEW, it)
-                            },
-                        )
-                        SettingsDivider()
-                        SkipModeSelectorItem(
-                            icon = painterResource(id = R.drawable.ic_tabler_history),
-                            title = stringResource(R.string.pref_skip_recap_title),
-                            selectedMode = uiState.skipRecapMode,
-                            onModeSelected = {
-                                viewModel.setSegmentSkipMode(AfinitySegmentType.RECAP, it)
-                            },
-                        )
-                        SettingsDivider()
-                        SkipModeSelectorItem(
-                            icon = painterResource(id = R.drawable.ic_ad),
-                            title = stringResource(R.string.pref_skip_commercial_title),
-                            selectedMode = uiState.skipCommercialMode,
-                            onModeSelected = {
-                                viewModel.setSegmentSkipMode(AfinitySegmentType.COMMERCIAL, it)
-                            },
-                        )
-                        SettingsDivider()
-                        SkipModeSelectorItem(
-                            icon = painterResource(id = R.drawable.ic_fast_forward),
-                            title = stringResource(R.string.pref_skip_outro_title),
-                            selectedMode = uiState.skipOutroMode,
-                            onModeSelected = viewModel::setSkipOutroMode,
-                        )
-                        SettingsDivider()
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_visibility),
-                            title = stringResource(R.string.pref_autohide_logo_title),
-                            subtitle = stringResource(R.string.pref_autohide_logo_summary),
-                            checked = uiState.logoAutoHide,
-                            onCheckedChange = viewModel::toggleLogoAutoHide,
-                        )
-                        SettingsDivider()
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_player_pause_filled),
-                            title = stringResource(R.string.pref_pause_screen_title),
-                            subtitle = stringResource(R.string.pref_pause_screen_summary),
-                            checked = uiState.pauseScreenEnabled,
-                            onCheckedChange = viewModel::togglePauseScreen,
-                        )
-                        AnimatedVisibility(
-                            visible = uiState.pauseScreenEnabled,
-                            enter = fadeIn() + expandVertically(),
-                            exit = fadeOut() + shrinkVertically(),
-                        ) {
-                            Column {
-                                SettingsDivider()
-                                PauseScreenDelaySelectorItem(
-                                    seconds = uiState.pauseScreenDelaySeconds,
-                                    onSecondsChange = viewModel::setPauseScreenDelaySeconds,
-                                )
-                            }
-                        }
-                        SettingsDivider()
-                        SubtitleDropdownItem(
-                            title = stringResource(R.string.pref_seek_back_title),
-                            selectedOption = uiState.seekBackStep,
-                            options = SeekStep.entries.toList(),
-                            onValueChange = viewModel::setSeekBackStep,
-                            labelProvider = {
-                                stringResource(R.string.seek_step_seconds_fmt, it.seconds)
-                            },
-                            icon = painterResource(id = uiState.seekBackStep.backIcon),
-                        )
-                        SettingsDivider()
-                        SubtitleDropdownItem(
-                            title = stringResource(R.string.pref_seek_forward_title),
-                            selectedOption = uiState.seekForwardStep,
-                            options = SeekStep.entries.toList(),
-                            onValueChange = viewModel::setSeekForwardStep,
-                            labelProvider = {
-                                stringResource(R.string.seek_step_seconds_fmt, it.seconds)
-                            },
-                            icon = painterResource(id = uiState.seekForwardStep.forwardIcon),
-                            hint = stringResource(R.string.pref_seek_step_hint),
-                        )
-                        SettingsDivider()
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_arrows_move_horizontal),
-                            title = stringResource(R.string.pref_seek_gesture_title),
-                            subtitle = stringResource(R.string.pref_seek_gesture_summary),
-                            checked = uiState.seekGestureEnabled,
-                            onCheckedChange = viewModel::toggleSeekGesture,
-                        )
-                        SettingsDivider()
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_brightness_half),
-                            title = stringResource(R.string.pref_brightness_gesture_title),
-                            subtitle = stringResource(R.string.pref_brightness_gesture_summary),
-                            checked = uiState.brightnessGestureEnabled,
-                            onCheckedChange = viewModel::toggleBrightnessGesture,
-                        )
-                        SettingsDivider()
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_volume_up),
-                            title = stringResource(R.string.pref_volume_gesture_title),
-                            subtitle = stringResource(R.string.pref_volume_gesture_summary),
-                            checked = uiState.volumeGestureEnabled,
-                            onCheckedChange = viewModel::toggleVolumeGesture,
-                        )
-                        SettingsDivider()
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_fast_forward),
-                            title = stringResource(R.string.pref_chapter_skip_gesture_title),
-                            subtitle = stringResource(R.string.pref_chapter_skip_gesture_summary),
-                            checked = uiState.chapterSkipGesture,
-                            onCheckedChange = viewModel::toggleChapterSkipGesture,
-                        )
-                        AnimatedVisibility(
-                            visible =
-                                uiState.brightnessGestureEnabled || uiState.volumeGestureEnabled,
-                            enter = fadeIn() + expandVertically(),
-                            exit = fadeOut() + shrinkVertically(),
-                        ) {
-                            Column {
-                                SettingsDivider()
-                                SettingsSwitchItem(
-                                    icon = painterResource(id = R.drawable.ic_switch_horizontal),
-                                    title =
-                                        stringResource(R.string.pref_swap_gesture_indicators_title),
-                                    subtitle =
-                                        stringResource(
-                                            R.string.pref_swap_gesture_indicators_summary,
-                                        ),
-                                    checked = uiState.swapGestureIndicators,
-                                    onCheckedChange = viewModel::toggleSwapGestureIndicators,
-                                )
-                            }
-                        }
-                        SettingsDivider()
-                        VideoZoomModeSelectorItem(
-                            selectedMode = uiState.defaultVideoZoomMode,
-                            onModeSelected = viewModel::setDefaultVideoZoomMode,
-                        )
-                    }
-                }
-
-            if (section == PlaybackSection.Controls)
-                item {
-                    SettingsGroup(title = stringResource(R.string.pref_group_pip)) {
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_pip),
-                            title = stringResource(R.string.pref_pip_gesture_title),
-                            subtitle = stringResource(R.string.pref_pip_gesture_summary),
-                            checked = uiState.pipGestureEnabled,
-                            onCheckedChange = viewModel::togglePipGesture,
-                        )
-                        SettingsDivider()
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_headphones),
-                            title = stringResource(R.string.pref_pip_background_title),
-                            subtitle = stringResource(R.string.pref_pip_background_summary),
-                            checked = uiState.pipBackgroundPlay,
-                            onCheckedChange = viewModel::togglePipBackgroundPlay,
-                        )
-                    }
-                }
-
-            if (section == PlaybackSection.Controls)
-                item {
-                    SettingsGroup(title = stringResource(R.string.pref_group_audio_players)) {
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_music),
-                            title = stringResource(R.string.pref_music_swipe_skip_title),
-                            subtitle = stringResource(R.string.pref_music_swipe_skip_summary),
-                            checked = uiState.musicSwipeToSkip,
-                            onCheckedChange = viewModel::toggleMusicSwipeToSkip,
-                        )
-                        SettingsDivider()
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_headphones),
-                            title = stringResource(R.string.pref_abs_swipe_skip_title),
-                            subtitle = stringResource(R.string.pref_abs_swipe_skip_summary),
-                            checked = uiState.absSwipeToSkip,
-                            onCheckedChange = viewModel::toggleAbsSwipeToSkip,
-                        )
-                        SettingsDivider()
-                        BedtimeTimerSettingsItems(
-                            bedtime = bedtimeTimer,
-                            onEnabledChange = viewModel::setBedtimeTimerEnabled,
-                            onStartChange = viewModel::setBedtimeStart,
-                            onEndChange = viewModel::setBedtimeEnd,
-                            onLengthChange = viewModel::setBedtimeLength,
-                            onRewindChange = viewModel::setBedtimeRewind,
-                        )
-                    }
-                }
-
-            if (section == PlaybackSection.SubtitleAppearance)
-                item {
-                    SettingsGroup(title = stringResource(R.string.pref_group_subtitles)) {
-                        Box(modifier = Modifier.padding(16.dp)) {
-                            SubtitlePreview(subtitlePrefs = subtitlePrefs)
-                        }
-
-                        SettingsDivider()
-
-                        SubtitleCustomizationContent(
-                            subtitlePrefs = subtitlePrefs,
-                            onUpdate = { updatedPrefs ->
-                                scope.launch(Dispatchers.IO) {
-                                    preferencesRepository.setSubtitlePreferences(updatedPrefs)
-                                }
-                            },
                         )
                     }
                 }
@@ -720,59 +408,6 @@ fun PlayerOptionsScreen(
 }
 
 @Composable
-private fun SkipModeSelectorItem(
-    icon: Painter,
-    title: String,
-    selectedMode: SkipMode,
-    onModeSelected: (SkipMode) -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-
-    Box {
-        SettingsItem(
-            icon = icon,
-            title = title,
-            subtitle = getSkipModeDisplayName(selectedMode),
-            onClick = { expanded = true },
-            trailing = {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_keyboard_arrow_down),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
-                )
-            },
-        )
-
-        EndAlignedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
-            SkipMode.entries.forEach { mode ->
-                DropdownMenuItem(
-                    text = { Text(getSkipModeDisplayName(mode)) },
-                    onClick = {
-                        onModeSelected(mode)
-                        expanded = false
-                    },
-                    leadingIcon =
-                        if (selectedMode == mode) {
-                            {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_check),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        } else null,
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun SubtitleModeSelectorItem(
     icon: Painter,
     title: String,
@@ -902,14 +537,6 @@ private fun getSubtitleModeDescription(mode: String): String =
     }
 
 @Composable
-private fun getSkipModeDisplayName(mode: SkipMode): String =
-    when (mode) {
-        SkipMode.BUTTON -> stringResource(R.string.skip_mode_button)
-        SkipMode.AUTO_SKIP -> stringResource(R.string.skip_mode_auto_skip)
-        SkipMode.DISABLED -> stringResource(R.string.skip_mode_disabled)
-    }
-
-@Composable
 private fun BufferSizeSelectorItem(selectedSizeMb: Int, onSizeSelected: (Int) -> Unit) {
     val options =
         listOf(
@@ -1010,317 +637,6 @@ private fun BufferSizeSelectorItem(selectedSizeMb: Int, onSizeSelected: (Int) ->
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun VideoZoomModeSelectorItem(
-    selectedMode: VideoZoomMode,
-    onModeSelected: (VideoZoomMode) -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    val modes = listOf(VideoZoomMode.FIT, VideoZoomMode.ZOOM, VideoZoomMode.STRETCH)
-
-    Box {
-        SettingsItem(
-            icon = painterResource(id = R.drawable.ic_fullscreen),
-            title = stringResource(R.string.pref_default_zoom_title),
-            subtitle = getVideoZoomModeDisplayName(selectedMode),
-            onClick = { expanded = true },
-            trailing = {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_keyboard_arrow_down),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
-                )
-            },
-        )
-
-        EndAlignedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
-            modes.forEach { mode ->
-                DropdownMenuItem(
-                    text = { Text(getVideoZoomModeDisplayName(mode)) },
-                    onClick = {
-                        onModeSelected(mode)
-                        expanded = false
-                    },
-                    leadingIcon =
-                        if (selectedMode == mode) {
-                            {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_check),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        } else null,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun PauseScreenDelaySelectorItem(seconds: Int, onSecondsChange: (Int) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            painter = painterResource(id = R.drawable.ic_timer),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(24.dp),
-        )
-        Spacer(modifier = Modifier.width(16.dp))
-        Text(
-            text = stringResource(R.string.pref_pause_screen_delay_title),
-            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f).padding(end = 16.dp),
-        )
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier.size(36.dp),
-            ) {
-                IconButton(
-                    onClick = { if (seconds > 0) onSecondsChange(seconds - 1) },
-                    enabled = seconds > 0,
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_remove),
-                        contentDescription = stringResource(R.string.cd_decrease_limit),
-                        tint =
-                            if (seconds > 0) MaterialTheme.colorScheme.onSurface
-                            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                    )
-                }
-            }
-
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-            ) {
-                Text(
-                    text =
-                        if (seconds == 0) stringResource(R.string.pause_screen_delay_instant)
-                        else stringResource(R.string.pause_screen_delay_seconds_fmt, seconds),
-                    style =
-                        MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                    textAlign = TextAlign.Center,
-                    modifier =
-                        Modifier.widthIn(min = 72.dp).padding(horizontal = 8.dp, vertical = 6.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier.size(36.dp),
-            ) {
-                IconButton(
-                    onClick = { if (seconds < 5) onSecondsChange(seconds + 1) },
-                    enabled = seconds < 5,
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_add),
-                        contentDescription = stringResource(R.string.cd_increase_limit),
-                        tint =
-                            if (seconds < 5) MaterialTheme.colorScheme.onSurface
-                            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SubtitleCustomizationContent(
-    subtitlePrefs: SubtitlePreferences,
-    onUpdate: (SubtitlePreferences) -> Unit,
-) {
-    ColorPickerItem(
-        title = stringResource(R.string.pref_sub_text_color),
-        color = subtitlePrefs.textColor,
-        onColorChange = { onUpdate(subtitlePrefs.copy(textColor = it)) },
-    )
-
-    SettingsDivider()
-
-    SubtitleSliderItem(
-        title = stringResource(R.string.pref_sub_text_size),
-        value = subtitlePrefs.textSize,
-        valueRange = 0.5f..2.0f,
-        onValueChange = { onUpdate(subtitlePrefs.copy(textSize = it)) },
-        steps = 14,
-    )
-
-    SettingsDivider()
-
-    SettingsSwitchItem(
-        icon = painterResource(id = R.drawable.ic_bold),
-        title = stringResource(R.string.pref_sub_bold),
-        subtitle = stringResource(R.string.pref_sub_bold_summary),
-        checked = subtitlePrefs.bold,
-        onCheckedChange = { onUpdate(subtitlePrefs.copy(bold = it)) },
-    )
-
-    SettingsDivider()
-
-    SubtitleDropdownItem(
-        title = stringResource(R.string.pref_sub_outline_style),
-        selectedOption = subtitlePrefs.outlineStyle,
-        options = SubtitleOutlineStyle.entries.toList(),
-        onValueChange = { style -> onUpdate(subtitlePrefs.copy(outlineStyle = style)) },
-        labelProvider = { getSubtitleOutlineStyleDisplayName(it) },
-        icon = painterResource(id = R.drawable.ic_texture),
-    )
-
-    AnimatedVisibility(
-        visible =
-            subtitlePrefs.outlineStyle == SubtitleOutlineStyle.OUTLINE ||
-                subtitlePrefs.outlineStyle == SubtitleOutlineStyle.DROP_SHADOW,
-        enter = fadeIn() + expandVertically(),
-        exit = fadeOut() + shrinkVertically(),
-    ) {
-        Column {
-            SettingsDivider()
-            ColorPickerItem(
-                title =
-                    if (subtitlePrefs.outlineStyle == SubtitleOutlineStyle.DROP_SHADOW)
-                        stringResource(R.string.pref_sub_shadow_color)
-                    else stringResource(R.string.pref_sub_outline_color),
-                color = subtitlePrefs.outlineColor,
-                onColorChange = { onUpdate(subtitlePrefs.copy(outlineColor = it)) },
-            )
-        }
-    }
-
-    SettingsDivider()
-    ColorPickerItem(
-        title = stringResource(R.string.pref_sub_window_color),
-        color = subtitlePrefs.windowColor,
-        onColorChange = { onUpdate(subtitlePrefs.copy(windowColor = it)) },
-    )
-
-    Box(modifier = Modifier.padding(16.dp)) {
-        OutlinedButton(
-            onClick = { onUpdate(SubtitlePreferences.DEFAULT) },
-            modifier = Modifier.fillMaxWidth(),
-            colors =
-                ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-        ) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_refresh),
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(stringResource(R.string.action_reset_defaults))
-        }
-    }
-}
-
-@Composable
-private fun ColorPickerItem(title: String, color: Int, onColorChange: (Int) -> Unit) {
-    var showDialog by remember { mutableStateOf(false) }
-
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .clickable { showDialog = true }
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier =
-                Modifier.size(32.dp)
-                    .clip(CircleShape)
-                    .background(Color(color))
-                    .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
-        )
-        Spacer(modifier = Modifier.width(16.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-    }
-
-    if (showDialog) {
-        SimpleColorPickerDialog(
-            initialColor = color,
-            onColorSelected = {
-                onColorChange(it)
-                showDialog = false
-            },
-            onDismiss = { showDialog = false },
-        )
-    }
-}
-
-@Composable
-private fun SubtitleSliderItem(
-    title: String,
-    value: Float,
-    valueRange: ClosedFloatingPointRange<Float>,
-    onValueChange: (Float) -> Unit,
-    steps: Int = 0,
-) {
-    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f).padding(end = 8.dp),
-            )
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-            ) {
-                Text(
-                    text = String.format(Locale.US, "%.1f", value),
-                    style =
-                        MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        AfinitySlider(
-            value = value,
-            onValueChange = onValueChange,
-            valueRange = valueRange,
-            steps = steps,
-            modifier = Modifier.height(24.dp),
-        )
     }
 }
 
@@ -1448,133 +764,6 @@ private fun VideoQualityPickerDialog(
         shape = MaterialTheme.shapes.extraLarge,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     )
-}
-
-@Composable
-private fun BedtimeTimerSettingsItems(
-    bedtime: BedtimeTimerSettings,
-    onEnabledChange: (Boolean) -> Unit,
-    onStartChange: (Int) -> Unit,
-    onEndChange: (Int) -> Unit,
-    onLengthChange: (Int) -> Unit,
-    onRewindChange: (Boolean) -> Unit,
-) {
-    var editingStart by rememberSaveable { mutableStateOf<Boolean?>(null) }
-    val timeFormatter = rememberAdminTimeFormatter()
-    val formatMinutes = { minutes: Int ->
-        LocalTime.of(minutes / 60, minutes % 60).format(timeFormatter)
-    }
-
-    SettingsSwitchItem(
-        icon = painterResource(id = R.drawable.ic_moon),
-        title = stringResource(R.string.pref_bedtime_timer_title),
-        subtitle = stringResource(R.string.pref_bedtime_timer_summary),
-        checked = bedtime.enabled,
-        onCheckedChange = onEnabledChange,
-    )
-    AnimatedVisibility(
-        visible = bedtime.enabled,
-        enter = fadeIn() + expandVertically(),
-        exit = fadeOut() + shrinkVertically(),
-    ) {
-        Column {
-            SettingsDivider()
-            SettingsItem(
-                icon = painterResource(id = R.drawable.ic_clock),
-                title = stringResource(R.string.pref_bedtime_start_title),
-                subtitle = formatMinutes(bedtime.startMinutes),
-                onClick = { editingStart = true },
-            )
-            SettingsDivider()
-            SettingsItem(
-                icon = painterResource(id = R.drawable.ic_clock),
-                title = stringResource(R.string.pref_bedtime_end_title),
-                subtitle = formatMinutes(bedtime.endMinutes),
-                onClick = { editingStart = false },
-            )
-            SettingsDivider()
-            SubtitleDropdownItem(
-                title = stringResource(R.string.pref_bedtime_length_title),
-                selectedOption = bedtime.lengthMinutes,
-                options = BedtimeTimerSettings.LENGTH_OPTIONS,
-                onValueChange = onLengthChange,
-                labelProvider = { stringResource(R.string.abs_minutes_fmt, it) },
-                icon = painterResource(id = R.drawable.ic_timer),
-            )
-            SettingsDivider()
-            SettingsSwitchItem(
-                icon = painterResource(id = R.drawable.ic_history),
-                title = stringResource(R.string.pref_bedtime_rewind_title),
-                subtitle = stringResource(R.string.pref_bedtime_rewind_summary),
-                checked = bedtime.rewind,
-                onCheckedChange = onRewindChange,
-            )
-        }
-    }
-
-    editingStart?.let { isStart ->
-        BedtimeTimeDialog(
-            title =
-                stringResource(
-                    if (isStart) R.string.pref_bedtime_start_title
-                    else R.string.pref_bedtime_end_title,
-                ),
-            initialMinutes = if (isStart) bedtime.startMinutes else bedtime.endMinutes,
-            onConfirm = { minutes ->
-                if (isStart) onStartChange(minutes) else onEndChange(minutes)
-                editingStart = null
-            },
-            onDismiss = { editingStart = null },
-        )
-    }
-}
-
-@Composable
-private fun rememberAdminTimeFormatter(): java.time.format.DateTimeFormatter {
-    val is24Hour = android.text.format.DateFormat.is24HourFormat(LocalContext.current)
-    val locale = androidx.compose.ui.platform.LocalLocale.current.platformLocale
-    return remember(is24Hour, locale) {
-        com.makd.afinity.util.localizedDateFormatter(
-            locale,
-            com.makd.afinity.util.DateSkeleton.withTime("", is24Hour),
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun BedtimeTimeDialog(
-    title: String,
-    initialMinutes: Int,
-    onConfirm: (minutes: Int) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val pickerState =
-        androidx.compose.material3.rememberTimePickerState(
-            initialHour = initialMinutes / 60,
-            initialMinute = initialMinutes % 60,
-        )
-
-    androidx.compose.material3.TimePickerDialog(
-        properties =
-            com.makd.afinity.ui.components.afinityDialogProperties(usePlatformDefaultWidth = false),
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            androidx.compose.material3.TextButton(
-                onClick = { onConfirm(pickerState.hour * 60 + pickerState.minute) },
-            ) {
-                Text(stringResource(R.string.action_ok))
-            }
-        },
-        title = { Text(title) },
-        dismissButton = {
-            androidx.compose.material3.TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        },
-    ) {
-        androidx.compose.material3.TimePicker(state = pickerState)
-    }
 }
 
 @Composable
@@ -1830,262 +1019,4 @@ private fun LanguagePickerDialog(
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         },
     )
-}
-
-@Composable
-private fun SimpleColorPickerDialog(
-    initialColor: Int,
-    onColorSelected: (Int) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val presetColors =
-        listOf(
-            Color.WHITE,
-            Color.BLACK,
-            Color.RED,
-            Color.GREEN,
-            Color.BLUE,
-            Color.YELLOW,
-            Color.CYAN,
-            Color.MAGENTA,
-            Color.GRAY,
-            Color.TRANSPARENT,
-        )
-
-    var hexInput by remember { mutableStateOf(String.format("#%08X", initialColor)) }
-    var isValidHex by remember { mutableStateOf(true) }
-
-    fun parseHexColor(hex: String): Int? {
-        return try {
-            val cleanHex = hex.removePrefix("#")
-            when (cleanHex.length) {
-                6 -> "#FF$cleanHex".toColorInt()
-                8 -> "#$cleanHex".toColorInt()
-                else -> null
-            }
-        } catch (e: Exception) {
-            null
-        }
-    }
-
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.color_picker_title)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Column {
-                    Text(
-                        stringResource(R.string.color_picker_presets),
-                        style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.padding(bottom = 8.dp),
-                    )
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        presetColors.forEach { presetColor ->
-                            Box(
-                                modifier =
-                                    Modifier.size(48.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(presetColor))
-                                        .border(
-                                            2.dp,
-                                            if (presetColor == initialColor) {
-                                                MaterialTheme.colorScheme.primary
-                                            } else {
-                                                MaterialTheme.colorScheme.outline
-                                            },
-                                            CircleShape,
-                                        )
-                                        .clickable { onColorSelected(presetColor) },
-                            )
-                        }
-                    }
-                }
-
-                HorizontalDivider()
-
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        stringResource(R.string.color_picker_custom),
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        AfinityTextField(
-                            value = hexInput,
-                            onValueChange = { newValue ->
-                                hexInput = newValue.uppercase()
-                                val parsedColor = parseHexColor(newValue)
-                                isValidHex = parsedColor != null
-                            },
-                            label = stringResource(R.string.color_picker_hex_label),
-                            placeholder = stringResource(R.string.color_picker_hex_hint),
-                            isError = !isValidHex,
-                            supportingText =
-                                if (!isValidHex) stringResource(R.string.color_picker_invalid)
-                                else null,
-                            modifier = Modifier.weight(1f),
-                        )
-
-                        Box(
-                            modifier =
-                                Modifier.size(48.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (isValidHex) {
-                                            Color(parseHexColor(hexInput) ?: initialColor)
-                                        } else {
-                                            MaterialTheme.colorScheme.surfaceVariant
-                                        },
-                                    )
-                                    .border(2.dp, MaterialTheme.colorScheme.outline, CircleShape),
-                        )
-                    }
-
-                    Button(
-                        onClick = {
-                            parseHexColor(hexInput)?.let { color -> onColorSelected(color) }
-                        },
-                        enabled = isValidHex,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(stringResource(R.string.color_picker_apply))
-                    }
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-    )
-}
-
-@Composable
-private fun SubtitlePreview(subtitlePrefs: SubtitlePreferences, modifier: Modifier = Modifier) {
-    Box(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .heightIn(min = 100.dp)
-                .background(androidx.compose.ui.graphics.Color.DarkGray, RoundedCornerShape(12.dp))
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        val textStyle =
-            MaterialTheme.typography.headlineSmall.copy(
-                fontWeight = if (subtitlePrefs.bold) FontWeight.Bold else FontWeight.Normal,
-                fontSize =
-                    MaterialTheme.typography.headlineSmall.fontSize *
-                        1.15f *
-                        subtitlePrefs.textSize,
-            )
-
-        Box(
-            modifier =
-                Modifier.background(Color(subtitlePrefs.windowColor), RoundedCornerShape(6.dp))
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
-        ) {
-            Box(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
-                if (subtitlePrefs.outlineStyle == SubtitleOutlineStyle.OUTLINE) {
-                    val outlineColor = Color(subtitlePrefs.outlineColor)
-                    val offsetStep = 1.5f
-
-                    listOf(
-                            Offset(-offsetStep, -offsetStep),
-                            Offset(0f, -offsetStep),
-                            Offset(offsetStep, -offsetStep),
-                            Offset(-offsetStep, 0f),
-                            Offset(offsetStep, 0f),
-                            Offset(-offsetStep, offsetStep),
-                            Offset(0f, offsetStep),
-                            Offset(offsetStep, offsetStep),
-                        )
-                        .forEach { offset ->
-                            Text(
-                                text = stringResource(R.string.subtitle_preview_text),
-                                style = textStyle,
-                                color = outlineColor,
-                                textAlign = TextAlign.Center,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.offset(offset.x.dp, offset.y.dp),
-                            )
-                        }
-                }
-
-                Text(
-                    text = stringResource(R.string.subtitle_preview_text),
-                    style =
-                        textStyle.copy(
-                            shadow =
-                                when (subtitlePrefs.outlineStyle) {
-                                    SubtitleOutlineStyle.DROP_SHADOW ->
-                                        Shadow(
-                                            color = Color(subtitlePrefs.outlineColor),
-                                            offset = Offset(3f, 3f),
-                                            blurRadius = 4f,
-                                        )
-
-                                    SubtitleOutlineStyle.RAISED ->
-                                        Shadow(
-                                            color =
-                                                androidx.compose.ui.graphics.Color.White.copy(
-                                                    alpha = 0.5f,
-                                                ),
-                                            offset = Offset(-1f, -1f),
-                                            blurRadius = 2f,
-                                        )
-
-                                    SubtitleOutlineStyle.DEPRESSED ->
-                                        Shadow(
-                                            color =
-                                                androidx.compose.ui.graphics.Color.Black.copy(
-                                                    alpha = 0.5f,
-                                                ),
-                                            offset = Offset(-1f, -1f),
-                                            blurRadius = 2f,
-                                        )
-
-                                    else -> null
-                                },
-                        ),
-                    color = Color(subtitlePrefs.textColor),
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun getVideoZoomModeDisplayName(mode: VideoZoomMode): String {
-    return when (mode) {
-        VideoZoomMode.FIT -> stringResource(R.string.zoom_fit)
-        VideoZoomMode.ZOOM -> stringResource(R.string.zoom_zoom)
-        VideoZoomMode.STRETCH -> stringResource(R.string.zoom_stretch)
-    }
-}
-
-@Composable
-private fun getSubtitleOutlineStyleDisplayName(style: SubtitleOutlineStyle): String {
-    return when (style) {
-        SubtitleOutlineStyle.NONE -> stringResource(R.string.outline_none)
-        SubtitleOutlineStyle.OUTLINE -> stringResource(R.string.outline_outline)
-        SubtitleOutlineStyle.DROP_SHADOW -> stringResource(R.string.outline_drop_shadow)
-        SubtitleOutlineStyle.RAISED -> stringResource(R.string.outline_raised)
-        SubtitleOutlineStyle.DEPRESSED -> stringResource(R.string.outline_depressed)
-    }
 }

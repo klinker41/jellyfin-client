@@ -47,20 +47,18 @@ import kotlin.math.roundToInt
 @Composable
 fun PlayerIndicators(uiState: PlayerViewModel.PlayerUiState, modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxSize()) {
-        val brightnessOnLeft = !uiState.swapGestureIndicators
-
         BrightnessIndicator(
             show = uiState.showBrightnessIndicator,
             level = uiState.brightnessLevel,
-            onLeft = brightnessOnLeft,
-            modifier = Modifier.align(sideAlignment(brightnessOnLeft)),
+            onLeft = true,
+            modifier = Modifier.align(sideAlignment(true)),
         )
 
         VolumeIndicator(
             show = uiState.showVolumeIndicator,
             level = uiState.volumeLevel,
-            onLeft = !brightnessOnLeft,
-            modifier = Modifier.align(sideAlignment(!brightnessOnLeft)),
+            onLeft = false,
+            modifier = Modifier.align(sideAlignment(false)),
         )
 
         SpeedIndicator(

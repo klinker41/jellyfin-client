@@ -1,22 +1,18 @@
 package com.makd.afinity.ui.home.components
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,18 +33,8 @@ import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.extensions.primaryBlurHash
 import com.makd.afinity.data.models.extensions.primaryImageUrl
-import com.makd.afinity.data.models.extensions.showBackdropBlurHash
-import com.makd.afinity.data.models.extensions.showBackdropImageUrl
-import com.makd.afinity.data.models.extensions.showPrimaryBlurHash
-import com.makd.afinity.data.models.extensions.showPrimaryImageUrl
-import com.makd.afinity.data.models.extensions.showThumbBlurHash
-import com.makd.afinity.data.models.extensions.showThumbImageUrl
-import com.makd.afinity.data.models.extensions.thumbBlurHash
-import com.makd.afinity.data.models.extensions.thumbImageUrl
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.AfinityBook
-import com.makd.afinity.data.models.media.AfinityCollection
-import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMusicVideo
 import com.makd.afinity.data.models.music.AfinityAlbum
@@ -58,19 +43,14 @@ import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.ContinueWatchingCard
 import com.makd.afinity.ui.components.GalleryTile
-import com.makd.afinity.ui.components.LibraryCard
 import com.makd.afinity.ui.components.MediaItemCard
 import com.makd.afinity.ui.components.MusicVideoCardRow
-import com.makd.afinity.ui.components.episodeBlur
 import com.makd.afinity.ui.components.formatTimeLeftTicks
 import com.makd.afinity.ui.components.rememberCardRowListState
-import com.makd.afinity.ui.components.rememberRatingMetadataScale
-import com.makd.afinity.ui.components.shouldBlurEpisode
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.landscapeWidth
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
 import com.makd.afinity.ui.theme.focusOutline
-import com.makd.afinity.util.formatOneDecimal
 import kotlin.math.roundToInt
 
 @Composable
@@ -488,54 +468,6 @@ fun OptimizedLatestMoviesSection(
 }
 
 @Composable
-fun LibrariesSection(
-    libraries: List<AfinityCollection>,
-    onLibraryClick: (AfinityCollection) -> Unit,
-    widthSizeClass: WindowWidthSizeClass,
-    modifier: Modifier = Modifier,
-) {
-    val cardWidth = widthSizeClass.landscapeWidth
-    val fixedRowHeight =
-        CardDimensions.rowHeight(
-            cardWidth,
-            CardDimensions.ASPECT_RATIO_LANDSCAPE,
-            titleHeight = CardDimensions.textHeight(MaterialTheme.typography.titleMedium),
-            metadataHeight = 0.dp,
-        )
-
-    Column(modifier = modifier) {
-        HomeSectionHeader(
-            title = stringResource(R.string.libraries_title),
-            modifier = Modifier.padding(horizontal = CardDimensions.RowGutter),
-        )
-
-        CardRow(
-            modifier = Modifier.fillMaxWidth().height(fixedRowHeight),
-            contentPadding = CardDimensions.RowContentPadding,
-        ) {
-            items(
-                items = libraries,
-                key = { library -> "lib_${library.id}" },
-                contentType = { "library_card" },
-            ) { library ->
-                LibraryCard(
-                    library = library,
-                    modifier = Modifier.width(cardWidth),
-                    targetWidth = cardWidth,
-                    targetHeight =
-                        CardDimensions.calculateHeight(
-                            cardWidth,
-                            CardDimensions.ASPECT_RATIO_LANDSCAPE,
-                        ),
-                    titleMaxLines = 1,
-                    onClick = { onLibraryClick(library) },
-                )
-            }
-        }
-    }
-}
-
-@Composable
 fun <T : AfinityItem> OptimizedLatestTvSeriesSection(
     items: List<T>,
     onItemClick: (T) -> Unit,
@@ -595,153 +527,6 @@ fun <T : AfinityItem> OptimizedLatestTvSeriesSection(
                     isUnavailable = item.id in unavailableItemIds,
                     subtitle = subtitleFor?.invoke(item),
                 )
-            }
-        }
-    }
-}
-
-@Composable
-fun UpcomingEpisodesSection(
-    items: List<AfinityEpisode>,
-    onItemClick: (AfinityEpisode) -> Unit,
-    widthSizeClass: WindowWidthSizeClass,
-    modifier: Modifier = Modifier,
-    title: String = stringResource(R.string.home_upcoming_episodes),
-) {
-    val cardWidth = widthSizeClass.landscapeWidth
-    val fixedRowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_LANDSCAPE)
-
-    Column(modifier = modifier) {
-        HomeSectionHeader(
-            title = title,
-            modifier = Modifier.padding(horizontal = CardDimensions.RowGutter),
-        )
-
-        CardRow(
-            modifier = Modifier.fillMaxWidth().height(fixedRowHeight),
-            contentPadding = CardDimensions.RowContentPadding,
-        ) {
-            items(
-                items = items,
-                key = { item -> "upcoming_${item.id}" },
-                contentType = { "upcoming_episode_card" },
-            ) { episode ->
-                UpcomingEpisodeCard(
-                    episode = episode,
-                    onClick = { onItemClick(episode) },
-                    cardWidth = cardWidth,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun UpcomingEpisodeCard(
-    episode: AfinityEpisode,
-    onClick: () -> Unit,
-    cardWidth: Dp,
-    modifier: Modifier = Modifier,
-) {
-    val ratingScale = rememberRatingMetadataScale()
-
-    Column(modifier = modifier.width(cardWidth)) {
-        Card(
-            onClick = onClick,
-            modifier =
-                Modifier.fillMaxWidth()
-                    .aspectRatio(CardDimensions.ASPECT_RATIO_LANDSCAPE)
-                    .focusOutline(CardDefaults.shape),
-            colors =
-                CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                val blurHash =
-                    episode.images.thumbBlurHash
-                        ?: episode.images.showThumbBlurHash
-                        ?: episode.images.showBackdropBlurHash
-                        ?: episode.images.showPrimaryBlurHash
-                        ?: episode.images.primaryBlurHash
-
-                val imageUrl =
-                    episode.images.thumbImageUrl
-                        ?: episode.images.showThumbImageUrl
-                        ?: episode.images.showBackdropImageUrl
-                        ?: episode.images.showPrimaryImageUrl
-                        ?: episode.images.primaryImageUrl
-
-                AsyncImage(
-                    imageUrl = imageUrl,
-                    blurHash = blurHash,
-                    contentDescription = episode.name,
-                    modifier =
-                        Modifier.fillMaxSize().episodeBlur(shouldBlurEpisode(episode, imageUrl)),
-                    contentScale = ContentScale.Crop,
-                    targetWidth = cardWidth,
-                    targetHeight = cardWidth / CardDimensions.ASPECT_RATIO_LANDSCAPE,
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = episode.seriesName,
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            if (episode.name.isNotBlank()) {
-                Text(
-                    text =
-                        stringResource(
-                            R.string.episode_season_episode_fmt,
-                            episode.parentIndexNumber,
-                            episode.indexNumber.toString(),
-                            episode.name,
-                        ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-            }
-
-            episode.communityRating?.let { imdbRating ->
-                Text(
-                    text = "•",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_community_rating),
-                        contentDescription = stringResource(R.string.cd_imdb),
-                        tint = Color.Unspecified,
-                        modifier = Modifier.size(ratingScale.rtIconSize),
-                    )
-                    Text(
-                        text = formatOneDecimal(imdbRating),
-                        style =
-                            MaterialTheme.typography.bodySmall.copy(
-                                fontSize =
-                                    MaterialTheme.typography.bodySmall.fontSize *
-                                        ratingScale.textScale,
-                            ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
             }
         }
     }
@@ -818,5 +603,43 @@ fun DownloadedMusicTracksSection(
                 )
             }
         }
+    }
+}
+
+@Composable
+fun RowSkeleton(
+    title: String,
+    cardWidth: Dp,
+    aspectRatio: Float,
+    modifier: Modifier = Modifier,
+    showText: Boolean = true,
+    metadataHeight: Dp = CardDimensions.metadataLine,
+) {
+    Column(modifier = modifier) {
+        HomeSectionHeader(
+            title = title,
+            modifier = Modifier.padding(horizontal = CardDimensions.RowGutter),
+        )
+
+        MediaRowSkeleton(
+            cardWidth = cardWidth,
+            height =
+                if (showText)
+                    CardDimensions.rowHeight(
+                        cardWidth,
+                        aspectRatio,
+                        metadataHeight = metadataHeight,
+                    )
+                else
+                    CardDimensions.rowHeight(
+                        cardWidth,
+                        aspectRatio,
+                        titleHeight = 0.dp,
+                        metadataHeight = 0.dp,
+                    ),
+            aspectRatio = aspectRatio,
+            showText = showText,
+            contentPadding = CardDimensions.RowContentPadding,
+        )
     }
 }

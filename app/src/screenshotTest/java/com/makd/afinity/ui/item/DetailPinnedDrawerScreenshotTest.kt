@@ -20,7 +20,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination
 import com.android.tools.screenshot.PreviewTest
-import com.makd.afinity.data.models.common.DetailLayout
 import com.makd.afinity.data.models.server.ConnectionType
 import com.makd.afinity.navigation.Destination
 import com.makd.afinity.ui.components.AfinityScreen
@@ -215,7 +214,6 @@ fun DetailPinnedDrawerBlurredScrolledScreenshotTest() {
                                         onPersonClick = {},
                                         widthSizeClass = widthClass,
                                         horizontalPadding = DetailGutter,
-                                        detailLayout = DetailLayout.MODERN,
                                     )
                                 },
                             )
@@ -252,7 +250,6 @@ fun DetailPinnedDrawerBlurredScrolledScreenshotTest() {
                                         onPersonClick = {},
                                         widthSizeClass = widthClass,
                                         horizontalPadding = DetailGutter,
-                                        detailLayout = DetailLayout.MODERN,
                                     )
                                 },
                             )
@@ -274,7 +271,6 @@ fun DetailPinnedDrawerBlurredScrolledScreenshotTest() {
                         isOffline = false,
                         favoritesCount = 2,
                         hasLiveTvAccess = true,
-                        librariesInDrawer = false,
                         libraries = ScreenshotPreviewFixtures.collections,
                         selectedLibraryId = null,
                         sessionState = SessionSwitcherState(),

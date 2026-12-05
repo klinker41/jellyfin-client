@@ -19,7 +19,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination
 import com.android.tools.screenshot.PreviewTest
-import com.makd.afinity.data.models.CustomSectionCardStyle
 import com.makd.afinity.data.models.server.ConnectionType
 import com.makd.afinity.navigation.Destination
 import com.makd.afinity.ui.components.AfinityScreen
@@ -36,10 +35,9 @@ import com.makd.afinity.ui.components.rememberPinnedDrawerBlurState
 import com.makd.afinity.ui.components.rememberTopBarBlurState
 import com.makd.afinity.ui.components.topBarBlurBackdrop
 import com.makd.afinity.ui.components.topBarBlurSource
-import com.makd.afinity.ui.home.components.ItemsRowSection
 import com.makd.afinity.ui.home.components.NextUpSection
 import com.makd.afinity.ui.home.components.OptimizedContinueWatchingSection
-import com.makd.afinity.ui.home.components.PopularStudiosSection
+import com.makd.afinity.ui.home.components.OptimizedLatestMoviesSection
 import com.makd.afinity.ui.preview.PreviewData
 import com.makd.afinity.ui.preview.ScreenshotPreviewFixtures
 import com.makd.afinity.ui.preview.ScreenshotPreviewHost
@@ -83,7 +81,6 @@ fun PinnedNavigationDrawerAtRestScreenshotTest() {
         verticalListState = rememberLazyListState(),
         continueWatchingRowState = rememberLazyListState(),
         nextUpRowState = rememberLazyListState(),
-        scifiRowState = rememberLazyListState(),
     )
 }
 
@@ -107,11 +104,6 @@ fun PinnedNavigationDrawerScrolledBehindScreenshotTest() {
                 initialFirstVisibleItemIndex = 1,
                 initialFirstVisibleItemScrollOffset = 120,
             ),
-        scifiRowState =
-            rememberLazyListState(
-                initialFirstVisibleItemIndex = 2,
-                initialFirstVisibleItemScrollOffset = 0,
-            ),
     )
 }
 
@@ -120,7 +112,6 @@ private fun PinnedDrawerHomeHarness(
     verticalListState: LazyListState,
     continueWatchingRowState: LazyListState,
     nextUpRowState: LazyListState,
-    scifiRowState: LazyListState,
 ) {
     ScreenshotPreviewHost(modifier = Modifier.fillMaxSize()) {
         val widthClass = previewWidthSizeClass()
@@ -225,23 +216,12 @@ private fun PinnedDrawerHomeHarness(
                                 )
                             }
 
-                            item(key = "popular_studios") {
-                                PopularStudiosSection(
-                                    studios = ScreenshotPreviewFixtures.studios,
-                                    onStudioClick = {},
-                                    widthSizeClass = widthClass,
-                                )
-                            }
-
                             item(key = "scifi_row") {
-                                ItemsRowSection(
+                                OptimizedLatestMoviesSection(
                                     title = "Sci-Fi Essentials",
                                     items = PreviewData.posterRow,
-                                    sectionKey = "scifi",
                                     onItemClick = {},
-                                    cardStyle = CustomSectionCardStyle.PORTRAIT,
-                                    onViewAllClick = {},
-                                    scrollState = scifiRowState,
+                                    widthSizeClass = widthClass,
                                 )
                             }
                         }
@@ -262,7 +242,6 @@ private fun PinnedDrawerHomeHarness(
                         isOffline = false,
                         favoritesCount = 2,
                         hasLiveTvAccess = true,
-                        librariesInDrawer = false,
                         libraries = ScreenshotPreviewFixtures.collections,
                         selectedLibraryId = null,
                         sessionState = SessionSwitcherState(),

@@ -28,7 +28,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
-import com.makd.afinity.data.models.common.DetailLayout
 import com.makd.afinity.data.models.extensions.primaryBlurHash
 import com.makd.afinity.data.models.extensions.primaryImageUrl
 import com.makd.afinity.data.models.extensions.showPrimaryImageUrl
@@ -66,7 +65,6 @@ fun LazyListScope.seriesDetailItems(
     onPersonClick: ((String) -> Unit)?,
     widthSizeClass: WindowWidthSizeClass,
     horizontalPadding: Dp,
-    detailLayout: DetailLayout,
     showExternalLinks: Boolean = true,
 ) {
     baseMediaDetailItems(
@@ -80,7 +78,6 @@ fun LazyListScope.seriesDetailItems(
             onPersonClick?.let { click -> { personId: UUID -> click(personId.toString()) } },
         widthSizeClass = widthSizeClass,
         horizontalPadding = horizontalPadding,
-        detailLayout = detailLayout,
     ) {
         if (nextEpisode != null) {
             detailItem("next_up", horizontalPadding) {

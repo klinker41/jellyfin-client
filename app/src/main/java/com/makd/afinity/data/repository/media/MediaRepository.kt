@@ -2,7 +2,6 @@ package com.makd.afinity.data.repository.media
 
 import androidx.paging.PagingData
 import androidx.paging.PagingSource
-import com.makd.afinity.data.models.GenreType
 import com.makd.afinity.data.models.common.CollectionType
 import com.makd.afinity.data.models.common.SortBy
 import com.makd.afinity.data.models.media.AfinityAudiobook
@@ -20,7 +19,6 @@ import com.makd.afinity.data.models.media.AfinityStudio
 import com.makd.afinity.data.models.media.AfinityUserDataOwner
 import com.makd.afinity.data.models.media.AfinityVideo
 import com.makd.afinity.data.models.media.BookLibraryComposition
-import com.makd.afinity.data.models.media.ContinueWatchingOrder
 import com.makd.afinity.data.models.media.ItemFilterCriteria
 import com.makd.afinity.data.models.media.LibraryFilterOptions
 import com.makd.afinity.data.models.media.LibraryFilters
@@ -48,7 +46,6 @@ interface MediaRepository {
     val continueWatching: Flow<List<AfinityItem>>
     val continueReading: Flow<List<AfinityBook>>
     val nextUp: Flow<List<AfinityEpisode>>
-    val continueWatchingOrder: Flow<ContinueWatchingOrder>
 
     suspend fun seedHasLiveTvLibrary()
 
@@ -450,14 +447,6 @@ interface MediaRepository {
     suspend fun getEpisodeToPlayForSeason(seasonId: UUID, seriesId: UUID): AfinityEpisode?
 
     suspend fun getSeriesNextEpisode(seriesId: UUID): AfinityEpisode?
-
-    suspend fun getTopRatedByGenre(
-        genre: String,
-        type: GenreType,
-        limit: Int = 10,
-    ): List<AfinityItem>
-
-    suspend fun getTopRatedByStudio(studioName: String, limit: Int = 10): List<AfinityItem>
 
     suspend fun getItemLibraryId(itemId: UUID, candidateLibraryIds: Set<UUID>): UUID? = null
 }

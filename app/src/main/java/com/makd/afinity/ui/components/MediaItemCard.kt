@@ -19,11 +19,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
-import com.makd.afinity.data.models.common.CardSize
 import com.makd.afinity.data.models.extensions.backdropBlurHash
 import com.makd.afinity.data.models.extensions.backdropImageUrl
 import com.makd.afinity.data.models.extensions.primaryBlurHash
@@ -35,7 +33,6 @@ import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinityVideoPlaylist
 import com.makd.afinity.navigation.LocalShowRatings
-import com.makd.afinity.ui.preview.CardSizePreviewProvider
 import com.makd.afinity.ui.preview.FontScalePreviews
 import com.makd.afinity.ui.preview.PreviewCardRow
 import com.makd.afinity.ui.preview.PreviewData
@@ -91,10 +88,7 @@ fun MediaItemCard(
                 targetWidth = cardWidth,
                 targetHeight = cardWidth / effectiveAspectRatio,
                 contentScale = ContentScale.Crop,
-                modifier =
-                    Modifier.fillMaxSize()
-                        .episodeBlur(shouldBlurEpisode(item, imageUrl))
-                        .alpha(if (isUnavailable) 0.4f else 1f),
+                modifier = Modifier.fillMaxSize().alpha(if (isUnavailable) 0.4f else 1f),
             )
 
             if (isUnavailable) {
@@ -210,8 +204,8 @@ fun MediaItemCard(
 }
 
 @Composable
-private fun MediaItemCardRowPreviewContent(cardSize: CardSize) {
-    PreviewHost(cardSize = cardSize) {
+private fun MediaItemCardRowPreviewContent() {
+    PreviewHost {
         PreviewCardRow { cardWidth ->
             PreviewData.posterRow.forEach { item ->
                 MediaItemCard(item = item, onClick = {}, cardWidth = cardWidth)
@@ -222,24 +216,18 @@ private fun MediaItemCardRowPreviewContent(cardSize: CardSize) {
 
 @WidthPreviews
 @Composable
-private fun MediaItemCardWidthPreview(
-    @PreviewParameter(CardSizePreviewProvider::class) cardSize: CardSize,
-) {
-    MediaItemCardRowPreviewContent(cardSize)
+private fun MediaItemCardWidthPreview() {
+    MediaItemCardRowPreviewContent()
 }
 
 @FontScalePreviews
 @Composable
-private fun MediaItemCardFontScalePreview(
-    @PreviewParameter(CardSizePreviewProvider::class) cardSize: CardSize,
-) {
-    MediaItemCardRowPreviewContent(cardSize)
+private fun MediaItemCardFontScalePreview() {
+    MediaItemCardRowPreviewContent()
 }
 
 @StressPreviews
 @Composable
-private fun MediaItemCardStressPreview(
-    @PreviewParameter(CardSizePreviewProvider::class) cardSize: CardSize,
-) {
-    MediaItemCardRowPreviewContent(cardSize)
+private fun MediaItemCardStressPreview() {
+    MediaItemCardRowPreviewContent()
 }

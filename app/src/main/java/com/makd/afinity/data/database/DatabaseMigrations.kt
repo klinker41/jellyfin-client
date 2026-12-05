@@ -1943,6 +1943,14 @@ object DatabaseMigrations {
                         "wikidata_awards_cache",
                         "wikidata_franchise_titles",
                         "wikidata_franchise_entities",
+                        "genre_cache",
+                        "genre_movie_cache",
+                        "show_genre_cache",
+                        "genre_show_cache",
+                        "top_people_cache",
+                        "person_section_cache",
+                        "custom_home_sections",
+                        "home_layout_preferences",
                     )
                     .forEach { table -> db.execSQL("DROP TABLE IF EXISTS `$table`") }
                 db.execSQL("ALTER TABLE movies DROP COLUMN tmdbReviews")

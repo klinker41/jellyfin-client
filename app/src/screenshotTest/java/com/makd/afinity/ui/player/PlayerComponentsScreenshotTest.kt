@@ -84,13 +84,11 @@ fun SkipButtonsScreenshotTest() {
                 segment = ScreenshotPreviewFixtures.introSegment,
                 skipButtonText = "Skip Intro",
                 onClick = {},
-                isAutoSkip = false,
             )
             SkipButton(
                 segment = ScreenshotPreviewFixtures.outroSegment,
                 skipButtonText = "Skip Credits",
                 onClick = {},
-                isAutoSkip = true,
             )
             UndoSkipChip(onClick = {})
         }

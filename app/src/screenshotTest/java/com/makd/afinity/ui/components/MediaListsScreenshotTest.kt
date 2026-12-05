@@ -40,36 +40,6 @@ fun EpisodeListCardScreenshotTest() {
 @PreviewTest
 @ScreenshotComponentPreviews
 @Composable
-fun LibraryCardsGridScreenshotTest() {
-    ScreenshotPreviewHost {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            ScreenshotPreviewFixtures.collections.chunked(2).forEach { rowLibs ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    rowLibs.forEach { library ->
-                        LibraryCard(
-                            library = library,
-                            onClick = {},
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    if (rowLibs.size == 1) {
-                        Box(modifier = Modifier.weight(1f))
-                    }
-                }
-            }
-        }
-    }
-}
-
-@PreviewTest
-@ScreenshotComponentPreviews
-@Composable
 fun DownloadRowsAndSeasonSelectorScreenshotTest() {
     ScreenshotPreviewHost {
         Column(

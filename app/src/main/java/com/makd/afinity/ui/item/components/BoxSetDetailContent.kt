@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
-import com.makd.afinity.data.models.common.DetailLayout
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.AfinityBook
 import com.makd.afinity.data.models.media.AfinityBoxSet
@@ -73,7 +72,6 @@ fun LazyListScope.boxSetDetailItems(
     onRetry: () -> Unit,
     widthSizeClass: WindowWidthSizeClass,
     horizontalPadding: Dp,
-    detailLayout: DetailLayout,
 ) {
     val movies = boxSetItems.filterIsInstance<AfinityMovie>()
     val shows = boxSetItems.filterIsInstance<AfinityShow>()
@@ -109,7 +107,6 @@ fun LazyListScope.boxSetDetailItems(
         onPersonClick = {},
         widthSizeClass = widthSizeClass,
         horizontalPadding = horizontalPadding,
-        detailLayout = detailLayout,
     ) {
         when {
             load == BoxSetLoad.FAILED && isEmpty ->

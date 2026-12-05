@@ -8,21 +8,17 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
-import com.makd.afinity.data.models.common.CardSize
-import com.makd.afinity.ui.preview.CardSizePreviewProvider
 import com.makd.afinity.ui.preview.PreviewCardRow
 import com.makd.afinity.ui.preview.PreviewData
 import com.makd.afinity.ui.preview.ScreenshotComponentPreviews
-import com.makd.afinity.ui.preview.ScreenshotPhonePreview
 import com.makd.afinity.ui.preview.ScreenshotPreviewHost
 import com.makd.afinity.ui.theme.CardDimensions
 
 @Composable
-private fun ContinueWatchingCardPreviewContent(cardSize: CardSize) {
-    ScreenshotPreviewHost(cardSize = cardSize) {
+private fun ContinueWatchingCardPreviewContent() {
+    ScreenshotPreviewHost {
         PreviewCardRow(landscape = true) { cardWidth ->
             PreviewData.landscapeRow.forEach { item ->
                 ContinueWatchingCard(
@@ -40,21 +36,12 @@ private fun ContinueWatchingCardPreviewContent(cardSize: CardSize) {
 @ScreenshotComponentPreviews
 @Composable
 fun ContinueWatchingCardResponsiveScreenshotTest() {
-    ContinueWatchingCardPreviewContent(CardSize.DEFAULT)
-}
-
-@PreviewTest
-@ScreenshotPhonePreview
-@Composable
-fun ContinueWatchingCardSizeScreenshotTest(
-    @PreviewParameter(CardSizePreviewProvider::class) cardSize: CardSize,
-) {
-    ContinueWatchingCardPreviewContent(cardSize)
+    ContinueWatchingCardPreviewContent()
 }
 
 @Composable
-private fun MediaItemCardPreviewContent(cardSize: CardSize) {
-    ScreenshotPreviewHost(cardSize = cardSize) {
+private fun MediaItemCardPreviewContent() {
+    ScreenshotPreviewHost {
         PreviewCardRow { cardWidth ->
             PreviewData.posterRow.forEach { item ->
                 MediaItemCard(item = item, onClick = {}, cardWidth = cardWidth)
@@ -67,21 +54,12 @@ private fun MediaItemCardPreviewContent(cardSize: CardSize) {
 @ScreenshotComponentPreviews
 @Composable
 fun MediaItemCardResponsiveScreenshotTest() {
-    MediaItemCardPreviewContent(CardSize.DEFAULT)
-}
-
-@PreviewTest
-@ScreenshotPhonePreview
-@Composable
-fun MediaItemCardSizeScreenshotTest(
-    @PreviewParameter(CardSizePreviewProvider::class) cardSize: CardSize,
-) {
-    MediaItemCardPreviewContent(cardSize)
+    MediaItemCardPreviewContent()
 }
 
 @Composable
-private fun MediaItemGridCardPreviewContent(cardSize: CardSize) {
-    ScreenshotPreviewHost(cardSize = cardSize) {
+private fun MediaItemGridCardPreviewContent() {
+    ScreenshotPreviewHost {
         LazyVerticalGrid(
             columns = CardDimensions.gridCells(),
             modifier = Modifier.fillMaxWidth().height(640.dp),
@@ -98,14 +76,5 @@ private fun MediaItemGridCardPreviewContent(cardSize: CardSize) {
 @ScreenshotComponentPreviews
 @Composable
 fun MediaItemGridCardResponsiveScreenshotTest() {
-    MediaItemGridCardPreviewContent(CardSize.DEFAULT)
-}
-
-@PreviewTest
-@ScreenshotPhonePreview
-@Composable
-fun MediaItemGridCardSizeScreenshotTest(
-    @PreviewParameter(CardSizePreviewProvider::class) cardSize: CardSize,
-) {
-    MediaItemGridCardPreviewContent(cardSize)
+    MediaItemGridCardPreviewContent()
 }

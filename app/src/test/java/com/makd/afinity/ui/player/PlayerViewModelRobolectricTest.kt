@@ -30,8 +30,6 @@ import com.makd.afinity.data.models.media.AfinitySegmentType
 import com.makd.afinity.data.models.media.AfinitySourceType
 import com.makd.afinity.data.models.music.MusicPlaybackState
 import com.makd.afinity.data.models.player.PlayerEvent
-import com.makd.afinity.data.models.player.SeekStep
-import com.makd.afinity.data.models.player.SkipMode
 import com.makd.afinity.data.models.player.SleepTimerMode
 import com.makd.afinity.data.models.player.StreamDecision
 import com.makd.afinity.data.models.player.VideoQuality
@@ -139,16 +137,6 @@ class PlayerViewModelRobolectricTest {
             }
         val preferencesRepository: PreferencesRepository =
             mockk(relaxed = true) {
-                coEvery { getDefaultVideoZoomMode() } returns
-                    com.makd.afinity.data.models.player.VideoZoomMode.FIT
-                coEvery { getLogoAutoHide() } returns true
-                coEvery { getPauseScreenEnabled() } returns false
-                coEvery { getPauseScreenDelaySeconds() } returns 3
-                coEvery { getSeekBackStep() } returns SeekStep.TEN
-                coEvery { getSeekForwardStep() } returns SeekStep.TEN
-                coEvery { getChapterSkipGesture() } returns false
-                coEvery { getSwapGestureIndicators() } returns false
-                every { getPipBackgroundPlayFlow() } returns MutableStateFlow(false)
                 coEvery { getBufferSizeMb() } returns 32
                 coEvery { getPreferredAudioLanguage() } returns "eng"
                 coEvery { getPreferredSubtitleLanguage() } returns "eng"
@@ -157,8 +145,6 @@ class PlayerViewModelRobolectricTest {
                 coEvery { getNeverTranscode() } returns false
                 coEvery { getVideoQualityWifi() } returns VideoQuality.ORIGINAL.maxBitrate
                 coEvery { getVideoQualityCellular() } returns VideoQuality.ORIGINAL.maxBitrate
-                coEvery { getAutoPlay() } returns true
-                coEvery { getSegmentSkipMode(any()) } returns SkipMode.BUTTON
             }
         val playlistManager: PlaylistManager =
             mockk(relaxed = true) {
@@ -550,9 +536,6 @@ class PlayerViewModelRobolectricTest {
                         segmentsReady.complete(Unit)
                         listOf(intro, outro)
                     }
-                coEvery {
-                    h.preferencesRepository.getSegmentSkipMode(AfinitySegmentType.INTRO)
-                } returns SkipMode.BUTTON
 
                 val vm = h.createViewModel()
                 runCurrent()
@@ -586,7 +569,6 @@ class PlayerViewModelRobolectricTest {
 
                 assertTrue(vm.uiState.value.showSkipButton)
                 assertEquals(intro, vm.uiState.value.currentSegment)
-                assertFalse(vm.uiState.value.skipPromptIsAuto)
 
                 // Skip intro with undo support, then undo
                 vm.handlePlayerEvent(PlayerEvent.SkipSegment(intro, undoPositionMs = 5_000L))

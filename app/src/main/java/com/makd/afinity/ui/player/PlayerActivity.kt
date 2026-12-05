@@ -24,11 +24,9 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -41,14 +39,11 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import com.makd.afinity.R
 import com.makd.afinity.data.models.player.PlayerEvent
-import com.makd.afinity.data.repository.PreferencesRepository
-import com.makd.afinity.navigation.LocalShowRatings
-import com.makd.afinity.ui.components.LocalOriginalImages
+import com.makd.afinity.data.models.player.SeekStep
 import com.makd.afinity.ui.theme.AFinityTheme
 import com.makd.afinity.ui.utils.isTelevision
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.UUID
-import javax.inject.Inject
 import timber.log.Timber
 
 @UnstableApi
@@ -56,8 +51,6 @@ import timber.log.Timber
 class PlayerActivity : AppCompatActivity() {
 
     private val viewModel: PlayerViewModel by viewModels()
-
-    @Inject lateinit var preferencesRepository: PreferencesRepository
 
     private var wasPip: Boolean = false
 
@@ -130,18 +123,14 @@ class PlayerActivity : AppCompatActivity() {
                     ACTION_SEEK_BACK ->
                         if (canPipSeek()) {
                             viewModel.handlePlayerEvent(
-                                PlayerEvent.SeekRelative(
-                                    -viewModel.uiState.value.seekBackStep.millis,
-                                ),
+                                PlayerEvent.SeekRelative(-SeekStep.defaultBack.millis),
                             )
                         }
 
                     ACTION_SEEK_FORWARD ->
                         if (canPipSeek()) {
                             viewModel.handlePlayerEvent(
-                                PlayerEvent.SeekRelative(
-                                    viewModel.uiState.value.seekForwardStep.millis,
-                                ),
+                                PlayerEvent.SeekRelative(SeekStep.defaultForward.millis),
                             )
                         }
 
@@ -197,16 +186,6 @@ class PlayerActivity : AppCompatActivity() {
                 }
 
         setContent {
-            val themeModeFlow = remember { preferencesRepository.getThemeModeFlow() }
-            val dynamicColorsFlow = remember { preferencesRepository.getDynamicColorsFlow() }
-            val showRatingsFlow = remember { preferencesRepository.getShowRatingsFlow() }
-            val originalImagesFlow = remember { preferencesRepository.getOriginalImagesFlow() }
-            val themeMode by themeModeFlow.collectAsStateWithLifecycle(initialValue = "SYSTEM")
-            val dynamicColors by dynamicColorsFlow.collectAsStateWithLifecycle(initialValue = true)
-            val showRatings by showRatingsFlow.collectAsStateWithLifecycle(initialValue = true)
-            val originalImages by
-                originalImagesFlow.collectAsStateWithLifecycle(initialValue = false)
-
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
             LaunchedEffect(Unit) {
@@ -234,34 +213,29 @@ class PlayerActivity : AppCompatActivity() {
                     }
             }
 
-            AFinityTheme(themeMode = themeMode, dynamicColor = dynamicColors) {
-                CompositionLocalProvider(
-                    LocalShowRatings provides showRatings,
-                    LocalOriginalImages provides originalImages,
-                ) {
-                    playbackRequest?.let { request ->
-                        PlayerScreenWrapper(
-                            itemId = request.itemId,
-                            mediaSourceId = request.mediaSourceId,
-                            audioStreamIndex = request.audioStreamIndex,
-                            subtitleStreamIndex = request.subtitleStreamIndex,
-                            startPositionMs = request.startPositionMs,
-                            seasonId = request.seasonId,
-                            shuffle = request.shuffle,
-                            playlistId = request.playlistId,
-                            collectionId = request.collectionId,
-                            isLiveChannel = request.isLiveChannel,
-                            channelName = request.channelName,
-                            liveStreamUrl = request.liveStreamUrl,
-                            attachToCast = request.attachToCast,
-                            explicitStart = request.explicitStart,
-                            onBackPressed = { finish() },
-                            modifier =
-                                Modifier.fillMaxSize()
-                                    .onFocusChanged { playerUiHasFocus = it.hasFocus }
-                                    .focusGroup(),
-                        )
-                    }
+            AFinityTheme {
+                playbackRequest?.let { request ->
+                    PlayerScreenWrapper(
+                        itemId = request.itemId,
+                        mediaSourceId = request.mediaSourceId,
+                        audioStreamIndex = request.audioStreamIndex,
+                        subtitleStreamIndex = request.subtitleStreamIndex,
+                        startPositionMs = request.startPositionMs,
+                        seasonId = request.seasonId,
+                        shuffle = request.shuffle,
+                        playlistId = request.playlistId,
+                        collectionId = request.collectionId,
+                        isLiveChannel = request.isLiveChannel,
+                        channelName = request.channelName,
+                        liveStreamUrl = request.liveStreamUrl,
+                        attachToCast = request.attachToCast,
+                        explicitStart = request.explicitStart,
+                        onBackPressed = { finish() },
+                        modifier =
+                            Modifier.fillMaxSize()
+                                .onFocusChanged { playerUiHasFocus = it.hasFocus }
+                                .focusGroup(),
+                    )
                 }
             }
         }
@@ -327,8 +301,8 @@ class PlayerActivity : AppCompatActivity() {
                     playWhenReady = state.playWhenReady,
                     isEnded = viewModel.player.playbackState == Player.STATE_ENDED,
                     canSeek = canSeek,
-                    seekBackMs = state.seekBackStep.millis,
-                    seekForwardMs = state.seekForwardStep.millis,
+                    seekBackMs = SeekStep.defaultBack.millis,
+                    seekForwardMs = SeekStep.defaultForward.millis,
                     hasNext = playlist.hasNext,
                     hasPrevious = playlist.hasPrevious,
                 )
@@ -395,8 +369,8 @@ class PlayerActivity : AppCompatActivity() {
                 keyCode = event.keyCode,
                 showControls = state.showControls,
                 canSeek = canSeek,
-                seekBackMs = state.seekBackStep.millis,
-                seekForwardMs = state.seekForwardStep.millis,
+                seekBackMs = SeekStep.defaultBack.millis,
+                seekForwardMs = SeekStep.defaultForward.millis,
                 hasSkipPrompt = state.showSkipButton && state.currentSegment != null,
                 hasUndoSkip = state.undoSkipPositionMs != null,
                 sleepTimerExpired = state.sleepTimerExpired,
@@ -716,16 +690,8 @@ class PlayerActivity : AppCompatActivity() {
     override fun onStop() {
         super.onStop()
 
-        val powerManager = getSystemService(POWER_SERVICE) as android.os.PowerManager
-        val isScreenOn = powerManager.isInteractive
-
-        val allowBackground = viewModel.uiState.value.pipBackgroundPlay
-
         if (isInPictureInPictureMode) {
             wasPip = true
-            if (!isScreenOn && !allowBackground) {
-                viewModel.onPause()
-            }
         } else if (wasPip) {
             viewModel.stopPlayback()
             finish()
@@ -768,13 +734,12 @@ class PlayerActivity : AppCompatActivity() {
             return actions
         }
 
-        val state = viewModel.uiState.value
-        val seekBackTitle = getString(R.string.cd_rewind_seconds_fmt, state.seekBackStep.seconds)
+        val seekBackTitle = getString(R.string.cd_rewind_seconds_fmt, SeekStep.defaultBack.seconds)
         val seekForwardTitle =
-            getString(R.string.cd_forward_seconds_fmt, state.seekForwardStep.seconds)
+            getString(R.string.cd_forward_seconds_fmt, SeekStep.defaultForward.seconds)
         actions.add(
             RemoteAction(
-                Icon.createWithResource(this, state.seekBackStep.backIcon),
+                Icon.createWithResource(this, SeekStep.defaultBack.backIcon),
                 seekBackTitle,
                 seekBackTitle,
                 pipBroadcast(ACTION_SEEK_BACK, REQUEST_SEEK_BACK),
@@ -783,7 +748,7 @@ class PlayerActivity : AppCompatActivity() {
         actions.add(playPauseAction)
         actions.add(
             RemoteAction(
-                Icon.createWithResource(this, state.seekForwardStep.forwardIcon),
+                Icon.createWithResource(this, SeekStep.defaultForward.forwardIcon),
                 seekForwardTitle,
                 seekForwardTitle,
                 pipBroadcast(ACTION_SEEK_FORWARD, REQUEST_SEEK_FORWARD),

@@ -41,9 +41,7 @@ import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.ui.components.AfinityActionMenu
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.DetailMenuAction
-import com.makd.afinity.ui.components.episodeBlur
 import com.makd.afinity.ui.components.formatClockTicks
-import com.makd.afinity.ui.components.shouldBlurEpisode
 
 @Composable
 fun PlaylistVideoRow(
@@ -81,10 +79,7 @@ fun PlaylistVideoRow(
                 blurHash = item.images.primaryBlurHash,
                 targetWidth = 48.dp,
                 targetHeight = 48.dp,
-                modifier =
-                    Modifier.size(48.dp)
-                        .aspectRatio(1f)
-                        .episodeBlur(shouldBlurEpisode(item, imageUrl)),
+                modifier = Modifier.size(48.dp).aspectRatio(1f),
                 contentScale = ContentScale.Crop,
             )
         }

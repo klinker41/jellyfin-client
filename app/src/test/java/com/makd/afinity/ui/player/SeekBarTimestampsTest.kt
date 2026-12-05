@@ -38,7 +38,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import com.makd.afinity.R
 import com.makd.afinity.data.models.player.PlayerEvent
-import com.makd.afinity.data.models.player.SeekStep
 import com.makd.afinity.data.models.player.VideoQuality
 import com.makd.afinity.testutil.TestMediaFixtures
 import com.makd.afinity.ui.player.components.PlayerControls
@@ -49,7 +48,6 @@ import com.makd.afinity.ui.player.components.SeekBarTimeLabels
 import com.makd.afinity.ui.player.components.formatSeekBarTimeLabels
 import com.makd.afinity.ui.preview.PreviewData
 import com.makd.afinity.ui.preview.PreviewHost
-import com.makd.afinity.ui.theme.ThemeMode
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import io.mockk.every
 import io.mockk.mockk
@@ -140,8 +138,6 @@ class SeekBarTimestampsTest {
             showRemainingTime = showRemainingTime,
             isSeeking = isSeeking,
             seekPosition = seekPosition,
-            seekBackStep = SeekStep.TEN,
-            seekForwardStep = SeekStep.TEN,
             availableQualities = listOf(VideoQuality.ORIGINAL),
             videoQuality = VideoQuality.ORIGINAL,
             outputVideoWidth = 1920,
@@ -210,7 +206,7 @@ class SeekBarTimestampsTest {
             )
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 Box(modifier = Modifier.fillMaxSize().testTag("player_root")) {
                     PlayerControls(
                         uiState = defaultUiState(durationMs = 300_000L),
@@ -260,7 +256,7 @@ class SeekBarTimestampsTest {
             )
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 Box(modifier = Modifier.width(320.dp).height(640.dp).testTag("compact_root")) {
                     PlayerControls(
                         uiState = defaultUiState(durationMs = 8_130_000L),
@@ -319,7 +315,7 @@ class SeekBarTimestampsTest {
         val events = mutableListOf<PlayerEvent>()
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 PlayerControls(
                     uiState = uiState.value,
                     playbackProgress = progressState,
@@ -365,7 +361,7 @@ class SeekBarTimestampsTest {
             )
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 density = LocalDensity.current
                 PlayerControls(
                     uiState = defaultUiState(durationMs = 300_000L),
@@ -402,7 +398,7 @@ class SeekBarTimestampsTest {
             )
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 PlayerControls(
                     uiState = defaultUiState(isLiveChannel = true),
                     playbackProgress = progressState,
@@ -431,7 +427,7 @@ class SeekBarTimestampsTest {
             )
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 val inputModeManager = LocalInputModeManager.current
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
                 CompositionLocalProvider(LocalIsTelevision provides true) {

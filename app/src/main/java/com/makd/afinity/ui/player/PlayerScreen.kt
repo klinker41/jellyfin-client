@@ -1,8 +1,8 @@
 package com.makd.afinity.ui.player
 
+import android.graphics.Color as AndroidColor
 import android.graphics.Typeface
 import androidx.activity.compose.BackHandler
-import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,11 +30,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
-import androidx.media3.ui.SubtitleView
 import com.makd.afinity.data.models.livetv.LiveTvPlaybackInfo
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.player.PlayerEvent
-import com.makd.afinity.data.models.player.SubtitlePreferences
 import com.makd.afinity.ui.components.rememberCastChooserLauncher
 import com.makd.afinity.ui.player.cast.CastRemoteControllerScreen
 import com.makd.afinity.ui.player.components.BufferingIndicator
@@ -82,19 +80,6 @@ fun PlayerScreen(
     val playlistState by
         viewModel.playlistState.collectAsStateWithLifecycle(initialValue = PlaylistState())
     val playbackProgress = viewModel.playbackProgress.collectAsStateWithLifecycle()
-
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val preferencesRepository = remember {
-        dagger.hilt.android.EntryPointAccessors.fromApplication(
-                context.applicationContext,
-                com.makd.afinity.di.PreferencesEntryPoint::class.java,
-            )
-            .preferencesRepository()
-    }
-    val subtitlePrefsFlow =
-        remember(preferencesRepository) { preferencesRepository.getSubtitlePreferencesFlow() }
-    val subtitlePrefs by
-        subtitlePrefsFlow.collectAsStateWithLifecycle(initialValue = SubtitlePreferences.DEFAULT)
     var seekOriginTime by remember { mutableLongStateOf(0L) }
     var dragStartVolume by remember { mutableIntStateOf(-1) }
     val doubleTapSeekFeedback = rememberDoubleTapSeekFeedbackState()
@@ -207,9 +192,9 @@ fun PlayerScreen(
         } else {
             GestureHandler(
                 isSeekEnabled = !uiState.isPlayingIntro,
-                isSwipeSeekEnabled = uiState.seekGestureEnabled,
-                isBrightnessEnabled = uiState.brightnessGestureEnabled,
-                isVolumeEnabled = uiState.volumeGestureEnabled,
+                isSwipeSeekEnabled = true,
+                isBrightnessEnabled = true,
+                isVolumeEnabled = true,
                 onSingleTap = { viewModel.onSingleTap() },
                 onDoubleTap = { isForward, xFraction, offset ->
                     val step =
@@ -284,13 +269,23 @@ fun PlayerScreen(
                                     subtitleView?.apply {
                                         setApplyEmbeddedStyles(false)
                                         setApplyEmbeddedFontSizes(false)
+                                        setStyle(
+                                            CaptionStyleCompat(
+                                                AndroidColor.WHITE,
+                                                AndroidColor.TRANSPARENT,
+                                                AndroidColor.TRANSPARENT,
+                                                CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW,
+                                                AndroidColor.BLACK,
+                                                Typeface.SANS_SERIF,
+                                            ),
+                                        )
+                                        setFractionalTextSize(0.0625f)
                                     }
                                     this.player = exoPlayer
                                 }
                             },
                             update = { view ->
                                 view.resizeMode = uiState.videoZoomMode.toExoPlayerResizeMode()
-                                view.subtitleView?.applySubtitleStyle(subtitlePrefs)
                             },
                             modifier = Modifier.fillMaxSize(),
                         )
@@ -380,27 +375,4 @@ fun PlayerScreen(
     ScreenBrightnessController(brightness = uiState.brightnessLevel)
     KeepScreenOn(keepOn = uiState.isPlaying)
     PlayerSystemBarsController(isControlsVisible = uiState.showControls)
-}
-
-@OptIn(UnstableApi::class)
-private fun SubtitleView.applySubtitleStyle(subtitlePrefs: SubtitlePreferences) {
-    val baseTypeface = Typeface.SANS_SERIF
-    val typeface =
-        if (subtitlePrefs.bold) {
-            Typeface.create(baseTypeface, Typeface.BOLD)
-        } else {
-            baseTypeface
-        }
-
-    val customStyle =
-        CaptionStyleCompat(
-            subtitlePrefs.textColor,
-            android.graphics.Color.TRANSPARENT,
-            subtitlePrefs.windowColor,
-            subtitlePrefs.outlineStyle.toExoPlayerEdgeType(),
-            subtitlePrefs.outlineColor,
-            typeface,
-        )
-    setStyle(customStyle)
-    setFractionalTextSize(subtitlePrefs.toExoPlayerFractionalSize())
 }

@@ -51,8 +51,6 @@ import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.makd.afinity.R
-import com.makd.afinity.data.models.common.DetailLayout
-import com.makd.afinity.data.models.common.EpisodeLayout
 import com.makd.afinity.data.models.download.DownloadInfo
 import com.makd.afinity.data.models.media.AfinityBoxSet
 import com.makd.afinity.data.models.media.AfinityEpisode
@@ -98,7 +96,6 @@ import com.makd.afinity.ui.item.components.seriesDetailItems
 import com.makd.afinity.ui.item.components.shared.ActionButtonsRow
 import com.makd.afinity.ui.item.components.shared.AdminAction
 import com.makd.afinity.ui.item.components.shared.DetailPrimaryButton
-import com.makd.afinity.ui.item.components.shared.LocalDetailLayout
 import com.makd.afinity.ui.item.components.shared.MediaLogoHeader
 import com.makd.afinity.ui.item.components.shared.MediaSourceOption
 import com.makd.afinity.ui.item.components.shared.MetadataRow
@@ -141,7 +138,6 @@ fun ItemDetailScreen(
         onShowSnackbar(message)
     },
     viewModel: ItemDetailViewModel = hiltViewModel(),
-    episodeLayout: EpisodeLayout = EpisodeLayout.HORIZONTAL,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val selectedEpisode by viewModel.selectedEpisode.collectAsStateWithLifecycle()
@@ -161,7 +157,6 @@ fun ItemDetailScreen(
     var showEpisodeRefreshDialog by remember { mutableStateOf(false) }
     var showEpisodeDeleteDialog by remember { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
-    val detailLayout = LocalDetailLayout.current
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -256,8 +251,6 @@ fun ItemDetailScreen(
                 uiState.item != null -> {
                     ReportDrawnAfterFirstFrame()
                     ItemDetailContent(
-                        detailLayout = detailLayout,
-                        episodeLayoutPreference = episodeLayout,
                         item = uiState.item!!,
                         hasPlayableItems = uiState.hasPlayableItems,
                         canPlayCollection = uiState.canPlayCollection,
@@ -502,8 +495,6 @@ fun ItemDetailScreen(
 
 @Composable
 private fun ItemDetailContent(
-    detailLayout: DetailLayout,
-    episodeLayoutPreference: EpisodeLayout,
     item: AfinityItem,
     hasPlayableItems: Boolean,
     canPlayCollection: Boolean,
@@ -602,8 +593,6 @@ private fun ItemDetailContent(
             onCollectionCreated = onCollectionCreated,
             viewModel = viewModel,
             widthSizeClass = widthSizeClass,
-            detailLayout = detailLayout,
-            episodeLayoutPreference = episodeLayoutPreference,
             lazyListState = lazyListState,
         )
     } else {
@@ -654,8 +643,6 @@ private fun ItemDetailContent(
             onCollectionCreated = onCollectionCreated,
             viewModel = viewModel,
             widthSizeClass = widthSizeClass,
-            detailLayout = detailLayout,
-            episodeLayoutPreference = episodeLayoutPreference,
             lazyListState = lazyListState,
         )
     }
@@ -709,8 +696,6 @@ private fun LandscapeItemDetailContent(
     onCollectionCreated: (collectionId: String, message: String) -> Unit,
     viewModel: ItemDetailViewModel,
     widthSizeClass: WindowWidthSizeClass,
-    detailLayout: DetailLayout,
-    episodeLayoutPreference: EpisodeLayout,
     lazyListState: LazyListState = rememberLazyListState(),
 ) {
     val context = LocalContext.current
@@ -726,9 +711,6 @@ private fun LandscapeItemDetailContent(
             collectionDialog = it
         }
     val mediaSourceOptions = rememberMediaSourceOptions(item)
-    val episodeLayout =
-        if (detailLayout == DetailLayout.MODERN) EpisodeLayout.VERTICAL else episodeLayoutPreference
-    val isModernSeason = detailLayout == DetailLayout.MODERN && item is AfinitySeason
     val lazyEpisodeItems = episodesPagingData?.collectAsLazyPagingItems()
 
     LaunchedEffect(mediaSourceOptions) {
@@ -749,7 +731,7 @@ private fun LandscapeItemDetailContent(
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     MediaLogoHeader(item = item, isLandscape = true)
 
-                    if (isModernSeason) {
+                    if (item is AfinitySeason) {
                         ModernSeasonTitle(
                             season = item,
                             isLandscape = true,
@@ -765,7 +747,7 @@ private fun LandscapeItemDetailContent(
                             versionPositions[selectedMediaSource?.id] ?: item.playbackPositionTicks,
                     )
 
-                    if (detailLayout == DetailLayout.MODERN && LocalShowRatings.current) {
+                    if (LocalShowRatings.current) {
                         RatingChipsRow(item = item)
                     }
 
@@ -927,7 +909,6 @@ private fun LandscapeItemDetailContent(
                 baseUrl = baseUrl,
                 specialFeatures = specialFeatures,
                 lazyEpisodeItems = lazyEpisodeItems,
-                episodeLayout = episodeLayout,
                 movieParts = movieParts,
                 selectedSourceId = selectedMediaSource?.id,
                 onPlayClick = onPlayClick,
@@ -942,7 +923,6 @@ private fun LandscapeItemDetailContent(
                 context = context,
                 widthSizeClass = widthSizeClass,
                 horizontalPadding = DetailGutter,
-                detailLayout = detailLayout,
                 showExternalLinks = !isOffline || hasInternet,
             )
         },
@@ -997,8 +977,6 @@ private fun PortraitItemDetailContent(
     onCollectionCreated: (collectionId: String, message: String) -> Unit,
     viewModel: ItemDetailViewModel,
     widthSizeClass: WindowWidthSizeClass,
-    detailLayout: DetailLayout,
-    episodeLayoutPreference: EpisodeLayout,
     lazyListState: LazyListState = rememberLazyListState(),
 ) {
     val context = LocalContext.current
@@ -1014,9 +992,6 @@ private fun PortraitItemDetailContent(
             collectionDialog = it
         }
     val mediaSourceOptions = rememberMediaSourceOptions(item)
-    val episodeLayout =
-        if (detailLayout == DetailLayout.MODERN) EpisodeLayout.VERTICAL else episodeLayoutPreference
-    val isModernSeason = detailLayout == DetailLayout.MODERN && item is AfinitySeason
     val lazyEpisodeItems = episodesPagingData?.collectAsLazyPagingItems()
 
     LaunchedEffect(mediaSourceOptions) {
@@ -1036,7 +1011,7 @@ private fun PortraitItemDetailContent(
         header = {
             MediaLogoHeader(item = item, isLandscape = false)
 
-            if (isModernSeason) {
+            if (item is AfinitySeason) {
                 ModernSeasonTitle(
                     season = item,
                     isLandscape = false,
@@ -1052,7 +1027,7 @@ private fun PortraitItemDetailContent(
                     versionPositions[selectedMediaSource?.id] ?: item.playbackPositionTicks,
             )
 
-            if (detailLayout == DetailLayout.MODERN && LocalShowRatings.current) {
+            if (LocalShowRatings.current) {
                 RatingChipsRow(item = item)
             }
 
@@ -1196,7 +1171,6 @@ private fun PortraitItemDetailContent(
                 baseUrl = baseUrl,
                 specialFeatures = specialFeatures,
                 lazyEpisodeItems = lazyEpisodeItems,
-                episodeLayout = episodeLayout,
                 movieParts = movieParts,
                 selectedSourceId = selectedMediaSource?.id,
                 onPlayClick = onPlayClick,
@@ -1211,7 +1185,6 @@ private fun PortraitItemDetailContent(
                 context = context,
                 widthSizeClass = widthSizeClass,
                 horizontalPadding = DetailGutter,
-                detailLayout = detailLayout,
                 showExternalLinks = !isOffline || hasInternet,
             )
         },
@@ -1275,7 +1248,6 @@ private fun LazyListScope.typeSpecificItems(
     baseUrl: String,
     specialFeatures: List<AfinityItem>,
     lazyEpisodeItems: LazyPagingItems<AfinityEpisode>?,
-    episodeLayout: EpisodeLayout,
     movieParts: List<AfinityItem>,
     selectedSourceId: String?,
     onPlayClick: (AfinityItem, PlaybackSelection?) -> Unit,
@@ -1290,7 +1262,6 @@ private fun LazyListScope.typeSpecificItems(
     context: Context,
     widthSizeClass: WindowWidthSizeClass,
     horizontalPadding: Dp,
-    detailLayout: DetailLayout,
     showExternalLinks: Boolean,
 ) {
     when (item) {
@@ -1340,14 +1311,12 @@ private fun LazyListScope.typeSpecificItems(
                 onPersonClick = onPersonClick,
                 widthSizeClass = widthSizeClass,
                 horizontalPadding = horizontalPadding,
-                detailLayout = detailLayout,
                 showExternalLinks = showExternalLinks,
             )
         is AfinitySeason ->
             seasonDetailItems(
                 season = item,
                 lazyEpisodeItems = lazyEpisodeItems,
-                episodeLayout = episodeLayout,
                 specialFeatures = specialFeatures,
                 containingBoxSets = containingBoxSets,
                 onEpisodeClick = { ep -> viewModel.selectEpisode(ep) },
@@ -1356,7 +1325,6 @@ private fun LazyListScope.typeSpecificItems(
                 onPersonClick = onPersonClick,
                 widthSizeClass = widthSizeClass,
                 horizontalPadding = horizontalPadding,
-                detailLayout = detailLayout,
                 showExternalLinks = showExternalLinks,
             )
         is AfinityMovie ->
@@ -1373,7 +1341,6 @@ private fun LazyListScope.typeSpecificItems(
                 onPersonClick = onPersonClick,
                 widthSizeClass = widthSizeClass,
                 horizontalPadding = horizontalPadding,
-                detailLayout = detailLayout,
                 selectedSourceId = selectedSourceId,
                 showExternalLinks = showExternalLinks,
             )
@@ -1392,7 +1359,6 @@ private fun LazyListScope.typeSpecificItems(
                 onMusicAlbumClick = onMusicAlbumClick,
                 widthSizeClass = widthSizeClass,
                 horizontalPadding = horizontalPadding,
-                detailLayout = detailLayout,
                 selectedSourceId = selectedSourceId,
                 showExternalLinks = showExternalLinks,
             )
@@ -1411,7 +1377,6 @@ private fun LazyListScope.typeSpecificItems(
                 onRetry = { viewModel.retryBoxSetItems() },
                 widthSizeClass = widthSizeClass,
                 horizontalPadding = horizontalPadding,
-                detailLayout = detailLayout,
             )
 
         else -> Unit

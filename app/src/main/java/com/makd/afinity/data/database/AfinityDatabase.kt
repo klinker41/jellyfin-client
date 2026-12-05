@@ -5,12 +5,9 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.makd.afinity.data.database.dao.BookAnnotationDao
 import com.makd.afinity.data.database.dao.BookDao
-import com.makd.afinity.data.database.dao.CustomHomeSectionDao
 import com.makd.afinity.data.database.dao.DeletedItemDao
 import com.makd.afinity.data.database.dao.EpisodeDao
-import com.makd.afinity.data.database.dao.GenreCacheDao
 import com.makd.afinity.data.database.dao.HomeCacheDao
-import com.makd.afinity.data.database.dao.HomeLayoutPreferenceDao
 import com.makd.afinity.data.database.dao.JellyfinStatsDao
 import com.makd.afinity.data.database.dao.MediaStreamDao
 import com.makd.afinity.data.database.dao.MovieDao
@@ -19,7 +16,6 @@ import com.makd.afinity.data.database.dao.MusicLyricsDao
 import com.makd.afinity.data.database.dao.MusicQueueDao
 import com.makd.afinity.data.database.dao.MusicTrackDao
 import com.makd.afinity.data.database.dao.OfflinePlayDao
-import com.makd.afinity.data.database.dao.PersonSectionDao
 import com.makd.afinity.data.database.dao.SeasonDao
 import com.makd.afinity.data.database.dao.ServerAddressDao
 import com.makd.afinity.data.database.dao.ServerAddressMemoryDao
@@ -28,7 +24,6 @@ import com.makd.afinity.data.database.dao.ServerDatabaseDao
 import com.makd.afinity.data.database.dao.ServerStorageDao
 import com.makd.afinity.data.database.dao.ShowDao
 import com.makd.afinity.data.database.dao.SourceDao
-import com.makd.afinity.data.database.dao.TopPeopleDao
 import com.makd.afinity.data.database.dao.UserDao
 import com.makd.afinity.data.database.dao.UserDataDao
 import com.makd.afinity.data.database.dao.VideoDao
@@ -45,24 +40,16 @@ import com.makd.afinity.data.database.entities.AfinitySourceDto
 import com.makd.afinity.data.database.entities.AfinityTrickplayInfoDto
 import com.makd.afinity.data.database.entities.AfinityVideoDto
 import com.makd.afinity.data.database.entities.BookAnnotationEntity
-import com.makd.afinity.data.database.entities.CustomHomeSectionEntity
 import com.makd.afinity.data.database.entities.DeletedItemEntity
 import com.makd.afinity.data.database.entities.DownloadDto
-import com.makd.afinity.data.database.entities.GenreCacheEntity
-import com.makd.afinity.data.database.entities.GenreMovieCacheEntity
-import com.makd.afinity.data.database.entities.GenreShowCacheEntity
 import com.makd.afinity.data.database.entities.HomeCacheEntity
-import com.makd.afinity.data.database.entities.HomeLayoutPreferenceEntity
 import com.makd.afinity.data.database.entities.JellyfinStatsCacheEntity
 import com.makd.afinity.data.database.entities.MusicAlbumEntity
 import com.makd.afinity.data.database.entities.MusicLyricsEntity
 import com.makd.afinity.data.database.entities.MusicQueueEntity
 import com.makd.afinity.data.database.entities.MusicTrackEntity
 import com.makd.afinity.data.database.entities.OfflinePlayEntity
-import com.makd.afinity.data.database.entities.PersonSectionCacheEntity
 import com.makd.afinity.data.database.entities.ServerStorageCacheEntity
-import com.makd.afinity.data.database.entities.ShowGenreCacheEntity
-import com.makd.afinity.data.database.entities.TopPeopleCacheEntity
 import com.makd.afinity.data.models.server.Server
 import com.makd.afinity.data.models.server.ServerAddress
 import com.makd.afinity.data.models.server.ServerAddressMemory
@@ -78,12 +65,6 @@ const val AFINITY_DB_VERSION = 94
             ServerAddress::class,
             ServerAddressMemory::class,
             User::class,
-            GenreCacheEntity::class,
-            GenreMovieCacheEntity::class,
-            ShowGenreCacheEntity::class,
-            GenreShowCacheEntity::class,
-            TopPeopleCacheEntity::class,
-            PersonSectionCacheEntity::class,
             AfinityMovieDto::class,
             AfinityShowDto::class,
             AfinitySeasonDto::class,
@@ -100,8 +81,6 @@ const val AFINITY_DB_VERSION = 94
             MusicAlbumEntity::class,
             MusicLyricsEntity::class,
             HomeCacheEntity::class,
-            CustomHomeSectionEntity::class,
-            HomeLayoutPreferenceEntity::class,
             DeletedItemEntity::class,
             ServerStorageCacheEntity::class,
             OfflinePlayEntity::class,
@@ -141,12 +120,6 @@ abstract class AfinityDatabase : RoomDatabase() {
 
     abstract fun serverDatabaseDao(): ServerDatabaseDao
 
-    abstract fun genreCacheDao(): GenreCacheDao
-
-    abstract fun topPeopleDao(): TopPeopleDao
-
-    abstract fun personSectionDao(): PersonSectionDao
-
     abstract fun jellyfinStatsDao(): JellyfinStatsDao
 
     abstract fun serverStorageDao(): ServerStorageDao
@@ -160,10 +133,6 @@ abstract class AfinityDatabase : RoomDatabase() {
     abstract fun musicLyricsDao(): MusicLyricsDao
 
     abstract fun homeCacheDao(): HomeCacheDao
-
-    abstract fun customHomeSectionDao(): CustomHomeSectionDao
-
-    abstract fun homeLayoutPreferenceDao(): HomeLayoutPreferenceDao
 
     abstract fun deletedItemDao(): DeletedItemDao
 

@@ -25,7 +25,6 @@ import com.makd.afinity.testutil.TestMediaFixtures.testEpisode
 import com.makd.afinity.testutil.TestMediaFixtures.testMovie
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
 import com.makd.afinity.ui.components.CardRow
-import com.makd.afinity.ui.home.components.ItemsRowSection
 import com.makd.afinity.ui.home.components.NextUpSection
 import com.makd.afinity.ui.home.components.OptimizedContinueWatchingSection
 import com.makd.afinity.ui.home.components.OptimizedLatestMoviesSection
@@ -111,17 +110,17 @@ class HomeSectionEdgeToEdgeRobolectricTest {
     }
 
     @Test
-    fun `ItemsRowSection header stays inset while row scrolls edge to edge`() {
+    fun `OptimizedLatestMoviesSection custom title header stays inset while row scrolls edge to edge`() {
         val movies = (1..8).map { testMovie(id = testUuid(it), name = "Movie $it") }
         assertHomeSectionEdgeToEdge(
             headerText = "Sci-Fi Essentials",
             firstCardText = "Movie 1",
         ) {
-            ItemsRowSection(
+            OptimizedLatestMoviesSection(
                 title = "Sci-Fi Essentials",
                 items = movies,
-                sectionKey = "scifi",
                 onItemClick = {},
+                widthSizeClass = WindowWidthSizeClass.Compact,
             )
         }
     }

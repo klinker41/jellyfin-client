@@ -6,7 +6,6 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.PagingSource
 import com.makd.afinity.data.manager.SessionManager
-import com.makd.afinity.data.models.GenreType
 import com.makd.afinity.data.models.common.CollectionType
 import com.makd.afinity.data.models.common.SortBy
 import com.makd.afinity.data.models.extensions.toAfinityAlbum
@@ -38,7 +37,6 @@ import com.makd.afinity.data.models.media.AfinityStudio
 import com.makd.afinity.data.models.media.AfinityUserDataOwner
 import com.makd.afinity.data.models.media.AfinityVideo
 import com.makd.afinity.data.models.media.BookLibraryComposition
-import com.makd.afinity.data.models.media.ContinueWatchingOrder
 import com.makd.afinity.data.models.media.ItemFilterCriteria
 import com.makd.afinity.data.models.media.LibraryFilterOptions
 import com.makd.afinity.data.models.media.LibraryFilters
@@ -131,20 +129,9 @@ private val RESUMABLE_ITEM_TYPES =
 
 private val CARD_IMAGE_TYPES = listOf(ImageType.PRIMARY, ImageType.BACKDROP, ImageType.THUMB)
 
-private const val PLAYED_EPISODES_PAGE_SIZE = 100
-
 private const val CONTINUE_READING_LIMIT = 12
 
 private const val AUDIOBOOK_PAGE_SIZE = 500
-
-private const val PLAYED_EPISODES_MAX_PAGES = 3
-
-private class PlayedEpisodesPage(
-    val seriesPlayedAt: Map<UUID, LocalDateTime>,
-    val cursor: PlayedEpisodesCursor?,
-)
-
-private class PlayedEpisodesCursor(val floor: LocalDateTime, val nextIndex: Int)
 
 @Singleton
 class JellyfinMediaRepository
@@ -200,13 +187,6 @@ constructor(
         cache: MutableStateFlow<List<AfinityItem>>,
         updatedItem: AfinityItem,
     ) {
-        if (
-            cache == _continueWatching &&
-                updatedItem.playbackPositionTicks > 0 &&
-                !updatedItem.played
-        ) {
-            _continueWatchingOrder.update { it.copy(resumedAt = it.resumedAt - updatedItem.id) }
-        }
         cache.update { currentList ->
             val newList = currentList.toMutableList()
             val existingIndex = newList.indexOfFirst { it.id == updatedItem.id }
@@ -521,21 +501,13 @@ constructor(
                     response.content.items.mapNotNull { baseItemDto ->
                         baseItemDto.toAfinityItem(getBaseUrl())
                     }
-                val resumedAt =
-                    response.content.items
-                        .mapNotNull { baseItemDto ->
-                            baseItemDto.userData?.lastPlayedDate?.let { baseItemDto.id to it }
-                        }
-                        .toMap()
 
                 if (currentSessionKey() != sessionKeyAtStart) {
                     Timber.d("Session changed during continue watching refresh — discarding")
                     return@withContext
                 }
-                _continueWatchingOrder.update { it.copy(resumedAt = resumedAt) }
                 _continueWatching.value = continueWatchingItems
                 Timber.d("Full refresh of continue watching cache completed")
-                extendSeriesPlayedDates()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -550,38 +522,20 @@ constructor(
                 val sessionKeyAtStart = currentSessionKey() ?: return@withContext
                 val apiClient = sessionManager.getCurrentApiClient() ?: return@withContext
                 val userId = getCurrentUserId() ?: return@withContext
-                val showApi = ShowApi(apiClient)
-                val mergeWithContinueWatching =
-                    preferencesRepository.getMergeContinueWatchingNextUp()
-                val maxDays = preferencesRepository.getNextUpMaxDays()
-                val (response, playedEpisodes) =
-                    coroutineScope {
-                        val nextUpDeferred = async {
-                            showApi.getNextUp(
-                                userId = userId,
-                                limit = 16,
-                                fields = FieldSets.CACHE_NEXT_UP,
-                                enableImages = true,
-                                enableUserData = true,
-                                nextUpDateCutoff =
-                                    maxDays
-                                        .takeIf { it > 0 }
-                                        ?.let { LocalDateTime.now().minusDays(it.toLong()) },
-                                enableResumable = false,
-                                enableRewatching = false,
-                                enableTotalRecordCount = false,
-                                imageTypeLimit = 1,
-                                enableImageTypes = CARD_IMAGE_TYPES,
-                            )
-                        }
-                        val playedEpisodesDeferred =
-                            if (mergeWithContinueWatching) {
-                                async { fetchPlayedEpisodesPage(apiClient, userId, 0) }
-                            } else {
-                                null
-                            }
-                        nextUpDeferred.await() to playedEpisodesDeferred?.await()
-                    }
+                val response =
+                    ShowApi(apiClient)
+                        .getNextUp(
+                            userId = userId,
+                            limit = 16,
+                            fields = FieldSets.CACHE_NEXT_UP,
+                            enableImages = true,
+                            enableUserData = true,
+                            enableResumable = false,
+                            enableRewatching = false,
+                            enableTotalRecordCount = false,
+                            imageTypeLimit = 1,
+                            enableImageTypes = CARD_IMAGE_TYPES,
+                        )
 
                 val nextUpEpisodes =
                     response.content.items.mapNotNull { baseItemDto ->
@@ -592,101 +546,12 @@ constructor(
                     Timber.d("Session changed during next up refresh — discarding")
                     return@withContext
                 }
-                if (!mergeWithContinueWatching) {
-                    playedEpisodesCursor = null
-                    _continueWatchingOrder.update { it.copy(seriesPlayedAt = emptyMap()) }
-                } else if (playedEpisodes != null) {
-                    playedEpisodesCursor = playedEpisodes.cursor
-                    _continueWatchingOrder.update {
-                        it.copy(seriesPlayedAt = playedEpisodes.seriesPlayedAt)
-                    }
-                }
                 _nextUp.value = nextUpEpisodes
                 Timber.d("Full refresh of next up cache completed")
-                extendSeriesPlayedDates()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to refresh next up cache")
-            }
-        }
-    }
-
-    private suspend fun fetchPlayedEpisodesPage(
-        apiClient: ApiClient,
-        userId: UUID,
-        startIndex: Int,
-    ): PlayedEpisodesPage? =
-        try {
-            val episodes =
-                LibraryApi(apiClient)
-                    .getItems(
-                        userId = userId,
-                        includeItemTypes = listOf(BaseItemKind.EPISODE),
-                        filters = listOf(ItemFilter.IS_PLAYED),
-                        recursive = true,
-                        sortBy = listOf(ItemSortBy.DATE_PLAYED),
-                        sortOrder = listOf(SortOrder.DESCENDING),
-                        startIndex = startIndex,
-                        limit = PLAYED_EPISODES_PAGE_SIZE,
-                        fields = emptyList(),
-                        enableImages = false,
-                        enableUserData = true,
-                        enableTotalRecordCount = false,
-                    )
-                    .content
-                    .items
-
-            val seriesPlayedAt = mutableMapOf<UUID, LocalDateTime>()
-            var floor: LocalDateTime? = null
-            episodes.forEach { episode ->
-                val playedAt = episode.userData?.lastPlayedDate ?: return@forEach
-                floor = playedAt
-                episode.seriesId?.let { seriesPlayedAt.putIfAbsent(it, playedAt) }
-            }
-            val oldestPlayedAt = floor
-            PlayedEpisodesPage(
-                seriesPlayedAt = seriesPlayedAt,
-                cursor =
-                    if (episodes.size == PLAYED_EPISODES_PAGE_SIZE && oldestPlayedAt != null) {
-                        PlayedEpisodesCursor(
-                            floor = oldestPlayedAt,
-                            nextIndex = startIndex + PLAYED_EPISODES_PAGE_SIZE,
-                        )
-                    } else {
-                        null
-                    },
-            )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.w(e, "Failed to load recently played episodes")
-            null
-        }
-
-    private suspend fun extendSeriesPlayedDates() {
-        playedEpisodesMutex.withLock {
-            while (true) {
-                val cursor = playedEpisodesCursor ?: return
-                if (cursor.nextIndex >= PLAYED_EPISODES_PAGE_SIZE * PLAYED_EPISODES_MAX_PAGES) {
-                    return
-                }
-                val order = _continueWatchingOrder.value
-                val oldestResumedAt = order.resumedAt.values.minOrNull() ?: return
-                if (cursor.floor <= oldestResumedAt) return
-                if (_nextUp.value.all { it.seriesId in order.seriesPlayedAt }) return
-
-                val sessionKeyAtStart = currentSessionKey() ?: return
-                val apiClient = sessionManager.getCurrentApiClient() ?: return
-                val userId = getCurrentUserId() ?: return
-                val page = fetchPlayedEpisodesPage(apiClient, userId, cursor.nextIndex) ?: return
-                if (currentSessionKey() != sessionKeyAtStart || playedEpisodesCursor !== cursor) {
-                    return
-                }
-                playedEpisodesCursor = page.cursor
-                _continueWatchingOrder.update {
-                    it.copy(seriesPlayedAt = page.seriesPlayedAt + it.seriesPlayedAt)
-                }
             }
         }
     }
@@ -764,8 +629,6 @@ constructor(
         _continueListening.value = emptyList()
         _continueListeningPodcasts.value = emptyList()
         _nextUp.value = emptyList()
-        playedEpisodesCursor = null
-        _continueWatchingOrder.value = ContinueWatchingOrder()
     }
 
     override fun removeItemFromCache(itemId: String) {
@@ -805,13 +668,6 @@ constructor(
 
     private val _nextUp = MutableStateFlow<List<AfinityEpisode>>(emptyList())
     override val nextUp: Flow<List<AfinityEpisode>> = _nextUp.asStateFlow()
-
-    private val _continueWatchingOrder = MutableStateFlow(ContinueWatchingOrder())
-    override val continueWatchingOrder: Flow<ContinueWatchingOrder> =
-        _continueWatchingOrder.asStateFlow()
-
-    private val playedEpisodesMutex = Mutex()
-    @Volatile private var playedEpisodesCursor: PlayedEpisodesCursor? = null
 
     private fun getCurrentUserId(): UUID? = sessionManager.currentSession.value?.userId
 
@@ -1776,62 +1632,6 @@ constructor(
                 .content
                 .items
                 .map { baseItem -> baseItem.toAfinityShow(getBaseUrl()) }
-        }
-
-    override suspend fun getTopRatedByGenre(
-        genre: String,
-        type: GenreType,
-        limit: Int,
-    ): List<AfinityItem> =
-        apiCall(emptyList(), "Failed to get top-rated items for genre: $genre") { apiClient, userId
-            ->
-            val includeTypes =
-                when (type) {
-                    GenreType.MOVIE -> listOf(BaseItemKind.MOVIE)
-                    GenreType.SHOW -> listOf(BaseItemKind.SERIES)
-                }
-            LibraryApi(apiClient)
-                .getItems(
-                    userId = userId,
-                    includeItemTypes = includeTypes,
-                    recursive = true,
-                    genres = listOf(genre),
-                    limit = limit,
-                    sortBy = listOf(ItemSortBy.COMMUNITY_RATING),
-                    sortOrder = listOf(SortOrder.DESCENDING),
-                    imageTypes = listOf(ImageType.BACKDROP),
-                    fields = FieldSets.MEDIA_ITEM_CARDS,
-                    enableImages = true,
-                    enableUserData = true,
-                    enableTotalRecordCount = false,
-                )
-                .content
-                .items
-                .mapNotNull { it.toAfinityItem(getBaseUrl()) }
-        }
-
-    override suspend fun getTopRatedByStudio(studioName: String, limit: Int): List<AfinityItem> =
-        apiCall(emptyList(), "Failed to get top-rated items for studio: $studioName") {
-            apiClient,
-            userId ->
-            LibraryApi(apiClient)
-                .getItems(
-                    userId = userId,
-                    includeItemTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES),
-                    recursive = true,
-                    studios = listOf(studioName),
-                    limit = limit,
-                    sortBy = listOf(ItemSortBy.COMMUNITY_RATING),
-                    sortOrder = listOf(SortOrder.DESCENDING),
-                    imageTypes = listOf(ImageType.BACKDROP),
-                    fields = FieldSets.MEDIA_ITEM_CARDS,
-                    enableImages = true,
-                    enableUserData = true,
-                    enableTotalRecordCount = false,
-                )
-                .content
-                .items
-                .mapNotNull { it.toAfinityItem(getBaseUrl()) }
         }
 
     override suspend fun getShows(

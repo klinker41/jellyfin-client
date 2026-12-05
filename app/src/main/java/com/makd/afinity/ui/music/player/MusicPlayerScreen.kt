@@ -488,7 +488,6 @@ private fun SharedTransitionScope.MusicSwipeableCover(
     style: AudioCoverStyle,
     animatedVisibilityScope: AnimatedVisibilityScope,
 ) {
-    val swipeEnabled by viewModel.swipeToSkipEnabled.collectAsStateWithLifecycle()
     val queue by viewModel.queue.collectAsStateWithLifecycle()
     val currentIndex by viewModel.currentIndex.collectAsStateWithLifecycle()
 
@@ -503,7 +502,7 @@ private fun SharedTransitionScope.MusicSwipeableCover(
 
     SwipeableCover(
         current = SwipeCoverItem(currentIndex, MusicCoverImage(coverUrl, coverBlurHash)),
-        enabled = swipeEnabled,
+        enabled = true,
         hasPrevious = isMusicCasting || previousIndex != null,
         hasNext = isMusicCasting || nextIndex != null,
         onPrevious = viewModel::skipToPreviousTrack,

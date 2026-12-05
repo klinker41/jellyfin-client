@@ -4,10 +4,6 @@ import android.os.Parcelable
 import kotlinx.parcelize.Parcelize
 
 sealed interface SettingsPaneDestination : Parcelable {
-    @Parcelize data object Appearance : SettingsPaneDestination
-
-    @Parcelize data object CustomSections : SettingsPaneDestination
-
     @Parcelize data object Player : SettingsPaneDestination
 
     @Parcelize data object Downloads : SettingsPaneDestination

@@ -85,13 +85,11 @@ import androidx.test.core.app.ApplicationProvider
 import com.makd.afinity.R
 import com.makd.afinity.data.manager.Connectivity
 import com.makd.afinity.data.manager.OfflineModeManager
-import com.makd.afinity.data.models.HomeRow
-import com.makd.afinity.data.models.common.HeroStyle
 import com.makd.afinity.data.models.media.AfinityImages
 import com.makd.afinity.data.models.server.ConnectionType
+import com.makd.afinity.data.repository.PlaybackRow
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.server.ServerRepository
-import com.makd.afinity.navigation.LocalHeroStyle
 import com.makd.afinity.tvlauncher.ui.TvLauncherTopBarActionsContent
 import com.makd.afinity.ui.home.HERO_CAROUSEL_ROW_KEY
 import com.makd.afinity.ui.home.HomeTvFocusTarget
@@ -112,7 +110,6 @@ import com.makd.afinity.ui.preview.PreviewHost
 import com.makd.afinity.ui.settings.SessionSwitcherState
 import com.makd.afinity.ui.settings.SessionSwitcherViewModel
 import com.makd.afinity.ui.theme.CardDimensions
-import com.makd.afinity.ui.theme.ThemeMode
 import com.makd.afinity.ui.theme.focusOutline
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.LocalTopBarButtonsFocusable
@@ -149,7 +146,7 @@ class TvFocusNavigationRobolectricTest {
         val items = PreviewData.posterRow.take(3)
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 CompositionLocalProvider(LocalIsTelevision provides true) {
                     AfinityScreen(
                         mode = AfinityScreenMode.Immersive,
@@ -263,7 +260,7 @@ class TvFocusNavigationRobolectricTest {
         lateinit var railState: WideNavigationRailState
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 CompositionLocalProvider(LocalIsTelevision provides true) {
                     shouldPin = shouldPinNavigationDrawer(navigationDrawerEnabled = true)
                     val state = rememberWideNavigationRailState().also { railState = it }
@@ -298,7 +295,6 @@ class TvFocusNavigationRobolectricTest {
                                 isOffline = false,
                                 favoritesCount = 0,
                                 hasLiveTvAccess = false,
-                                librariesInDrawer = false,
                                 libraries = emptyList(),
                                 selectedLibraryId = null,
                                 onDestinationClick = {},
@@ -340,7 +336,7 @@ class TvFocusNavigationRobolectricTest {
         var outsideInsetPx = 0
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 hostView = LocalView.current
                 inputModeManager = LocalInputModeManager.current
                 outsideInsetPx = with(LocalDensity.current) { 2.dp.toPx().roundToInt() }
@@ -432,7 +428,7 @@ class TvFocusNavigationRobolectricTest {
         var outsideInsetPx = 0
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 hostView = LocalView.current
                 inputModeManager = LocalInputModeManager.current
                 outsideInsetPx = with(LocalDensity.current) { 2.dp.toPx().roundToInt() }
@@ -499,7 +495,7 @@ class TvFocusNavigationRobolectricTest {
         var nonTvRowHeight = 0.dp
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 CompositionLocalProvider(LocalIsTelevision provides true) {
                     tvRowHeight =
                         CardDimensions.rowHeight(
@@ -530,7 +526,7 @@ class TvFocusNavigationRobolectricTest {
         val movieItems = PreviewData.posterRow.take(2)
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 val inputModeManager = LocalInputModeManager.current
                 var ready by remember { mutableStateOf(false) }
                 LaunchedEffect(Unit) {
@@ -539,21 +535,14 @@ class TvFocusNavigationRobolectricTest {
                 }
 
                 if (ready) {
-                    CompositionLocalProvider(
-                        LocalIsTelevision provides true,
-                        LocalHeroStyle provides HeroStyle.FULL_BLEED,
-                    ) {
+                    CompositionLocalProvider(LocalIsTelevision provides true) {
                         val lazyListState = rememberLazyListState()
                         val target =
                             resolveInitialTvFocusTarget(
                                 isOffline = false,
-                                hiddenRows = HomeRow.defaultHidden,
                                 loadedPlaybackRows =
-                                    setOf(HomeRow.CONTINUE_WATCHING, HomeRow.NEXT_UP),
-                                nextUpMerged = false,
-                                combineLibrarySections = true,
+                                    setOf(PlaybackRow.CONTINUE_WATCHING, PlaybackRow.NEXT_UP),
                                 showTvLauncherApps = false,
-                                showLibrariesSection = false,
                                 showContinueWatchingSlot = true,
                                 hasContinueWatchingItems = true,
                                 showContinueReadingSlot = false,
@@ -685,27 +674,20 @@ class TvFocusNavigationRobolectricTest {
         var playbackLoaded by mutableStateOf(false)
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 val inputModeManager = LocalInputModeManager.current
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
 
-                CompositionLocalProvider(
-                    LocalIsTelevision provides true,
-                    LocalHeroStyle provides HeroStyle.FULL_BLEED,
-                ) {
+                CompositionLocalProvider(LocalIsTelevision provides true) {
                     val lazyListState = rememberLazyListState()
                     val target =
                         resolveInitialTvFocusTarget(
                             isOffline = false,
-                            hiddenRows = HomeRow.defaultHidden,
                             loadedPlaybackRows =
                                 if (playbackLoaded)
-                                    setOf(HomeRow.CONTINUE_WATCHING, HomeRow.NEXT_UP)
+                                    setOf(PlaybackRow.CONTINUE_WATCHING, PlaybackRow.NEXT_UP)
                                 else emptySet(),
-                            nextUpMerged = false,
-                            combineLibrarySections = true,
                             showTvLauncherApps = false,
-                            showLibrariesSection = false,
                             showContinueWatchingSlot = false,
                             hasContinueWatchingItems = false,
                             showContinueReadingSlot = false,
@@ -804,14 +786,11 @@ class TvFocusNavigationRobolectricTest {
         lateinit var listState: LazyListState
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 val inputModeManager = LocalInputModeManager.current
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
 
-                CompositionLocalProvider(
-                    LocalIsTelevision provides true,
-                    LocalHeroStyle provides HeroStyle.FULL_BLEED,
-                ) {
+                CompositionLocalProvider(LocalIsTelevision provides true) {
                     listState = rememberLazyListState()
                     var isHeroFocused by remember { mutableStateOf(false) }
 
@@ -889,7 +868,7 @@ class TvFocusNavigationRobolectricTest {
         val movie = PreviewData.movie()
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 val inputModeManager = LocalInputModeManager.current
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
 
@@ -897,12 +876,9 @@ class TvFocusNavigationRobolectricTest {
                     val target =
                         resolveInitialTvFocusTarget(
                             isOffline = false,
-                            hiddenRows = HomeRow.defaultHidden,
-                            loadedPlaybackRows = setOf(HomeRow.CONTINUE_WATCHING, HomeRow.NEXT_UP),
-                            nextUpMerged = false,
-                            combineLibrarySections = true,
+                            loadedPlaybackRows =
+                                setOf(PlaybackRow.CONTINUE_WATCHING, PlaybackRow.NEXT_UP),
                             showTvLauncherApps = false,
-                            showLibrariesSection = false,
                             showContinueWatchingSlot = false,
                             hasContinueWatchingItems = false,
                             showContinueReadingSlot = false,
@@ -964,7 +940,7 @@ class TvFocusNavigationRobolectricTest {
         var isLoading by mutableStateOf(true)
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 val inputModeManager = LocalInputModeManager.current
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
 
@@ -1007,7 +983,7 @@ class TvFocusNavigationRobolectricTest {
         val playDesc = context.getString(R.string.cd_play)
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 val inputModeManager = LocalInputModeManager.current
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
 
@@ -1038,7 +1014,7 @@ class TvFocusNavigationRobolectricTest {
         var showSheet by mutableStateOf(false)
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 val inputModeManager = LocalInputModeManager.current
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
 
@@ -1112,13 +1088,12 @@ class TvFocusNavigationRobolectricTest {
         lateinit var listState: LazyListState
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 val inputModeManager = LocalInputModeManager.current
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
 
                 CompositionLocalProvider(
                     LocalIsTelevision provides true,
-                    LocalHeroStyle provides HeroStyle.FULL_BLEED,
                     LocalBringIntoViewSpec provides TestPivotBringIntoViewSpec,
                 ) {
                     listState = rememberLazyListState()
@@ -1241,7 +1216,7 @@ class TvFocusNavigationRobolectricTest {
         val darkMovie = PreviewData.movie(name = "GridHighlight").copy(images = AfinityImages())
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 hostView = LocalView.current
                 inputModeManager = LocalInputModeManager.current
                 borderInsetPx = with(LocalDensity.current) { 2.dp.toPx().roundToInt() }
@@ -1331,7 +1306,7 @@ class TvFocusNavigationRobolectricTest {
         lateinit var scope: CoroutineScope
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 val inputModeManager = LocalInputModeManager.current
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
 
@@ -1436,7 +1411,7 @@ class TvFocusNavigationRobolectricTest {
         val observedVerticalPositions = mutableListOf<Pair<Int, Int>>()
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 val inputModeManager = LocalInputModeManager.current
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
 
@@ -1545,7 +1520,7 @@ class TvFocusNavigationRobolectricTest {
         var outsideInsetPx = 0f
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 hostView = LocalView.current
                 inputModeManager = LocalInputModeManager.current
                 outsideInsetPx = with(LocalDensity.current) { 1.dp.toPx() }
@@ -1668,14 +1643,11 @@ class TvFocusNavigationRobolectricTest {
         val row2Items = List(6) { index -> PreviewData.movie(name = "Row2Movie$index") }
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 val inputModeManager = LocalInputModeManager.current
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
 
-                CompositionLocalProvider(
-                    LocalIsTelevision provides true,
-                    LocalHeroStyle provides HeroStyle.FULL_BLEED,
-                ) {
+                CompositionLocalProvider(LocalIsTelevision provides true) {
                     val lazyListState = rememberLazyListState()
                     val topBarFocusState = rememberHomeTvTopBarFocusState()
                     SideEffect {
@@ -1887,7 +1859,7 @@ class TvFocusNavigationRobolectricTest {
         val row1Items = List(4) { index -> PreviewData.movie(name = "NoHero1_$index") }
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 val inputModeManager = LocalInputModeManager.current
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
 
@@ -2013,7 +1985,7 @@ class TvFocusNavigationRobolectricTest {
         var showDetail by mutableStateOf(false)
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 val inputModeManager = LocalInputModeManager.current
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
                 val saveableStateHolder = rememberSaveableStateHolder()
@@ -2207,7 +2179,7 @@ class TvFocusNavigationRobolectricTest {
         lateinit var lazyListState: LazyListState
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 val inputModeManager = LocalInputModeManager.current
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
                 CompositionLocalProvider(LocalIsTelevision provides true) {
@@ -2303,7 +2275,7 @@ class TvFocusNavigationRobolectricTest {
         lateinit var scope: CoroutineScope
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 CompositionLocalProvider(LocalIsTelevision provides false) {
                     lazyListState = rememberLazyListState()
                     scope = rememberCoroutineScope()
@@ -2367,7 +2339,7 @@ class TvFocusNavigationRobolectricTest {
         val scrollSamples = mutableListOf<Pair<Int, Int>>()
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 val inputModeManager = LocalInputModeManager.current
                 var ready by remember { mutableStateOf(false) }
                 LaunchedEffect(Unit) {
@@ -2376,10 +2348,7 @@ class TvFocusNavigationRobolectricTest {
                 }
 
                 if (ready) {
-                    CompositionLocalProvider(
-                        LocalIsTelevision provides true,
-                        LocalHeroStyle provides HeroStyle.FULL_BLEED,
-                    ) {
+                    CompositionLocalProvider(LocalIsTelevision provides true) {
                         lazyListState = rememberLazyListState()
                         val topBarFocusState = rememberHomeTvTopBarFocusState()
                         LaunchedEffect(lazyListState) {
@@ -2545,7 +2514,7 @@ class TvFocusNavigationRobolectricTest {
         val scrollSamples = mutableListOf<Pair<Int, Int>>()
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 val inputModeManager = LocalInputModeManager.current
                 var ready by remember { mutableStateOf(false) }
                 LaunchedEffect(Unit) {
@@ -2556,7 +2525,6 @@ class TvFocusNavigationRobolectricTest {
                 if (ready) {
                     CompositionLocalProvider(
                         LocalIsTelevision provides true,
-                        LocalHeroStyle provides HeroStyle.FULL_BLEED,
                         LocalBringIntoViewSpec provides TestPivotBringIntoViewSpec,
                     ) {
                         lazyListState = rememberLazyListState()

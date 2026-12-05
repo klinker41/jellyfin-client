@@ -18,17 +18,6 @@ import com.makd.afinity.data.manager.MediaChangeManager
 import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.manager.UnreachableReason
 import com.makd.afinity.data.manager.resolveTargetItem
-import com.makd.afinity.data.models.CustomSectionCardStyle
-import com.makd.afinity.data.models.GenreItem
-import com.makd.afinity.data.models.GenreType
-import com.makd.afinity.data.models.HeroContentSource
-import com.makd.afinity.data.models.HomeRow
-import com.makd.afinity.data.models.HomeSectionContent
-import com.makd.afinity.data.models.HomeSectionDescriptor
-import com.makd.afinity.data.models.HomeSectionType
-import com.makd.afinity.data.models.MovieSection
-import com.makd.afinity.data.models.PersonFromMovieSection
-import com.makd.afinity.data.models.PersonSection
 import com.makd.afinity.data.models.common.SortBy
 import com.makd.afinity.data.models.download.DownloadInfo
 import com.makd.afinity.data.models.extensions.toAfinityItem
@@ -41,9 +30,7 @@ import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityMusicVideo
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
-import com.makd.afinity.data.models.media.AfinityStudio
 import com.makd.afinity.data.models.media.AfinityVideo
-import com.makd.afinity.data.models.media.ContinueWatchingOrder
 import com.makd.afinity.data.models.media.ItemFilterCriteria
 import com.makd.afinity.data.models.media.groupedIntoBooks
 import com.makd.afinity.data.models.music.AfinityAlbum
@@ -51,11 +38,10 @@ import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.podcasts.ContinueListeningEntry
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.DatabaseRepository
+import com.makd.afinity.data.repository.PlaybackRow
 import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.download.JellyfinDownloadRepository
-import com.makd.afinity.data.repository.home.HomeLayoutPreferencesRepository
-import com.makd.afinity.data.repository.home.HomeSectionsRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.storage.StorageLocationProvider
@@ -75,19 +61,15 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -112,8 +94,6 @@ constructor(
     private val mediaRepository: MediaRepository,
     private val mediaChangeManager: MediaChangeManager,
     private val itemUserDataDelegate: ItemUserDataDelegate,
-    private val homeSectionsRepository: HomeSectionsRepository,
-    private val homeLayoutPreferencesRepository: HomeLayoutPreferencesRepository,
     private val downloadPermissions: DownloadPermissions,
     private val itemStore: ItemStore,
     private val bookMetadataStore: BookMetadataStore,
@@ -133,7 +113,6 @@ constructor(
     val isFetchingRandomItem: StateFlow<Boolean> = _isFetchingRandomItem.asStateFlow()
 
     private var libraryContentReloadJob: Job? = null
-    private var secondaryLoadJob: Job? = null
     private var trailerJob: Job? = null
 
     private var lastHomeRefreshedAt = 0L
@@ -147,32 +126,10 @@ constructor(
                     Timber.d(
                         "Data cleared detected (Session Switch/Clear), resetting HomeViewModel UI state",
                     )
-                    secondaryLoadJob?.cancel()
-                    _uiState.update {
-                        HomeUiState(
-                            mergeContinueWatchingNextUp = it.mergeContinueWatchingNextUp,
-                            filledRows = homeSectionsRepository.filledRows.value,
-                        )
-                    }
+                    _uiState.update { HomeUiState() }
                 } else {
                     hasEverLoaded = true
                     _uiState.update { it.copy(isLoading = false) }
-                    secondaryLoadJob?.cancel()
-                    secondaryLoadJob = launch {
-                        withTimeoutOrNull(ESSENTIALS_WAIT_MS.milliseconds) {
-                            appDataRepository.homeEssentialsReady.first { it }
-                        }
-                        Timber.d(
-                            "Home essentials ready: triggering secondary content load (Studios, Genres, Recs)",
-                        )
-                        coroutineScope {
-                            launch { loadCombinedGenres() }
-                            launch { loadUpcomingEpisodes() }
-                        }
-                        if (!offlineModeManager.isOffline.first()) {
-                            homeSectionsRepository.ensureLayout()
-                        }
-                    }
                 }
             }
         }
@@ -186,12 +143,6 @@ constructor(
         viewModelScope.launch {
             appDataRepository.heroLoaded.collect { loaded ->
                 _uiState.update { it.copy(heroLoaded = loaded) }
-            }
-        }
-
-        viewModelScope.launch {
-            appDataRepository.heroSettings.collect { settings ->
-                _uiState.update { it.copy(heroSettings = settings) }
             }
         }
 
@@ -296,60 +247,6 @@ constructor(
         }
 
         viewModelScope.launch {
-            appDataRepository.getCombineLibrarySectionsFlow().collect { combine ->
-                _uiState.update { it.copy(combineLibrarySections = combine) }
-            }
-        }
-
-        viewModelScope.launch {
-            appDataRepository
-                .getCombineLibrarySectionsFlow()
-                .distinctUntilChanged()
-                .drop(1)
-                .collect { appDataRepository.reloadHomeData() }
-        }
-
-        viewModelScope.launch {
-            appDataRepository.getHomeSortByDateAddedFlow().distinctUntilChanged().drop(1).collect {
-                appDataRepository.reloadHomeData()
-            }
-        }
-
-        viewModelScope.launch {
-            appDataRepository.getMergeContinueWatchingNextUpFlow().collect { merge ->
-                _uiState.update { it.copy(mergeContinueWatchingNextUp = merge) }
-            }
-        }
-
-        viewModelScope.launch {
-            mediaRepository.continueWatchingOrder.collect { order ->
-                _uiState.update { it.copy(continueWatchingOrder = order) }
-            }
-        }
-
-        viewModelScope.launch {
-            combine(
-                    appDataRepository.getMergeContinueWatchingNextUpFlow(),
-                    appDataRepository.getNextUpMaxDaysFlow(),
-                    ::Pair,
-                )
-                .distinctUntilChanged()
-                .drop(1)
-                .collect {
-                    if (!offlineModeManager.isOffline.first()) {
-                        mediaRepository.invalidateNextUpCache()
-                    }
-                }
-        }
-
-        viewModelScope.launch {
-            mediaChangeManager.libraryMetadataChanges.collect { event ->
-                if (offlineModeManager.isOffline.first()) return@collect
-                homeSectionsRepository.refreshCustomSections(event.reason)
-            }
-        }
-
-        viewModelScope.launch {
             appDataRepository.separateMovieLibrarySections.collect { sections ->
                 _uiState.update {
                     it.copy(separateMovieLibrarySections = sectionsForDisplay(sections))
@@ -376,99 +273,6 @@ constructor(
                 _uiState.update {
                     it.copy(separateMixedLibrarySections = sectionsForDisplay(sections))
                 }
-            }
-        }
-
-        viewModelScope.launch {
-            combine(homeSectionsRepository.layout, homeSectionsRepository.content) { layout, content
-                    ->
-                    layout.mapNotNull { descriptor ->
-                        descriptor.toHomeSection(content[descriptor.key])
-                    }
-                }
-                .distinctUntilChanged()
-                .collect { sections -> _uiState.update { it.copy(combinedSections = sections) } }
-        }
-
-        viewModelScope.launch {
-            combine(homeSectionsRepository.pinnedLayout, homeSectionsRepository.content) {
-                    layout,
-                    content ->
-                    layout.mapNotNull { descriptor ->
-                        descriptor.toHomeSection(content[descriptor.key])
-                    }
-                }
-                .distinctUntilChanged()
-                .collect { sections -> _uiState.update { it.copy(pinnedSections = sections) } }
-        }
-
-        viewModelScope.launch {
-            homeSectionsRepository.watchAgain.collect { items ->
-                _uiState.update { it.copy(watchAgain = items) }
-            }
-        }
-
-        viewModelScope.launch {
-            homeSectionsRepository.watchAgainLoaded.collect { loaded ->
-                _uiState.update { it.copy(watchAgainLoaded = loaded) }
-            }
-        }
-
-        viewModelScope.launch {
-            homeSectionsRepository.popularStudios.collect { studios ->
-                _uiState.update { it.copy(popularStudios = studios) }
-            }
-        }
-
-        viewModelScope.launch {
-            homeSectionsRepository.popularStudiosLoaded.collect { loaded ->
-                _uiState.update { it.copy(popularStudiosLoaded = loaded) }
-            }
-        }
-
-        viewModelScope.launch {
-            homeSectionsRepository.criticsChoice.collect { items ->
-                _uiState.update { it.copy(highestRated = items) }
-            }
-        }
-
-        viewModelScope.launch {
-            homeSectionsRepository.criticsChoiceLoaded.collect { loaded ->
-                _uiState.update { it.copy(highestRatedLoaded = loaded) }
-            }
-        }
-
-        viewModelScope.launch {
-            homeSectionsRepository.filledRows.collect { rows ->
-                _uiState.update { it.copy(filledRows = rows) }
-            }
-        }
-
-        viewModelScope.launch {
-            homeLayoutPreferencesRepository.hiddenRows.collect { hidden ->
-                _uiState.update { it.copy(hiddenRows = hidden) }
-            }
-        }
-
-        viewModelScope.launch {
-            appDataRepository.genreMovies.collect { genreMovies ->
-                val ordered = genreMovies.mapValues { (genre, movies) ->
-                    homeSectionsRepository
-                        .presentationOrder("genre_movie_$genre", movies)
-                        .take(HOME_GENRE_ROW_SIZE)
-                }
-                _uiState.update { it.copy(genreMovies = ordered) }
-            }
-        }
-
-        viewModelScope.launch {
-            appDataRepository.genreShows.collect { genreShows ->
-                val ordered = genreShows.mapValues { (genre, shows) ->
-                    homeSectionsRepository
-                        .presentationOrder("genre_show_$genre", shows)
-                        .take(HOME_GENRE_ROW_SIZE)
-                }
-                _uiState.update { it.copy(genreShows = ordered) }
             }
         }
 
@@ -567,8 +371,6 @@ constructor(
                     }
                 }
 
-                targetItem?.let { item -> homeSectionsRepository.updateItem(item) }
-
                 val isPlayed = (targetItem?.played == true) || (event.userData?.played == true)
                 val idToRemove = targetItem?.id ?: event.itemId
                 if (isPlayed) {
@@ -595,27 +397,7 @@ constructor(
                     }
                 }
 
-                parentShowItem?.let { show ->
-                    homeSectionsRepository.updateItem(show)
-                    itemStore.put(show)
-                }
-            }
-        }
-
-        viewModelScope.launch {
-            mediaChangeManager.libraryContentChanges.collect { event ->
-                Timber.d("HomeViewModel received library content change: ${event.reason}")
-                libraryContentReloadJob?.cancel()
-                libraryContentReloadJob = launch {
-                    delay(2.seconds)
-                    coroutineScope {
-                        launch { loadCombinedGenres() }
-                        launch { loadUpcomingEpisodes() }
-                    }
-                    if (!offlineModeManager.isOffline.first()) {
-                        homeSectionsRepository.refreshContent(event.reason)
-                    }
-                }
+                parentShowItem?.let { show -> itemStore.put(show) }
             }
         }
     }
@@ -645,14 +427,6 @@ constructor(
 
     private fun <T : AfinityItem> List<T>.removingItem(id: UUID): List<T> =
         if (none { it.id == id }) this else filter { it.id != id }
-
-    fun onSectionVisible(key: String) {
-        homeSectionsRepository.onSectionVisible(key)
-    }
-
-    fun onSectionHidden(key: String) {
-        homeSectionsRepository.onSectionHidden(key)
-    }
 
     fun retryInitialLoad() {
         appDataRepository.retryInitialLoad()
@@ -894,39 +668,6 @@ constructor(
         }
     }
 
-    private suspend fun loadCombinedGenres() {
-        if (offlineModeManager.isOffline.first()) return
-        try {
-            appDataRepository.loadCombinedGenres()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to load combined genres")
-        }
-    }
-
-    private suspend fun loadUpcomingEpisodes() {
-        try {
-            if (offlineModeManager.isOffline.first()) {
-                _uiState.update { it.copy(upcomingLoaded = true) }
-                return
-            }
-            val upcoming = mediaRepository.getUpcomingEpisodes(limit = 24)
-            _uiState.update {
-                it.copy(upcomingEpisodes = upcoming.distinctItems(), upcomingLoaded = true)
-            }
-            homeSectionsRepository.recordRowFilled(
-                HomeRow.UPCOMING_EPISODES,
-                filled = upcoming.isNotEmpty(),
-            )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            _uiState.update { it.copy(upcomingLoaded = true) }
-            Timber.e(e, "Failed to load upcoming episodes")
-        }
-    }
-
     fun startContinueListening(entries: List<ContinueListeningEntry>, clickedIndex: Int) {
         continueListeningQueue.startFrom(entries, clickedIndex)
     }
@@ -959,106 +700,14 @@ constructor(
 
     companion object {
         private const val WORK_HOME_RELOAD = "home_data_reload"
-        private const val ESSENTIALS_WAIT_MS = 15_000L
         private const val LOCAL_TRAILER_LOOKUP_TIMEOUT_MS = 3_000L
     }
 }
 
 @Immutable
-sealed interface HomeSection {
-    val key: String
-
-    @Immutable
-    data class Pending(
-        override val key: String,
-        val title: String,
-        val cardStyle: CustomSectionCardStyle,
-    ) : HomeSection
-
-    @Immutable data class Person(override val key: String, val section: PersonSection) : HomeSection
-
-    @Immutable data class Movie(override val key: String, val section: MovieSection) : HomeSection
-
-    @Immutable
-    data class PersonFromMovie(override val key: String, val section: PersonFromMovieSection) :
-        HomeSection
-
-    @Immutable data class Genre(override val key: String, val genreItem: GenreItem) : HomeSection
-
-    @Immutable
-    data class Spotlight(
-        override val key: String,
-        val title: String,
-        val items: List<AfinityItem>,
-    ) : HomeSection
-
-    @Immutable
-    data class Items(
-        override val key: String,
-        val title: String,
-        val items: List<AfinityItem>,
-        val cardStyle: CustomSectionCardStyle = CustomSectionCardStyle.PORTRAIT,
-        val customSectionId: String? = null,
-    ) : HomeSection
-
-    @Immutable
-    data class Ranked(override val key: String, val title: String, val items: List<AfinityItem>) :
-        HomeSection
-}
-
-private fun HomeSectionDescriptor.toHomeSection(content: HomeSectionContent?): HomeSection? =
-    when (type) {
-        HomeSectionType.GENRE_MOVIE ->
-            HomeSection.Genre(key, GenreItem(genreName ?: title, GenreType.MOVIE))
-        HomeSectionType.GENRE_SHOW ->
-            HomeSection.Genre(key, GenreItem(genreName ?: title, GenreType.SHOW))
-        else ->
-            when (content) {
-                null ->
-                    HomeSection.Pending(
-                        key = key,
-                        title = title,
-                        cardStyle =
-                            when (type) {
-                                HomeSectionType.SPOTLIGHT_GENRE_MOVIE,
-                                HomeSectionType.SPOTLIGHT_GENRE_SHOW,
-                                HomeSectionType.SPOTLIGHT_STUDIO,
-                                HomeSectionType.SPOTLIGHT_BOXSET -> CustomSectionCardStyle.SPOTLIGHT
-                                HomeSectionType.CUSTOM ->
-                                    cardStyle?.let {
-                                        runCatching { CustomSectionCardStyle.valueOf(it) }
-                                            .getOrNull()
-                                    } ?: CustomSectionCardStyle.PORTRAIT
-                                else -> CustomSectionCardStyle.PORTRAIT
-                            },
-                    )
-                HomeSectionContent.Empty,
-                HomeSectionContent.Unavailable -> null
-                is HomeSectionContent.Person -> HomeSection.Person(key, content.section)
-                is HomeSectionContent.Movie -> HomeSection.Movie(key, content.section)
-                is HomeSectionContent.PersonFromMovie ->
-                    HomeSection.PersonFromMovie(key, content.section)
-                is HomeSectionContent.Spotlight -> HomeSection.Spotlight(key, title, content.items)
-                is HomeSectionContent.RankedItems -> HomeSection.Ranked(key, title, content.items)
-                is HomeSectionContent.Items ->
-                    HomeSection.Items(
-                        key = key,
-                        title = title,
-                        items = content.items,
-                        cardStyle =
-                            cardStyle?.let {
-                                runCatching { CustomSectionCardStyle.valueOf(it) }.getOrNull()
-                            } ?: CustomSectionCardStyle.PORTRAIT,
-                        customSectionId = customSectionId?.takeIf { supportsFullList },
-                    )
-            }
-    }
-
-@Immutable
 data class HomeUiState(
     val heroCarouselItems: List<AfinityItem> = emptyList(),
     val heroLoaded: Boolean = false,
-    val heroSettings: HeroContentSource = HeroContentSource(),
     val continueWatching: List<AfinityItem> = emptyList(),
     val continueReading: List<AfinityBook> = emptyList(),
     val latestBookSections: List<Pair<AfinityCollection, List<AfinityBook>>> = emptyList(),
@@ -1076,26 +725,10 @@ data class HomeUiState(
     val offlineNextUp: List<AfinityEpisode> = emptyList(),
     val offlineContinueReading: List<AfinityBook> = emptyList(),
     val offlineContinueListening: List<AfinityAudiobook> = emptyList(),
-    val mergeContinueWatchingNextUp: Boolean = false,
-    val continueWatchingOrder: ContinueWatchingOrder = ContinueWatchingOrder(),
-    val upcomingEpisodes: List<AfinityEpisode> = emptyList(),
     val latestMovies: List<AfinityMovie> = emptyList(),
     val latestTvSeries: List<AfinityShow> = emptyList(),
-    val combinedSections: List<HomeSection> = emptyList(),
-    val pinnedSections: List<HomeSection> = emptyList(),
-    val watchAgain: List<AfinityItem> = emptyList(),
-    val watchAgainLoaded: Boolean = false,
-    val highestRated: List<AfinityItem> = emptyList(),
-    val highestRatedLoaded: Boolean = false,
-    val filledRows: Set<HomeRow> = emptySet(),
-    val popularStudios: List<AfinityStudio> = emptyList(),
-    val popularStudiosLoaded: Boolean = false,
     val nextUpLoaded: Boolean = false,
-    val loadedPlaybackRows: Set<HomeRow> = emptySet(),
-    val upcomingLoaded: Boolean = false,
-    val hiddenRows: Set<HomeRow> = HomeRow.defaultHidden,
-    val genreMovies: Map<String, List<AfinityMovie>> = emptyMap(),
-    val genreShows: Map<String, List<AfinityShow>> = emptyMap(),
+    val loadedPlaybackRows: Set<PlaybackRow> = emptySet(),
     val downloadedMovies: List<AfinityMovie> = emptyList(),
     val downloadedShows: List<AfinityShow> = emptyList(),
     val downloadedVideos: List<AfinityItem> = emptyList(),
@@ -1107,7 +740,6 @@ data class HomeUiState(
     val offlineContentLoaded: Boolean = false,
     val isLoading: Boolean = true,
     val error: String? = null,
-    val combineLibrarySections: Boolean = false,
     val libraries: List<AfinityCollection> = emptyList(),
     val separateMovieLibrarySections: List<Pair<AfinityCollection, List<AfinityMovie>>> =
         emptyList(),
@@ -1134,23 +766,14 @@ fun ItemProjection.projectHome(state: HomeUiState): HomeUiState {
     val musicVideoSections =
         liveNested(state.latestMusicVideoSections, { it.second }, { p, l -> p.first to l })
     val next = live(state.nextUp)
-    val upcoming = live(state.upcomingEpisodes)
     val movies = live(state.latestMovies)
     val shows = live(state.latestTvSeries)
-    val again = live(state.watchAgain)
-    val rated = live(state.highestRated)
-    val genreM = liveValues(state.genreMovies)
-    val genreS = liveValues(state.genreShows)
     val movieSections =
         liveNested(state.separateMovieLibrarySections, { it.second }, { p, l -> p.first to l })
     val showSections =
         liveNested(state.separateTvLibrarySections, { it.second }, { p, l -> p.first to l })
     val mixedSections =
         liveNested(state.separateMixedLibrarySections, { it.second }, { p, l -> p.first to l })
-    val combined =
-        liveNested(state.combinedSections, { it.sectionItems() }, { s, l -> s.withSectionItems(l) })
-    val pinned =
-        liveNested(state.pinnedSections, { it.sectionItems() }, { s, l -> s.withSectionItems(l) })
 
     val unchanged =
         hero === state.heroCarouselItems &&
@@ -1164,18 +787,11 @@ fun ItemProjection.projectHome(state: HomeUiState): HomeUiState {
             homeVideoSections === state.latestHomeVideoSections &&
             musicVideoSections === state.latestMusicVideoSections &&
             next === state.nextUp &&
-            upcoming === state.upcomingEpisodes &&
             movies === state.latestMovies &&
             shows === state.latestTvSeries &&
-            again === state.watchAgain &&
-            rated === state.highestRated &&
-            genreM === state.genreMovies &&
-            genreS === state.genreShows &&
             movieSections === state.separateMovieLibrarySections &&
             showSections === state.separateTvLibrarySections &&
-            mixedSections === state.separateMixedLibrarySections &&
-            combined === state.combinedSections &&
-            pinned === state.pinnedSections
+            mixedSections === state.separateMixedLibrarySections
     if (unchanged) return state
 
     return state.copy(
@@ -1190,55 +806,19 @@ fun ItemProjection.projectHome(state: HomeUiState): HomeUiState {
         latestHomeVideoSections = homeVideoSections,
         latestMusicVideoSections = musicVideoSections,
         nextUp = next,
-        upcomingEpisodes = upcoming,
         latestMovies = movies,
         latestTvSeries = shows,
-        watchAgain = again,
-        highestRated = rated,
-        genreMovies = genreM,
-        genreShows = genreS,
         separateMovieLibrarySections = movieSections,
         separateTvLibrarySections = showSections,
         separateMixedLibrarySections = mixedSections,
-        combinedSections = combined,
-        pinnedSections = pinned,
     )
 }
-
-private fun HomeSection.sectionItems(): List<AfinityItem> =
-    when (this) {
-        is HomeSection.Person -> section.items
-        is HomeSection.Movie -> section.recommendedItems
-        is HomeSection.PersonFromMovie -> section.items
-        is HomeSection.Spotlight -> items
-        is HomeSection.Items -> items
-        is HomeSection.Ranked -> items
-        is HomeSection.Pending,
-        is HomeSection.Genre -> emptyList()
-    }
-
-@Suppress("UNCHECKED_CAST")
-private fun HomeSection.withSectionItems(items: List<AfinityItem>): HomeSection =
-    when (this) {
-        is HomeSection.Person -> copy(section = section.copy(items = items))
-        is HomeSection.Movie ->
-            copy(section = section.copy(recommendedItems = items as List<AfinityMovie>))
-        is HomeSection.PersonFromMovie -> copy(section = section.copy(items = items))
-        is HomeSection.Spotlight -> copy(items = items)
-        is HomeSection.Items -> copy(items = items)
-        is HomeSection.Ranked -> copy(items = items)
-        is HomeSection.Pending,
-        is HomeSection.Genre -> this
-    }
 
 fun HomeUiState.heldItemById(id: UUID): AfinityItem? =
     continueWatching.firstOrNull { it.id == id }
         ?: nextUp.firstOrNull { it.id == id }
-        ?: upcomingEpisodes.firstOrNull { it.id == id }
         ?: latestMovies.firstOrNull { it.id == id }
         ?: latestTvSeries.firstOrNull { it.id == id }
-        ?: watchAgain.firstOrNull { it.id == id }
-        ?: highestRated.firstOrNull { it.id == id }
         ?: heroCarouselItems.firstOrNull { it.id == id }
         ?: separateMovieLibrarySections.firstNotNullOfOrNull { (_, movies) ->
             movies.firstOrNull { it.id == id }
@@ -1249,5 +829,3 @@ fun HomeUiState.heldItemById(id: UUID): AfinityItem? =
         ?: separateMixedLibrarySections.firstNotNullOfOrNull { (_, items) ->
             items.firstOrNull { it.id == id }
         }
-
-private const val HOME_GENRE_ROW_SIZE = 20

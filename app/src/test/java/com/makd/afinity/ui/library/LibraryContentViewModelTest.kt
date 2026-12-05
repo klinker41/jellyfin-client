@@ -8,8 +8,6 @@ import com.makd.afinity.data.manager.DownloadPermissions
 import com.makd.afinity.data.manager.ItemDeletedEvent
 import com.makd.afinity.data.manager.LibraryContentChangeEvent
 import com.makd.afinity.data.manager.MediaChangeManager
-import com.makd.afinity.data.models.CustomHomeSection
-import com.makd.afinity.data.models.CustomSectionSourceType
 import com.makd.afinity.data.models.common.CollectionType
 import com.makd.afinity.data.models.common.SortBy
 import com.makd.afinity.data.models.media.AfinityImages
@@ -21,7 +19,6 @@ import com.makd.afinity.data.models.user.AfinityUserDataDto
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
-import com.makd.afinity.data.repository.home.CustomHomeSectionsRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.store.ItemStore
@@ -57,7 +54,6 @@ class LibraryContentViewModelTest {
     private class Harness(
         savedArgs: Map<String, Any?>,
         libraries: List<com.makd.afinity.data.models.media.AfinityCollection> = emptyList(),
-        customSection: CustomHomeSection? = null,
     ) {
         val isInitialLoadedFlow = MutableStateFlow(false)
         val userProfileUrlFlow = MutableStateFlow<String?>(null)
@@ -120,17 +116,12 @@ class LibraryContentViewModelTest {
         }
         val preferencesRepository: PreferencesRepository =
             mockk(relaxed = true) {
-                coEvery { getDefaultSortBy() } returns SortBy.NAME
-                coEvery { getSortDescending() } returns false
                 coEvery { getStringPreference(any()) } answers { storedPrefs[firstArg()] }
                 coEvery { setStringPreference(any(), any()) } answers
                     {
                         storedPrefs[firstArg()] = secondArg()
                     }
             }
-        val customHomeSectionsRepository: CustomHomeSectionsRepository = mockk {
-            coEvery { this@mockk.get(any()) } returns customSection
-        }
         val downloadRepository: DownloadRepository =
             mockk(relaxed = true) { coEvery { getDownloadByItemId(any()) } returns null }
         val userDataRepository: UserDataRepository = mockk(relaxed = true)
@@ -148,7 +139,6 @@ class LibraryContentViewModelTest {
                 adminChangeBroadcaster = adminChangeBroadcaster,
                 mediaChangeManager = mediaChangeManager,
                 preferencesRepository = preferencesRepository,
-                customHomeSectionsRepository = customHomeSectionsRepository,
                 downloadRepository = downloadRepository,
                 userDataRepository = userDataRepository,
                 itemUserDataDelegate = itemUserDataDelegate,
@@ -178,7 +168,6 @@ class LibraryContentViewModelTest {
 
         assertEquals(CollectionType.Movies, harness.viewModel.uiState.value.libraryType)
         assertFalse(harness.viewModel.uiState.value.isLoading)
-        assertFalse(harness.viewModel.uiState.value.filtersLocked)
 
         val newFilters = LibraryFilters(played = true, genres = setOf("Sci-Fi"))
         harness.viewModel.updateFilters(newFilters)
@@ -190,47 +179,6 @@ class LibraryContentViewModelTest {
         assertTrue(harness.viewModel.uiState.value.currentSortDescending)
         assertTrue(harness.storedPrefs.containsKey("library_filters_$libId"))
         assertTrue(harness.storedPrefs.containsKey("library_sort_$libId"))
-    }
-
-    @Test
-    fun `custom section locks filters and missing section sets error`() = runTest {
-        val libId = testUuid(11)
-        val section =
-            CustomHomeSection(
-                id = "sec-1",
-                position = 0,
-                title = "Top Comedy",
-                sourceType = CustomSectionSourceType.GENRE,
-                sourceValues = listOf("Comedy"),
-                includeItemTypes = listOf("MOVIE"),
-                sortBy = SortBy.IMDB_RATING,
-                sortDescending = true,
-                filters = LibraryFilters(unplayed = true),
-            )
-        val harness =
-            Harness(
-                savedArgs = mapOf("sectionId" to "sec-1", "libraryId" to libId.toString()),
-                customSection = section,
-            )
-
-        harness.isInitialLoadedFlow.value = true
-        advanceUntilIdle()
-
-        val state = harness.viewModel.uiState.value
-        assertEquals("Top Comedy", state.libraryName)
-        assertTrue(state.filtersLocked)
-        assertEquals(setOf("Comedy"), state.currentFilters.genres)
-        assertEquals(SortBy.IMDB_RATING, state.currentSortBy)
-
-        harness.viewModel.updateFilters(LibraryFilters(favorites = true))
-        advanceUntilIdle()
-        assertEquals(setOf("Comedy"), harness.viewModel.uiState.value.currentFilters.genres)
-
-        val missingHarness =
-            Harness(savedArgs = mapOf("sectionId" to "missing"), customSection = null)
-        missingHarness.isInitialLoadedFlow.value = true
-        advanceUntilIdle()
-        assertEquals("Content unavailable", missingHarness.viewModel.uiState.value.error)
     }
 
     @Test

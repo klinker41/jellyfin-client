@@ -5,17 +5,11 @@ import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.manager.PendingNavigationManager
 import com.makd.afinity.data.manager.Session
 import com.makd.afinity.data.manager.SessionManager
-import com.makd.afinity.data.models.common.CardSize
-import com.makd.afinity.data.models.common.DetailLayout
-import com.makd.afinity.data.models.common.DrawerLibrariesMode
-import com.makd.afinity.data.models.common.EpisodeLayout
-import com.makd.afinity.data.models.common.HeroStyle
 import com.makd.afinity.data.models.media.AfinityCollection
 import com.makd.afinity.data.models.music.MusicPlaybackState
 import com.makd.afinity.data.models.server.Server
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.JellyfinRepository
-import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.livetv.LiveTvRepository
 import com.makd.afinity.data.repository.media.MediaRepository
@@ -76,9 +70,6 @@ class MainNavigationViewModelTest {
         val hasLiveTvAccessFlow = MutableStateFlow(false)
         val unsupportedServerVersionFlow = MutableStateFlow<String?>(null)
         val pendingRouteFlow = MutableStateFlow<String?>("downloads")
-        val cardSizeFlow = MutableStateFlow(CardSize.SMALL)
-        val detailLayoutFlow = MutableStateFlow(DetailLayout.MODERN)
-        val episodeLayoutFlow = MutableStateFlow(EpisodeLayout.HORIZONTAL)
         val absPlaybackStateFlow = MutableStateFlow(AudiobookshelfPlaybackState())
         val musicPlaybackStateFlow = MutableStateFlow(MusicPlaybackState())
 
@@ -111,18 +102,6 @@ class MainNavigationViewModelTest {
             every { currentSession } returns currentSessionFlow
             every { isServerReachable } returns isServerReachableFlow
         }
-        val preferencesRepository: PreferencesRepository = mockk {
-            every { getShowRatingsFlow() } returns MutableStateFlow(true)
-            every { getBlurUnwatchedEpisodesFlow() } returns MutableStateFlow(false)
-            every { getOriginalImagesFlow() } returns MutableStateFlow(false)
-            every { getCardSizeFlow() } returns cardSizeFlow
-            every { getHeroStyleFlow() } returns MutableStateFlow(HeroStyle.FULL_BLEED)
-            every { getSideSheetEnabledFlow() } returns MutableStateFlow(true)
-            every { getNavigationDrawerEnabledFlow() } returns MutableStateFlow(false)
-            every { getDrawerLibrariesModeFlow() } returns MutableStateFlow(DrawerLibrariesMode.OFF)
-            every { getDetailLayoutFlow() } returns detailLayoutFlow
-            every { getEpisodeLayoutFlow() } returns episodeLayoutFlow
-        }
         val pendingNavigationManager: PendingNavigationManager =
             mockk(relaxed = true) { every { pendingRoute } returns pendingRouteFlow }
         val serverRepository: ServerRepository = mockk {
@@ -144,7 +123,6 @@ class MainNavigationViewModelTest {
                 liveTvRepository = liveTvRepository,
                 offlineModeManager = offlineModeManager,
                 sessionManager = sessionManager,
-                preferencesRepository = preferencesRepository,
                 pendingNavigationManager = pendingNavigationManager,
                 continueListeningQueue = ContinueListeningQueue(),
                 serverRepository = serverRepository,
@@ -253,34 +231,10 @@ class MainNavigationViewModelTest {
         }
 
     @Test
-    fun detailEpisodeLayoutAndActiveAudioPlaybackFlowsTrackUpdates() =
+    fun activeAudioPlaybackFlowsTrackUpdates() =
         runTest(mainDispatcherRule.testDispatcher) {
             val h = Harness()
             val vm = h.createViewModel()
-
-            assertEquals(CardSize.SMALL, vm.cardSize.value)
-            assertEquals(DetailLayout.MODERN, vm.detailLayout.value)
-
-            vm.cardSize.test {
-                assertEquals(CardSize.SMALL, awaitItem())
-                h.cardSizeFlow.value = CardSize.DEFAULT
-                assertEquals(CardSize.DEFAULT, awaitItem())
-                cancelAndIgnoreRemainingEvents()
-            }
-
-            vm.detailLayout.test {
-                assertEquals(DetailLayout.MODERN, awaitItem())
-                h.detailLayoutFlow.value = DetailLayout.CLASSIC
-                assertEquals(DetailLayout.CLASSIC, awaitItem())
-                cancelAndIgnoreRemainingEvents()
-            }
-
-            vm.episodeLayout.test {
-                assertEquals(EpisodeLayout.HORIZONTAL, awaitItem())
-                h.episodeLayoutFlow.value = EpisodeLayout.VERTICAL
-                assertEquals(EpisodeLayout.VERTICAL, awaitItem())
-                cancelAndIgnoreRemainingEvents()
-            }
 
             vm.hasActiveAudioPlayback.test {
                 assertFalse(awaitItem())

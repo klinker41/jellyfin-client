@@ -15,9 +15,6 @@ import com.makd.afinity.data.manager.DownloadPermissions
 import com.makd.afinity.data.manager.MediaChangeManager
 import com.makd.afinity.data.manager.putFrom
 import com.makd.afinity.data.manager.resolveChangedItems
-import com.makd.afinity.data.models.CustomHomeSection
-import com.makd.afinity.data.models.CustomSectionItemType
-import com.makd.afinity.data.models.CustomSectionSourceType
 import com.makd.afinity.data.models.common.CollectionType
 import com.makd.afinity.data.models.common.SortBy
 import com.makd.afinity.data.models.download.DownloadInfo
@@ -31,7 +28,6 @@ import com.makd.afinity.data.models.media.galleryItemTypes
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
-import com.makd.afinity.data.repository.home.CustomHomeSectionsRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.store.ItemStore
@@ -71,7 +67,6 @@ constructor(
     private val adminChangeBroadcaster: AdminChangeBroadcaster,
     private val mediaChangeManager: MediaChangeManager,
     private val preferencesRepository: PreferencesRepository,
-    private val customHomeSectionsRepository: CustomHomeSectionsRepository,
     private val downloadRepository: DownloadRepository,
     private val userDataRepository: UserDataRepository,
     private val itemUserDataDelegate: ItemUserDataDelegate,
@@ -107,8 +102,6 @@ constructor(
 
     private val libraryId: String? = savedStateHandle["libraryId"]
     private val libraryName: String? = savedStateHandle["libraryName"]
-    private val studioName: String? = savedStateHandle["studioName"]
-    private val sectionId: String? = savedStateHandle["sectionId"]
     private val folderId: String? = savedStateHandle["folderId"]
     private val folderName: String? =
         savedStateHandle.get<String>("folderName")?.let { URLDecoder.decode(it, "UTF-8") }
@@ -116,10 +109,6 @@ constructor(
     private val isGalleryFolder: Boolean = savedStateHandle.get<Boolean>("gallery") ?: false
     private var isMixedLibrary = false
 
-    private var customSection: CustomHomeSection? = null
-    private var sectionParentId: UUID? = null
-    private var sectionStudios: List<String> = emptyList()
-    private var sectionItemTypes: List<String>? = null
     private var currentLibraryPagingSource: PagingSource<*, AfinityItem>? = null
     private var bookComposition: BookLibraryComposition? = null
 
@@ -127,17 +116,15 @@ constructor(
         ignoreUnknownKeys = true
         encodeDefaults = true
     }
-    private val filtersKey = "library_filters_${libraryId ?: studioName ?: "content"}"
-    private val sortKey = "library_sort_${libraryId ?: studioName ?: "content"}"
+    private val filtersKey = "library_filters_${libraryId ?: "content"}"
+    private val sortKey = "library_sort_${libraryId ?: "content"}"
 
     private val _uiState =
         MutableStateFlow(
             LibraryContentUiState(
                 libraryId = libraryId?.let { UUID.fromString(it) },
-                libraryName =
-                    folderName ?: (libraryName ?: studioName ?: "Content").replace("%2F", "/"),
-                isStudioMode = studioName != null,
-                filtersLocked = sectionId != null || folderId != null,
+                libraryName = (folderName ?: libraryName ?: "Content").replace("%2F", "/"),
+                filtersLocked = folderId != null,
             ),
         )
     val uiState: StateFlow<LibraryContentUiState> = _uiState.asStateFlow()
@@ -292,11 +279,6 @@ constructor(
     }
 
     private suspend fun determineLibraryType(): CollectionType {
-        if (studioName != null) {
-            Timber.d("Studio mode: using Mixed collection type")
-            return CollectionType.Mixed
-        }
-
         if (folderId != null) {
             return CollectionType.Mixed
         }
@@ -345,13 +327,12 @@ constructor(
             )
         }
         return mediaRepository.getItemsPaging(
-            parentId = sectionParentId ?: browseParentId,
+            parentId = browseParentId,
             libraryType = type,
             sortBy = currentSortBy,
             sortDescending = currentSortDescending,
             filters = currentFilters,
             nameStartsWith = nameStartsWith,
-            studioNames = sectionStudios.ifEmpty { listOfNotNull(studioName) },
             includeItemTypes = browseItemTypes(),
             recursive = !isFolderBrowse(),
             onSourceCreated = { source -> currentLibraryPagingSource = source },
@@ -373,96 +354,40 @@ constructor(
             isGalleryFolder -> GALLERY_FOLDER_ITEM_TYPES
             isFolderBrowse() -> FOLDER_ITEM_TYPES
             libraryType in CollectionType.gallery -> galleryItemTypes(currentFilters.formats)
-            else -> sectionItemTypes
+            else -> null
         }
-
-    private fun sectionLibraryType(): CollectionType {
-        val types = customSection?.itemTypes.orEmpty()
-        return when (types.singleOrNull()) {
-            CustomSectionItemType.MOVIE -> CollectionType.Movies
-            CustomSectionItemType.SERIES -> CollectionType.TvShows
-            CustomSectionItemType.BOX_SET -> CollectionType.BoxSets
-            else -> CollectionType.Mixed
-        }
-    }
-
-    private suspend fun resolveCustomSection(id: String): CustomHomeSection? {
-        val section = customHomeSectionsRepository.get(id)
-        if (section == null) {
-            Timber.w("Custom section $id no longer exists")
-            return null
-        }
-        customSection = section
-
-        val sourceId =
-            if (section.sourceType.usesItemIds) {
-                runCatching { UUID.fromString(section.primarySourceValue.orEmpty()) }.getOrNull()
-            } else null
-
-        sectionParentId = sourceId
-        sectionStudios =
-            if (section.sourceType == CustomSectionSourceType.STUDIO) section.sourceValues
-            else emptyList()
-        sectionItemTypes = section.includeItemTypes.takeIf { it.isNotEmpty() }
-
-        currentFilters =
-            when (section.sourceType) {
-                CustomSectionSourceType.GENRE ->
-                    section.filters.copy(genres = section.filters.genres + section.sourceValues)
-                CustomSectionSourceType.TAG ->
-                    section.filters.copy(tags = section.filters.tags + section.sourceValues)
-                else -> section.filters
-            }
-        currentSortBy = section.sortBy
-        currentSortDescending = section.sortDescending
-        return section
-    }
 
     private fun loadLibraryContent() {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, error = null)
 
             try {
-                val section = sectionId?.let { resolveCustomSection(it) }
-                if (sectionId != null && section == null) {
-                    _uiState.value =
-                        _uiState.value.copy(
-                            isLoading = false,
-                            error = context.getString(R.string.error_content_unavailable_server),
-                        )
-                    return@launch
-                }
-
-                val type = if (section != null) sectionLibraryType() else determineLibraryType()
+                val type = determineLibraryType()
                 libraryType = type
                 bookComposition =
-                    if (type == CollectionType.Books && section == null && !isFolderBrowse()) {
+                    if (type == CollectionType.Books && !isFolderBrowse()) {
                         detectBookComposition()
                     } else {
                         null
                     }
 
-                if (section == null) {
-                    val sort = loadPersistedSort()
-                    currentSortBy = sort.sortBy
-                    currentSortDescending = sort.descending
-                    currentFilters =
-                        if (isFolderBrowse()) LibraryFilters() else loadPersistedFilters()
-                    if (
-                        bookComposition != BookLibraryComposition.MIXED &&
-                            type !in CollectionType.gallery
-                    ) {
-                        currentFilters = currentFilters.copy(formats = emptySet())
-                    }
+                val sort = loadPersistedSort()
+                currentSortBy = sort.sortBy
+                currentSortDescending = sort.descending
+                currentFilters = if (isFolderBrowse()) LibraryFilters() else loadPersistedFilters()
+                if (
+                    bookComposition != BookLibraryComposition.MIXED &&
+                        type !in CollectionType.gallery
+                ) {
+                    currentFilters = currentFilters.copy(formats = emptySet())
                 }
 
                 _uiState.value =
                     _uiState.value.copy(
-                        libraryName = section?.title ?: _uiState.value.libraryName,
                         libraryType = type,
                         bookComposition = bookComposition,
                         isGallery = isGallery(),
-                        filtersLocked = sectionId != null || isFolderBrowse(),
+                        filtersLocked = isFolderBrowse(),
                         currentSortBy = currentSortBy,
                         currentSortDescending = currentSortDescending,
                         currentFilters = currentFilters,
@@ -491,14 +416,10 @@ constructor(
     private suspend fun loadPersistedSort(): LibrarySort =
         preferencesRepository.getStringPreference(sortKey)?.let { stored ->
             runCatching { json.decodeFromString(LibrarySort.serializer(), stored) }.getOrNull()
-        }
-            ?: LibrarySort(
-                sortBy = preferencesRepository.getDefaultSortBy(),
-                descending = preferencesRepository.getSortDescending(),
-            )
+        } ?: LibrarySort(sortBy = SortBy.NAME, descending = false)
 
     fun ensureFilterOptionsLoaded() {
-        if (sectionId != null || filterOptionsJob?.isActive == true) return
+        if (filterOptionsJob?.isActive == true) return
         if (_uiState.value.filterOptions != LibraryFilterOptions()) return
 
         filterOptionsJob = viewModelScope.launch {
@@ -528,7 +449,6 @@ constructor(
     }
 
     fun updateFilters(filters: LibraryFilters) {
-        if (sectionId != null) return
         if (currentFilters != filters) {
             currentFilters = filters
             _uiState.value = _uiState.value.copy(currentFilters = currentFilters)
@@ -551,16 +471,14 @@ constructor(
         if (currentSortBy != sortBy || currentSortDescending != descending) {
             currentSortBy = sortBy
             currentSortDescending = descending
-            if (sectionId == null) {
-                viewModelScope.launch {
-                    preferencesRepository.setStringPreference(
-                        sortKey,
-                        json.encodeToString(
-                            LibrarySort.serializer(),
-                            LibrarySort(sortBy, descending),
-                        ),
-                    )
-                }
+            viewModelScope.launch {
+                preferencesRepository.setStringPreference(
+                    sortKey,
+                    json.encodeToString(
+                        LibrarySort.serializer(),
+                        LibrarySort(sortBy, descending),
+                    ),
+                )
             }
             _uiState.value =
                 _uiState.value.copy(
@@ -648,7 +566,6 @@ data class LibraryContentUiState(
     val currentFilters: LibraryFilters = LibraryFilters(),
     val filterOptions: LibraryFilterOptions = LibraryFilterOptions(),
     val isLoadingFilterOptions: Boolean = false,
-    val isStudioMode: Boolean = false,
     val selectedLetter: String? = null,
     val filtersLocked: Boolean = false,
     val isGallery: Boolean = false,

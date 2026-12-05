@@ -6,16 +6,10 @@ import com.makd.afinity.cast.CastManager
 import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.manager.PendingNavigationManager
 import com.makd.afinity.data.manager.SessionManager
-import com.makd.afinity.data.models.common.CardSize
-import com.makd.afinity.data.models.common.DetailLayout
-import com.makd.afinity.data.models.common.DrawerLibrariesMode
-import com.makd.afinity.data.models.common.EpisodeLayout
-import com.makd.afinity.data.models.common.HeroStyle
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.JellyfinRepository
-import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.livetv.LiveTvRepository
 import com.makd.afinity.data.repository.media.MediaRepository
@@ -52,7 +46,6 @@ constructor(
     private val liveTvRepository: LiveTvRepository,
     private val offlineModeManager: OfflineModeManager,
     private val sessionManager: SessionManager,
-    private val preferencesRepository: PreferencesRepository,
     private val pendingNavigationManager: PendingNavigationManager,
     val continueListeningQueue: ContinueListeningQueue,
     serverRepository: ServerRepository,
@@ -75,96 +68,6 @@ constructor(
     fun consumePendingNavigation() {
         pendingNavigationManager.consume()
     }
-
-    val showRatings =
-        preferencesRepository
-            .getShowRatingsFlow()
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = true,
-            )
-
-    val blurUnwatchedEpisodes =
-        preferencesRepository
-            .getBlurUnwatchedEpisodesFlow()
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = false,
-            )
-
-    val originalImages =
-        preferencesRepository
-            .getOriginalImagesFlow()
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = false,
-            )
-
-    val cardSize =
-        preferencesRepository
-            .getCardSizeFlow()
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = CardSize.SMALL,
-            )
-
-    val heroStyle =
-        preferencesRepository
-            .getHeroStyleFlow()
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = HeroStyle.FULL_BLEED,
-            )
-
-    val sideSheetEnabled =
-        preferencesRepository
-            .getSideSheetEnabledFlow()
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = true,
-            )
-
-    val navigationDrawerEnabled =
-        preferencesRepository
-            .getNavigationDrawerEnabledFlow()
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = true,
-            )
-
-    val drawerLibrariesMode =
-        preferencesRepository
-            .getDrawerLibrariesModeFlow()
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = DrawerLibrariesMode.EACH,
-            )
-
-    val detailLayout =
-        preferencesRepository
-            .getDetailLayoutFlow()
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = DetailLayout.MODERN,
-            )
-
-    val episodeLayout =
-        preferencesRepository
-            .getEpisodeLayoutFlow()
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = EpisodeLayout.HORIZONTAL,
-            )
 
     val hasActiveAudioPlayback =
         combine(

@@ -22,7 +22,6 @@ import com.makd.afinity.data.models.music.RadioState
 import com.makd.afinity.data.models.music.RepeatMode
 import com.makd.afinity.data.models.player.MusicQuality
 import com.makd.afinity.data.repository.AppDataRepository
-import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.music.MusicRepository
 import com.makd.afinity.data.repository.playback.PlaybackRepository
 import com.makd.afinity.player.ContinueListeningQueue
@@ -105,10 +104,6 @@ class MusicPlayerViewModelTest {
             }
         val appDataRepository: AppDataRepository = mockk(relaxed = true)
         val playbackRepository: PlaybackRepository = mockk(relaxed = true)
-        val preferencesRepository: PreferencesRepository =
-            mockk(relaxed = true) {
-                every { getMusicSwipeToSkipFlow() } returns MutableStateFlow(true)
-            }
         val adminChangeBroadcaster: AdminChangeBroadcaster = mockk {
             every { changes } returns adminChangesFlow
         }
@@ -127,7 +122,6 @@ class MusicPlayerViewModelTest {
                 equalizerManager = equalizerManager,
                 appDataRepository = appDataRepository,
                 playbackRepository = playbackRepository,
-                preferencesRepository = preferencesRepository,
                 adminChangeBroadcaster = adminChangeBroadcaster,
                 libraryPlaybackSpeedStore = libraryPlaybackSpeedStore,
                 continueListeningQueue = ContinueListeningQueue(),

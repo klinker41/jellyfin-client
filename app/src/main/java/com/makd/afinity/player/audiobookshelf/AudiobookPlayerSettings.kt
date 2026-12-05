@@ -11,25 +11,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-data class BedtimeTimerSettings(
-    val enabled: Boolean = false,
-    val startMinutes: Int = 22 * 60,
-    val endMinutes: Int = 6 * 60,
-    val lengthMinutes: Int = 15,
-    val rewind: Boolean = true,
-) {
-    fun isInWindow(minuteOfDay: Int): Boolean =
-        when {
-            startMinutes == endMinutes -> true
-            startMinutes < endMinutes -> minuteOfDay in startMinutes until endMinutes
-            else -> minuteOfDay !in endMinutes..<startMinutes
-        }
-
-    companion object {
-        val LENGTH_OPTIONS = listOf(5, 10, 15, 20, 30, 45, 60)
-    }
-}
-
 @Singleton
 class AudiobookPlayerSettings @Inject constructor(@ApplicationContext context: Context) {
     private val prefs = preferences(context)
@@ -45,9 +26,6 @@ class AudiobookPlayerSettings @Inject constructor(@ApplicationContext context: C
 
     private val _shakeToExtend = MutableStateFlow(prefs.getBoolean(KEY_SHAKE, true))
     val shakeToExtend: StateFlow<Boolean> = _shakeToExtend.asStateFlow()
-
-    private val _bedtime = MutableStateFlow(readBedtime())
-    val bedtime: StateFlow<BedtimeTimerSettings> = _bedtime.asStateFlow()
 
     fun setSeekBack(step: SeekStep) {
         _seekBack.value = step
@@ -69,40 +47,12 @@ class AudiobookPlayerSettings @Inject constructor(@ApplicationContext context: C
         prefs.edit { putBoolean(KEY_SHAKE, enabled) }
     }
 
-    fun updateBedtime(transform: (BedtimeTimerSettings) -> BedtimeTimerSettings) {
-        val updated = transform(_bedtime.value)
-        _bedtime.value = updated
-        prefs.edit {
-            putBoolean(KEY_BEDTIME_ENABLED, updated.enabled)
-            putInt(KEY_BEDTIME_START, updated.startMinutes)
-            putInt(KEY_BEDTIME_END, updated.endMinutes)
-            putInt(KEY_BEDTIME_LENGTH, updated.lengthMinutes)
-            putBoolean(KEY_BEDTIME_REWIND, updated.rewind)
-        }
-    }
-
-    private fun readBedtime(): BedtimeTimerSettings {
-        val defaults = BedtimeTimerSettings()
-        return BedtimeTimerSettings(
-            enabled = prefs.getBoolean(KEY_BEDTIME_ENABLED, defaults.enabled),
-            startMinutes = prefs.getInt(KEY_BEDTIME_START, defaults.startMinutes),
-            endMinutes = prefs.getInt(KEY_BEDTIME_END, defaults.endMinutes),
-            lengthMinutes = prefs.getInt(KEY_BEDTIME_LENGTH, defaults.lengthMinutes),
-            rewind = prefs.getBoolean(KEY_BEDTIME_REWIND, defaults.rewind),
-        )
-    }
-
     companion object {
         private const val PREFS_NAME = "audiobook_player_settings"
         private const val KEY_SEEK_BACK = "seek_back_seconds"
         private const val KEY_SEEK_FORWARD = "seek_forward_seconds"
         private const val KEY_SMART_REWIND = "smart_rewind"
         private const val KEY_SHAKE = "shake_to_extend"
-        private const val KEY_BEDTIME_ENABLED = "bedtime_enabled"
-        private const val KEY_BEDTIME_START = "bedtime_start_minutes"
-        private const val KEY_BEDTIME_END = "bedtime_end_minutes"
-        private const val KEY_BEDTIME_LENGTH = "bedtime_length_minutes"
-        private const val KEY_BEDTIME_REWIND = "bedtime_rewind"
 
         val DEFAULT_SEEK_STEP = SeekStep.THIRTY
 

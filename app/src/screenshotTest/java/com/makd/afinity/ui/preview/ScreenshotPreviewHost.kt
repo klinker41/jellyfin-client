@@ -2,6 +2,7 @@ package com.makd.afinity.ui.preview
 
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -19,8 +20,6 @@ import coil3.compose.asPainter
 import coil3.decode.DataSource
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
-import com.makd.afinity.data.models.common.CardSize
-import com.makd.afinity.ui.theme.ThemeMode
 import kotlin.math.absoluteValue
 
 private fun screenshotPreviewImage(data: Any?): Image {
@@ -35,8 +34,7 @@ private fun screenshotPreviewImage(data: Any?): Image {
 @Composable
 fun ScreenshotPreviewHost(
     modifier: Modifier = Modifier,
-    cardSize: CardSize = CardSize.DEFAULT,
-    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    darkTheme: Boolean = isSystemInDarkTheme(),
     playerOffset: Dp = 0.dp,
     content: @Composable () -> Unit,
 ) {
@@ -61,8 +59,7 @@ fun ScreenshotPreviewHost(
     }
     PreviewHost(
         modifier = modifier,
-        cardSize = cardSize,
-        themeMode = themeMode,
+        darkTheme = darkTheme,
         playerOffset = playerOffset,
     ) {
         CompositionLocalProvider(LocalAsyncImagePreviewHandler provides imageHandler) {

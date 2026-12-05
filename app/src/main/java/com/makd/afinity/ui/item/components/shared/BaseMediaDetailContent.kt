@@ -18,7 +18,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -29,13 +28,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
-import com.makd.afinity.data.models.common.DetailLayout
 import com.makd.afinity.data.models.media.AfinityBoxSet
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityMusicVideo
 import com.makd.afinity.data.models.media.AfinityShow
-import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.LocalDetailEdgePadding
 import com.makd.afinity.ui.components.ratings.RatingDisplay
@@ -53,7 +50,6 @@ fun LazyListScope.baseMediaDetailItems(
     onPersonClick: ((UUID) -> Unit)?,
     widthSizeClass: WindowWidthSizeClass,
     horizontalPadding: Dp,
-    detailLayout: DetailLayout,
     selectedSourceId: String? = null,
     showExternalLinks: Boolean = true,
     typeSpecificItems: LazyListScope.() -> Unit,
@@ -61,34 +57,14 @@ fun LazyListScope.baseMediaDetailItems(
     detailItem("tagline", horizontalPadding) { TaglineSection(item = item) }
     detailItem("overview", horizontalPadding) { OverviewSection(item = item) }
 
-    when (detailLayout) {
-        DetailLayout.CLASSIC -> {
-            if (showExternalLinks) {
-                detailRowItem("external_links") { ExternalLinksSection(item = item) }
-            }
+    typeSpecificItems()
 
-            detailItem("director", horizontalPadding) { DirectorSection(item = item) }
-            detailItem("writer", horizontalPadding) { WriterSection(item = item) }
-            detailItem("producer", horizontalPadding) { ProducerSection(item = item) }
-
-            detailItem("language_flags", horizontalPadding) {
-                MediaLanguageFlagsSection(item = item, selectedSourceId = selectedSourceId)
-            }
-
-            typeSpecificItems()
-        }
-
-        DetailLayout.MODERN -> {
-            typeSpecificItems()
-
-            detailItem("facts", horizontalPadding) {
-                DetailFactsPanel(
-                    item = item,
-                    selectedSourceId = selectedSourceId,
-                    showExternalLinks = showExternalLinks,
-                )
-            }
-        }
+    detailItem("facts", horizontalPadding) {
+        DetailFactsPanel(
+            item = item,
+            selectedSourceId = selectedSourceId,
+            showExternalLinks = showExternalLinks,
+        )
     }
 
     detailRowItem("cast") {
@@ -101,19 +77,6 @@ fun LazyListScope.baseMediaDetailItems(
             onPersonClick = onPersonClick,
             widthSizeClass = widthSizeClass,
         )
-    }
-
-    when (detailLayout) {
-        DetailLayout.CLASSIC -> {
-            detailRowItem("ratings") {
-                if (LocalShowRatings.current) {
-                    val orderedRatings = remember(item) { orderedRatingsFor(item) }
-                    RatingsAndReviews(orderedRatings = orderedRatings)
-                }
-            }
-        }
-
-        DetailLayout.MODERN -> Unit
     }
 
     detailRowItem("special_features") {

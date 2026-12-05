@@ -80,18 +80,11 @@ fun SettingsFullScreenScreenshotTest() {
                 }
 
                 item(key = "playback") {
-                    SettingsGroup(title = "Playback & Appearance") {
+                    SettingsGroup(title = "Playback & Offline") {
                         SettingsItem(
                             icon = painterResource(id = R.drawable.ic_player_play_filled),
                             title = "Player Options",
-                            subtitle = "ExoPlayer · Auto-skip enabled",
-                            onClick = {},
-                        )
-                        SettingsDivider()
-                        SettingsItem(
-                            icon = painterResource(id = R.drawable.ic_color_swatch),
-                            title = "Appearance",
-                            subtitle = "Material You · Dynamic theme",
+                            subtitle = "ExoPlayer · Quality & tracks",
                             onClick = {},
                         )
                         SettingsDivider()

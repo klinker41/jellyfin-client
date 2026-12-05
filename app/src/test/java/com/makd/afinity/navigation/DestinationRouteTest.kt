@@ -184,11 +184,6 @@ class DestinationRouteTest {
         assertEquals(Destination.SETTINGS_ROUTE, Destination.createSettingsRoute())
         assertEquals(Destination.DOWNLOAD_SETTINGS_ROUTE, Destination.createDownloadSettingsRoute())
         assertEquals(Destination.PLAYER_OPTIONS_ROUTE, Destination.createPlayerOptionsRoute())
-        assertEquals(
-            Destination.APPEARANCE_OPTIONS_ROUTE,
-            Destination.createAppearanceOptionsRoute(),
-        )
-        assertEquals(Destination.CUSTOM_SECTIONS_ROUTE, Destination.createCustomSectionsRoute())
         assertEquals(Destination.SERVER_MANAGEMENT_ROUTE, Destination.createServerManagementRoute())
         assertEquals(Destination.SEARCH_ROUTE, Destination.createSearchRoute())
     }

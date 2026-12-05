@@ -272,24 +272,6 @@ abstract class ServerDatabaseDao {
     @Query("DELETE FROM mediastreams WHERE sourceId NOT IN (SELECT id FROM sources)")
     abstract suspend fun deleteOrphanedMediaStreams()
 
-    @Query("DELETE FROM genre_cache WHERE serverId = :serverId")
-    abstract suspend fun deleteGenreCacheByServerId(serverId: String)
-
-    @Query("DELETE FROM genre_movie_cache WHERE serverId = :serverId")
-    abstract suspend fun deleteGenreMovieCacheByServerId(serverId: String)
-
-    @Query("DELETE FROM show_genre_cache WHERE serverId = :serverId")
-    abstract suspend fun deleteShowGenreCacheByServerId(serverId: String)
-
-    @Query("DELETE FROM genre_show_cache WHERE serverId = :serverId")
-    abstract suspend fun deleteGenreShowCacheByServerId(serverId: String)
-
-    @Query("DELETE FROM top_people_cache WHERE serverId = :serverId")
-    abstract suspend fun deleteTopPeopleCacheByServerId(serverId: String)
-
-    @Query("DELETE FROM person_section_cache WHERE serverId = :serverId")
-    abstract suspend fun deletePersonSectionCacheByServerId(serverId: String)
-
     @Query("DELETE FROM jellyfin_stats_cache WHERE serverId = :serverId")
     abstract suspend fun deleteJellyfinStatsCacheByServerId(serverId: String)
 
@@ -344,12 +326,6 @@ abstract class ServerDatabaseDao {
         deleteDownloadsByServerId(serverId)
         deleteOrphanedSources()
         deleteOrphanedMediaStreams()
-        deleteGenreCacheByServerId(serverId)
-        deleteGenreMovieCacheByServerId(serverId)
-        deleteShowGenreCacheByServerId(serverId)
-        deleteGenreShowCacheByServerId(serverId)
-        deleteTopPeopleCacheByServerId(serverId)
-        deletePersonSectionCacheByServerId(serverId)
         deleteJellyfinStatsCacheByServerId(serverId)
         deleteServerStorageCacheByServerId(serverId)
     }

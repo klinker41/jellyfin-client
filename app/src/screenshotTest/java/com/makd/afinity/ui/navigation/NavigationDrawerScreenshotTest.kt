@@ -42,7 +42,6 @@ fun NavigationDrawerScreenshotTest() {
                     isOffline = false,
                     favoritesCount = 2,
                     hasLiveTvAccess = true,
-                    librariesInDrawer = false,
                     libraries = ScreenshotPreviewFixtures.collections,
                     selectedLibraryId = null,
                     sessionState = SessionSwitcherState(),

@@ -382,12 +382,11 @@ private fun SharedTransitionScope.AbsSwipeableCover(
     animatedVisibilityScope: AnimatedVisibilityScope,
     modifier: Modifier = Modifier,
 ) {
-    val swipeEnabled by viewModel.swipeToSkipEnabled.collectAsStateWithLifecycle()
     val item = remember { SwipeCoverItem(key = Unit, value = Unit) }
 
     SwipeableCover(
         current = item,
-        enabled = swipeEnabled,
+        enabled = true,
         hasPrevious = chapterCount > 0 && chapterIndex > 0,
         hasNext = chapterCount > 0 && chapterIndex < chapterCount - 1,
         onPrevious = { viewModel.seekToChapter(chapterIndex - 1) },

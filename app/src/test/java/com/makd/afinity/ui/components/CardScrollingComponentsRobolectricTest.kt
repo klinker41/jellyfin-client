@@ -59,7 +59,6 @@ import com.makd.afinity.ui.home.HomeTvFocusState
 import com.makd.afinity.ui.home.HomeTvHeroFocusScrollBridge
 import com.makd.afinity.ui.home.rememberHomeTvFocusState
 import com.makd.afinity.ui.preview.PreviewHost
-import com.makd.afinity.ui.theme.ThemeMode
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -191,7 +190,7 @@ class CardScrollingComponentsRobolectricTest {
         }
 
         composeTestRule.setContent {
-            PreviewHost(themeMode = ThemeMode.DARK) {
+            PreviewHost(darkTheme = true) {
                 hostView = LocalView.current
                 Box(modifier = Modifier.width(120.dp).background(Color.Black)) {
                     MediaMetadataRow(
@@ -228,7 +227,7 @@ class CardScrollingComponentsRobolectricTest {
         val rtDesc = context.getString(R.string.cd_rotten_tomatoes)
 
         composeTestRule.setContent {
-            PreviewHost(themeMode = ThemeMode.DARK) {
+            PreviewHost(darkTheme = true) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Box(modifier = Modifier.width(260.dp)) {
                         MediaMetadataRow(
@@ -298,7 +297,7 @@ class CardScrollingComponentsRobolectricTest {
         val blackArgb = Color.Black.toArgb()
 
         composeTestRule.setContent {
-            PreviewHost(themeMode = ThemeMode.DARK) {
+            PreviewHost(darkTheme = true) {
                 hostView = LocalView.current
                 Column(modifier = Modifier.fillMaxSize().background(Color.Black)) {
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -354,7 +353,7 @@ class CardScrollingComponentsRobolectricTest {
         var clicks = 0
 
         composeTestRule.setContent {
-            PreviewHost(themeMode = ThemeMode.DARK) {
+            PreviewHost(darkTheme = true) {
                 val inputModeManager = LocalInputModeManager.current
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
                 CompositionLocalProvider(LocalIsTelevision provides true) {
@@ -406,7 +405,7 @@ class CardScrollingComponentsRobolectricTest {
             )
 
         composeTestRule.setContent {
-            PreviewHost(themeMode = ThemeMode.DARK) {
+            PreviewHost(darkTheme = true) {
                 hostView = LocalView.current
                 CompositionLocalProvider(LocalCardBadgePainters provides customPainters) {
                     Column(modifier = Modifier.fillMaxSize()) {
@@ -456,7 +455,7 @@ class CardScrollingComponentsRobolectricTest {
         val watchedDesc = context.getString(R.string.cd_watched)
 
         composeTestRule.setContent {
-            PreviewHost(themeMode = ThemeMode.DARK) {
+            PreviewHost(darkTheme = true) {
                 Column {
                     Box(modifier = Modifier.size(width = 140.dp, height = 210.dp)) {
                         PlayedBadge(
@@ -481,7 +480,7 @@ class CardScrollingComponentsRobolectricTest {
     @Test
     fun `CardPill and MediaCountBadge match bounded cardWidth and fallback behavior`() {
         composeTestRule.setContent {
-            PreviewHost(themeMode = ThemeMode.DARK) {
+            PreviewHost(darkTheme = true) {
                 Column {
                     Box(modifier = Modifier.size(width = 120.dp, height = 160.dp)) {
                         MediaCountBadge(text = "14", cardWidth = 120.dp)
@@ -513,7 +512,7 @@ class CardScrollingComponentsRobolectricTest {
         lateinit var scope: CoroutineScope
 
         composeTestRule.setContent {
-            PreviewHost(themeMode = ThemeMode.DARK) {
+            PreviewHost(darkTheme = true) {
                 gridState = rememberMediaGridState()
                 listState = rememberHomeListState()
                 scope = rememberCoroutineScope()
@@ -559,7 +558,7 @@ class CardScrollingComponentsRobolectricTest {
         var expectedLargePx = 0
 
         composeTestRule.setContent {
-            PreviewHost(themeMode = ThemeMode.DARK) {
+            PreviewHost(darkTheme = true) {
                 val density = LocalDensity.current
                 expectedSmallPx = with(density) { 12.dp.roundToPx() }
                 expectedLargePx = with(density) { 40.dp.roundToPx() }
@@ -592,7 +591,7 @@ class CardScrollingComponentsRobolectricTest {
         lateinit var scope: CoroutineScope
 
         composeTestRule.setContent {
-            PreviewHost(themeMode = ThemeMode.DARK) {
+            PreviewHost(darkTheme = true) {
                 scope = rememberCoroutineScope()
                 Column(modifier = Modifier.fillMaxSize()) {
                     CompositionLocalProvider(LocalIsTelevision provides true) {

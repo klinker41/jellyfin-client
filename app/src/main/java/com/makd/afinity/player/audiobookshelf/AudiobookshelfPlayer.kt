@@ -29,8 +29,6 @@ import com.makd.afinity.player.LibraryPlaybackSpeedStore
 import com.makd.afinity.player.audiobook.JellyfinAudiobookReporter
 import com.makd.afinity.player.music.MusicPlaybackManager
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.time.LocalTime
-import java.time.ZonedDateTime
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -54,7 +52,6 @@ private const val SLEEP_FADE_MS = 60_000L
 private const val SLEEP_FADE_MIN_VOLUME = 0.1f
 private const val SHAKE_AFTER_SLEEP_MS = 2 * 60_000L
 private const val MIN_SLEEP_REMAINING_MS = 60_000L
-private const val BEDTIME_REWIND_SECONDS = 60
 private const val MIN_SMART_REWIND_SECONDS = 1.0
 
 private fun smartRewindSeconds(pausedMs: Long): Int =
@@ -101,12 +98,9 @@ constructor(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var sleepTimerJob: Job? = null
     private var activeSleepTimer: SleepTimerKind? = null
-    private var activeIsBedtime = false
     private var firedSleepTimer: SleepTimerKind? = null
-    private var firedWasBedtime = false
     private var sleepRemainingMs = 0L
     private var shakeWindowJob: Job? = null
-    private var bedtimeSuppressedUntil = 0L
     private var fadeBaseVolume: Float? = null
     private var lastPause: PauseMark? = null
     private var rewoundPause: PauseMark? = null
@@ -143,8 +137,6 @@ constructor(
                     val now = SystemClock.elapsedRealtime()
                     lastPause =
                         if (sessionId != null && !playing) PauseMark(sessionId, now) else null
-                    if (sessionId == null || !playing) return@collect
-                    maybeStartBedtimeTimer()
                 }
         }
     }
@@ -399,7 +391,7 @@ constructor(
             stopSleepTimer()
             return
         }
-        startDurationTimer(durationMinutes, bedtime = false)
+        startDurationTimer(durationMinutes)
     }
 
     fun adjustSleepTimer(deltaMinutes: Int) {
@@ -411,10 +403,9 @@ constructor(
         updateShakeListening()
     }
 
-    private fun startDurationTimer(minutes: Int, bedtime: Boolean) {
+    private fun startDurationTimer(minutes: Int) {
         stopSleepTimer()
         activeSleepTimer = SleepTimerKind.Minutes(minutes)
-        activeIsBedtime = bedtime
         sleepRemainingMs = minutes * 60_000L
         playbackManager.setSleepTimer(System.currentTimeMillis() + sleepRemainingMs)
 
@@ -505,19 +496,15 @@ constructor(
 
     private fun onSleepTimerFired() {
         val fired = activeSleepTimer
-        val wasBedtime = activeIsBedtime
         sleepTimerJob = null
         activeSleepTimer = null
-        activeIsBedtime = false
         pauseForSleepTimer()
         restoreSleepFade()
         playbackManager.setSleepTimer(null)
-        if (wasBedtime && settings.bedtime.value.rewind) rewindAfterSleep()
         Timber.d("Sleep timer triggered")
 
         if (fired != null && settings.shakeToExtend.value) {
             firedSleepTimer = fired
-            firedWasBedtime = wasBedtime
             shakeWakeLock?.acquire(SHAKE_AFTER_SLEEP_MS)
             shakeWindowJob?.cancel()
             shakeWindowJob = scope.launch {
@@ -535,18 +522,17 @@ constructor(
             if (sleepRemainingMs > SLEEP_FADE_MS) return
             Timber.d("Sleep timer reset by shake")
             when (active) {
-                is SleepTimerKind.Minutes -> startDurationTimer(active.minutes, activeIsBedtime)
+                is SleepTimerKind.Minutes -> startDurationTimer(active.minutes)
                 SleepTimerKind.Chapter -> adjustChapterSleepTimer(1)
             }
             return
         }
         val fired = firedSleepTimer ?: return
-        val wasBedtime = firedWasBedtime
         endShakeWindow()
         Timber.d("Playback resumed by shake after the sleep timer")
         resumeAfterSleep()
         when (fired) {
-            is SleepTimerKind.Minutes -> startDurationTimer(fired.minutes, wasBedtime)
+            is SleepTimerKind.Minutes -> startDurationTimer(fired.minutes)
             SleepTimerKind.Chapter -> setChapterSleepTimer()
         }
     }
@@ -555,7 +541,6 @@ constructor(
         shakeWindowJob?.cancel()
         shakeWindowJob = null
         firedSleepTimer = null
-        firedWasBedtime = false
         if (shakeWakeLock?.isHeld == true) shakeWakeLock.release()
         updateShakeListening()
     }
@@ -591,41 +576,9 @@ constructor(
         mediaController?.volume = base
     }
 
-    private fun rewindAfterSleep() {
-        val cast = castManager.get()
-        if (cast.castState.value.isAbsCasting) {
-            val position = cast.castState.value.currentPosition - BEDTIME_REWIND_SECONDS * 1000L
-            cast.seekAbsGlobalPosition(position.coerceAtLeast(0L))
-        } else {
-            skipBackward(BEDTIME_REWIND_SECONDS)
-        }
-    }
-
     private fun resumeAfterSleep() {
         val cast = castManager.get()
         if (cast.castState.value.isAbsCasting) cast.play() else play()
-    }
-
-    private fun maybeStartBedtimeTimer() {
-        val bedtime = settings.bedtime.value
-        if (activeSleepTimer != null || !isInBedtimeWindow()) return
-        if (System.currentTimeMillis() < bedtimeSuppressedUntil) return
-        Timber.d("Starting bedtime sleep timer for ${bedtime.lengthMinutes} min")
-        startDurationTimer(bedtime.lengthMinutes, bedtime = true)
-    }
-
-    private fun isInBedtimeWindow(): Boolean {
-        val bedtime = settings.bedtime.value
-        val now = LocalTime.now()
-        return bedtime.enabled && bedtime.isInWindow(now.hour * 60 + now.minute)
-    }
-
-    private fun bedtimeWindowEndMillis(): Long {
-        val end = settings.bedtime.value.endMinutes
-        val now = ZonedDateTime.now()
-        var at = now.with(LocalTime.of(end / 60, end % 60))
-        if (!at.isAfter(now)) at = at.plusDays(1)
-        return at.toInstant().toEpochMilli()
     }
 
     private fun pauseForSleepTimer() {
@@ -634,9 +587,6 @@ constructor(
     }
 
     fun cancelSleepTimer() {
-        if (activeSleepTimer != null && isInBedtimeWindow()) {
-            bedtimeSuppressedUntil = bedtimeWindowEndMillis()
-        }
         stopSleepTimer()
     }
 
@@ -644,7 +594,6 @@ constructor(
         sleepTimerJob?.cancel()
         sleepTimerJob = null
         activeSleepTimer = null
-        activeIsBedtime = false
         restoreSleepFade()
         endShakeWindow()
         playbackManager.setSleepTimer(null)

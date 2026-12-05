@@ -32,12 +32,8 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.makd.afinity.R
-import com.makd.afinity.data.models.HeroIndicator
-import com.makd.afinity.data.models.common.HeroStyle
-import com.makd.afinity.navigation.LocalHeroStyle
 import com.makd.afinity.ui.preview.PreviewData
 import com.makd.afinity.ui.preview.PreviewHost
-import com.makd.afinity.ui.theme.ThemeMode
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -102,16 +98,12 @@ class HeroCarouselTvRobolectricTest {
     fun `heroCarouselLayoutHeight and rendered height use 2_3 screen height in TV mode`() {
         var tvFullBleedLayoutHeight = 0.dp
         var nonTvFullBleedLayoutHeight = 0.dp
-        var tvPeekLayoutHeight = 0.dp
         var tvRenderedHeroHeightDp = 0.dp
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 val density = LocalDensity.current
-                CompositionLocalProvider(
-                    LocalIsTelevision provides true,
-                    LocalHeroStyle provides HeroStyle.FULL_BLEED,
-                ) {
+                CompositionLocalProvider(LocalIsTelevision provides true) {
                     tvFullBleedLayoutHeight = heroCarouselLayoutHeight()
                     Box(modifier = Modifier.fillMaxSize()) {
                         HeroCarousel(
@@ -133,17 +125,8 @@ class HeroCarouselTvRobolectricTest {
                         )
                     }
                 }
-                CompositionLocalProvider(
-                    LocalIsTelevision provides false,
-                    LocalHeroStyle provides HeroStyle.FULL_BLEED,
-                ) {
+                CompositionLocalProvider(LocalIsTelevision provides false) {
                     nonTvFullBleedLayoutHeight = heroCarouselLayoutHeight()
-                }
-                CompositionLocalProvider(
-                    LocalIsTelevision provides true,
-                    LocalHeroStyle provides HeroStyle.PEEK,
-                ) {
-                    tvPeekLayoutHeight = heroCarouselLayoutHeight()
                 }
             }
         }
@@ -154,8 +137,6 @@ class HeroCarouselTvRobolectricTest {
         assertEquals(320f, tvRenderedHeroHeightDp.value, 1f)
         // Non-TV 540dp * 0.95 = 513dp visual height, minus 40dp bottomOverlap = 473dp.
         assertEquals(473f, nonTvFullBleedLayoutHeight.value, 1f)
-        // Peek/Inset card total height uses 2/3 of 540dp = 360dp.
-        assertEquals(360f, tvPeekLayoutHeight.value, 1f)
         composeTestRule.onNodeWithTag("below_row").assertIsDisplayed()
     }
 
@@ -175,21 +156,17 @@ class HeroCarouselTvRobolectricTest {
         var heroFocused = false
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 val inputModeManager = LocalInputModeManager.current
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
 
-                CompositionLocalProvider(
-                    LocalIsTelevision provides true,
-                    LocalHeroStyle provides HeroStyle.FULL_BLEED,
-                ) {
+                CompositionLocalProvider(LocalIsTelevision provides true) {
                     HeroCarousel(
                         items = items,
                         onWatchNowClick = {},
                         onPlayTrailerClick = {},
                         onMoreInformationClick = {},
                         slideSeconds = 0,
-                        indicator = HeroIndicator.HIDDEN,
                         modifier = Modifier.onFocusChanged { heroFocused = it.hasFocus },
                     )
                 }
@@ -242,45 +219,6 @@ class HeroCarouselTvRobolectricTest {
 
     @Test
     @Config(qualifiers = "w960dp-h540dp")
-    fun `TV card hero style supports manual slide paging controls`() {
-        val context = ApplicationProvider.getApplicationContext<Application>()
-        val prevDesc = context.getString(R.string.hero_btn_previous_slide)
-        val nextDesc = context.getString(R.string.hero_btn_next_slide)
-        val items =
-            listOf(
-                PreviewData.movie(name = "Dune"),
-                PreviewData.movie(name = "Arrival"),
-                PreviewData.movie(name = "Interstellar"),
-            )
-
-        composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
-                CompositionLocalProvider(
-                    LocalIsTelevision provides true,
-                    LocalHeroStyle provides HeroStyle.INSET_CARD,
-                ) {
-                    HeroCarousel(
-                        items = items,
-                        onWatchNowClick = {},
-                        onPlayTrailerClick = {},
-                        onMoreInformationClick = {},
-                        slideSeconds = 0,
-                    )
-                }
-            }
-        }
-
-        composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithContentDescription(prevDesc).assertIsDisplayed()
-        composeTestRule.onNodeWithContentDescription(nextDesc).assertIsDisplayed()
-
-        composeTestRule.onNodeWithContentDescription(nextDesc).performClick()
-        composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("Arrival").assertIsDisplayed()
-    }
-
-    @Test
-    @Config(qualifiers = "w960dp-h540dp")
     fun `hero slide controls are hidden for single item and non-TV mode`() {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val prevDesc = context.getString(R.string.hero_btn_previous_slide)
@@ -289,11 +227,8 @@ class HeroCarouselTvRobolectricTest {
         var items by mutableStateOf(listOf(PreviewData.movie(name = "Dune")))
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
-                CompositionLocalProvider(
-                    LocalIsTelevision provides isTv,
-                    LocalHeroStyle provides HeroStyle.FULL_BLEED,
-                ) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
+                CompositionLocalProvider(LocalIsTelevision provides isTv) {
                     HeroCarousel(
                         items = items,
                         onWatchNowClick = {},

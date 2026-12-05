@@ -2,6 +2,7 @@ package com.makd.afinity.ui.preview
 
 import android.graphics.drawable.GradientDrawable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -16,31 +17,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.annotation.ExperimentalCoilApi
 import coil3.asImage
 import coil3.compose.AsyncImagePreviewHandler
 import coil3.compose.LocalAsyncImagePreviewHandler
-import com.makd.afinity.data.models.common.CardSize
 import com.makd.afinity.navigation.LocalPlayerOffset
 import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.theme.AFinityTheme
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.landscapeWidth
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
-import com.makd.afinity.ui.theme.LocalCardSize
-import com.makd.afinity.ui.theme.ThemeMode
 import kotlin.math.absoluteValue
-
-class CardSizePreviewProvider : PreviewParameterProvider<CardSize> {
-    override val values: Sequence<CardSize> =
-        sequenceOf(CardSize.LARGE, CardSize.DEFAULT, CardSize.SMALL, CardSize.EXTRA_SMALL)
-
-    override fun getDisplayName(index: Int): String =
-        values.elementAt(index).name.lowercase().replace('_', ' ')
-}
 
 private fun previewImage(data: Any?): coil3.Image {
     val hue = (data.hashCode().absoluteValue % 360).toFloat()
@@ -54,17 +43,15 @@ private fun previewImage(data: Any?): coil3.Image {
 @Composable
 fun PreviewHost(
     modifier: Modifier = Modifier,
-    cardSize: CardSize = CardSize.DEFAULT,
-    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    darkTheme: Boolean = isSystemInDarkTheme(),
     playerOffset: Dp = 0.dp,
     content: @Composable () -> Unit,
 ) {
     val imageHandler = remember {
         AsyncImagePreviewHandler { request -> previewImage(request.data) }
     }
-    AFinityTheme(themeMode = themeMode.name, dynamicColor = false) {
+    AFinityTheme(darkTheme = darkTheme, dynamicColor = false) {
         CompositionLocalProvider(
-            LocalCardSize provides cardSize,
             LocalPlayerOffset provides playerOffset,
             LocalAsyncImagePreviewHandler provides imageHandler,
         ) {

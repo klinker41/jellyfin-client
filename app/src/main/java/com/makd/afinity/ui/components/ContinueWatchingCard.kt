@@ -30,11 +30,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
-import com.makd.afinity.data.models.common.CardSize
 import com.makd.afinity.data.models.extensions.backdropBlurHash
 import com.makd.afinity.data.models.extensions.backdropImageUrl
 import com.makd.afinity.data.models.extensions.landscapeBlurHash
@@ -53,7 +51,6 @@ import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityMusicVideo
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.navigation.LocalShowRatings
-import com.makd.afinity.ui.preview.CardSizePreviewProvider
 import com.makd.afinity.ui.preview.FontScalePreviews
 import com.makd.afinity.ui.preview.PreviewCardRow
 import com.makd.afinity.ui.preview.PreviewData
@@ -124,10 +121,7 @@ fun ContinueWatchingCard(
                 imageUrl = imageUrl,
                 blurHash = blurHash,
                 contentDescription = item.name,
-                modifier =
-                    Modifier.fillMaxSize()
-                        .episodeBlur(shouldBlurEpisode(item, imageUrl))
-                        .alpha(if (isMissingAndAired) 0.5f else 1f),
+                modifier = Modifier.fillMaxSize().alpha(if (isMissingAndAired) 0.5f else 1f),
                 contentScale = ContentScale.Crop,
                 targetWidth = cardWidth,
                 targetHeight = cardWidth / CardDimensions.ASPECT_RATIO_LANDSCAPE,
@@ -333,8 +327,8 @@ fun ContinueWatchingCard(
 }
 
 @Composable
-private fun ContinueWatchingCardRowPreviewContent(cardSize: CardSize) {
-    PreviewHost(cardSize = cardSize) {
+private fun ContinueWatchingCardRowPreviewContent() {
+    PreviewHost {
         PreviewCardRow(landscape = true) { cardWidth ->
             PreviewData.landscapeRow.forEach { item ->
                 ContinueWatchingCard(
@@ -350,24 +344,18 @@ private fun ContinueWatchingCardRowPreviewContent(cardSize: CardSize) {
 
 @WidthPreviews
 @Composable
-private fun ContinueWatchingCardWidthPreview(
-    @PreviewParameter(CardSizePreviewProvider::class) cardSize: CardSize,
-) {
-    ContinueWatchingCardRowPreviewContent(cardSize)
+private fun ContinueWatchingCardWidthPreview() {
+    ContinueWatchingCardRowPreviewContent()
 }
 
 @FontScalePreviews
 @Composable
-private fun ContinueWatchingCardFontScalePreview(
-    @PreviewParameter(CardSizePreviewProvider::class) cardSize: CardSize,
-) {
-    ContinueWatchingCardRowPreviewContent(cardSize)
+private fun ContinueWatchingCardFontScalePreview() {
+    ContinueWatchingCardRowPreviewContent()
 }
 
 @StressPreviews
 @Composable
-private fun ContinueWatchingCardStressPreview(
-    @PreviewParameter(CardSizePreviewProvider::class) cardSize: CardSize,
-) {
-    ContinueWatchingCardRowPreviewContent(cardSize)
+private fun ContinueWatchingCardStressPreview() {
+    ContinueWatchingCardRowPreviewContent()
 }

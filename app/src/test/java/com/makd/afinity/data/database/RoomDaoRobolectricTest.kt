@@ -3,8 +3,6 @@ package com.makd.afinity.data.database
 import android.app.Application
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import app.cash.turbine.test
-import com.makd.afinity.data.database.entities.CustomHomeSectionEntity
 import com.makd.afinity.data.database.entities.MusicQueueEntity
 import com.makd.afinity.data.models.server.Server
 import com.makd.afinity.data.models.server.ServerAddress
@@ -15,7 +13,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -178,70 +175,33 @@ class RoomDaoRobolectricTest {
         }
 
     @Test
-    fun `customHomeSectionDao and musicQueueDao maintain ordering and clean up properly`() =
-        runTest {
-            val sectionDao = db.customHomeSectionDao()
-            val sec1 =
-                CustomHomeSectionEntity(
-                    id = "sec-1",
-                    sessionKey = "srv-1|u1",
-                    position = 0,
-                    title = "Action",
-                    sourceType = "GENRE",
-                    sourceValue = "Action",
-                    includeItemTypes = "MOVIE",
-                    itemLimit = 20,
-                    sortBy = "DATE_CREATED",
-                    sortDescending = true,
-                    randomOrder = false,
-                    cardStyle = "PORTRAIT",
-                    enabled = true,
-                    seasonStart = null,
-                    seasonEnd = null,
-                )
-            val sec2 = sec1.copy(id = "sec-2", position = 1, title = "Sci-Fi")
-            sectionDao.upsert(sec1)
-            sectionDao.upsert(sec2)
+    fun `musicQueueDao maintains ordering and cleans up properly`() = runTest {
+        val queueDao = db.musicQueueDao()
+        val q0 =
+            MusicQueueEntity(
+                position = 0,
+                trackId = testUuid(100).toString(),
+                name = "First",
+                artist = "Artist",
+                albumId = null,
+                album = "Album",
+                durationMs = 120_000L,
+                imageUrl = null,
+                normalizationGain = null,
+                albumNormalizationGain = null,
+                indexNumber = 1,
+                discNumber = 1,
+                serverId = "srv-1",
+                artistId = null,
+            )
+        val q1 = q0.copy(position = 1, trackId = testUuid(101).toString(), name = "Second")
+        queueDao.insertAll(listOf(q1, q0))
+        assertEquals(listOf("First", "Second"), queueDao.getQueue().map { it.name })
 
-            assertEquals(1, sectionDao.maxPosition("srv-1|u1"))
-            assertEquals(-1, sectionDao.maxPosition("srv-other|u1"))
+        queueDao.removeAt(0)
+        assertEquals(listOf("Second"), queueDao.getQueue().map { it.name })
 
-            sectionDao.observeForSession("srv-1|u1").test {
-                assertEquals(listOf("sec-1", "sec-2"), awaitItem().map { it.id })
-
-                sectionDao.applyOrder(listOf("sec-2", "sec-1"))
-                assertEquals(listOf("sec-2", "sec-1"), awaitItem().map { it.id })
-            }
-
-            sectionDao.deleteById("sec-1")
-            assertNull(sectionDao.getById("sec-1"))
-
-            val queueDao = db.musicQueueDao()
-            val q0 =
-                MusicQueueEntity(
-                    position = 0,
-                    trackId = testUuid(100).toString(),
-                    name = "First",
-                    artist = "Artist",
-                    albumId = null,
-                    album = "Album",
-                    durationMs = 120_000L,
-                    imageUrl = null,
-                    normalizationGain = null,
-                    albumNormalizationGain = null,
-                    indexNumber = 1,
-                    discNumber = 1,
-                    serverId = "srv-1",
-                    artistId = null,
-                )
-            val q1 = q0.copy(position = 1, trackId = testUuid(101).toString(), name = "Second")
-            queueDao.insertAll(listOf(q1, q0))
-            assertEquals(listOf("First", "Second"), queueDao.getQueue().map { it.name })
-
-            queueDao.removeAt(0)
-            assertEquals(listOf("Second"), queueDao.getQueue().map { it.name })
-
-            queueDao.clearQueue()
-            assertTrue(queueDao.getQueue().isEmpty())
-        }
+        queueDao.clearQueue()
+        assertTrue(queueDao.getQueue().isEmpty())
+    }
 }

@@ -27,7 +27,6 @@ import com.makd.afinity.data.models.server.ConnectionType
 import com.makd.afinity.ui.preview.PreviewHost
 import com.makd.afinity.ui.settings.SessionSwitcherState
 import com.makd.afinity.ui.settings.SessionSwitcherViewModel
-import com.makd.afinity.ui.theme.ThemeMode
 import io.mockk.every
 import io.mockk.mockk
 import kotlin.math.roundToInt
@@ -112,7 +111,6 @@ class AppModalNavigationDrawerRobolectricTest {
                         isOffline = false,
                         favoritesCount = 2,
                         hasLiveTvAccess = true,
-                        librariesInDrawer = false,
                         libraries = emptyList(),
                         selectedLibraryId = null,
                         onDestinationClick = {},
@@ -156,7 +154,7 @@ class AppModalNavigationDrawerRobolectricTest {
         var lowerBodyOffsetPx = 0f
 
         composeTestRule.setContent {
-            PreviewHost(modifier = Modifier.fillMaxSize(), themeMode = ThemeMode.DARK) {
+            PreviewHost(modifier = Modifier.fillMaxSize(), darkTheme = true) {
                 hostView = LocalView.current
                 val density = LocalDensity.current
                 expectedContainerArgb = MaterialTheme.colorScheme.surfaceContainerLow.toArgb()
@@ -173,7 +171,6 @@ class AppModalNavigationDrawerRobolectricTest {
                     isOffline = false,
                     favoritesCount = 0,
                     hasLiveTvAccess = false,
-                    librariesInDrawer = false,
                     libraries = emptyList(),
                     selectedLibraryId = null,
                     sessionState = SessionSwitcherState(),

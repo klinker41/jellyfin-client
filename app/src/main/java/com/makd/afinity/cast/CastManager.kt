@@ -28,7 +28,6 @@ import com.makd.afinity.data.models.media.AfinitySourceType
 import com.makd.afinity.data.models.media.toServerSourceId
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.models.music.RepeatMode
-import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.playback.PlaybackRepository
@@ -89,7 +88,6 @@ constructor(
     private val playbackStateManager: PlaybackStateManager,
     private val castDeviceProfileFactory: CastDeviceProfileFactory,
     private val securePreferencesRepository: SecurePreferencesRepository,
-    private val preferencesRepository: PreferencesRepository,
     private val mediaRepository: dagger.Lazy<MediaRepository>,
     private val playlistManager: dagger.Lazy<PlaylistManager>,
     private val podcastProgressTracker: dagger.Lazy<PodcastProgressTracker>,
@@ -1191,7 +1189,6 @@ constructor(
     private suspend fun autoAdvanceVideo(finished: CastSessionState) {
         try {
             val serverBaseUrl = finished.serverBaseUrl ?: return
-            if (!preferencesRepository.getAutoPlay()) return
             val queue = playlistManager.get()
             if (!queue.canAutoAdvance()) return
             queue.markCurrentItemAsPlayed()

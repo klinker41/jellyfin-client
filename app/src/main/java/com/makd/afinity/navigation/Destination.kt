@@ -19,12 +19,6 @@ enum class Destination(
         selectedIconRes = R.drawable.ic_home_filled,
         unselectedIconRes = R.drawable.ic_home,
     ),
-    LIBRARIES(
-        route = "libraries",
-        titleRes = R.string.libraries_title,
-        selectedIconRes = R.drawable.ic_folder_filled,
-        unselectedIconRes = R.drawable.ic_folder,
-    ),
     LIVE_TV(
         route = "live_tv",
         titleRes = R.string.livetv_title,
@@ -40,9 +34,7 @@ enum class Destination(
 
     companion object {
         const val LIBRARY_CONTENT_ROUTE = "library_content/{libraryId}/{libraryName}"
-        const val STUDIO_CONTENT_ROUTE = "studio_content/{studioName}"
         const val FOLDER_CONTENT_ROUTE = "folder_content/{folderId}/{folderName}?gallery={gallery}"
-        const val CUSTOM_SECTION_CONTENT_ROUTE = "custom_section_content/{sectionId}"
         const val ITEM_DETAIL_ROUTE = "item_detail/{itemId}?itemType={itemType}&seriesId={seriesId}"
         const val EPISODE_LIST_ROUTE = "episodes/{seasonId}/{seasonName}"
         const val PERSON_ROUTE = "person/{personId}"
@@ -52,8 +44,6 @@ enum class Destination(
         const val DOWNLOAD_SETTINGS_ROUTE = "download_settings"
         const val STORAGE_SETTINGS_ROUTE = "storage_settings"
         const val PLAYER_OPTIONS_ROUTE = "player_options"
-        const val APPEARANCE_OPTIONS_ROUTE = "appearance_options"
-        const val CUSTOM_SECTIONS_ROUTE = "custom_sections"
 
         const val LIVE_TV_GUIDE_ROUTE = "live_tv/guide"
         const val LIVE_TV_CHANNELS_ROUTE = "live_tv/channels"
@@ -261,14 +251,6 @@ enum class Destination(
 
         fun createPlayerOptionsRoute(): String {
             return PLAYER_OPTIONS_ROUTE
-        }
-
-        fun createAppearanceOptionsRoute(): String {
-            return APPEARANCE_OPTIONS_ROUTE
-        }
-
-        fun createCustomSectionsRoute(): String {
-            return CUSTOM_SECTIONS_ROUTE
         }
 
         fun createFavoritesCategoryRoute(category: String): String {

@@ -13,7 +13,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import com.makd.afinity.ui.components.LocalCardBadgePainters
@@ -37,53 +36,18 @@ fun isDarkSurface(): Boolean = MaterialTheme.colorScheme.surface.luminance() < 0
 private val LightColorScheme =
     lightColorScheme(primary = Purple40, secondary = PurpleGrey40, tertiary = Pink40)
 
-private val AmoledColorScheme =
-    darkColorScheme(
-        primary = Purple80,
-        secondary = PurpleGrey80,
-        tertiary = Pink80,
-        background = Color.Black,
-        surface = Color.Black,
-        surfaceVariant = Color(0xFF1C1C1C),
-    )
-
 @Composable
 fun AFinityTheme(
-    themeMode: String = ThemeMode.SYSTEM.name,
+    darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
-    appFont: String = "DEFAULT",
     content: @Composable () -> Unit,
 ) {
-    val mode = ThemeMode.fromString(themeMode)
-    val systemInDarkTheme = isSystemInDarkTheme()
     val context = LocalContext.current
-
-    val darkTheme =
-        when (mode) {
-            ThemeMode.SYSTEM -> systemInDarkTheme
-            ThemeMode.LIGHT -> false
-            ThemeMode.DARK -> true
-            ThemeMode.AMOLED -> true
-        }
 
     val colorScheme =
         when {
-            dynamicColor -> {
-                val baseDynamicScheme =
-                    if (darkTheme) dynamicDarkColorScheme(context)
-                    else dynamicLightColorScheme(context)
-
-                if (mode == ThemeMode.AMOLED) {
-                    baseDynamicScheme.copy(
-                        background = Color.Black,
-                        surface = Color.Black,
-                        surfaceVariant = Color(0xFF1C1C1C),
-                    )
-                } else {
-                    baseDynamicScheme
-                }
-            }
-            mode == ThemeMode.AMOLED -> AmoledColorScheme
+            dynamicColor ->
+                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
             darkTheme -> DarkColorScheme
             else -> LightColorScheme
         }
@@ -95,14 +59,13 @@ fun AFinityTheme(
             else -> DarkColorScheme
         }
 
-    val currentTypography = getAppTypography(AppFont.fromString(appFont))
     val isTelevision = remember(context) { context.isTelevision() }
 
     CompositionLocalProvider(
         LocalDarkColorScheme provides darkScheme,
         LocalIsTelevision provides isTelevision,
     ) {
-        MaterialTheme(colorScheme = colorScheme, typography = currentTypography) {
+        MaterialTheme(colorScheme = colorScheme, typography = AppTypography) {
             val baseIndication = LocalIndication.current
             val focusIndication =
                 remember(baseIndication) {

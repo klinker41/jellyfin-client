@@ -23,7 +23,6 @@ import com.makd.afinity.ui.components.AfinityToggleChip
 import com.makd.afinity.ui.item.components.shared.ActionButtonsRow
 import com.makd.afinity.ui.item.components.shared.DetailPrimaryButton
 import com.makd.afinity.ui.theme.AFinityTheme
-import com.makd.afinity.ui.theme.ThemeMode
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -44,7 +43,7 @@ class ComposeInteractionRobolectricTest {
         var loading by mutableStateOf(false)
 
         composeTestRule.setContent {
-            AFinityTheme(themeMode = ThemeMode.DARK.name, dynamicColor = false) {
+            AFinityTheme(darkTheme = true, dynamicColor = false) {
                 DetailPrimaryButton(
                     text = "Watch Now",
                     onClick = { clickCount++ },
@@ -85,7 +84,7 @@ class ComposeInteractionRobolectricTest {
         var enabled by mutableStateOf(true)
 
         composeTestRule.setContent {
-            AFinityTheme(themeMode = ThemeMode.DARK.name, dynamicColor = false) {
+            AFinityTheme(darkTheme = true, dynamicColor = false) {
                 AfinityToggleChip(
                     label = "4K HDR",
                     selected = selected,
@@ -125,7 +124,7 @@ class ComposeInteractionRobolectricTest {
         val cdWatchedUnmark = appContext.getString(R.string.cd_watched_unmark)
 
         composeTestRule.setContent {
-            AFinityTheme(themeMode = ThemeMode.DARK.name, dynamicColor = false) {
+            AFinityTheme(darkTheme = true, dynamicColor = false) {
                 ActionButtonsRow(
                     item = movie,
                     hasTrailer = true,

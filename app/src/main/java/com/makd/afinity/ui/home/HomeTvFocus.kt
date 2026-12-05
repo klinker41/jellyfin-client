@@ -30,9 +30,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.relocation.BringIntoViewModifierNode
 import androidx.compose.ui.relocation.bringIntoView
-import com.makd.afinity.data.models.CustomSectionCardStyle
-import com.makd.afinity.data.models.GenreType
-import com.makd.afinity.data.models.HomeRow
+import com.makd.afinity.data.repository.PlaybackRow
 import com.makd.afinity.ui.utils.CardRowInitialTargetHandle
 import com.makd.afinity.ui.utils.LocalCardRowFocusFirstOnEnter
 import com.makd.afinity.ui.utils.LocalCardRowInitialFocusRequester
@@ -286,10 +284,7 @@ class HomeTvFocusState(
 internal fun resolveTopmostTvFocusRowKey(
     showCarousel: Boolean,
     isOffline: Boolean,
-    hiddenRows: Set<HomeRow>,
-    combineLibrarySections: Boolean,
     showTvLauncherApps: Boolean,
-    showLibrariesSection: Boolean,
     showContinueWatchingSlot: Boolean,
     hasContinueWatchingItems: Boolean,
     showContinueReadingSlot: Boolean,
@@ -309,7 +304,6 @@ internal fun resolveTopmostTvFocusRowKey(
 ): String? {
     if (showCarousel) return HERO_CAROUSEL_ROW_KEY
     if (showTvLauncherApps) return "tv_launcher_apps"
-    if (showLibrariesSection) return "libraries_section"
     if (showContinueWatchingSlot && hasContinueWatchingItems) return "continue_watching"
     if (showContinueReadingSlot && hasContinueReadingItems) return "continue_reading"
     if (showContinueListeningSlot && hasContinueListeningItems) return "continue_listening"
@@ -320,29 +314,22 @@ internal fun resolveTopmostTvFocusRowKey(
         return downloadedRowKeys.firstOrNull()
     }
     if (showNextUpSlot && hasNextUpItems) return "next_up"
-    if (combineLibrarySections) {
-        if (HomeRow.LATEST_MOVIES !in hiddenRows && latestMoviesNonEmpty) {
-            return "latest_movies_combined"
-        }
-        if (HomeRow.LATEST_TV !in hiddenRows && latestTvNonEmpty) {
-            return "latest_tv_combined"
-        }
-    } else {
-        latestLibraryRowKeys.firstOrNull()?.let {
-            return it
-        }
+    if (latestLibraryRowKeys.isNotEmpty()) {
+        return latestLibraryRowKeys.first()
+    }
+    if (latestMoviesNonEmpty) {
+        return "latest_movies_combined"
+    }
+    if (latestTvNonEmpty) {
+        return "latest_tv_combined"
     }
     return fallbackOnlineRows.firstOrNull { (_, focusable) -> focusable }?.first
 }
 
 internal fun resolveInitialTvFocusTarget(
     isOffline: Boolean,
-    hiddenRows: Set<HomeRow>,
-    loadedPlaybackRows: Set<HomeRow>,
-    nextUpMerged: Boolean,
-    combineLibrarySections: Boolean,
+    loadedPlaybackRows: Set<PlaybackRow>,
     showTvLauncherApps: Boolean,
-    showLibrariesSection: Boolean,
     showContinueWatchingSlot: Boolean,
     hasContinueWatchingItems: Boolean,
     showContinueReadingSlot: Boolean,
@@ -364,7 +351,6 @@ internal fun resolveInitialTvFocusTarget(
     var index = 1
 
     val tvLauncherIndex = if (showTvLauncherApps) index++ else null
-    val librariesIndex = if (showLibrariesSection) index++ else null
 
     val continueWatchingIndex = if (showContinueWatchingSlot) index++ else null
     val continueReadingIndex = if (showContinueReadingSlot) index++ else null
@@ -387,34 +373,25 @@ internal fun resolveInitialTvFocusTarget(
 
     val nextUpIndex = if (showNextUpSlot) index++ else null
 
+    val firstLatestLibraryTarget =
+        if (!isOffline && latestLibraryRowKeys.isNotEmpty()) {
+            val firstIndex = index
+            index += latestLibraryRowKeys.size
+            HomeTvFocusTarget(latestLibraryRowKeys.first(), firstIndex)
+        } else {
+            null
+        }
+
+    val showLatestFallback = !isOffline && latestLibraryRowKeys.isEmpty()
     val latestMoviesCombinedIndex =
-        if (
-            !isOffline &&
-                combineLibrarySections &&
-                HomeRow.LATEST_MOVIES !in hiddenRows &&
-                latestMoviesNonEmpty
-        ) {
+        if (showLatestFallback && latestMoviesNonEmpty) {
             index++
         } else {
             null
         }
     val latestTvCombinedIndex =
-        if (
-            !isOffline &&
-                combineLibrarySections &&
-                HomeRow.LATEST_TV !in hiddenRows &&
-                latestTvNonEmpty
-        ) {
+        if (showLatestFallback && latestTvNonEmpty) {
             index++
-        } else {
-            null
-        }
-
-    val firstLatestLibraryTarget =
-        if (!isOffline && !combineLibrarySections && latestLibraryRowKeys.isNotEmpty()) {
-            val firstIndex = index
-            index += latestLibraryRowKeys.size
-            HomeTvFocusTarget(latestLibraryRowKeys.first(), firstIndex)
         } else {
             null
         }
@@ -430,11 +407,7 @@ internal fun resolveInitialTvFocusTarget(
     }
 
     if (isOffline) {
-        if (
-            HomeRow.CONTINUE_WATCHING !in hiddenRows &&
-                hasContinueWatchingItems &&
-                continueWatchingIndex != null
-        ) {
+        if (hasContinueWatchingItems && continueWatchingIndex != null) {
             return HomeTvFocusTarget("continue_watching", continueWatchingIndex)
         }
         if (offlineNextUpIndex != null) {
@@ -455,57 +428,41 @@ internal fun resolveInitialTvFocusTarget(
         return null
     }
 
-    if (HomeRow.CONTINUE_WATCHING !in hiddenRows) {
-        if (hasContinueWatchingItems && continueWatchingIndex != null) {
-            return HomeTvFocusTarget("continue_watching", continueWatchingIndex)
-        }
-        if (HomeRow.CONTINUE_WATCHING !in loadedPlaybackRows) {
-            return null
-        }
+    if (hasContinueWatchingItems && continueWatchingIndex != null) {
+        return HomeTvFocusTarget("continue_watching", continueWatchingIndex)
+    }
+    if (PlaybackRow.CONTINUE_WATCHING !in loadedPlaybackRows) {
+        return null
     }
 
-    if (
-        HomeRow.CONTINUE_READING !in hiddenRows &&
-            hasContinueReadingItems &&
-            continueReadingIndex != null
-    ) {
+    if (hasContinueReadingItems && continueReadingIndex != null) {
         return HomeTvFocusTarget("continue_reading", continueReadingIndex)
     }
 
-    if (
-        HomeRow.CONTINUE_LISTENING !in hiddenRows &&
-            hasContinueListeningItems &&
-            continueListeningIndex != null
-    ) {
+    if (hasContinueListeningItems && continueListeningIndex != null) {
         return HomeTvFocusTarget("continue_listening", continueListeningIndex)
     }
 
-    if (!nextUpMerged && HomeRow.NEXT_UP !in hiddenRows) {
-        if (hasNextUpItems && nextUpIndex != null) {
-            return HomeTvFocusTarget("next_up", nextUpIndex)
-        }
-        if (HomeRow.NEXT_UP !in loadedPlaybackRows) {
-            return null
-        }
+    if (hasNextUpItems && nextUpIndex != null) {
+        return HomeTvFocusTarget("next_up", nextUpIndex)
+    }
+    if (PlaybackRow.NEXT_UP !in loadedPlaybackRows) {
+        return null
     }
 
-    if (combineLibrarySections) {
-        if (latestMoviesCombinedIndex != null) {
-            return HomeTvFocusTarget("latest_movies_combined", latestMoviesCombinedIndex)
-        }
-        if (latestTvCombinedIndex != null) {
-            return HomeTvFocusTarget("latest_tv_combined", latestTvCombinedIndex)
-        }
-    } else if (firstLatestLibraryTarget != null) {
+    if (firstLatestLibraryTarget != null) {
         return firstLatestLibraryTarget
+    }
+
+    if (latestMoviesCombinedIndex != null) {
+        return HomeTvFocusTarget("latest_movies_combined", latestMoviesCombinedIndex)
+    }
+    if (latestTvCombinedIndex != null) {
+        return HomeTvFocusTarget("latest_tv_combined", latestTvCombinedIndex)
     }
 
     if (firstFallbackTarget != null) {
         return firstFallbackTarget
-    }
-
-    if (librariesIndex != null) {
-        return HomeTvFocusTarget("libraries_section", librariesIndex)
     }
 
     if (tvLauncherIndex != null) {
@@ -544,158 +501,52 @@ private fun buildDownloadedRowKeys(uiState: HomeUiState): List<String> =
         emptyList()
     }
 
-private fun buildFallbackOnlineRows(
-    uiState: HomeUiState,
-    showUpcomingSlot: Boolean,
-    showHighestRatedSlot: Boolean,
-    showWatchAgainSlot: Boolean,
-    showPopularStudiosSlot: Boolean,
-): List<FallbackOnlineRow> =
+private fun buildFallbackOnlineRows(uiState: HomeUiState): List<FallbackOnlineRow> =
     if (!uiState.isOffline) {
         buildList {
-            if (HomeRow.LATEST_BOOKS !in uiState.hiddenRows) {
-                uiState.latestBookSections.forEach { (library, _) ->
-                    add(
-                        FallbackOnlineRow(
-                            "book_lib_${library.id}",
-                            focusableInitial = true,
-                            focusableTopmost = true,
-                        ),
-                    )
-                }
-            }
-            if (HomeRow.LATEST_AUDIOBOOKS !in uiState.hiddenRows) {
-                uiState.latestAudiobookSections.forEach { (library, _) ->
-                    add(
-                        FallbackOnlineRow(
-                            "audiobook_lib_${library.id}",
-                            focusableInitial = true,
-                            focusableTopmost = true,
-                        ),
-                    )
-                }
-            }
-            if (HomeRow.LATEST_PODCASTS !in uiState.hiddenRows) {
-                uiState.latestPodcastSections.forEach { (library, episodes) ->
-                    val unplayed = episodes.any { !it.played }
-                    add(
-                        FallbackOnlineRow(
-                            "podcast_lib_${library.id}",
-                            focusableInitial = unplayed,
-                            focusableTopmost = unplayed,
-                        ),
-                    )
-                }
-            }
-            if (HomeRow.LATEST_HOME_VIDEOS !in uiState.hiddenRows) {
-                uiState.latestHomeVideoSections.forEach { (library, _) ->
-                    add(
-                        FallbackOnlineRow(
-                            "home_video_lib_${library.id}",
-                            focusableInitial = true,
-                            focusableTopmost = true,
-                        ),
-                    )
-                }
-            }
-            if (HomeRow.LATEST_MUSIC_VIDEOS !in uiState.hiddenRows) {
-                uiState.latestMusicVideoSections.forEach { (library, _) ->
-                    add(
-                        FallbackOnlineRow(
-                            "music_video_lib_${library.id}",
-                            focusableInitial = true,
-                            focusableTopmost = true,
-                        ),
-                    )
-                }
-            }
-            if (showUpcomingSlot) {
-                val nonEmpty = uiState.upcomingEpisodes.isNotEmpty()
+            uiState.latestBookSections.forEach { (library, _) ->
                 add(
                     FallbackOnlineRow(
-                        "upcoming_episodes",
-                        focusableInitial = nonEmpty,
-                        focusableTopmost = nonEmpty,
+                        "book_lib_${library.id}",
+                        focusableInitial = true,
+                        focusableTopmost = true,
                     ),
                 )
             }
-            if (showHighestRatedSlot) {
-                val nonEmpty = uiState.highestRated.isNotEmpty()
+            uiState.latestAudiobookSections.forEach { (library, _) ->
                 add(
                     FallbackOnlineRow(
-                        "highest_rated",
-                        focusableInitial = nonEmpty,
-                        focusableTopmost = nonEmpty,
+                        "audiobook_lib_${library.id}",
+                        focusableInitial = true,
+                        focusableTopmost = true,
                     ),
                 )
             }
-            if (showWatchAgainSlot) {
-                val nonEmpty = uiState.watchAgain.isNotEmpty()
+            uiState.latestPodcastSections.forEach { (library, episodes) ->
+                val unplayed = episodes.any { !it.played }
                 add(
                     FallbackOnlineRow(
-                        "watch_again",
-                        focusableInitial = nonEmpty,
-                        focusableTopmost = nonEmpty,
+                        "podcast_lib_${library.id}",
+                        focusableInitial = unplayed,
+                        focusableTopmost = unplayed,
                     ),
                 )
             }
-            if (showPopularStudiosSlot) {
-                val nonEmpty = uiState.popularStudios.isNotEmpty()
+            uiState.latestHomeVideoSections.forEach { (library, _) ->
                 add(
                     FallbackOnlineRow(
-                        "popular_studios",
-                        focusableInitial = nonEmpty,
-                        focusableTopmost = nonEmpty,
+                        "home_video_lib_${library.id}",
+                        focusableInitial = true,
+                        focusableTopmost = true,
                     ),
                 )
             }
-            uiState.pinnedSections.forEach { section ->
-                val isSpotlight =
-                    section is HomeSection.Items &&
-                        section.cardStyle == CustomSectionCardStyle.SPOTLIGHT
-                val hasContent =
-                    section is HomeSection.Items &&
-                        (section.items.isNotEmpty() || section.customSectionId != null)
+            uiState.latestMusicVideoSections.forEach { (library, _) ->
                 add(
                     FallbackOnlineRow(
-                        key = section.key,
-                        focusableInitial = section is HomeSection.Items && !isSpotlight,
-                        focusableTopmost =
-                            if (isSpotlight) section.items.isNotEmpty() else hasContent,
-                    ),
-                )
-            }
-            uiState.combinedSections.forEach { section ->
-                val focusable =
-                    when (section) {
-                        is HomeSection.Person,
-                        is HomeSection.Movie,
-                        is HomeSection.PersonFromMovie,
-                        is HomeSection.Ranked -> true
-                        is HomeSection.Items -> true
-                        is HomeSection.Genre ->
-                            when (section.genreItem.type) {
-                                GenreType.MOVIE ->
-                                    uiState.genreMovies[section.genreItem.name]?.isNotEmpty() ==
-                                        true
-                                GenreType.SHOW ->
-                                    uiState.genreShows[section.genreItem.name]?.isNotEmpty() == true
-                            }
-                        is HomeSection.Pending,
-                        is HomeSection.Spotlight -> false
-                    }
-                val focusableTopmost =
-                    when (section) {
-                        is HomeSection.Items ->
-                            section.items.isNotEmpty() || section.customSectionId != null
-                        is HomeSection.Spotlight -> section.items.isNotEmpty()
-                        else -> focusable
-                    }
-                add(
-                    FallbackOnlineRow(
-                        key = section.key,
-                        focusableInitial = focusable,
-                        focusableTopmost = focusableTopmost,
+                        "music_video_lib_${library.id}",
+                        focusableInitial = true,
+                        focusableTopmost = true,
                     ),
                 )
             }
@@ -710,18 +561,12 @@ internal fun rememberHomeTvFocusPlan(
     heroPending: Boolean,
     uiState: HomeUiState,
     isTvLauncherUiActive: Boolean,
-    showLibrariesSection: Boolean,
     showContinueWatching: Boolean,
     hasContinueWatchingItems: Boolean,
     showContinueReadingSlot: Boolean,
     showContinueListeningSlot: Boolean,
     hasContinueListeningItems: Boolean,
     showNextUpSlot: Boolean,
-    showUpcomingSlot: Boolean,
-    showHighestRatedSlot: Boolean,
-    showWatchAgainSlot: Boolean,
-    showPopularStudiosSlot: Boolean,
-    nextUpMerged: Boolean,
     latestLibraryRowKeys: List<String>,
 ): HomeTvFocusPlan {
     val isTelevision = LocalIsTelevision.current
@@ -731,32 +576,19 @@ internal fun rememberHomeTvFocusPlan(
         heroPending,
         uiState,
         isTvLauncherUiActive,
-        showLibrariesSection,
         showContinueWatching,
         hasContinueWatchingItems,
         showContinueReadingSlot,
         showContinueListeningSlot,
         hasContinueListeningItems,
         showNextUpSlot,
-        showUpcomingSlot,
-        showHighestRatedSlot,
-        showWatchAgainSlot,
-        showPopularStudiosSlot,
-        nextUpMerged,
         latestLibraryRowKeys,
     ) {
         if (!isTelevision) {
             HomeTvFocusPlan(target = null, topmostRowKey = null, isListLoading = false)
         } else {
             val downloadedRowKeys = buildDownloadedRowKeys(uiState)
-            val fallbackOnlineRows =
-                buildFallbackOnlineRows(
-                    uiState = uiState,
-                    showUpcomingSlot = showUpcomingSlot,
-                    showHighestRatedSlot = showHighestRatedSlot,
-                    showWatchAgainSlot = showWatchAgainSlot,
-                    showPopularStudiosSlot = showPopularStudiosSlot,
-                )
+            val fallbackOnlineRows = buildFallbackOnlineRows(uiState = uiState)
             val hasContinueReadingItems = uiState.continueReading.isNotEmpty()
             val offlineNextUpNonEmpty = uiState.offlineNextUp.isNotEmpty()
             val offlineContinueReadingNonEmpty = uiState.offlineContinueReading.isNotEmpty()
@@ -768,12 +600,8 @@ internal fun rememberHomeTvFocusPlan(
             val target =
                 resolveInitialTvFocusTarget(
                     isOffline = uiState.isOffline,
-                    hiddenRows = uiState.hiddenRows,
                     loadedPlaybackRows = uiState.loadedPlaybackRows,
-                    nextUpMerged = nextUpMerged,
-                    combineLibrarySections = uiState.combineLibrarySections,
                     showTvLauncherApps = isTvLauncherUiActive,
-                    showLibrariesSection = showLibrariesSection,
                     showContinueWatchingSlot = showContinueWatching,
                     hasContinueWatchingItems = hasContinueWatchingItems,
                     showContinueReadingSlot = showContinueReadingSlot,
@@ -796,10 +624,7 @@ internal fun rememberHomeTvFocusPlan(
                 resolveTopmostTvFocusRowKey(
                     showCarousel = showCarousel,
                     isOffline = uiState.isOffline,
-                    hiddenRows = uiState.hiddenRows,
-                    combineLibrarySections = uiState.combineLibrarySections,
                     showTvLauncherApps = isTvLauncherUiActive,
-                    showLibrariesSection = showLibrariesSection,
                     showContinueWatchingSlot = showContinueWatching,
                     hasContinueWatchingItems = hasContinueWatchingItems,
                     showContinueReadingSlot = showContinueReadingSlot,
@@ -822,11 +647,8 @@ internal fun rememberHomeTvFocusPlan(
                 uiState.isLoading ||
                     heroPending ||
                     (!uiState.isOffline &&
-                        ((HomeRow.CONTINUE_WATCHING !in uiState.hiddenRows &&
-                            HomeRow.CONTINUE_WATCHING !in uiState.loadedPlaybackRows) ||
-                            (!nextUpMerged &&
-                                HomeRow.NEXT_UP !in uiState.hiddenRows &&
-                                HomeRow.NEXT_UP !in uiState.loadedPlaybackRows)))
+                        (PlaybackRow.CONTINUE_WATCHING !in uiState.loadedPlaybackRows ||
+                            PlaybackRow.NEXT_UP !in uiState.loadedPlaybackRows))
 
             HomeTvFocusPlan(
                 target = target,
