@@ -224,6 +224,7 @@ constructor(
         positionMs: Long,
         isPaused: Boolean,
         tickCount: Int,
+        trustedPodcast: Boolean = false,
     ): AfinityTrack? {
         if (
             isPaused ||
@@ -232,7 +233,13 @@ constructor(
         ) {
             return null
         }
-        return syncProgress(track, positionMs, isEnded = false, allowCompletion = false)
+        return syncProgress(
+            track,
+            positionMs,
+            isEnded = false,
+            allowCompletion = false,
+            trustedPodcast = trustedPodcast,
+        )
     }
 
     suspend fun syncProgress(
@@ -240,9 +247,10 @@ constructor(
         positionMs: Long,
         isEnded: Boolean,
         allowCompletion: Boolean = true,
+        trustedPodcast: Boolean = false,
     ): AfinityTrack? {
         try {
-            if (!isPodcastTrack(track)) return null
+            if (!trustedPodcast && !isPodcastTrack(track)) return null
             val durationMs = track.runtimeTicks / TICKS_PER_MS
             val outcome =
                 resolvePodcastProgress(

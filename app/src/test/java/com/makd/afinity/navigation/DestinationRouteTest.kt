@@ -136,6 +136,14 @@ class DestinationRouteTest {
                 source = Destination.AUDIOBOOK_SOURCE_JELLYFIN,
             ),
         )
+        assertEquals(
+            "audiobookshelf/player/ep1?source=podcast&autoPlay=true",
+            Destination.createAudiobookshelfPlayerRoute(
+                itemId = "ep1",
+                source = Destination.AUDIOBOOK_SOURCE_PODCAST,
+                autoPlay = true,
+            ),
+        )
 
         assertEquals(
             "studio_content/A24%2FFilms",

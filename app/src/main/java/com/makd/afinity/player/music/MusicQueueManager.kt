@@ -283,7 +283,7 @@ constructor(
         val clamped = tracks.take(MAX_QUEUE_SIZE)
         val ordered = if (shuffle) clamped.shuffled() else clamped
         val index = if (shuffle) 0 else startIndex
-        continueListeningQueue.clearIfDifferentPodcast(ordered)
+        continueListeningQueue.clear()
         _loadQueueEvents.resetReplayCache()
         _queue.value = ordered
         _currentIndex.value = index.coerceIn(0, (ordered.size - 1).coerceAtLeast(0))

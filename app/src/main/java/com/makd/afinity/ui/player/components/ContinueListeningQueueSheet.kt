@@ -1,5 +1,6 @@
 package com.makd.afinity.ui.player.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -73,6 +74,7 @@ fun ContinueListeningQueueSheet(
     onClear: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    @DrawableRes nowPlayingTypeIconRes: Int = R.drawable.ic_book_audio,
 ) {
     val sheetState = rememberAfinitySheetState()
 
@@ -118,7 +120,7 @@ fun ContinueListeningQueueSheet(
                     subtitle = nowPlayingSubtitle,
                     coverUrl = nowPlayingCoverUrl,
                     blurHash = null,
-                    typeIconRes = R.drawable.ic_book_audio,
+                    typeIconRes = nowPlayingTypeIconRes,
                     isCurrentItem = true,
                     onClick = onDismiss,
                 )

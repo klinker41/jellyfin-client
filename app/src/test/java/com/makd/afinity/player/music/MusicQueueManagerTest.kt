@@ -302,41 +302,24 @@ class MusicQueueManagerTest {
     }
 
     @Test
-    fun `loadQueue preserves matching single podcast in ContinueListeningQueue and clears unrelated queues`() =
-        runTest {
-            val h = Harness(backgroundScope)
-            val ep1 = track(1)
-            val ep2 = track(2)
-            val other = track(3)
+    fun `loadQueue clears ContinueListeningQueue when starting music playback`() = runTest {
+        val h = Harness(backgroundScope)
+        val ep1 = track(1)
+        val ep2 = track(2)
 
-            h.continueListeningQueue.startFromItems(
-                listOf(
-                    ContinueListeningQueueItem.PodcastEpisode(ep1),
-                    ContinueListeningQueueItem.PodcastEpisode(ep2),
-                ),
-                clickedIndex = 0,
-            )
+        h.continueListeningQueue.startFromItems(
+            listOf(
+                ContinueListeningQueueItem.PodcastEpisode(ep1),
+                ContinueListeningQueueItem.PodcastEpisode(ep2),
+            ),
+            clickedIndex = 0,
+        )
 
-            h.manager.loadQueue(listOf(ep1), startIndex = 0)
-            withContext(Dispatchers.Default) {
-                withTimeout(2_000L) { h.manager.loadQueueEvents.first() }
-            }
-            val next = h.continueListeningQueue.consumeNextForPodcast(ep1.id)
-            assertNotNull(next)
-            assertEquals(ContinueListeningQueueItem.PodcastEpisode(ep2), next!!.item)
-
-            h.continueListeningQueue.startFromItems(
-                listOf(
-                    ContinueListeningQueueItem.PodcastEpisode(ep1),
-                    ContinueListeningQueueItem.PodcastEpisode(ep2),
-                ),
-                clickedIndex = 0,
-            )
-            h.manager.loadQueue(listOf(other), startIndex = 0)
-            withContext(Dispatchers.Default) {
-                withTimeout(2_000L) { h.manager.loadQueueEvents.first() }
-            }
-            assertNull(h.continueListeningQueue.consumeNextForPodcast(ep1.id))
-            assertNull(h.continueListeningQueue.consumeNextForPodcast(other.id))
+        h.manager.loadQueue(listOf(ep1), startIndex = 0)
+        withContext(Dispatchers.Default) {
+            withTimeout(2_000L) { h.manager.loadQueueEvents.first() }
         }
+        assertNull(h.continueListeningQueue.consumeNextForPodcast(ep1.id))
+        assertTrue(h.continueListeningQueue.upcomingItems.value.isEmpty())
+    }
 }

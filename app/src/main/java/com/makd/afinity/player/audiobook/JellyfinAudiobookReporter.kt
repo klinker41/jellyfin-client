@@ -2,17 +2,21 @@ package com.makd.afinity.player.audiobook
 
 import com.makd.afinity.data.autodownload.PlayedItemEventBus
 import com.makd.afinity.data.models.media.UserDataPatch
+import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.repository.playback.PlaybackCompletion
 import com.makd.afinity.data.repository.playback.PlaybackRepository
 import com.makd.afinity.data.store.ItemStore
 import com.makd.afinity.data.sync.UserDataSyncScheduler
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackManager
 import com.makd.afinity.player.audiobookshelf.JellyfinAudiobookSession
+import com.makd.afinity.player.music.PodcastProgressTracker
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -38,7 +42,10 @@ internal constructor(
     private val itemStore: ItemStore,
     private val playedItemEventBus: PlayedItemEventBus,
     private val userDataSyncScheduler: UserDataSyncScheduler,
+    private val podcastProgressTracker: PodcastProgressTracker? = null,
     private val nowMs: () -> Long = { System.nanoTime() / 1_000_000L },
+    private val progressInterval: Duration = 10.seconds,
+    dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     @Inject
     constructor(
@@ -47,18 +54,23 @@ internal constructor(
         itemStore: ItemStore,
         playedItemEventBus: PlayedItemEventBus,
         userDataSyncScheduler: UserDataSyncScheduler,
+        podcastProgressTracker: PodcastProgressTracker,
     ) : this(
         playbackRepository = playbackRepository,
         playbackManager = playbackManager,
         itemStore = itemStore,
         playedItemEventBus = playedItemEventBus,
         userDataSyncScheduler = userDataSyncScheduler,
+        podcastProgressTracker = podcastProgressTracker,
         nowMs = { System.nanoTime() / 1_000_000L },
+        progressInterval = 10.seconds,
+        dispatcher = Dispatchers.IO,
     )
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val reportOrder = Mutex()
     private var progressJob: Job? = null
+    private var latestPodcastTrack: AfinityTrack? = null
 
     @Volatile private var session: JellyfinAudiobookSession? = null
     @Volatile private var partIndex: Int = -1
@@ -78,6 +90,8 @@ internal constructor(
         serverStarted = false
         pausedAtMs = null
         castPlaying = false
+        val initialPodcastTrack = session.podcastTrack
+        inOrder { latestPodcastTrack = initialPodcastTrack }
     }
 
     fun onLocalPlayingChanged(isPlaying: Boolean) {
@@ -111,6 +125,40 @@ internal constructor(
 
     private fun onPlayingChanged(isPlaying: Boolean) {
         val current = session ?: return
+        val fallbackTrack = current.podcastTrack
+        if (fallbackTrack != null) {
+            if (isPlaying) {
+                pausedAtMs = null
+                started = true
+                startProgress()
+            } else {
+                stopProgress()
+                pausedAtMs = nowMs()
+                if (started) {
+                    val positionMs =
+                        (playbackManager.playbackState.value.currentTime * 1000.0)
+                            .toLong()
+                            .coerceAtLeast(0L)
+                    inOrder {
+                        val track =
+                            latestPodcastTrack?.takeIf { it.id == fallbackTrack.id }
+                                ?: fallbackTrack
+                        val updated =
+                            podcastProgressTracker?.syncProgress(
+                                track = track,
+                                positionMs = positionMs,
+                                isEnded = false,
+                                allowCompletion = false,
+                                trustedPodcast = true,
+                            )
+                        if (updated != null && latestPodcastTrack?.id == updated.id) {
+                            latestPodcastTrack = updated
+                        }
+                    }
+                }
+            }
+            return
+        }
         if (isPlaying) {
             val longPause =
                 started && pausedAtMs?.let { nowMs() - it >= SESSION_RESTART_PAUSE_MS } == true
@@ -161,13 +209,33 @@ internal constructor(
         if (playbackManager.playbackState.value.isPlaying) reportStart(current, newIndex)
     }
 
-    fun end(globalSeconds: Double) {
+    fun end(globalSeconds: Double, isEnded: Boolean = false, allowCompletion: Boolean = true) {
         val current = session ?: return
         stopProgress()
-        if (started) {
+        val wasStarted = started
+        val fallbackTrack = current.podcastTrack
+        if (fallbackTrack != null) {
+            val positionMs = (globalSeconds * 1000.0).toLong().coerceAtLeast(0L)
+            inOrder {
+                val track =
+                    latestPodcastTrack?.takeIf { it.id == fallbackTrack.id } ?: fallbackTrack
+                latestPodcastTrack = null
+                if (wasStarted) {
+                    podcastProgressTracker?.syncProgress(
+                        track = track,
+                        positionMs = positionMs,
+                        isEnded = isEnded,
+                        allowCompletion = allowCompletion,
+                        trustedPodcast = true,
+                    )
+                }
+            }
+        } else if (wasStarted) {
             val runtime = current.partRuntimeTicks.getOrElse(partIndex) { 0L }
             val position = positionInPartTicks(current, globalSeconds)
-            val ended = runtime > 0 && position >= runtime - TICKS_PER_SECOND
+            val ended =
+                allowCompletion &&
+                    (isEnded || (runtime > 0 && position >= runtime - TICKS_PER_SECOND))
             reportStop(current, partIndex, if (ended) runtime else position, ended)
         }
         session = null
@@ -189,10 +257,38 @@ internal constructor(
     private fun startProgress() {
         stopProgress()
         progressJob = scope.launch {
+            var ticks = 0
             while (isActive) {
-                delay(10.seconds)
+                delay(progressInterval)
                 val current = session ?: break
                 if (!started) continue
+                val fallbackTrack = current.podcastTrack
+                if (fallbackTrack != null) {
+                    val posMs =
+                        (playbackManager.playbackState.value.currentTime * 1000.0)
+                            .toLong()
+                            .coerceAtLeast(0L)
+                    val paused = !playbackManager.playbackState.value.isPlaying
+                    ticks++
+                    val tickCount = ticks
+                    inOrder {
+                        val track =
+                            latestPodcastTrack?.takeIf { it.id == fallbackTrack.id }
+                                ?: return@inOrder
+                        val updated =
+                            podcastProgressTracker?.syncPeriodicIfDue(
+                                track = track,
+                                positionMs = posMs,
+                                isPaused = paused,
+                                tickCount = tickCount,
+                                trustedPodcast = true,
+                            )
+                        if (updated != null && latestPodcastTrack?.id == updated.id) {
+                            latestPodcastTrack = updated
+                        }
+                    }
+                    continue
+                }
                 reportProgress(
                     current,
                     partIndex,

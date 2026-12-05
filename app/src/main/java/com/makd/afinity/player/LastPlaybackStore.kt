@@ -31,7 +31,9 @@ private val KEY_MUSIC_PLAYED_AT = longPreferencesKey("last_playback_music_played
 
 private const val ENGINE_MUSIC = "MUSIC"
 private const val ENGINE_JELLYFIN_AUDIOBOOK = "JELLYFIN_AUDIOBOOK"
+private const val ENGINE_JELLYFIN_PODCAST = "JELLYFIN_PODCAST"
 private val KEY_JELLYFIN_AUDIOBOOK_ITEM = stringPreferencesKey("last_playback_jf_audiobook_id")
+private val KEY_JELLYFIN_PODCAST_ITEM = stringPreferencesKey("last_playback_jf_podcast_id")
 
 sealed class LastPlayback {
     abstract val sessionKey: String
@@ -40,6 +42,8 @@ sealed class LastPlayback {
 
     data class JellyfinAudiobook(override val sessionKey: String, val itemId: String) :
         LastPlayback()
+
+    data class JellyfinPodcast(override val sessionKey: String, val itemId: String) : LastPlayback()
 }
 
 data class ResumeDisplay(val title: String, val subtitle: String?, val artworkUri: String?)
@@ -76,6 +80,12 @@ constructor(
         it[KEY_ENGINE] = ENGINE_JELLYFIN_AUDIOBOOK
         it[KEY_SESSION] = sessionKey
         it[KEY_JELLYFIN_AUDIOBOOK_ITEM] = itemId
+    }
+
+    fun recordJellyfinPodcast(sessionKey: String, itemId: String) = write {
+        it[KEY_ENGINE] = ENGINE_JELLYFIN_PODCAST
+        it[KEY_SESSION] = sessionKey
+        it[KEY_JELLYFIN_PODCAST_ITEM] = itemId
     }
 
     fun recordDisplay(title: String, subtitle: String?, artworkUri: String?) = write {
@@ -116,6 +126,10 @@ constructor(
             ENGINE_JELLYFIN_AUDIOBOOK ->
                 prefs[KEY_JELLYFIN_AUDIOBOOK_ITEM]?.let {
                     LastPlayback.JellyfinAudiobook(sessionKey, it)
+                }
+            ENGINE_JELLYFIN_PODCAST ->
+                prefs[KEY_JELLYFIN_PODCAST_ITEM]?.let {
+                    LastPlayback.JellyfinPodcast(sessionKey, it)
                 }
             else -> null
         }

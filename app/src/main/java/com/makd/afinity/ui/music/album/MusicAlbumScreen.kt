@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
+import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.models.music.RadioSeed
 import com.makd.afinity.ui.components.AFinitySnackbar
 import com.makd.afinity.ui.components.AfinityScreen
@@ -101,6 +102,7 @@ fun MusicAlbumScreen(
     onHomeClick: (() -> Unit)?,
     onNavigateUp: () -> Unit,
     onPodcastEpisodeClick: (String) -> Unit = {},
+    onPlayPodcast: (AfinityTrack) -> Unit = {},
     viewModel: MusicAlbumViewModel = hiltViewModel(),
     playerViewModel: MusicPlayerViewModel = hiltViewModel(),
     addToPlaylistViewModel: AddToPlaylistViewModel = hiltViewModel(),
@@ -163,42 +165,58 @@ fun MusicAlbumScreen(
         DetailActionRow(
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
             playbackEnabled = uiState.tracks.isNotEmpty(),
-            onShuffle = {
-                startMusicService(context)
-                playerViewModel.playQueue(uiState.tracks, 0, shuffle = true)
-            },
+            onShuffle =
+                if (uiState.isPodcast) null
+                else {
+                    {
+                        startMusicService(context)
+                        playerViewModel.playQueue(uiState.tracks, 0, shuffle = true)
+                    }
+                },
             onPlay = {
-                startMusicService(context)
-                playerViewModel.playQueue(uiState.tracks, 0)
+                if (uiState.isPodcast) {
+                    val target =
+                        uiState.tracks.firstOrNull { !it.played } ?: uiState.tracks.firstOrNull()
+                    if (target != null) onPlayPodcast(target)
+                } else {
+                    startMusicService(context)
+                    playerViewModel.playQueue(uiState.tracks, 0)
+                }
             },
             moreActions =
                 uiState.album?.let { album ->
-                    listOf(
-                        DetailMenuAction(
-                            label = stringResource(R.string.cd_music_instant_mix),
-                            iconRes = R.drawable.ic_compass,
-                            enabled = !isOffline,
-                            onClick = {
-                                startMusicService(context)
-                                playerViewModel.playInstantMix(album.id)
-                            },
-                        ),
-                        DetailMenuAction(
-                            label = stringResource(R.string.cd_music_start_radio),
-                            iconRes = R.drawable.ic_radio,
-                            enabled = !isOffline,
-                            onClick = {
-                                uiState.tracks.firstOrNull()?.let { firstTrack ->
-                                    radioSeed =
-                                        RadioSeed(
-                                            trackId = firstTrack.id,
-                                            albumId = album.id,
-                                            sourceTracks = uiState.tracks,
-                                        )
-                                }
-                            },
-                        ),
-                    ) +
+                    val musicActions =
+                        if (uiState.isPodcast) {
+                            emptyList()
+                        } else {
+                            listOf(
+                                DetailMenuAction(
+                                    label = stringResource(R.string.cd_music_instant_mix),
+                                    iconRes = R.drawable.ic_compass,
+                                    enabled = !isOffline,
+                                    onClick = {
+                                        startMusicService(context)
+                                        playerViewModel.playInstantMix(album.id)
+                                    },
+                                ),
+                                DetailMenuAction(
+                                    label = stringResource(R.string.cd_music_start_radio),
+                                    iconRes = R.drawable.ic_radio,
+                                    enabled = !isOffline,
+                                    onClick = {
+                                        uiState.tracks.firstOrNull()?.let { firstTrack ->
+                                            radioSeed =
+                                                RadioSeed(
+                                                    trackId = firstTrack.id,
+                                                    albumId = album.id,
+                                                    sourceTracks = uiState.tracks,
+                                                )
+                                        }
+                                    },
+                                ),
+                            )
+                        }
+                    musicActions +
                         musicAdminMenuActions(
                             isAdmin = isAdmin && !isOffline,
                             canDelete = !isOffline && album.id in deletableIds,
@@ -428,14 +446,14 @@ fun MusicAlbumScreen(
                         }
                     },
                     onInstantMix =
-                        if (isOffline) null
+                        if (isOffline || uiState.isPodcast) null
                         else
                             ({
                                 startMusicService(context)
                                 playerViewModel.playInstantMix(track.id)
                             }),
                     onStartRadio =
-                        if (isOffline) null
+                        if (isOffline || uiState.isPodcast) null
                         else
                             ({
                                 radioSeed =
@@ -445,12 +463,16 @@ fun MusicAlbumScreen(
                                         sourceTracks = uiState.tracks,
                                     )
                             }),
-                    onAddNext = { playerViewModel.addNext(listOf(track)) },
-                    onAddLast = { playerViewModel.addLast(listOf(track)) },
+                    onAddNext =
+                        if (uiState.isPodcast) null
+                        else ({ playerViewModel.addNext(listOf(track)) }),
+                    onAddLast =
+                        if (uiState.isPodcast) null
+                        else ({ playerViewModel.addLast(listOf(track)) }),
                     onFavorite =
                         if (isOffline) null else ({ viewModel.toggleTrackFavorite(track.id) }),
                     onAddToPlaylist =
-                        if (isOffline) null
+                        if (isOffline || uiState.isPodcast) null
                         else
                             ({
                                 addToPlaylistTrackIds = listOf(track.id)

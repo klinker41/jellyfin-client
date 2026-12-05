@@ -40,8 +40,10 @@ fun List<AfinityTrack>.sortedByRecency(): List<AfinityTrack> =
             .thenBy { it.name.lowercase() },
     )
 
+fun isPodcastLibraryName(name: String): Boolean = name.contains("podcast", ignoreCase = true)
+
 fun AfinityCollection.isPodcastLibrary(): Boolean =
-    type == CollectionType.Music && name.contains("podcast", ignoreCase = true)
+    type == CollectionType.Music && isPodcastLibraryName(name)
 
 fun List<AfinityCollection>.podcastLibraries(): List<AfinityCollection> = filter {
     it.isPodcastLibrary()

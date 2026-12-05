@@ -17,6 +17,8 @@ import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackManager
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackState
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfSkipSilenceManager
+import com.makd.afinity.player.podcast.JellyfinPodcastStarter
+import com.makd.afinity.player.podcast.PodcastNotFoundException
 import com.makd.afinity.testutil.MainDispatcherRule
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
 import io.mockk.coEvery
@@ -29,6 +31,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
@@ -61,6 +64,8 @@ class AudiobookshelfPlayerViewModelTest {
             }
         val jellyfinAudiobookStarter: JellyfinAudiobookStarter =
             mockk(relaxed = true) { coEvery { start(any(), any()) } returns Result.success(Unit) }
+        val jellyfinPodcastStarter: JellyfinPodcastStarter =
+            mockk(relaxed = true) { coEvery { start(any(), any()) } returns Result.success(Unit) }
         val sessionManager: SessionManager = mockk(relaxed = true)
 
         fun createViewModel(args: Map<String, Any?>): AudiobookshelfPlayerViewModel =
@@ -73,6 +78,7 @@ class AudiobookshelfPlayerViewModelTest {
                 skipSilenceManager = skipSilenceManager,
                 castManager = castManager,
                 jellyfinAudiobookStarter = jellyfinAudiobookStarter,
+                jellyfinPodcastStarter = jellyfinPodcastStarter,
                 sessionManager = sessionManager,
                 continueListeningQueue = ContinueListeningQueue(),
                 playerSettings = mockk<AudiobookPlayerSettings>(relaxed = true),
@@ -166,4 +172,39 @@ class AudiobookshelfPlayerViewModelTest {
 
         coVerify(exactly = 1) { harness.jellyfinAudiobookStarter.start(itemUuid, null) }
     }
+
+    @Test
+    fun `starts Jellyfin podcast session when source is AUDIOBOOK_SOURCE_PODCAST and maps PodcastNotFoundException`() =
+        runTest {
+            val itemUuid = testUuid(17)
+            val harness = Harness()
+
+            harness.createViewModel(
+                mapOf(
+                    "itemId" to itemUuid.toString(),
+                    "source" to Destination.AUDIOBOOK_SOURCE_PODCAST,
+                    "startPosition" to "42.5",
+                    "autoPlay" to "true",
+                ),
+            )
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { harness.jellyfinPodcastStarter.start(itemUuid, 42.5) }
+            coVerify(exactly = 0) { harness.jellyfinAudiobookStarter.start(any(), any()) }
+
+            val missingHarness = Harness()
+            every { missingHarness.context.getString(any()) } returns "Not found"
+            coEvery { missingHarness.jellyfinPodcastStarter.start(itemUuid, null) } returns
+                Result.failure(PodcastNotFoundException())
+
+            val vm =
+                missingHarness.createViewModel(
+                    mapOf(
+                        "itemId" to itemUuid.toString(),
+                        "source" to Destination.AUDIOBOOK_SOURCE_PODCAST,
+                    ),
+                )
+            advanceUntilIdle()
+            assertEquals("Not found", vm.uiState.value.error)
+        }
 }

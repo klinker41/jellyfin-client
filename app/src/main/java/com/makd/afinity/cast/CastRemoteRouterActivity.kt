@@ -37,10 +37,16 @@ class CastRemoteRouterActivity : ComponentActivity() {
                 val absState = audiobookshelfPlaybackManager.playbackState.value
                 val absItemId = absState.itemId
                 if (absItemId != null) {
+                    val source =
+                        if (absState.isPodcast) {
+                            Destination.AUDIOBOOK_SOURCE_PODCAST
+                        } else {
+                            Destination.AUDIOBOOK_SOURCE_JELLYFIN
+                        }
                     openMainAt(
                         Destination.createAudiobookshelfPlayerRoute(
                             absItemId,
-                            source = Destination.AUDIOBOOK_SOURCE_JELLYFIN,
+                            source = source,
                         ),
                     )
                 } else {

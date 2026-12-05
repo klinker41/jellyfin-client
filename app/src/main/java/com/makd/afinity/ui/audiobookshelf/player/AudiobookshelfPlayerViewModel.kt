@@ -14,6 +14,7 @@ import com.makd.afinity.cast.MIN_CAST_SPEED
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.player.PlaybackStats
 import com.makd.afinity.data.models.player.SeekStep
+import com.makd.afinity.navigation.Destination
 import com.makd.afinity.player.ContinueListeningQueue
 import com.makd.afinity.player.ContinueListeningQueueItem
 import com.makd.afinity.player.audiobook.AudiobookNotFoundException
@@ -24,6 +25,8 @@ import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackManager
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfSkipSilenceManager
 import com.makd.afinity.player.common.EqualizerPreset
+import com.makd.afinity.player.podcast.JellyfinPodcastStarter
+import com.makd.afinity.player.podcast.PodcastNotFoundException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
@@ -52,6 +55,7 @@ constructor(
     private val skipSilenceManager: AudiobookshelfSkipSilenceManager,
     val castManager: CastManager,
     private val jellyfinAudiobookStarter: JellyfinAudiobookStarter,
+    private val jellyfinPodcastStarter: JellyfinPodcastStarter,
     private val sessionManager: SessionManager,
     private val playerSettings: AudiobookPlayerSettings,
     private val continueListeningQueue: ContinueListeningQueue,
@@ -60,6 +64,7 @@ constructor(
     private val itemId: String = savedStateHandle.get<String>("itemId") ?: ""
     private val startPosition: Double? =
         savedStateHandle.get<String>("startPosition")?.toDoubleOrNull()
+    private val source: String? = savedStateHandle.get<String>("source")
     private val autoPlay: Boolean =
         savedStateHandle.get<String>("autoPlay")?.toBooleanStrictOrNull() == true
 
@@ -177,7 +182,13 @@ constructor(
                 UUID.fromString(itemId)
             }
                 .fold(
-                    onSuccess = { uuid -> jellyfinAudiobookStarter.start(uuid, startPosition) },
+                    onSuccess = { uuid ->
+                        if (source == Destination.AUDIOBOOK_SOURCE_PODCAST) {
+                            jellyfinPodcastStarter.start(uuid, startPosition)
+                        } else {
+                            jellyfinAudiobookStarter.start(uuid, startPosition)
+                        }
+                    },
                     onFailure = { Result.failure(it) },
                 )
             result.fold(
@@ -188,7 +199,8 @@ constructor(
                 onFailure = { error ->
                     val message =
                         when (error) {
-                            is AudiobookNotFoundException ->
+                            is AudiobookNotFoundException,
+                            is PodcastNotFoundException ->
                                 context.getString(R.string.item_error_not_found)
                             else -> error.message
                         }

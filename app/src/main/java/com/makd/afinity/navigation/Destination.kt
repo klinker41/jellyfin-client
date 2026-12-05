@@ -131,6 +131,7 @@ enum class Destination(
             "audiobookshelf/player/{itemId}?startPosition={startPosition}&source={source}&autoPlay={autoPlay}"
 
         const val AUDIOBOOK_SOURCE_JELLYFIN = "jellyfin"
+        const val AUDIOBOOK_SOURCE_PODCAST = "podcast"
 
         fun createAudiobookshelfPlayerRoute(
             itemId: String,

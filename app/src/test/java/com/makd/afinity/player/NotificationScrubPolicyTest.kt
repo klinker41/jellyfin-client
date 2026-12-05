@@ -56,43 +56,10 @@ class NotificationScrubPolicyTest {
     }
 
     @Test
-    fun `shouldDisableNotificationScrubbing disables for ABS and Jellyfin podcasts only`() {
-        assertTrue(
-            shouldDisableNotificationScrubbing(
-                AudioService.ActiveEngine.ABS,
-                isPlayingJellyfinPodcast = false,
-            ),
-        )
-        assertTrue(
-            shouldDisableNotificationScrubbing(
-                AudioService.ActiveEngine.ABS,
-                isPlayingJellyfinPodcast = true,
-            ),
-        )
-        assertTrue(
-            shouldDisableNotificationScrubbing(
-                AudioService.ActiveEngine.MUSIC,
-                isPlayingJellyfinPodcast = true,
-            ),
-        )
-        assertFalse(
-            shouldDisableNotificationScrubbing(
-                AudioService.ActiveEngine.MUSIC,
-                isPlayingJellyfinPodcast = false,
-            ),
-        )
-        assertFalse(
-            shouldDisableNotificationScrubbing(
-                AudioService.ActiveEngine.NONE,
-                isPlayingJellyfinPodcast = false,
-            ),
-        )
-        assertFalse(
-            shouldDisableNotificationScrubbing(
-                AudioService.ActiveEngine.NONE,
-                isPlayingJellyfinPodcast = true,
-            ),
-        )
+    fun `shouldDisableNotificationScrubbing disables for ABS engine only`() {
+        assertTrue(shouldDisableNotificationScrubbing(AudioService.ActiveEngine.ABS))
+        assertFalse(shouldDisableNotificationScrubbing(AudioService.ActiveEngine.MUSIC))
+        assertFalse(shouldDisableNotificationScrubbing(AudioService.ActiveEngine.NONE))
     }
 
     @Test

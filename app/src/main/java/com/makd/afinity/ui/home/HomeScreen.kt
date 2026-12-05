@@ -77,6 +77,7 @@ import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityShow
+import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.podcasts.mergeContinueListening
 import com.makd.afinity.data.repository.PlaybackRow
 import com.makd.afinity.navigation.LocalPlayerOffset
@@ -116,7 +117,6 @@ import com.makd.afinity.ui.home.components.RowSkeleton
 import com.makd.afinity.ui.main.MainUiState
 import com.makd.afinity.ui.music.library.startMusicService
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
-import com.makd.afinity.ui.podcast.resumePositionMs
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.landscapeWidth
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
@@ -149,6 +149,7 @@ fun HomeScreen(
     playerViewModel: MusicPlayerViewModel = hiltViewModel(),
     onPodcastEpisodeClick: (String) -> Unit = {},
     onPlayAudiobook: (AfinityAudiobook) -> Unit = onItemClick,
+    onPlayPodcast: (AfinityTrack) -> Unit = {},
     onMenuClick: (() -> Unit)? = null,
     homeScrollToTopTrigger: Long = 0L,
 ) {
@@ -659,14 +660,7 @@ fun HomeScreen(
                                                     continueListeningEntries,
                                                     index,
                                                 )
-                                                playerViewModel.playOrResumeTrack(
-                                                    track = episode,
-                                                    startPositionMs = episode.resumePositionMs(),
-                                                    onBeforeNewQueue = {
-                                                        startMusicService(context)
-                                                    },
-                                                )
-                                                onOpenMusicPlayer()
+                                                onPlayPodcast(episode)
                                             },
                                             widthSizeClass = widthSizeClass,
                                         )

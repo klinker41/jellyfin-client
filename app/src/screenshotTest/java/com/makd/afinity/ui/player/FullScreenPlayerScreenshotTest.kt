@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import com.android.tools.screenshot.PreviewTest
 import com.makd.afinity.R
+import com.makd.afinity.ui.audiobookshelf.player.components.PlayerControls
 import com.makd.afinity.ui.components.formatClock
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.music.player.components.MusicPlayerControls
@@ -25,6 +26,7 @@ import com.makd.afinity.ui.player.components.AudioPlayerControlSlot
 import com.makd.afinity.ui.player.components.AudioPlayerLayout
 import com.makd.afinity.ui.player.components.AudioPlayerScaffold
 import com.makd.afinity.ui.player.components.AudioPlayerTitleBlock
+import com.makd.afinity.ui.player.components.AudioPlayerValueSlot
 import com.makd.afinity.ui.preview.ScreenshotFullScreenPreviews
 import com.makd.afinity.ui.preview.ScreenshotPreviewHost
 
@@ -110,6 +112,75 @@ fun MusicPlayerFullScreenScreenshotTest() {
                 AudioPlayerControlSlot(
                     painter = painterResource(R.drawable.ic_playlist_alt),
                     contentDescription = "Queue",
+                    onClick = {},
+                    activeColor = accent,
+                )
+            },
+            overlays = {},
+        )
+    }
+}
+
+@PreviewTest
+@ScreenshotFullScreenPreviews
+@Composable
+fun PodcastPlayerFullScreenScreenshotTest() {
+    ScreenshotPreviewHost(modifier = Modifier.fillMaxSize()) {
+        val accent = Color(0xFF8C7A5B)
+        val isLandscape = isLandscapeWindow()
+        AudioPlayerScaffold(
+            isLandscape = isLandscape,
+            isCasting = false,
+            accentColor = accent,
+            snackbarHostState = remember { SnackbarHostState() },
+            onMinimize = {},
+            onCastClick = {},
+            onMoreClick = {},
+            castRemote = {},
+            cover = { style ->
+                AudioCoverArt(
+                    imageUrl = "preview://primary/podcast",
+                    blurHash = null,
+                    placeholderIcon = painterResource(R.drawable.ic_apple_podcast),
+                    style = style,
+                    modifier = AudioPlayerLayout.CoverSizeCap.aspectRatio(1f),
+                )
+            },
+            info = {
+                AudioPlayerTitleBlock(
+                    title = "Discussing The Two Towers - Chapter 12 - The Taming of Sméagol",
+                    subtitle = "To the Cracks of Doom",
+                    accentLine = null,
+                    accentColor = accent,
+                    isLandscape = isLandscape,
+                )
+            },
+            controls = {
+                PlayerControls(
+                    currentTime = 971.0,
+                    duration = 3635.0,
+                    bufferedPosition = 1800.0,
+                    isPlaying = true,
+                    isBuffering = false,
+                    audioCodec = "MP3",
+                    accentColor = accent,
+                    onPlayPauseClick = {},
+                    onSkipForward = {},
+                    onSkipBackward = {},
+                    onSeek = {},
+                )
+            },
+            actions = {
+                AudioPlayerValueSlot(
+                    value = "1.5x",
+                    contentDescription = "Playback speed",
+                    onClick = {},
+                    active = true,
+                    activeColor = accent,
+                )
+                AudioPlayerControlSlot(
+                    painter = painterResource(R.drawable.ic_moon),
+                    contentDescription = "Sleep timer",
                     onClick = {},
                     activeColor = accent,
                 )

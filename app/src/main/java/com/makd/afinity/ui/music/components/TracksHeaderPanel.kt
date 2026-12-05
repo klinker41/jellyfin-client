@@ -55,8 +55,8 @@ private const val MAX_STACK_COVERS = 5
 fun TracksHeaderPanel(
     coverUrls: List<String>,
     title: String,
-    onPlayAll: () -> Unit,
-    onShuffleAll: () -> Unit,
+    onPlayAll: (() -> Unit)?,
+    onShuffleAll: (() -> Unit)?,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     leadingActions: @Composable RowScope.() -> Unit = {},
@@ -94,12 +94,14 @@ fun TracksHeaderPanel(
                             verticalAlignment = Alignment.CenterVertically,
                             content = leadingActions,
                         )
-                        DetailActionRow(
-                            onShuffle = onShuffleAll,
-                            onPlay = onPlayAll,
-                            requestInitialTvFocus = false,
-                            leadingActions = {},
-                        )
+                        if (onPlayAll != null) {
+                            DetailActionRow(
+                                onShuffle = onShuffleAll,
+                                onPlay = onPlayAll,
+                                requestInitialTvFocus = false,
+                                leadingActions = {},
+                            )
+                        }
                     }
                 }
             } else {
@@ -118,13 +120,22 @@ fun TracksHeaderPanel(
                         centered = true,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     )
-                    DetailActionRow(
-                        onShuffle = onShuffleAll,
-                        onPlay = onPlayAll,
-                        requestInitialTvFocus = false,
-                        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp),
-                        leadingActions = leadingActions,
-                    )
+                    if (onPlayAll != null) {
+                        DetailActionRow(
+                            onShuffle = onShuffleAll,
+                            onPlay = onPlayAll,
+                            requestInitialTvFocus = false,
+                            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp),
+                            leadingActions = leadingActions,
+                        )
+                    } else {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp),
+                            content = leadingActions,
+                        )
+                    }
                 }
             }
         }

@@ -73,12 +73,11 @@ import com.makd.afinity.player.music.MusicEqualizerManager
 import com.makd.afinity.player.music.MusicPlaybackManager
 import com.makd.afinity.player.music.MusicProgressReporter
 import com.makd.afinity.player.music.MusicQueueManager
-import com.makd.afinity.player.music.PodcastProgressTracker
-import com.makd.afinity.player.music.PodcastTrackInfo
 import com.makd.afinity.player.music.RadioManager
 import com.makd.afinity.player.music.outgoingMusicTransitionPositionMs
-import com.makd.afinity.ui.podcast.resumePositionMs
+import com.makd.afinity.player.podcast.JellyfinPodcastStarter
 import dagger.hilt.android.AndroidEntryPoint
+import java.util.UUID
 import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import kotlin.math.pow
@@ -163,10 +162,9 @@ class AudioService : MediaLibraryService() {
     @Inject lateinit var lastPlaybackStore: LastPlaybackStore
     @Inject lateinit var jellyfinAudiobookStarter: JellyfinAudiobookStarter
     @Inject lateinit var jellyfinAudiobookReporter: JellyfinAudiobookReporter
+    @Inject lateinit var jellyfinPodcastStarter: JellyfinPodcastStarter
     @Inject lateinit var musicRepository: MusicRepository
     @Inject lateinit var castManager: CastManager
-    @Inject lateinit var libraryPlaybackSpeedStore: LibraryPlaybackSpeedStore
-    @Inject lateinit var podcastProgressTracker: PodcastProgressTracker
     @Inject lateinit var continueListeningQueue: ContinueListeningQueue
 
     private var mediaSession: MediaLibrarySession? = null
@@ -183,11 +181,9 @@ class AudioService : MediaLibraryService() {
     private var musicQueueJob: Job? = null
     private var musicRearrangeJob: Job? = null
     private var skipSilenceJob: Job? = null
-    private var musicSpeedJob: Job? = null
     private var continueListeningAdvanceJob: Job? = null
     private var continueListeningJumpJob: Job? = null
     private var pendingMusicTransitionPositionMs: Long? = null
-    private var isPlayingJellyfinPodcast = false
     private var lastNotificationScrubDisabled: Boolean? = null
 
     private fun currentMusicPositionMs(): Long {
@@ -421,9 +417,9 @@ class AudioService : MediaLibraryService() {
             "AudioService: switchToAbs() from engine=$activeEngine — musicTrack=${musicPlaybackManager.state.value.currentTrack?.name}",
         )
         activeEngine = ActiveEngine.ABS
-        isPlayingJellyfinPodcast = false
         updateNotificationSeekAvailability()
         exoPlayer?.setAudioAttributes(ABS_AUDIO_ATTRIBUTES, true)
+        exoPlayer?.skipSilenceEnabled = absSkipSilenceManager.isEnabled.value
         musicEqualizerManager.releaseEqualizer()
         exoPlayer
             ?.audioSessionId
@@ -436,7 +432,6 @@ class AudioService : MediaLibraryService() {
         musicPlaybackManager.updateTrack(null)
         musicQueueJob?.cancel()
         musicRearrangeJob?.cancel()
-        musicSpeedJob?.cancel()
         exoPlayer?.stop()
         exoPlayer?.clearMediaItems()
         mediaSession?.setCustomLayout(absCustomLayout())
@@ -447,10 +442,10 @@ class AudioService : MediaLibraryService() {
         Timber.d("AudioService: switching to Music engine")
         endJellyfinAudiobook()
         activeEngine = ActiveEngine.MUSIC
-        isPlayingJellyfinPodcast = false
         updateNotificationSeekAvailability()
         pendingMusicTransitionPositionMs = null
         exoPlayer?.setAudioAttributes(MUSIC_AUDIO_ATTRIBUTES, true)
+        exoPlayer?.skipSilenceEnabled = false
         absEqualizerManager.releaseEqualizer()
         exoPlayer
             ?.audioSessionId
@@ -461,7 +456,6 @@ class AudioService : MediaLibraryService() {
         exoPlayer?.stop()
         exoPlayer?.clearMediaItems()
         exoPlayer?.setPlaybackSpeed(1.0f)
-        musicPlaybackManager.updatePodcastContext(librarySpeedKey = null, playbackSpeed = 1.0f)
         musicPlaybackManager.setPlayer(exoPlayer!!)
         startMusicQueueListener()
         startMusicRearrangeListener()
@@ -481,21 +475,18 @@ class AudioService : MediaLibraryService() {
         val posMs = currentMusicPositionMs()
         pendingMusicTransitionPositionMs = null
         activeEngine = ActiveEngine.NONE
-        isPlayingJellyfinPodcast = false
         updateNotificationSeekAvailability()
         musicProgressReporter.onPlaybackStopped(posMs, allowCompletion = false)
         exoPlayer?.stop()
         exoPlayer?.clearMediaItems()
         musicQueueJob?.cancel()
         musicRearrangeJob?.cancel()
-        musicSpeedJob?.cancel()
     }
 
     private fun tearDown() {
         Timber.d("AudioService: tear down")
         continueListeningAdvanceJob?.cancel()
         continueListeningQueue.clear()
-        musicSpeedJob?.cancel()
         pendingMusicTransitionPositionMs = null
         if (activeEngine == ActiveEngine.MUSIC) {
             musicProgressReporter.onPlaybackStopped(currentMusicPositionMs())
@@ -505,7 +496,6 @@ class AudioService : MediaLibraryService() {
         musicPlaybackManager.clearPlayer()
         musicPlaybackManager.updateTrack(null)
         activeEngine = ActiveEngine.NONE
-        isPlayingJellyfinPodcast = false
         lastNotificationScrubDisabled = null
         mediaSession?.run {
             removeSession(this)
@@ -644,27 +634,36 @@ class AudioService : MediaLibraryService() {
                             Player.STATE_ENDED -> {
                                 absPlaybackManager.updatePlayingState(false)
                                 stopPositionUpdates()
-                                val duration = absPlaybackManager.playbackState.value.duration
+                                val absState = absPlaybackManager.playbackState.value
+                                val duration = absState.duration
                                 if (duration > 0) {
                                     absPlaybackManager.updatePosition(duration, duration)
                                 }
                                 val next =
-                                    if (isJellyfinAudiobook()) {
-                                        continueListeningQueue.consumeNextForAudiobook(
-                                            absPlaybackManager.playbackState.value.itemId,
-                                        )
-                                    } else {
-                                        null
+                                    when {
+                                        absState.isPodcast ->
+                                            absState.itemId
+                                                ?.let { id ->
+                                                    runCatching { UUID.fromString(id) }.getOrNull()
+                                                }
+                                                ?.let {
+                                                    continueListeningQueue.consumeNextForPodcast(it)
+                                                }
+                                        isJellyfinAudiobook() ->
+                                            continueListeningQueue.consumeNextForAudiobook(
+                                                absState.itemId,
+                                            )
+                                        else -> null
                                     }
                                 if (next != null) {
                                     absPlayer.cancelSleepTimer()
-                                    endJellyfinAudiobook()
+                                    endJellyfinAudiobook(isEnded = true)
                                     continueListeningAdvanceJob?.cancel()
                                     continueListeningAdvanceJob = serviceScope.launch {
                                         advanceContinueListening(next)
                                     }
                                 } else {
-                                    absPlayer.closeSession()
+                                    absPlayer.closeSession(isEnded = true)
                                 }
                             }
                             Player.STATE_IDLE -> absPlaybackManager.updateBufferingState(false)
@@ -675,7 +674,6 @@ class AudioService : MediaLibraryService() {
                                 musicPlaybackManager.updateBufferingState(true)
                             Player.STATE_READY -> musicPlaybackManager.updateBufferingState(false)
                             Player.STATE_ENDED -> {
-                                val endedTrackId = musicPlaybackManager.state.value.currentTrack?.id
                                 musicPlaybackManager.updatePlayingState(false)
                                 stopPositionUpdates()
                                 pendingMusicTransitionPositionMs = null
@@ -683,20 +681,11 @@ class AudioService : MediaLibraryService() {
                                     currentMusicPositionMs(),
                                     isEnded = true,
                                 )
-                                val next =
-                                    continueListeningQueue.consumeNextForPodcast(endedTrackId)
-                                if (next != null) {
-                                    continueListeningAdvanceJob?.cancel()
-                                    continueListeningAdvanceJob = serviceScope.launch {
-                                        advanceContinueListening(next)
-                                    }
-                                } else {
-                                    musicPlaybackManager.stop()
-                                    startService(
-                                        Intent(this@AudioService, AudioService::class.java)
-                                            .setAction(ACTION_STOP),
-                                    )
-                                }
+                                musicPlaybackManager.stop()
+                                startService(
+                                    Intent(this@AudioService, AudioService::class.java)
+                                        .setAction(ACTION_STOP),
+                                )
                             }
                             Player.STATE_IDLE -> musicPlaybackManager.updateBufferingState(false)
                         }
@@ -713,11 +702,6 @@ class AudioService : MediaLibraryService() {
                     pendingMusicTransitionPositionMs ?: musicPlaybackManager.state.value.positionMs
                 pendingMusicTransitionPositionMs = null
                 if (mediaItem == null) {
-                    musicSpeedJob?.cancel()
-                    isPlayingJellyfinPodcast = false
-                    updateNotificationSeekAvailability()
-                    exoPlayer?.setPlaybackSpeed(1.0f)
-                    musicPlaybackManager.updatePodcastContext(null, 1.0f)
                     musicProgressReporter.onPlaybackStopped(previousPositionMs)
                     if (musicQueueManager.queue.value.isEmpty()) {
                         musicPlaybackManager.updateTrack(null)
@@ -740,19 +724,12 @@ class AudioService : MediaLibraryService() {
                 )
                 if (track != null) {
                     applyNormalizationGain(track)
-                    applyMusicTrackSpeed(track)
                     musicProgressReporter.onPlaybackStarted(
                         trackId = track.id,
                         playSessionId = musicQueueManager.playSessionIdFor(track.id),
                         playMethod = musicQueueManager.playMethodFor(track.id),
                         track = track,
                     )
-                } else {
-                    musicSpeedJob?.cancel()
-                    isPlayingJellyfinPodcast = false
-                    updateNotificationSeekAvailability()
-                    exoPlayer?.setPlaybackSpeed(1.0f)
-                    musicPlaybackManager.updatePodcastContext(null, 1.0f)
                 }
                 radioManager.onTrackChanged(track)
                 resolveAroundCurrent()
@@ -938,35 +915,14 @@ class AudioService : MediaLibraryService() {
         for (i in 0 until idx) bufAcc += state.audioTracks.getOrNull(i)?.duration ?: 0.0
         val totalBuffered = bufAcc + bufInItemSec
 
-        absPlaybackManager.updatePosition(totalPosition, totalBuffered)
-    }
+        val singleTrackDuration =
+            if (state.audioTracks.size == 1) {
+                player.duration.takeIf { it != C.TIME_UNSET && it > 0L }?.div(1000.0)
+            } else {
+                null
+            }
 
-    private fun applyMusicTrackSpeed(track: AfinityTrack) {
-        musicSpeedJob?.cancel()
-        musicSpeedJob = serviceScope.launch {
-            val info = podcastProgressTracker.resolvePodcastTrack(track)
-            if (
-                activeEngine != ActiveEngine.MUSIC || musicQueueManager.currentTrack?.id != track.id
-            ) {
-                return@launch
-            }
-            when (info) {
-                is PodcastTrackInfo.Podcast -> {
-                    isPlayingJellyfinPodcast = true
-                    updateNotificationSeekAvailability()
-                    val key = LibraryPlaybackSpeedStore.jellyfinPodcastKey(info.libraryId)
-                    val speed = libraryPlaybackSpeedStore.getSpeed(key)
-                    exoPlayer?.setPlaybackSpeed(speed)
-                    musicPlaybackManager.updatePodcastContext(key, speed)
-                }
-                PodcastTrackInfo.NotPodcast -> {
-                    isPlayingJellyfinPodcast = false
-                    updateNotificationSeekAvailability()
-                    exoPlayer?.setPlaybackSpeed(1.0f)
-                    musicPlaybackManager.updatePodcastContext(null, 1.0f)
-                }
-            }
-        }
+        absPlaybackManager.updatePosition(totalPosition, totalBuffered, singleTrackDuration)
     }
 
     private fun stopPositionUpdates() {
@@ -1063,8 +1019,7 @@ class AudioService : MediaLibraryService() {
 
     private fun updateNotificationSeekAvailability() {
         val session = mediaSession ?: return
-        val disableScrubbing =
-            shouldDisableNotificationScrubbing(activeEngine, isPlayingJellyfinPodcast)
+        val disableScrubbing = shouldDisableNotificationScrubbing(activeEngine)
         if (disableScrubbing == lastNotificationScrubDisabled) return
         lastNotificationScrubDisabled = disableScrubbing
         updateSessionScrubCommands(session, packageName, sessionCommands(), disableScrubbing)
@@ -1086,8 +1041,7 @@ class AudioService : MediaLibraryService() {
                     session = session,
                     controller = controller,
                     appPackageName = packageName,
-                    disableScrubbing =
-                        shouldDisableNotificationScrubbing(activeEngine, isPlayingJellyfinPodcast),
+                    disableScrubbing = shouldDisableNotificationScrubbing(activeEngine),
                 )
             val layout =
                 if (activeEngine == ActiveEngine.MUSIC) {
@@ -1236,6 +1190,7 @@ class AudioService : MediaLibraryService() {
         return when (last) {
             is LastPlayback.Music -> resumeMusic(last.positionMs)
             is LastPlayback.JellyfinAudiobook -> resumeJellyfinAudiobook(last.itemId)
+            is LastPlayback.JellyfinPodcast -> resumeJellyfinPodcast(last.itemId)
         }
     }
 
@@ -1245,10 +1200,22 @@ class AudioService : MediaLibraryService() {
 
     private suspend fun resumeJellyfinAudiobook(
         itemId: String,
+    ): MediaSession.MediaItemsWithStartPosition? = resumePreparedAbsSession {
+        jellyfinAudiobookStarter.prepareForResumption(itemId)
+    }
+
+    private suspend fun resumeJellyfinPodcast(
+        itemId: String,
+    ): MediaSession.MediaItemsWithStartPosition? = resumePreparedAbsSession {
+        jellyfinPodcastStarter.prepareForResumption(itemId)
+    }
+
+    private suspend fun resumePreparedAbsSession(
+        prepare: suspend () -> AudiobookshelfPlayer.PreparedSession?,
     ): MediaSession.MediaItemsWithStartPosition? {
         musicPlaybackManager.updateTrack(null)
         switchToAbs()
-        val prepared = jellyfinAudiobookStarter.prepareForResumption(itemId) ?: return null
+        val prepared = prepare() ?: return null
         exoPlayer?.setPlaybackSpeed(prepared.playbackSpeed)
         return MediaSession.MediaItemsWithStartPosition(
             prepared.mediaItems,
@@ -1260,13 +1227,17 @@ class AudioService : MediaLibraryService() {
     private fun isJellyfinAudiobook(): Boolean =
         activeEngine == ActiveEngine.ABS && absPlaybackManager.playbackState.value.sessionId != null
 
-    private fun endJellyfinAudiobook() {
+    private fun endJellyfinAudiobook(isEnded: Boolean = false, allowCompletion: Boolean = true) {
         if (activeEngine == ActiveEngine.ABS) {
             exoPlayer?.takeIf { it.mediaItemCount > 0 }?.let(::updateAbsPosition)
         }
         val state = absPlaybackManager.playbackState.value
         if (state.sessionId != null) {
-            jellyfinAudiobookReporter.end(state.currentTime)
+            jellyfinAudiobookReporter.end(
+                globalSeconds = state.currentTime,
+                isEnded = isEnded,
+                allowCompletion = allowCompletion,
+            )
         }
     }
 
@@ -1378,7 +1349,11 @@ class AudioService : MediaLibraryService() {
         val state = absPlaybackManager.playbackState.value
         val itemId = state.itemId ?: return
         val sessionKey = currentSessionKey() ?: return
-        lastPlaybackStore.recordJellyfinAudiobook(sessionKey, itemId)
+        if (state.isPodcast) {
+            lastPlaybackStore.recordJellyfinPodcast(sessionKey, itemId)
+        } else {
+            lastPlaybackStore.recordJellyfinAudiobook(sessionKey, itemId)
+        }
     }
 
     private fun startContinueListeningJumpListener() {
@@ -1391,7 +1366,7 @@ class AudioService : MediaLibraryService() {
                         stopPositionUpdates()
                         if (isJellyfinAudiobook()) {
                             absPlayer.cancelSleepTimer()
-                            endJellyfinAudiobook()
+                            endJellyfinAudiobook(allowCompletion = false)
                         }
                     }
                     ActiveEngine.MUSIC -> {
@@ -1415,6 +1390,23 @@ class AudioService : MediaLibraryService() {
         }
     }
 
+    private fun playPreparedAbsSession(prepared: AudiobookshelfPlayer.PreparedSession): Boolean {
+        ensurePlayerInitialized()
+        if (activeEngine != ActiveEngine.ABS) {
+            switchToAbs()
+        }
+        val player = exoPlayer ?: return false
+        player.setMediaItems(
+            prepared.mediaItems,
+            prepared.startIndex,
+            prepared.startPositionMs,
+        )
+        player.setPlaybackSpeed(prepared.playbackSpeed)
+        player.prepare()
+        player.play()
+        return true
+    }
+
     private suspend fun advanceContinueListening(
         firstPending: ContinueListeningQueue.PendingAdvance,
     ) {
@@ -1422,53 +1414,22 @@ class AudioService : MediaLibraryService() {
         try {
             while (pending != null) {
                 if (!continueListeningQueue.isStillActive(pending.generation)) return
-                when (val item = pending.item) {
-                    is ContinueListeningQueueItem.Audiobook -> {
-                        val prepared =
+                val prepared =
+                    when (val item = pending.item) {
+                        is ContinueListeningQueueItem.Audiobook ->
                             jellyfinAudiobookStarter.prepareForResumption(item.bookId.toString())
-                        if (!continueListeningQueue.isStillActive(pending.generation)) return
-                        if (prepared != null) {
-                            ensurePlayerInitialized()
-                            if (activeEngine != ActiveEngine.ABS) {
-                                switchToAbs()
-                            }
-                            val player = exoPlayer
-                            if (player != null) {
-                                player.setMediaItems(
-                                    prepared.mediaItems,
-                                    prepared.startIndex,
-                                    prepared.startPositionMs,
-                                )
-                                player.setPlaybackSpeed(prepared.playbackSpeed)
-                                player.prepare()
-                                player.play()
-                                continueListeningQueue.notifyAdvanced(pending.generation, item)
-                                return
-                            }
-                        }
-                        pending = continueListeningQueue.consumeNextAfterFailure(pending.generation)
+                        is ContinueListeningQueueItem.PodcastEpisode ->
+                            jellyfinPodcastStarter.prepareForResumption(
+                                item.track.id.toString(),
+                                fallbackTrack = item.track,
+                            )
                     }
-
-                    is ContinueListeningQueueItem.PodcastEpisode -> {
-                        ensurePlayerInitialized()
-                        if (activeEngine == ActiveEngine.ABS) {
-                            absPlayer.releaseForEngineSwitch()
-                        }
-                        if (activeEngine != ActiveEngine.MUSIC) {
-                            switchToMusic()
-                        }
-                        exoPlayer?.repeatMode = Player.REPEAT_MODE_OFF
-                        radioManager.stopRadio()
-                        musicPlaybackManager.updateTrack(item.track)
-                        musicQueueManager.loadQueue(
-                            tracks = listOf(item.track),
-                            startIndex = 0,
-                            startPositionMs = item.track.resumePositionMs(),
-                        )
-                        continueListeningQueue.notifyAdvanced(pending.generation, item)
-                        return
-                    }
+                if (!continueListeningQueue.isStillActive(pending.generation)) return
+                if (prepared != null && playPreparedAbsSession(prepared)) {
+                    continueListeningQueue.notifyAdvanced(pending.generation, pending.item)
+                    return
                 }
+                pending = continueListeningQueue.consumeNextAfterFailure(pending.generation)
             }
         } catch (e: CancellationException) {
             continueListeningQueue.finishAdvancing(firstPending.generation)
@@ -1498,7 +1459,6 @@ class AudioService : MediaLibraryService() {
         absPlaybackManager.clearSession()
         musicPlaybackManager.clearPlayer()
         musicPlaybackManager.updateTrack(null)
-        isPlayingJellyfinPodcast = false
         lastNotificationScrubDisabled = null
         mediaSession?.run {
             removeSession(this)
@@ -1510,7 +1470,6 @@ class AudioService : MediaLibraryService() {
         musicQueueJob?.cancel()
         musicRearrangeJob?.cancel()
         skipSilenceJob?.cancel()
-        musicSpeedJob?.cancel()
         serviceScope.cancel()
         super.onDestroy()
     }

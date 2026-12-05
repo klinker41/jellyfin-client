@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.PowerManager
 import android.os.SystemClock
 import androidx.annotation.OptIn
+import androidx.annotation.VisibleForTesting
 import androidx.core.net.toUri
 import androidx.media3.common.C.TRACK_TYPE_AUDIO
 import androidx.media3.common.Format
@@ -141,8 +142,9 @@ constructor(
         }
     }
 
+    @VisibleForTesting
     @UnstableApi
-    private suspend fun getConnectedController(): MediaController? {
+    internal suspend fun getConnectedController(): MediaController? {
         if (mediaController != null) {
             return mediaController
         }
@@ -171,16 +173,24 @@ constructor(
     @UnstableApi
     fun loadJellyfinSession(session: JellyfinAudiobookSession, startPosition: Double) {
         scope.launch {
-            continueListeningQueue.clearIfDifferentAudiobook(session.bookId)
+            if (session.isPodcast) {
+                continueListeningQueue.clearIfDifferentPodcast(session.bookId)
+            } else {
+                continueListeningQueue.clearIfDifferentAudiobook(session.bookId)
+            }
             if (playbackManager.playbackState.value.sessionId != null) {
-                closeSession(stopService = false)
+                closeSession(stopService = false, clearState = false)
             }
             musicPlaybackManager.updateTrack(null)
             context.startService(
                 Intent(context, com.makd.afinity.player.AudioService::class.java)
                     .setAction(com.makd.afinity.player.AudioService.ACTION_ENGINE_ABS),
             )
-            val controller = getConnectedController() ?: return@launch
+            val controller = getConnectedController()
+            if (controller == null) {
+                playbackManager.clearSession()
+                return@launch
+            }
             controller.stop()
             controller.clearMediaItems()
             val prepared = prepareJellyfinSession(session, startPosition)
@@ -199,7 +209,12 @@ constructor(
         session: JellyfinAudiobookSession,
         startPosition: Double,
     ): PreparedSession {
-        val speedKey = LibraryPlaybackSpeedStore.jellyfinAudiobookKey(session.libraryId)
+        val speedKey =
+            if (session.isPodcast) {
+                LibraryPlaybackSpeedStore.jellyfinPodcastKey(session.libraryId)
+            } else {
+                LibraryPlaybackSpeedStore.jellyfinAudiobookKey(session.libraryId)
+            }
         val savedSpeed = libraryPlaybackSpeedStore.getSpeed(speedKey)
         playbackManager.setJellyfinSession(
             session = session,
@@ -600,7 +615,11 @@ constructor(
     }
 
     @OptIn(UnstableApi::class)
-    fun closeSession(stopService: Boolean = true) {
+    fun closeSession(
+        stopService: Boolean = true,
+        isEnded: Boolean = false,
+        clearState: Boolean = true,
+    ) {
         if (stopService) {
             continueListeningQueue.clear()
         }
@@ -608,7 +627,7 @@ constructor(
         val state = playbackManager.playbackState.value
         val sessionId = state.sessionId
         if (sessionId != null) {
-            jellyfinReporter.end(state.currentTime)
+            jellyfinReporter.end(state.currentTime, isEnded = isEnded)
         }
 
         controllerFuture?.let { future ->
@@ -621,7 +640,9 @@ constructor(
         mediaController = null
         controllerFuture = null
 
-        playbackManager.clearSession()
+        if (clearState) {
+            playbackManager.clearSession()
+        }
         if (sessionId != null && stopService) {
             context.startService(
                 Intent(context, com.makd.afinity.player.AudioService::class.java)

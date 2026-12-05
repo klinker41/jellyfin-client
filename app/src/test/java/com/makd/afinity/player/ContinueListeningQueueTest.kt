@@ -249,11 +249,11 @@ class ContinueListeningQueueTest {
             )
         queue.startFrom(entries, clickedIndex = 0)
 
-        queue.clearIfDifferentPodcast(listOf(track1))
+        queue.clearIfDifferentPodcast(track1.id.toString())
         assertNotNull(queue.consumeNextForPodcast(track1.id))
 
         queue.startFrom(entries, clickedIndex = 0)
-        queue.clearIfDifferentPodcast(listOf(track1, track2))
+        queue.clearIfDifferentPodcast(track2.id.toString())
         assertNull(queue.consumeNextForPodcast(track1.id))
 
         queue.startFrom(entries, clickedIndex = 0)

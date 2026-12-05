@@ -7,12 +7,8 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommands
 
 @OptIn(UnstableApi::class)
-internal fun shouldDisableNotificationScrubbing(
-    activeEngine: AudioService.ActiveEngine,
-    isPlayingJellyfinPodcast: Boolean,
-): Boolean =
-    activeEngine == AudioService.ActiveEngine.ABS ||
-        (activeEngine == AudioService.ActiveEngine.MUSIC && isPlayingJellyfinPodcast)
+internal fun shouldDisableNotificationScrubbing(activeEngine: AudioService.ActiveEngine): Boolean =
+    activeEngine == AudioService.ActiveEngine.ABS
 
 internal fun shouldRestrictControllerScrubbing(
     isMediaNotificationController: Boolean,

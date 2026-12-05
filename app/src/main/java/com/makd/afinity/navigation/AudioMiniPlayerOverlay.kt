@@ -150,10 +150,16 @@ fun SharedTransitionScope.AudioMiniPlayerOverlay(
                         is AudioMiniPlayerState.Abs -> {
                             val itemId = audiobookshelfPlaybackState.itemId
                             if (itemId != null) {
+                                val source =
+                                    if (audiobookshelfPlaybackState.isPodcast) {
+                                        Destination.AUDIOBOOK_SOURCE_PODCAST
+                                    } else {
+                                        Destination.AUDIOBOOK_SOURCE_JELLYFIN
+                                    }
                                 navController.navigate(
                                     Destination.createAudiobookshelfPlayerRoute(
                                         itemId = itemId,
-                                        source = Destination.AUDIOBOOK_SOURCE_JELLYFIN,
+                                        source = source,
                                     ),
                                 )
                             }

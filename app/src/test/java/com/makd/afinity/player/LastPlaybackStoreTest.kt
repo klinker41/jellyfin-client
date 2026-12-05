@@ -76,5 +76,9 @@ class LastPlaybackStoreTest {
             store.awaitSnapshot { it.display?.title == "Barrier" }
             assertEquals(LastPlayback.JellyfinAudiobook(key, "jf-book-3"), store.read())
             assertEquals(15_000L, store.readMusicPosition())
+
+            store.recordJellyfinPodcast(key, itemId = "jf-pod-9")
+            store.awaitSnapshot { it.last == LastPlayback.JellyfinPodcast(key, "jf-pod-9") }
+            assertEquals(LastPlayback.JellyfinPodcast(key, "jf-pod-9"), store.read())
         }
 }

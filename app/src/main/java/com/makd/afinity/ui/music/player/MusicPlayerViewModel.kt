@@ -9,8 +9,6 @@ import androidx.media3.common.util.UnstableApi
 import com.makd.afinity.R
 import com.makd.afinity.cast.CastEvent
 import com.makd.afinity.cast.CastManager
-import com.makd.afinity.cast.MAX_CAST_SPEED
-import com.makd.afinity.cast.MIN_CAST_SPEED
 import com.makd.afinity.data.manager.AdminChangeBroadcaster
 import com.makd.afinity.data.manager.AdminChangeKind
 import com.makd.afinity.data.manager.OfflineModeManager
@@ -28,9 +26,6 @@ import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.music.MusicRepository
 import com.makd.afinity.data.repository.playback.PlaybackRepository
 import com.makd.afinity.player.AudioService
-import com.makd.afinity.player.ContinueListeningQueue
-import com.makd.afinity.player.ContinueListeningQueueItem
-import com.makd.afinity.player.LibraryPlaybackSpeedStore
 import com.makd.afinity.player.common.EqualizerPreset
 import com.makd.afinity.player.music.MusicEqualizerManager
 import com.makd.afinity.player.music.MusicPlaybackManager
@@ -72,15 +67,10 @@ constructor(
     private val appDataRepository: AppDataRepository,
     private val playbackRepository: PlaybackRepository,
     private val adminChangeBroadcaster: AdminChangeBroadcaster,
-    private val libraryPlaybackSpeedStore: LibraryPlaybackSpeedStore,
-    private val continueListeningQueue: ContinueListeningQueue,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
     val playbackState: StateFlow<MusicPlaybackState> = playbackManager.state
-    val isContinueListeningAdvancing: StateFlow<Boolean> = continueListeningQueue.isAdvancing
-    val continueListeningUpcoming: StateFlow<List<ContinueListeningQueueItem>> =
-        continueListeningQueue.upcomingItems
     val queue: StateFlow<List<AfinityTrack>> = queueManager.queue
     val currentIndex: StateFlow<Int> = queueManager.currentIndex
     val radioState: StateFlow<RadioState> = radioManager.radioState
@@ -294,7 +284,6 @@ constructor(
         val serverUrl = sessionManager.currentSession.value?.serverUrl ?: return false
         val token = sessionManager.getCurrentApiClient()?.accessToken ?: return false
         val state = playbackState.value
-        val speed = if (state.isPodcast) state.playbackSpeed else 1.0f
 
         castManager.loadMusicQueue(
             tracks = tracks,
@@ -303,11 +292,8 @@ constructor(
             serverBaseUrl = serverUrl,
             token = token,
             repeatMode = state.repeatMode,
-            playbackSpeed = speed,
+            playbackSpeed = 1.0f,
         )
-        if (state.isPodcast) {
-            playbackManager.updatePlaybackSpeed(speed.coerceIn(MIN_CAST_SPEED, MAX_CAST_SPEED))
-        }
         return true
     }
 
@@ -331,33 +317,6 @@ constructor(
             startPositionMs = startPositionMs,
             shuffle = shuffle,
         )
-    }
-
-    /**
-     * Resumes [track] if it is already loaded in the active player or cast session, otherwise
-     * prepares and starts a new single-item queue at [startPositionMs].
-     */
-    fun playOrResumeTrack(
-        track: AfinityTrack,
-        startPositionMs: Long = 0L,
-        onBeforeNewQueue: () -> Unit = {},
-    ) {
-        val isCurrentTrack = playbackState.value.currentTrack?.id == track.id
-        val castState = castManager.castState.value
-        if (isCurrentTrack && castState.isMusicCasting) {
-            if (!castState.isPlaying) {
-                castManager.play()
-            }
-            return
-        }
-        if (isCurrentTrack && playbackManager.getPlayer() != null) {
-            if (!playbackState.value.isPlaying) {
-                playbackManager.play()
-            }
-            return
-        }
-        onBeforeNewQueue()
-        playQueue(tracks = listOf(track), startIndex = 0, startPositionMs = startPositionMs)
     }
 
     fun play() {
@@ -481,22 +440,6 @@ constructor(
 
     fun clearQueue() = queueManager.clearQueue()
 
-    fun playContinueListeningItem(index: Int) {
-        continueListeningQueue.requestJumpToUpcoming(index)
-    }
-
-    fun moveContinueListeningItem(from: Int, to: Int) {
-        continueListeningQueue.moveUpcoming(from, to)
-    }
-
-    fun removeContinueListeningItem(index: Int) {
-        continueListeningQueue.removeUpcomingAt(index)
-    }
-
-    fun clearContinueListeningQueue() {
-        continueListeningQueue.clearUpcoming()
-    }
-
     fun playInstantMix(itemId: UUID, onEmpty: () -> Unit = {}) {
         viewModelScope.launch {
             val tracks = runCatching {
@@ -530,21 +473,4 @@ constructor(
     fun setSleepTimer(durationMs: Long) = playbackManager.setSleepTimer(durationMs)
 
     fun cancelSleepTimer() = playbackManager.cancelSleepTimer()
-
-    fun setPlaybackSpeed(speed: Float) {
-        val key = playbackState.value.librarySpeedKey ?: return
-        if (isMusicCasting.value) {
-            val applied = castManager.setPlaybackSpeed(speed)
-            playbackManager.updatePlaybackSpeed(applied)
-            libraryPlaybackSpeedStore.saveSpeed(key, applied)
-        } else {
-            val clamped =
-                speed.coerceIn(
-                    LibraryPlaybackSpeedStore.MIN_SPEED,
-                    LibraryPlaybackSpeedStore.MAX_SPEED,
-                )
-            playbackManager.setPlaybackSpeed(clamped)
-            libraryPlaybackSpeedStore.saveSpeed(key, clamped)
-        }
-    }
 }

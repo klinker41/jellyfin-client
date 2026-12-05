@@ -74,6 +74,7 @@ import com.makd.afinity.data.models.music.AfinityPlaylist
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.models.music.MadeForYouMixKind
 import com.makd.afinity.data.models.music.MadeForYouSlot
+import com.makd.afinity.data.podcasts.isPodcastLibraryName
 import com.makd.afinity.player.AudioService
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
 import com.makd.afinity.ui.components.AfinityScreen
@@ -132,6 +133,7 @@ fun MusicLibraryScreen(
     onMusicArtistClick: (String) -> Unit,
     onBrowseClick: (libraryId: String, libraryName: String, tab: String) -> Unit,
     onOpenMusicPlayer: () -> Unit,
+    onPodcastEpisodeClick: (String) -> Unit = {},
     viewModel: MusicLibraryViewModel = hiltViewModel(),
     playerViewModel: MusicPlayerViewModel = hiltViewModel(),
     onMenuClick: (() -> Unit)? = null,
@@ -140,6 +142,8 @@ fun MusicLibraryScreen(
     val userProfileImageUrl by viewModel.userProfileImageUrl.collectAsStateWithLifecycle()
     val userName by viewModel.userName.collectAsStateWithLifecycle()
     val context = LocalContext.current
+
+    val isPodcastLibrary = isPodcastLibraryName(viewModel.libraryName)
 
     val homeListState = rememberLazyListState()
 
@@ -165,22 +169,30 @@ fun MusicLibraryScreen(
             uiState = uiState,
             listState = homeListState,
             onTrackClick = { track ->
-                startMusicService(context)
-                playerViewModel.playQueue(
-                    uiState.recentlyPlayedTracks,
-                    uiState.recentlyPlayedTracks
-                        .indexOfFirst { it.id == track.id }
-                        .coerceAtLeast(0),
-                )
-                onOpenMusicPlayer()
+                if (isPodcastLibrary) {
+                    onPodcastEpisodeClick(track.id.toString())
+                } else {
+                    startMusicService(context)
+                    playerViewModel.playQueue(
+                        uiState.recentlyPlayedTracks,
+                        uiState.recentlyPlayedTracks
+                            .indexOfFirst { it.id == track.id }
+                            .coerceAtLeast(0),
+                    )
+                    onOpenMusicPlayer()
+                }
             },
             onTrackClickWithQueue = { track, queue ->
-                startMusicService(context)
-                playerViewModel.playQueue(
-                    queue,
-                    queue.indexOfFirst { it.id == track.id }.coerceAtLeast(0),
-                )
-                onOpenMusicPlayer()
+                if (isPodcastLibrary) {
+                    onPodcastEpisodeClick(track.id.toString())
+                } else {
+                    startMusicService(context)
+                    playerViewModel.playQueue(
+                        queue,
+                        queue.indexOfFirst { it.id == track.id }.coerceAtLeast(0),
+                    )
+                    onOpenMusicPlayer()
+                }
             },
             onQueuePlay = { tracks ->
                 startMusicService(context)
@@ -203,21 +215,21 @@ fun MusicLibraryScreen(
 
 @Composable
 internal fun TracksList(
-    modifier: Modifier = Modifier,
     listState: LazyListState,
     tracks: LazyPagingItems<AfinityTrack>,
     favoriteOverrides: Map<UUID, Boolean>,
     currentTrackId: String?,
     headerTitle: String,
-    onPlayAll: () -> Unit,
-    onShuffleAll: () -> Unit,
+    onPlayAll: (() -> Unit)?,
+    onShuffleAll: (() -> Unit)?,
     onTrackClick: (AfinityTrack, List<AfinityTrack>, Int) -> Unit,
     onInstantMix: ((AfinityTrack) -> Unit)?,
     onStartRadio: ((AfinityTrack) -> Unit)?,
-    onAddNext: (AfinityTrack) -> Unit,
-    onAddLast: (AfinityTrack) -> Unit,
+    onAddNext: ((AfinityTrack) -> Unit)?,
+    onAddLast: ((AfinityTrack) -> Unit)?,
     onFavorite: ((AfinityTrack, Boolean) -> Unit)?,
     onAddToPlaylist: ((AfinityTrack) -> Unit)?,
+    modifier: Modifier = Modifier,
     onDownload: ((AfinityTrack) -> Unit)? = null,
     onDownloadTo: ((AfinityTrack, String?) -> Unit)? = null,
     onCancelDownload: ((AfinityTrack) -> Unit)? = null,
@@ -277,8 +289,8 @@ internal fun TracksList(
                 },
                 onInstantMix = onInstantMix?.let { mix -> { mix(track) } },
                 onStartRadio = onStartRadio?.let { radio -> { radio(track) } },
-                onAddNext = { onAddNext(track) },
-                onAddLast = { onAddLast(track) },
+                onAddNext = onAddNext?.let { addNext -> { addNext(track) } },
+                onAddLast = onAddLast?.let { addLast -> { addLast(track) } },
                 onFavorite = onFavorite?.let { fav -> { fav(track, effectiveFavorite) } },
                 onAddToPlaylist = onAddToPlaylist?.let { atp -> { atp(track) } },
                 onDownload = onDownload?.let { dl -> { dl(track) } },

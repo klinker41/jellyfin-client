@@ -2,6 +2,7 @@ package com.makd.afinity.player.audiobookshelf
 
 import com.makd.afinity.data.models.audiobook.AudioTrack
 import com.makd.afinity.data.models.audiobook.BookChapter
+import com.makd.afinity.data.models.music.AfinityTrack
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -45,14 +46,27 @@ class AudiobookshelfPlaybackManager @Inject constructor() {
                 playerError = null,
                 playbackSpeed = playbackSpeed,
                 librarySpeedKey = librarySpeedKey,
+                isPodcast = session.isPodcast,
             )
     }
 
-    fun updatePosition(currentTime: Double, bufferedPosition: Double? = null) {
+    fun updatePosition(
+        currentTime: Double,
+        bufferedPosition: Double? = null,
+        duration: Double? = null,
+    ) {
         _playbackState.value =
             _playbackState.value.copy(
                 currentTime = currentTime,
                 bufferedPosition = bufferedPosition ?: _playbackState.value.bufferedPosition,
+                duration =
+                    if (
+                        duration != null && duration > 0.0 && _playbackState.value.duration <= 0.0
+                    ) {
+                        duration
+                    } else {
+                        _playbackState.value.duration
+                    },
                 currentChapter = findCurrentChapter(currentTime),
             )
     }
@@ -123,6 +137,8 @@ data class JellyfinAudiobookSession(
     val partRuntimeTicks: List<Long>,
     val localUris: List<String?> = emptyList(),
     val libraryId: UUID? = null,
+    val isPodcast: Boolean = false,
+    val podcastTrack: AfinityTrack? = null,
 )
 
 data class AudiobookshelfPlaybackState(
@@ -138,6 +154,7 @@ data class AudiobookshelfPlaybackState(
     val isBuffering: Boolean = false,
     val playbackSpeed: Float = 1.0f,
     val librarySpeedKey: String? = null,
+    val isPodcast: Boolean = false,
     val chapters: List<BookChapter> = emptyList(),
     val audioTracks: List<AudioTrack> = emptyList(),
     val currentChapter: BookChapter? = null,

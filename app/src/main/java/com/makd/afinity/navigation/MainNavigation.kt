@@ -446,6 +446,15 @@ fun MainNavigation(
                                             ),
                                         )
                                     },
+                                    onPlayPodcast = { episode ->
+                                        navController.navigate(
+                                            Destination.createAudiobookshelfPlayerRoute(
+                                                itemId = episode.id.toString(),
+                                                source = Destination.AUDIOBOOK_SOURCE_PODCAST,
+                                                autoPlay = true,
+                                            ),
+                                        )
+                                    },
                                     snackbarHostState = snackbarHostState,
                                     mainUiState = mainUiState,
                                     modifier = Modifier.fillMaxSize(),
@@ -1195,6 +1204,13 @@ fun MainNavigation(
                                     onOpenMusicPlayer = {
                                         navController.navigateToMusicPlayer()
                                     },
+                                    onPodcastEpisodeClick = { episodeId ->
+                                        navController.navigate(
+                                            Destination.createPodcastEpisodeDetailRoute(
+                                                episodeId,
+                                            ),
+                                        )
+                                    },
                                     onMenuClick = libraryMenuClick,
                                 )
                             }
@@ -1242,6 +1258,13 @@ fun MainNavigation(
                                     onOpenMusicPlayer = {
                                         navController.navigateToMusicPlayer()
                                     },
+                                    onPodcastEpisodeClick = { episodeId ->
+                                        navController.navigate(
+                                            Destination.createPodcastEpisodeDetailRoute(
+                                                episodeId,
+                                            ),
+                                        )
+                                    },
                                 )
                             }
 
@@ -1280,8 +1303,15 @@ fun MainNavigation(
                                     onShowClick = { albumId ->
                                         navController.navigateToMusicAlbum(albumId.toString())
                                     },
-                                    onOpenMusicPlayer = {
-                                        navController.navigateToMusicPlayer()
+                                    onPlayEpisode = { episode, startSeconds ->
+                                        navController.navigate(
+                                            Destination.createAudiobookshelfPlayerRoute(
+                                                itemId = episode.id.toString(),
+                                                startPosition = startSeconds,
+                                                source = Destination.AUDIOBOOK_SOURCE_PODCAST,
+                                                autoPlay = true,
+                                            ),
+                                        )
                                     },
                                 )
                             }
@@ -1375,6 +1405,15 @@ fun MainNavigation(
                                         navController.navigate(
                                             Destination.createPodcastEpisodeDetailRoute(
                                                 episodeId,
+                                            ),
+                                        )
+                                    },
+                                    onPlayPodcast = { episode ->
+                                        navController.navigate(
+                                            Destination.createAudiobookshelfPlayerRoute(
+                                                itemId = episode.id.toString(),
+                                                source = Destination.AUDIOBOOK_SOURCE_PODCAST,
+                                                autoPlay = true,
                                             ),
                                         )
                                     },

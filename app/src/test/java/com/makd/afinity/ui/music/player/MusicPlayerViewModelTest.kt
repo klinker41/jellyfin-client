@@ -3,11 +3,9 @@ package com.makd.afinity.ui.music.player
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.ExoPlayer
 import com.makd.afinity.cast.CastEvent
 import com.makd.afinity.cast.CastManager
 import com.makd.afinity.cast.CastSessionState
-import com.makd.afinity.cast.MAX_CAST_SPEED
 import com.makd.afinity.data.manager.AdminChange
 import com.makd.afinity.data.manager.AdminChangeBroadcaster
 import com.makd.afinity.data.manager.AdminChangeKind
@@ -24,8 +22,6 @@ import com.makd.afinity.data.models.player.MusicQuality
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.music.MusicRepository
 import com.makd.afinity.data.repository.playback.PlaybackRepository
-import com.makd.afinity.player.ContinueListeningQueue
-import com.makd.afinity.player.LibraryPlaybackSpeedStore
 import com.makd.afinity.player.common.EqualizerPreset
 import com.makd.afinity.player.common.EqualizerState
 import com.makd.afinity.player.music.MusicEqualizerManager
@@ -107,7 +103,6 @@ class MusicPlayerViewModelTest {
         val adminChangeBroadcaster: AdminChangeBroadcaster = mockk {
             every { changes } returns adminChangesFlow
         }
-        val libraryPlaybackSpeedStore: LibraryPlaybackSpeedStore = mockk(relaxed = true)
         val context: Context = mockk(relaxed = true)
 
         val viewModel =
@@ -123,8 +118,6 @@ class MusicPlayerViewModelTest {
                 appDataRepository = appDataRepository,
                 playbackRepository = playbackRepository,
                 adminChangeBroadcaster = adminChangeBroadcaster,
-                libraryPlaybackSpeedStore = libraryPlaybackSpeedStore,
-                continueListeningQueue = ContinueListeningQueue(),
                 context = context,
             )
     }
@@ -268,170 +261,14 @@ class MusicPlayerViewModelTest {
         }
 
     @Test
-    fun `setPlaybackSpeed updates and persists speed for podcasts only and routes to cast`() =
-        runTest {
-            val harness = Harness()
-            val podcastKey = "playback_speed_jf_${testUuid(42)}"
-
-            // Regular music track (librarySpeedKey == null) is a no-op
-            harness.playbackStateFlow.value = MusicPlaybackState(librarySpeedKey = null)
-            harness.viewModel.setPlaybackSpeed(1.5f)
-            verify(exactly = 0) { harness.playbackManager.setPlaybackSpeed(any()) }
-            verify(exactly = 0) { harness.libraryPlaybackSpeedStore.saveSpeed(any(), any()) }
-
-            // Local podcast track updates playbackManager and persists under librarySpeedKey
-            harness.playbackStateFlow.value =
-                MusicPlaybackState(librarySpeedKey = podcastKey, playbackSpeed = 1.0f)
-            harness.viewModel.setPlaybackSpeed(1.5f)
-            verify(exactly = 1) { harness.playbackManager.setPlaybackSpeed(1.5f) }
-            verify(exactly = 1) { harness.libraryPlaybackSpeedStore.saveSpeed(podcastKey, 1.5f) }
-
-            // Casting routes through castManager and saves applied cast speed
-            every { harness.castManager.setPlaybackSpeed(2.5f) } returns MAX_CAST_SPEED
-            harness.castStateFlow.value =
-                CastSessionState(isConnected = true, isMusicCasting = true)
-            advanceUntilIdle()
-            harness.viewModel.setPlaybackSpeed(2.5f)
-            verify(exactly = 1) { harness.castManager.setPlaybackSpeed(2.5f) }
-            verify(exactly = 1) { harness.playbackManager.updatePlaybackSpeed(MAX_CAST_SPEED) }
-            verify(exactly = 1) {
-                harness.libraryPlaybackSpeedStore.saveSpeed(podcastKey, MAX_CAST_SPEED)
-            }
-        }
-
-    @Test
-    fun `MusicPlaybackState positionAt scales elapsed time by playbackSpeed`() {
+    fun `MusicPlaybackState positionAt computes elapsed time while playing`() {
         val state =
             MusicPlaybackState(
                 isPlaying = true,
                 positionMs = 10_000L,
                 durationMs = 100_000L,
                 positionSampledAtMs = 1_000L,
-                playbackSpeed = 1.5f,
             )
-        assertEquals(25_000L, state.positionAt(11_000L))
+        assertEquals(20_000L, state.positionAt(11_000L))
     }
-
-    @Test
-    fun `playOrResumeTrack starts new queue when track is not currently loaded`() = runTest {
-        val harness = Harness()
-        val track = testTrack(id = testUuid(701))
-        var beforeCalled = 0
-
-        harness.viewModel.playOrResumeTrack(
-            track = track,
-            startPositionMs = 45_000L,
-            onBeforeNewQueue = { beforeCalled++ },
-        )
-
-        assertEquals(1, beforeCalled)
-        verify(exactly = 1) { harness.radioManager.stopRadio() }
-        verify(exactly = 1) {
-            harness.queueManager.loadQueue(
-                tracks = listOf(track),
-                startIndex = 0,
-                startPositionMs = 45_000L,
-                shuffle = false,
-            )
-        }
-    }
-
-    @Test
-    fun `playOrResumeTrack resumes paused local track without reloading queue`() = runTest {
-        val harness = Harness()
-        val track = testTrack(id = testUuid(702))
-        val player: ExoPlayer = mockk(relaxed = true)
-        every { harness.playbackManager.getPlayer() } returns player
-        harness.playbackStateFlow.value =
-            MusicPlaybackState(currentTrack = track, isPlaying = false)
-        var beforeCalled = 0
-
-        harness.viewModel.playOrResumeTrack(
-            track = track,
-            startPositionMs = 45_000L,
-            onBeforeNewQueue = { beforeCalled++ },
-        )
-
-        assertEquals(0, beforeCalled)
-        verify(exactly = 1) { harness.playbackManager.play() }
-        verify(exactly = 0) { harness.queueManager.loadQueue(any(), any(), any(), any()) }
-    }
-
-    @Test
-    fun `playOrResumeTrack does not toggle or reload when local track is already playing`() =
-        runTest {
-            val harness = Harness()
-            val track = testTrack(id = testUuid(703))
-            val player: ExoPlayer = mockk(relaxed = true)
-            every { harness.playbackManager.getPlayer() } returns player
-            harness.playbackStateFlow.value =
-                MusicPlaybackState(currentTrack = track, isPlaying = true)
-            var beforeCalled = 0
-
-            harness.viewModel.playOrResumeTrack(
-                track = track,
-                startPositionMs = 45_000L,
-                onBeforeNewQueue = { beforeCalled++ },
-            )
-
-            assertEquals(0, beforeCalled)
-            verify(exactly = 0) { harness.playbackManager.play() }
-            verify(exactly = 0) { harness.queueManager.loadQueue(any(), any(), any(), any()) }
-        }
-
-    @Test
-    fun `playOrResumeTrack reloads queue when same track is stale with null player`() = runTest {
-        val harness = Harness()
-        val track = testTrack(id = testUuid(704))
-        every { harness.playbackManager.getPlayer() } returns null
-        harness.playbackStateFlow.value =
-            MusicPlaybackState(currentTrack = track, isPlaying = false)
-        var beforeCalled = 0
-
-        harness.viewModel.playOrResumeTrack(
-            track = track,
-            startPositionMs = 30_000L,
-            onBeforeNewQueue = { beforeCalled++ },
-        )
-
-        assertEquals(1, beforeCalled)
-        verify(exactly = 0) { harness.playbackManager.play() }
-        verify(exactly = 1) {
-            harness.queueManager.loadQueue(
-                tracks = listOf(track),
-                startIndex = 0,
-                startPositionMs = 30_000L,
-                shuffle = false,
-            )
-        }
-    }
-
-    @Test
-    fun `playOrResumeTrack resumes paused cast track and leaves playing cast track alone`() =
-        runTest {
-            val harness = Harness()
-            val track = testTrack(id = testUuid(705))
-            harness.playbackStateFlow.value = MusicPlaybackState(currentTrack = track)
-            harness.castStateFlow.value =
-                CastSessionState(isConnected = true, isMusicCasting = true, isPlaying = false)
-            var beforeCalled = 0
-
-            harness.viewModel.playOrResumeTrack(
-                track = track,
-                startPositionMs = 20_000L,
-                onBeforeNewQueue = { beforeCalled++ },
-            )
-
-            assertEquals(0, beforeCalled)
-            verify(exactly = 1) { harness.castManager.play() }
-            verify(exactly = 0) { harness.queueManager.loadQueue(any(), any(), any(), any()) }
-
-            harness.castStateFlow.value =
-                CastSessionState(isConnected = true, isMusicCasting = true, isPlaying = true)
-
-            harness.viewModel.playOrResumeTrack(track = track, startPositionMs = 20_000L)
-
-            verify(exactly = 1) { harness.castManager.play() }
-            verify(exactly = 0) { harness.queueManager.loadQueue(any(), any(), any(), any()) }
-        }
 }

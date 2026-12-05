@@ -132,6 +132,7 @@ fun SharedTransitionScope.AudiobookshelfPlayerScreen(
             AbsSwipeableCover(
                 viewModel = viewModel,
                 coverUrl = playbackState.coverUrl,
+                isPodcast = playbackState.isPodcast,
                 chapterIndex = chapterIndex,
                 chapterCount = chapters.size,
                 style = style,
@@ -143,7 +144,10 @@ fun SharedTransitionScope.AudiobookshelfPlayerScreen(
             AudioPlayerTitleBlock(
                 title =
                     playbackState.displayTitle.ifEmpty { stringResource(R.string.unknown_title) },
-                subtitle = playbackState.displayAuthor ?: stringResource(R.string.unknown_author),
+                subtitle =
+                    playbackState.displayAuthor
+                        ?: if (playbackState.isPodcast) ""
+                        else stringResource(R.string.unknown_author),
                 accentLine = playbackState.currentChapter?.title,
                 accentColor = animatedColor,
                 isLandscape = isLandscape,
@@ -184,11 +188,13 @@ fun SharedTransitionScope.AudiobookshelfPlayerScreen(
                 active = playbackState.playbackSpeed != 1.0f,
                 activeColor = animatedColor,
             )
-            AudioPlayerControlSlot(
-                painter = painterResource(id = R.drawable.ic_playlist_alt),
-                contentDescription = stringResource(R.string.cd_abs_chapters),
-                onClick = { showChapters = true },
-            )
+            if (!playbackState.isPodcast || chapters.isNotEmpty()) {
+                AudioPlayerControlSlot(
+                    painter = painterResource(id = R.drawable.ic_playlist_alt),
+                    contentDescription = stringResource(R.string.cd_abs_chapters),
+                    onClick = { showChapters = true },
+                )
+            }
             AudioPlayerControlSlot(
                 painter =
                     painterResource(
@@ -317,7 +323,7 @@ fun SharedTransitionScope.AudiobookshelfPlayerScreen(
                 onDismiss = { showSleepTimer = false },
                 chapterCount = chapters.size,
                 currentChapterIndex = chapterIndex,
-                isPodcast = false,
+                isPodcast = playbackState.isPodcast,
                 chapterTargetRemainingSeconds = { extraChapters ->
                     val target =
                         if (chapters.isEmpty()) {
@@ -367,6 +373,9 @@ fun SharedTransitionScope.AudiobookshelfPlayerScreen(
                 onRemoveItem = viewModel::removeContinueListeningItem,
                 onClear = viewModel::clearContinueListeningQueue,
                 onDismiss = { showContinueListeningQueue = false },
+                nowPlayingTypeIconRes =
+                    if (playbackState.isPodcast) R.drawable.ic_apple_podcast
+                    else R.drawable.ic_book_audio,
             )
         }
     }
@@ -376,6 +385,7 @@ fun SharedTransitionScope.AudiobookshelfPlayerScreen(
 private fun SharedTransitionScope.AbsSwipeableCover(
     viewModel: AudiobookshelfPlayerViewModel,
     coverUrl: String?,
+    isPodcast: Boolean,
     chapterIndex: Int,
     chapterCount: Int,
     style: AudioCoverStyle,
@@ -397,7 +407,10 @@ private fun SharedTransitionScope.AbsSwipeableCover(
         AudioCoverArt(
             imageUrl = coverUrl,
             blurHash = null,
-            placeholderIcon = painterResource(R.drawable.ic_book),
+            placeholderIcon =
+                painterResource(
+                    if (isPodcast) R.drawable.ic_apple_podcast else R.drawable.ic_book,
+                ),
             style = style,
             modifier =
                 AudioPlayerLayout.CoverSizeCap.aspectRatio(1f)

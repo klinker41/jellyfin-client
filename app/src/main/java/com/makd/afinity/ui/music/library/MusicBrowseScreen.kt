@@ -25,6 +25,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.makd.afinity.R
 import com.makd.afinity.data.models.music.AfinityMusicGenre
 import com.makd.afinity.data.models.music.RadioSeed
+import com.makd.afinity.data.podcasts.isPodcastLibraryName
 import com.makd.afinity.ui.components.AFinitySnackbar
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBar
@@ -60,6 +61,7 @@ fun MusicBrowseScreen(
     onMusicPlaylistClick: (String) -> Unit,
     onMusicGenreClick: (genre: AfinityMusicGenre, libraryId: UUID) -> Unit,
     onOpenMusicPlayer: () -> Unit,
+    onPodcastEpisodeClick: (String) -> Unit = {},
     viewModel: MusicLibraryViewModel = hiltViewModel(),
     playerViewModel: MusicPlayerViewModel = hiltViewModel(),
     addToPlaylistViewModel: AddToPlaylistViewModel = hiltViewModel(),
@@ -207,7 +209,8 @@ fun MusicBrowseScreen(
                     onArtistClick = { artist -> onMusicArtistClick(artist.id.toString()) },
                     modifier = Modifier.fillMaxSize().padding(innerPadding),
                 )
-            LibraryFilter.Tracks ->
+            LibraryFilter.Tracks -> {
+                val isPodcastLibrary = isPodcastLibraryName(viewModel.libraryName)
                 TracksList(
                     adminActions = trackAdminActions,
                     listState = tracksListState,
@@ -223,54 +226,69 @@ fun MusicBrowseScreen(
                             filterActive = trackFilters.isActive,
                         )
                     },
-                    onPlayAll = {
-                        scope.launch {
-                            val queue = viewModel.getAllFilteredTracks()
-                            if (queue.isNotEmpty()) {
-                                startMusicService(context)
-                                playerViewModel.playQueue(queue, 0)
-                            }
-                        }
-                    },
-                    onShuffleAll = {
-                        scope.launch {
-                            val queue = viewModel.getAllFilteredTracks()
-                            if (queue.isNotEmpty()) {
-                                startMusicService(context)
-                                playerViewModel.playQueue(queue, 0, shuffle = true)
-                            }
-                        }
-                    },
+                    onPlayAll =
+                        if (isPodcastLibrary) null
+                        else
+                            ({
+                                scope.launch {
+                                    val queue = viewModel.getAllFilteredTracks()
+                                    if (queue.isNotEmpty()) {
+                                        startMusicService(context)
+                                        playerViewModel.playQueue(queue, 0)
+                                    }
+                                }
+                            }),
+                    onShuffleAll =
+                        if (isPodcastLibrary) null
+                        else
+                            ({
+                                scope.launch {
+                                    val queue = viewModel.getAllFilteredTracks()
+                                    if (queue.isNotEmpty()) {
+                                        startMusicService(context)
+                                        playerViewModel.playQueue(queue, 0, shuffle = true)
+                                    }
+                                }
+                            }),
                     onTrackClick = { track, queue, index ->
-                        startMusicService(context)
-                        playerViewModel.playQueue(queue, index)
-                        onOpenMusicPlayer()
+                        if (isPodcastLibrary) {
+                            onPodcastEpisodeClick(track.id.toString())
+                        } else {
+                            startMusicService(context)
+                            playerViewModel.playQueue(queue, index)
+                            onOpenMusicPlayer()
+                        }
                     },
                     onInstantMix =
-                        if (isOffline) null
+                        if (isOffline || isPodcastLibrary) null
                         else
                             ({ track ->
                                 startMusicService(context)
                                 playerViewModel.playInstantMix(track.id)
                                 onOpenMusicPlayer()
                             }),
-                    onStartRadio = { track ->
-                        if (!isOffline) {
-                            radioSeed =
-                                RadioSeed(
-                                    trackId = track.id,
-                                    albumId = track.albumId,
-                                    sourceTracks = listOf(track),
-                                )
-                        }
-                    },
-                    onAddNext = { track -> playerViewModel.addNext(listOf(track)) },
-                    onAddLast = { track -> playerViewModel.addLast(listOf(track)) },
+                    onStartRadio =
+                        if (isOffline || isPodcastLibrary) null
+                        else
+                            ({ track ->
+                                radioSeed =
+                                    RadioSeed(
+                                        trackId = track.id,
+                                        albumId = track.albumId,
+                                        sourceTracks = listOf(track),
+                                    )
+                            }),
+                    onAddNext =
+                        if (isPodcastLibrary) null
+                        else ({ track -> playerViewModel.addNext(listOf(track)) }),
+                    onAddLast =
+                        if (isPodcastLibrary) null
+                        else ({ track -> playerViewModel.addLast(listOf(track)) }),
                     onFavorite = { track, isFavorite ->
                         viewModel.toggleTrackFavorite(track, isFavorite)
                     },
                     onAddToPlaylist =
-                        if (isOffline) null
+                        if (isOffline || isPodcastLibrary) null
                         else
                             ({ track ->
                                 addToPlaylistTrackIds = listOf(track.id)
@@ -291,6 +309,7 @@ fun MusicBrowseScreen(
                         viewModel.trackDownloadInfos.collectAsStateWithLifecycle().value,
                     modifier = Modifier.fillMaxSize().padding(innerPadding),
                 )
+            }
             LibraryFilter.Genres ->
                 GenresGrid(
                     gridState = genresGridState,

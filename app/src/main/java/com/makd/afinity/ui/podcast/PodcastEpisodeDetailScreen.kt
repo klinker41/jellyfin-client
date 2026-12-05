@@ -1,5 +1,3 @@
-@file:UnstableApi
-
 package com.makd.afinity.ui.podcast
 
 import androidx.compose.foundation.clickable
@@ -26,7 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -38,7 +35,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.media3.common.util.UnstableApi
 import com.makd.afinity.R
 import com.makd.afinity.data.models.download.DownloadInfo
 import com.makd.afinity.data.models.music.AfinityTrack
@@ -75,8 +71,6 @@ import com.makd.afinity.ui.item.components.StorageLocationDialog
 import com.makd.afinity.ui.item.components.shared.DetailSectionTitle
 import com.makd.afinity.ui.item.components.shared.OverviewSection
 import com.makd.afinity.ui.item.components.shared.detailItem
-import com.makd.afinity.ui.music.library.startMusicService
-import com.makd.afinity.ui.music.player.MusicPlayerViewModel
 import com.makd.afinity.ui.theme.isDarkSurface
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -90,12 +84,10 @@ private const val LandscapeCoverHeightFraction = 0.5f
 fun PodcastEpisodeDetailScreen(
     onHomeClick: () -> Unit,
     onShowClick: (UUID) -> Unit,
-    onOpenMusicPlayer: () -> Unit,
+    onPlayEpisode: (AfinityTrack, Double?) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PodcastEpisodeDetailViewModel = hiltViewModel(),
-    playerViewModel: MusicPlayerViewModel = hiltViewModel(),
 ) {
-    val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isOffline by viewModel.isOffline.collectAsStateWithLifecycle()
     val downloadInfo by viewModel.downloadInfo.collectAsStateWithLifecycle()
@@ -136,14 +128,8 @@ fun PodcastEpisodeDetailScreen(
         allowedOnNetwork = allowedOnNetwork,
         onRetry = viewModel::retry,
         onShowClick = onShowClick,
-        onPlayClick = { episode, startPositionMs ->
-            startMusicService(context)
-            playerViewModel.playQueue(
-                tracks = listOf(episode),
-                startIndex = 0,
-                startPositionMs = startPositionMs,
-            )
-            onOpenMusicPlayer()
+        onPlayClick = { episode, startPositionSeconds ->
+            onPlayEpisode(episode, startPositionSeconds)
         },
         onTogglePlayed = viewModel::togglePlayed,
         onToggleFavorite = viewModel::toggleFavorite,
@@ -179,7 +165,7 @@ fun PodcastEpisodeDetailScaffold(
     allowedOnNetwork: Boolean,
     onRetry: () -> Unit,
     onShowClick: (UUID) -> Unit,
-    onPlayClick: (AfinityTrack, Long) -> Unit,
+    onPlayClick: (AfinityTrack, Double?) -> Unit,
     onTogglePlayed: () -> Unit,
     onToggleFavorite: () -> Unit,
     onDownloadClick: () -> Unit,
@@ -240,7 +226,7 @@ internal fun PodcastEpisodeDetailContent(
     allowedByServer: Boolean,
     allowedOnNetwork: Boolean,
     onShowClick: (UUID) -> Unit,
-    onPlayClick: (AfinityTrack, Long) -> Unit,
+    onPlayClick: (AfinityTrack, Double?) -> Unit,
     onTogglePlayed: () -> Unit,
     onToggleFavorite: () -> Unit,
     onDownloadClick: () -> Unit,
@@ -275,7 +261,7 @@ internal fun PodcastEpisodeDetailContent(
                         DetailMenuAction(
                             label = playFromStartLabel,
                             iconRes = R.drawable.ic_player_play_filled,
-                            onClick = { onPlayClick(episode, 0L) },
+                            onClick = { onPlayClick(episode, 0.0) },
                         ),
                     )
                 }
@@ -293,7 +279,7 @@ internal fun PodcastEpisodeDetailContent(
 
     val actions: @Composable (Modifier) -> Unit = { actionModifier ->
         DetailActionRow(
-            onPlay = { onPlayClick(episode, episode.resumePositionMs()) },
+            onPlay = { onPlayClick(episode, null) },
             modifier = actionModifier.fillMaxWidth().padding(vertical = 8.dp),
             moreActions = moreActions,
             playContentDescription = stringResource(R.string.cd_play),

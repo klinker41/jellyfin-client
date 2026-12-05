@@ -246,13 +246,12 @@ class ContinueListeningQueue @Inject constructor() {
         }
     }
 
-    fun clearIfDifferentPodcast(tracks: List<AfinityTrack>) {
+    fun clearIfDifferentPodcast(episodeId: String) {
         synchronized(lock) {
             val current = activeItem
             if (
-                tracks.size == 1 &&
-                    current is ContinueListeningQueueItem.PodcastEpisode &&
-                    current.track.id == tracks[0].id
+                current is ContinueListeningQueueItem.PodcastEpisode &&
+                    current.track.id.toString() == episodeId
             ) {
                 return
             }

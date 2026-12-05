@@ -4,12 +4,15 @@ import com.makd.afinity.data.autodownload.PlayedItemEventBus
 import com.makd.afinity.data.models.audiobook.AudioTrack
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.AfinityImages
+import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.repository.playback.PlaybackRepository
 import com.makd.afinity.data.store.ItemStore
 import com.makd.afinity.data.sync.UserDataSyncScheduler
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackManager
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackState
 import com.makd.afinity.player.audiobookshelf.JellyfinAudiobookSession
+import com.makd.afinity.player.music.PodcastProgressTracker
+import com.makd.afinity.testutil.TestMediaFixtures.testTrack
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -17,13 +20,18 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import java.util.UUID
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -504,5 +512,236 @@ class JellyfinAudiobookReporterTest {
             } returns false
             reporter.end(globalSeconds = 720.0)
             verify(exactly = 2) { syncScheduler.triggerSync() }
+        }
+
+    @Test
+    fun `podcast session skips SessionApi and delegates pause, periodic, and end sync to PodcastProgressTracker`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val episodeId = testUuid(30)
+            val episode =
+                testTrack(id = episodeId, played = false)
+                    .copy(
+                        album = "To the Cracks of Doom",
+                        runtimeTicks = 3_600L * 10_000_000L,
+                    )
+            val tickedEpisode = episode.copy(playbackPositionTicks = 100_000_000L)
+            val pausedEpisode = tickedEpisode.copy(playbackPositionTicks = 450_000_000L)
+            val pauseGate = CompletableDeferred<AfinityTrack?>()
+            val playbackRepository: PlaybackRepository = mockk(relaxed = true)
+            val stateFlow =
+                MutableStateFlow(
+                    AudiobookshelfPlaybackState(
+                        isPlaying = true,
+                        currentTime = 10.0,
+                        isPodcast = true,
+                    ),
+                )
+            val playbackManager: AudiobookshelfPlaybackManager =
+                mockk(relaxed = true) { every { playbackState } returns stateFlow }
+            val podcastProgressTracker: PodcastProgressTracker =
+                mockk(relaxed = true) {
+                    coEvery {
+                        syncPeriodicIfDue(
+                            track = episode,
+                            positionMs = 10_000L,
+                            isPaused = false,
+                            tickCount = 1,
+                            trustedPodcast = true,
+                        )
+                    } returns tickedEpisode
+                    coEvery {
+                        syncProgress(
+                            track = tickedEpisode,
+                            positionMs = 45_000L,
+                            isEnded = false,
+                            allowCompletion = false,
+                            trustedPodcast = true,
+                        )
+                    } coAnswers { pauseGate.await() }
+                    coEvery {
+                        syncProgress(
+                            track = pausedEpisode,
+                            positionMs = 3_600_000L,
+                            isEnded = true,
+                            allowCompletion = true,
+                            trustedPodcast = true,
+                        )
+                    } returns pausedEpisode.copy(played = true, playbackPositionTicks = 0L)
+                }
+
+            val reporter =
+                JellyfinAudiobookReporter(
+                    playbackRepository = playbackRepository,
+                    playbackManager = playbackManager,
+                    itemStore = ItemStore(),
+                    playedItemEventBus = PlayedItemEventBus(),
+                    userDataSyncScheduler = mockk(relaxed = true),
+                    podcastProgressTracker = podcastProgressTracker,
+                    progressInterval = 10.seconds,
+                    dispatcher = dispatcher,
+                )
+
+            val session =
+                JellyfinAudiobookSession(
+                    sessionId = "pod-s1",
+                    bookId = episodeId.toString(),
+                    title = episode.name,
+                    author = "To the Cracks of Doom",
+                    coverUrl = null,
+                    tracks =
+                        listOf(
+                            AudioTrack(
+                                0,
+                                0.0,
+                                3600.0,
+                                episode.name,
+                                "https://example/ep",
+                                "audio/mpeg",
+                            ),
+                        ),
+                    chapters = emptyList(),
+                    partIds = listOf(episodeId),
+                    partRuntimeTicks = listOf(episode.runtimeTicks),
+                    localUris = listOf(null),
+                    isPodcast = true,
+                    podcastTrack = episode,
+                )
+
+            reporter.begin(session, 0)
+            reporter.onLocalPlayingChanged(true)
+            advanceTimeBy(10_000L)
+            runCurrent()
+
+            // Pause suspends while in flight; end() must wait on the mutex and receive
+            // pausedEpisode instead of reading stale episode or dropping latestPodcastTrack.
+            stateFlow.value = stateFlow.value.copy(currentTime = 45.0, isPlaying = false)
+            reporter.onLocalPlayingChanged(false)
+            runCurrent()
+            reporter.end(globalSeconds = 3600.0, isEnded = true, allowCompletion = true)
+            runCurrent()
+            coVerify(exactly = 0) {
+                podcastProgressTracker.syncProgress(
+                    track = any(),
+                    positionMs = 3_600_000L,
+                    isEnded = true,
+                    allowCompletion = true,
+                    trustedPodcast = true,
+                )
+            }
+
+            pauseGate.complete(pausedEpisode)
+            advanceUntilIdle()
+
+            // Jump-away end with allowCompletion = false
+            reporter.begin(session, 0)
+            reporter.onLocalPlayingChanged(true)
+            reporter.end(globalSeconds = 3590.0, isEnded = false, allowCompletion = false)
+
+            // Cast pause/resume triggers podcast sync
+            stateFlow.value =
+                AudiobookshelfPlaybackState(
+                    isPlaying = false,
+                    currentTime = 120.0,
+                    isPodcast = true,
+                )
+            reporter.begin(session, 0)
+            reporter.onCastProgress(globalSeconds = 120.0, isPlaying = true)
+            reporter.onCastProgress(globalSeconds = 130.0, isPlaying = false)
+            reporter.end(globalSeconds = 130.0, isEnded = false, allowCompletion = false)
+
+            advanceUntilIdle()
+
+            coVerify(exactly = 0) {
+                playbackRepository.reportPlaybackStart(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
+            }
+            coVerify(exactly = 0) {
+                playbackRepository.reportPlaybackProgress(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
+            }
+            coVerify(exactly = 0) {
+                playbackRepository.reportPlaybackStop(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
+            }
+            coVerify(exactly = 1) {
+                podcastProgressTracker.syncPeriodicIfDue(
+                    track = episode,
+                    positionMs = 10_000L,
+                    isPaused = false,
+                    tickCount = 1,
+                    trustedPodcast = true,
+                )
+            }
+            coVerify(exactly = 1) {
+                podcastProgressTracker.syncProgress(
+                    track = tickedEpisode,
+                    positionMs = 45_000L,
+                    isEnded = false,
+                    allowCompletion = false,
+                    trustedPodcast = true,
+                )
+            }
+            coVerify(exactly = 1) {
+                podcastProgressTracker.syncProgress(
+                    track = pausedEpisode,
+                    positionMs = 3_600_000L,
+                    isEnded = true,
+                    allowCompletion = true,
+                    trustedPodcast = true,
+                )
+            }
+            coVerify(exactly = 1) {
+                podcastProgressTracker.syncProgress(
+                    track = episode,
+                    positionMs = 3_590_000L,
+                    isEnded = false,
+                    allowCompletion = false,
+                    trustedPodcast = true,
+                )
+            }
+            coVerify(exactly = 1) {
+                podcastProgressTracker.syncProgress(
+                    track = episode,
+                    positionMs = 120_000L,
+                    isEnded = false,
+                    allowCompletion = false,
+                    trustedPodcast = true,
+                )
+            }
         }
 }

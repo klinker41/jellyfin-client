@@ -52,7 +52,9 @@ fun AbsCastRemote(
     val rangeStart = chapter?.start ?: 0.0
     val rangeEnd = (chapter?.end ?: playbackState.duration).coerceAtLeast(rangeStart + 1.0)
     val title = playbackState.displayTitle.ifEmpty { stringResource(R.string.unknown_title) }
-    val author = playbackState.displayAuthor ?: stringResource(R.string.unknown_author)
+    val author =
+        playbackState.displayAuthor
+            ?: if (playbackState.isPodcast) null else stringResource(R.string.unknown_author)
 
     CastRemoteLayout(
         artworkUrl = coverUrl,
@@ -79,7 +81,8 @@ fun AbsCastRemote(
                                 .takeIf { it > 0 }
                                 ?.let { formatTimeLeftSeconds(it) },
                         )
-                        .joinToString(" · "),
+                        .joinToString(" · ")
+                        .ifEmpty { null },
             )
         },
         transport = {
@@ -118,12 +121,14 @@ fun AbsCastRemote(
             )
         },
         actions = {
-            CastRemoteAction(
-                painter = painterResource(R.drawable.ic_playlist_alt),
-                label = stringResource(R.string.cd_abs_chapters),
-                onClick = onOpenChapters,
-                accentColor = accentColor,
-            )
+            if (!playbackState.isPodcast || chapters.isNotEmpty()) {
+                CastRemoteAction(
+                    painter = painterResource(R.drawable.ic_playlist_alt),
+                    label = stringResource(R.string.cd_abs_chapters),
+                    onClick = onOpenChapters,
+                    accentColor = accentColor,
+                )
+            }
             CastRemoteAction(
                 painter =
                     painterResource(
