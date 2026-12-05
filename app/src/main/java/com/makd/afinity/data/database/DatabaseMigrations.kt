@@ -1960,6 +1960,33 @@ object DatabaseMigrations {
             }
         }
 
+    val MIGRATION_94_95 =
+        object : Migration(94, 95) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `play_history` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `serverId` TEXT NOT NULL, `userId` TEXT NOT NULL, `itemId` TEXT NOT NULL, `sessionKey` TEXT NOT NULL, `deviceId` TEXT NOT NULL, `startedAt` INTEGER NOT NULL, `endedAt` INTEGER, `playedMs` INTEGER NOT NULL, `endPositionTicks` INTEGER NOT NULL, `runtimeTicks` INTEGER NOT NULL, `naturalEnd` INTEGER NOT NULL, `isLive` INTEGER NOT NULL, `playMethod` TEXT, `synced` INTEGER NOT NULL)",
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_play_history_deviceId_sessionKey` ON `play_history` (`deviceId`, `sessionKey`)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_play_history_serverId_userId_startedAt` ON `play_history` (`serverId`, `userId`, `startedAt`)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_play_history_synced` ON `play_history` (`synced`)",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `played_items` (`serverId` TEXT NOT NULL, `itemId` TEXT NOT NULL, `state` TEXT NOT NULL, `type` TEXT, `name` TEXT, `seriesId` TEXT, `seriesName` TEXT, `seasonNumber` INTEGER, `episodeNumber` INTEGER, `albumId` TEXT, `albumName` TEXT, `albumArtist` TEXT, `artistIds` TEXT NOT NULL, `artistNames` TEXT NOT NULL, `genres` TEXT NOT NULL, `runtimeTicks` INTEGER NOT NULL, `productionYear` INTEGER, `primaryImageTag` TEXT, `fetchedAt` INTEGER NOT NULL, PRIMARY KEY(`serverId`, `itemId`))",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `year_estimate` (`serverId` TEXT NOT NULL, `userId` TEXT NOT NULL, `year` INTEGER NOT NULL, `itemId` TEXT NOT NULL, `itemType` TEXT NOT NULL, `lastPlayedAt` INTEGER NOT NULL, `playCount` INTEGER NOT NULL, `runtimeTicks` INTEGER NOT NULL, `capturedAt` INTEGER NOT NULL, PRIMARY KEY(`serverId`, `userId`, `year`, `itemId`))",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `music_queue_original` (`position` INTEGER NOT NULL, `trackId` TEXT NOT NULL, `name` TEXT NOT NULL, `artist` TEXT, `albumId` TEXT, `album` TEXT, `durationMs` INTEGER NOT NULL, `imageUrl` TEXT, `normalizationGain` REAL, `albumNormalizationGain` REAL, `indexNumber` INTEGER, `discNumber` INTEGER, `serverId` TEXT NOT NULL, `artistId` TEXT, PRIMARY KEY(`position`))",
+                )
+            }
+        }
+
     val ALL_MIGRATIONS =
         arrayOf(
             MIGRATION_1_2,
@@ -2055,5 +2082,6 @@ object DatabaseMigrations {
             MIGRATION_91_92,
             MIGRATION_92_93,
             MIGRATION_93_94,
+            MIGRATION_94_95,
         )
 }

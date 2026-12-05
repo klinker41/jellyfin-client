@@ -85,6 +85,7 @@ import com.makd.afinity.tvlauncher.LocalTvLauncherStatus
 import com.makd.afinity.tvlauncher.ui.TvAppsRowSection
 import com.makd.afinity.tvlauncher.ui.TvLauncherFallbackPanel
 import com.makd.afinity.tvlauncher.ui.TvLauncherTopBarActions
+import com.makd.afinity.ui.audiobookshelf.rewind.RewindBanner
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityScreenMode
 import com.makd.afinity.ui.components.AfinityTopAppBar
@@ -117,6 +118,7 @@ import com.makd.afinity.ui.home.components.RowSkeleton
 import com.makd.afinity.ui.main.MainUiState
 import com.makd.afinity.ui.music.library.startMusicService
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
+import com.makd.afinity.ui.rewind.year.YourYearEntryViewModel
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.landscapeWidth
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
@@ -152,8 +154,11 @@ fun HomeScreen(
     onPlayPodcast: (AfinityTrack) -> Unit = {},
     onMenuClick: (() -> Unit)? = null,
     homeScrollToTopTrigger: Long = 0L,
+    onOpenYourYear: (Int) -> Unit = {},
+    yearEntryViewModel: YourYearEntryViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val yearBanner by yearEntryViewModel.banner.collectAsStateWithLifecycle()
     val isFetchingRandom by viewModel.isFetchingRandomItem.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val playerOffset = LocalPlayerOffset.current
@@ -574,6 +579,27 @@ fun HomeScreen(
                             }
                         }
 
+                        yearBanner
+                            ?.takeIf { !it.dismissed }
+                            ?.let { banner ->
+                                item(key = "your_year_banner") {
+                                    Box(
+                                        modifier =
+                                            baseModifier
+                                                .padding(top = 24.dp)
+                                                .padding(horizontal = CardDimensions.RowGutter),
+                                    ) {
+                                        RewindBanner(
+                                            state = banner,
+                                            source = banner.serverName.orEmpty(),
+                                            onOpen = { onOpenYourYear(banner.year) },
+                                            onDismiss = {
+                                                yearEntryViewModel.dismissBanner(banner.year)
+                                            },
+                                        )
+                                    }
+                                }
+                            }
                         if (showContinueWatching) {
                             item(key = "continue_watching", contentType = "landscape_media_row") {
                                 HomeTvRowBox(

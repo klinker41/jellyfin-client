@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.R
+import com.makd.afinity.data.history.PlayHistoryRecorder
+import com.makd.afinity.data.history.sync.PlayHistorySync
 import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.auth.QuickConnectAuthorization
@@ -50,6 +52,8 @@ constructor(
     private val networkConnectivityMonitor: NetworkConnectivityMonitor,
     private val audiobookshelfPlayer: AudiobookshelfPlayer,
     private val downloadRepository: DownloadRepository,
+    private val playHistoryRecorder: PlayHistoryRecorder,
+    private val playHistorySync: PlayHistorySync,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
@@ -235,6 +239,18 @@ constructor(
                 _uiState.value = _uiState.value.copy(musicNeverTranscode = it)
             }
         }
+
+        viewModelScope.launch {
+            preferencesRepository.getRememberPlayHistoryFlow().collect {
+                _uiState.value = _uiState.value.copy(rememberPlayHistory = it)
+            }
+        }
+
+        viewModelScope.launch {
+            preferencesRepository.getSyncPlayHistoryFlow().collect {
+                _uiState.value = _uiState.value.copy(syncPlayHistory = it)
+            }
+        }
     }
 
     fun toggleOfflineMode(enabled: Boolean) {
@@ -411,6 +427,44 @@ constructor(
         }
     }
 
+    fun setRememberPlayHistory(enabled: Boolean) {
+        viewModelScope.launch {
+            try {
+                preferencesRepository.setRememberPlayHistory(enabled)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to set remember play history")
+            }
+        }
+    }
+
+    fun setSyncPlayHistory(enabled: Boolean) {
+        viewModelScope.launch {
+            try {
+                preferencesRepository.setSyncPlayHistory(enabled)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to set sync play history")
+            }
+        }
+    }
+
+    fun clearPlayHistory() {
+        val session = sessionManager.currentSession.value ?: return
+        viewModelScope.launch {
+            try {
+                playHistoryRecorder.clear(session.serverId, session.userId)
+                playHistorySync.clearRemote()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to clear play history")
+            }
+        }
+    }
+
     fun setAllowHdrPassthrough(allow: Boolean) {
         viewModelScope.launch {
             try {
@@ -538,6 +592,8 @@ data class SettingsUiState(
     val allowHdrPassthrough: Boolean = true,
     val neverTranscode: Boolean = false,
     val musicNeverTranscode: Boolean = false,
+    val rememberPlayHistory: Boolean = true,
+    val syncPlayHistory: Boolean = true,
     val musicQualityWifi: Int = MusicQuality.ORIGINAL_BITRATE,
     val musicQualityCellular: Int = MusicQuality.CELLULAR_DEFAULT_BITRATE,
     val bufferSizeMb: Int = 64,

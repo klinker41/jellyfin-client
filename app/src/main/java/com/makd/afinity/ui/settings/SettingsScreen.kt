@@ -91,6 +91,7 @@ import com.makd.afinity.ui.components.connectionIndicatorColor
 import com.makd.afinity.ui.components.connectionLabel
 import com.makd.afinity.ui.components.listDetailPaneDirective
 import com.makd.afinity.ui.components.rememberAfinitySheetState
+import com.makd.afinity.ui.rewind.year.YourYearEntryViewModel
 import com.makd.afinity.ui.settings.downloads.DownloadSettingsScreen
 import com.makd.afinity.ui.settings.downloads.StorageSettingsScreen
 import com.makd.afinity.ui.settings.player.PlayerOptionsScreen
@@ -113,7 +114,10 @@ fun SettingsScreen(
     onDownloadSettingsClick: () -> Unit = {},
     onServerManagementClick: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
+    onOpenYourYear: (Int) -> Unit = {},
+    yearEntryViewModel: YourYearEntryViewModel = hiltViewModel(),
 ) {
+    val yourYearMenuYear by yearEntryViewModel.menuYear.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val effectiveOfflineMode by viewModel.effectiveOfflineMode.collectAsStateWithLifecycle()
     val connectionType by viewModel.connectionType.collectAsStateWithLifecycle()
@@ -297,6 +301,20 @@ fun SettingsScreen(
                             if (isTelevision) {
                                 item(key = "tv_launcher") {
                                     TvLauncherSettingsSection(endPadding = listEndPadding)
+                                }
+                            }
+
+                            yourYearMenuYear?.let { year ->
+                                item(key = "your_year") {
+                                    SettingsGroup(endPadding = listEndPadding) {
+                                        SettingsItem(
+                                            icon =
+                                                painterResource(id = R.drawable.ic_tabler_history),
+                                            title = stringResource(R.string.rewind_title_fmt, year),
+                                            subtitle = uiState.serverName,
+                                            onClick = { onOpenYourYear(year) },
+                                        )
+                                    }
                                 }
                             }
 

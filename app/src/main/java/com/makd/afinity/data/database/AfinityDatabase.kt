@@ -16,6 +16,7 @@ import com.makd.afinity.data.database.dao.MusicLyricsDao
 import com.makd.afinity.data.database.dao.MusicQueueDao
 import com.makd.afinity.data.database.dao.MusicTrackDao
 import com.makd.afinity.data.database.dao.OfflinePlayDao
+import com.makd.afinity.data.database.dao.PlayHistoryDao
 import com.makd.afinity.data.database.dao.SeasonDao
 import com.makd.afinity.data.database.dao.ServerAddressDao
 import com.makd.afinity.data.database.dao.ServerAddressMemoryDao
@@ -47,16 +48,20 @@ import com.makd.afinity.data.database.entities.JellyfinStatsCacheEntity
 import com.makd.afinity.data.database.entities.MusicAlbumEntity
 import com.makd.afinity.data.database.entities.MusicLyricsEntity
 import com.makd.afinity.data.database.entities.MusicQueueEntity
+import com.makd.afinity.data.database.entities.MusicQueueOriginalEntity
 import com.makd.afinity.data.database.entities.MusicTrackEntity
 import com.makd.afinity.data.database.entities.OfflinePlayEntity
+import com.makd.afinity.data.database.entities.PlayHistoryEntity
+import com.makd.afinity.data.database.entities.PlayedItemEntity
 import com.makd.afinity.data.database.entities.ServerStorageCacheEntity
+import com.makd.afinity.data.database.entities.YearEstimateEntity
 import com.makd.afinity.data.models.server.Server
 import com.makd.afinity.data.models.server.ServerAddress
 import com.makd.afinity.data.models.server.ServerAddressMemory
 import com.makd.afinity.data.models.user.AfinityUserDataDto
 import com.makd.afinity.data.models.user.User
 
-const val AFINITY_DB_VERSION = 94
+const val AFINITY_DB_VERSION = 95
 
 @Database(
     entities =
@@ -77,6 +82,7 @@ const val AFINITY_DB_VERSION = 94
             DownloadDto::class,
             JellyfinStatsCacheEntity::class,
             MusicQueueEntity::class,
+            MusicQueueOriginalEntity::class,
             MusicTrackEntity::class,
             MusicAlbumEntity::class,
             MusicLyricsEntity::class,
@@ -89,6 +95,9 @@ const val AFINITY_DB_VERSION = 94
             AfinityMusicVideoDto::class,
             AfinityBookDto::class,
             AfinityAudiobookPartDto::class,
+            PlayHistoryEntity::class,
+            PlayedItemEntity::class,
+            YearEstimateEntity::class,
         ],
     version = AFINITY_DB_VERSION,
     exportSchema = true,
@@ -143,4 +152,6 @@ abstract class AfinityDatabase : RoomDatabase() {
     abstract fun videoDao(): VideoDao
 
     abstract fun bookDao(): BookDao
+
+    abstract fun playHistoryDao(): PlayHistoryDao
 }

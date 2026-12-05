@@ -1,6 +1,7 @@
 package com.makd.afinity.data.repository.playback
 
 import com.makd.afinity.data.autodownload.PlayedItemEventBus
+import com.makd.afinity.data.history.PlayHistoryRecorder
 import com.makd.afinity.data.manager.Session
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.player.StreamDecision
@@ -89,6 +90,7 @@ class JellyfinPlaybackRepositoryTest {
             }
         val deviceProfileFactory = AndroidDeviceProfileFactory()
         val playedItemEventBus = PlayedItemEventBus()
+        val playHistoryRecorder: PlayHistoryRecorder = mockk(relaxed = true)
 
         val repository =
             JellyfinPlaybackRepository(
@@ -97,6 +99,7 @@ class JellyfinPlaybackRepositoryTest {
                 preferencesRepository = preferencesRepository,
                 deviceProfileFactory = deviceProfileFactory,
                 playedItemEventBus = playedItemEventBus,
+                playHistoryRecorder = playHistoryRecorder,
             )
     }
 

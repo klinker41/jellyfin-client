@@ -418,6 +418,7 @@ class AudioService : MediaLibraryService() {
         )
         activeEngine = ActiveEngine.ABS
         updateNotificationSeekAvailability()
+        exoPlayer?.repeatMode = Player.REPEAT_MODE_OFF
         exoPlayer?.setAudioAttributes(ABS_AUDIO_ATTRIBUTES, true)
         exoPlayer?.skipSilenceEnabled = absSkipSilenceManager.isEnabled.value
         musicEqualizerManager.releaseEqualizer()
@@ -457,6 +458,14 @@ class AudioService : MediaLibraryService() {
         exoPlayer?.clearMediaItems()
         exoPlayer?.setPlaybackSpeed(1.0f)
         musicPlaybackManager.setPlayer(exoPlayer!!)
+        val savedRepeat = musicQueueManager.repeatMode
+        musicPlaybackManager.updateRepeatMode(savedRepeat)
+        exoPlayer?.repeatMode =
+            when (savedRepeat) {
+                RepeatMode.ONE -> Player.REPEAT_MODE_ONE
+                RepeatMode.ALL -> Player.REPEAT_MODE_ALL
+                RepeatMode.OFF -> Player.REPEAT_MODE_OFF
+            }
         startMusicQueueListener()
         startMusicRearrangeListener()
         mediaSession?.setCustomLayout(
@@ -737,13 +746,14 @@ class AudioService : MediaLibraryService() {
 
             override fun onRepeatModeChanged(repeatMode: Int) {
                 if (activeEngine != ActiveEngine.MUSIC) return
-                musicPlaybackManager.updateRepeatMode(
+                val mode =
                     when (repeatMode) {
                         Player.REPEAT_MODE_ONE -> RepeatMode.ONE
                         Player.REPEAT_MODE_ALL -> RepeatMode.ALL
                         else -> RepeatMode.OFF
-                    },
-                )
+                    }
+                musicPlaybackManager.updateRepeatMode(mode)
+                musicQueueManager.saveRepeatMode(mode)
                 val isShuffled = musicPlaybackManager.state.value.shuffled
                 mediaSession?.setCustomLayout(musicCustomLayout(isShuffled, repeatMode))
             }
@@ -818,6 +828,9 @@ class AudioService : MediaLibraryService() {
             musicQueueManager.loadQueueEvents.collectLatest { event ->
                 if (System.currentTimeMillis() - event.timestamp < 30_000L) {
                     val player = exoPlayer ?: return@collectLatest
+                    if (event.newContext && player.repeatMode == Player.REPEAT_MODE_ONE) {
+                        player.repeatMode = Player.REPEAT_MODE_OFF
+                    }
                     player.setMediaItems(event.mediaItems, event.startIndex, event.startPositionMs)
                     player.prepare()
                     player.play()

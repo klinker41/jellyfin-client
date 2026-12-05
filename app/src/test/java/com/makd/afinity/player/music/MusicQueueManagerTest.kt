@@ -111,6 +111,15 @@ class MusicQueueManagerTest {
                 coEvery { getQueue() } returns restoredQueue
                 coEvery { insertAll(any()) } coAnswers { persistSignal.complete(Unit) }
                 coEvery { clearQueue() } coAnswers { clearSignal.complete(Unit) }
+                coEvery { replaceQueueAndOriginal(any(), any()) } coAnswers
+                    {
+                        val tracks = firstArg<List<MusicQueueEntity>>()
+                        if (tracks.isEmpty()) {
+                            clearQueue()
+                        } else {
+                            insertAll(tracks)
+                        }
+                    }
             }
         val sessionFlow =
             MutableStateFlow<Session?>(Session("srv-1", testUuid(1), "https://jf.example.com"))

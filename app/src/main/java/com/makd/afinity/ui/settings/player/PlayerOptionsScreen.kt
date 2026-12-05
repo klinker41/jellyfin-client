@@ -25,6 +25,8 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -46,6 +48,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -103,6 +106,16 @@ fun PlayerOptionsScreen(
 
     val playerOffset = LocalPlayerOffset.current
 
+    var confirmClearPlayHistory by remember { mutableStateOf(false) }
+    if (confirmClearPlayHistory) {
+        ClearPlayHistoryDialog(
+            onConfirm = {
+                confirmClearPlayHistory = false
+                viewModel.clearPlayHistory()
+            },
+            onDismiss = { confirmClearPlayHistory = false },
+        )
+    }
     AfinityScreen(
         topBar = { backgroundOpacity ->
             AfinityTopBar(
@@ -175,6 +188,36 @@ fun PlayerOptionsScreen(
                             title = stringResource(R.string.playback_section_advanced),
                             subtitle = stringResource(R.string.playback_section_advanced_summary),
                             onClick = { section = PlaybackSection.Advanced },
+                        )
+                    }
+                }
+
+            if (section == null)
+                item {
+                    SettingsGroup(title = stringResource(R.string.pref_group_play_history)) {
+                        SettingsSwitchItem(
+                            icon = painterResource(id = R.drawable.ic_tabler_history),
+                            title = stringResource(R.string.pref_remember_plays_title),
+                            subtitle = stringResource(R.string.pref_remember_plays_summary),
+                            checked = uiState.rememberPlayHistory,
+                            onCheckedChange = viewModel::setRememberPlayHistory,
+                        )
+                        SettingsDivider()
+                        SettingsSwitchItem(
+                            icon = painterResource(id = R.drawable.ic_refresh),
+                            title = stringResource(R.string.pref_sync_plays_title),
+                            subtitle = stringResource(R.string.pref_sync_plays_summary),
+                            checked = uiState.syncPlayHistory,
+                            enabled = uiState.rememberPlayHistory,
+                            onCheckedChange = viewModel::setSyncPlayHistory,
+                        )
+                        SettingsDivider()
+                        SettingsItem(
+                            icon = painterResource(id = R.drawable.ic_delete),
+                            iconTint = MaterialTheme.colorScheme.error,
+                            title = stringResource(R.string.pref_clear_play_history_title),
+                            subtitle = stringResource(R.string.pref_clear_play_history_summary),
+                            onClick = { confirmClearPlayHistory = true },
                         )
                     }
                 }
@@ -405,6 +448,50 @@ fun PlayerOptionsScreen(
                 }
         }
     }
+}
+
+@Composable
+private fun ClearPlayHistoryDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        properties = afinityDialogProperties(),
+        onDismissRequest = onDismiss,
+        icon = {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_delete),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error,
+            )
+        },
+        title = {
+            Text(
+                stringResource(R.string.dialog_clear_play_history_title),
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+            )
+        },
+        text = {
+            Text(
+                stringResource(R.string.dialog_clear_play_history_message),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
+            ) {
+                Text(stringResource(R.string.action_clear))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        },
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    )
 }
 
 @Composable

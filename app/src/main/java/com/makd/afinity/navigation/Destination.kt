@@ -133,6 +133,10 @@ enum class Destination(
         const val AUDIOBOOK_SOURCE_JELLYFIN = "jellyfin"
         const val AUDIOBOOK_SOURCE_PODCAST = "podcast"
 
+        const val YOUR_YEAR_ROUTE = "rewind/year/{year}"
+
+        fun createYourYearRoute(year: Int): String = "rewind/year/$year"
+
         fun createAudiobookshelfPlayerRoute(
             itemId: String,
             startPosition: Double? = null,

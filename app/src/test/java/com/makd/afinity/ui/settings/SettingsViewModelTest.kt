@@ -2,6 +2,8 @@ package com.makd.afinity.ui.settings
 
 import android.content.Context
 import app.cash.turbine.test
+import com.makd.afinity.data.history.PlayHistoryRecorder
+import com.makd.afinity.data.history.sync.PlayHistorySync
 import com.makd.afinity.data.manager.Connectivity
 import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.manager.Session
@@ -98,6 +100,8 @@ class SettingsViewModelTest {
             mockk(relaxed = true) {
                 every { getCompletedDownloadsFlow() } returns jellyfinDownloadsFlow
             }
+        val playHistoryRecorder: PlayHistoryRecorder = mockk(relaxed = true)
+        val playHistorySync: PlayHistorySync = mockk(relaxed = true)
 
         val viewModel =
             SettingsViewModel(
@@ -111,6 +115,8 @@ class SettingsViewModelTest {
                 networkConnectivityMonitor = networkConnectivityMonitor,
                 audiobookshelfPlayer = audiobookshelfPlayer,
                 downloadRepository = downloadRepository,
+                playHistoryRecorder = playHistoryRecorder,
+                playHistorySync = playHistorySync,
             )
     }
 

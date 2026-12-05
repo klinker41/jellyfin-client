@@ -120,6 +120,7 @@ import com.makd.afinity.ui.playlist.PlaylistScreen
 import com.makd.afinity.ui.podcast.PodcastEpisodeDetailScreen
 import com.makd.afinity.ui.reader.PageReaderScreen
 import com.makd.afinity.ui.reader.epub.EpubReaderActivity
+import com.makd.afinity.ui.rewind.year.YourYearScreen
 import com.makd.afinity.ui.search.GenreResultsScreen
 import com.makd.afinity.ui.search.SearchScreen
 import com.makd.afinity.ui.settings.SessionSwitcherBottomSheet
@@ -308,8 +309,13 @@ fun MainNavigation(
         val isOnMusicPlayer = currentDestination?.route == Destination.MUSIC_PLAYER_ROUTE
         val isOnBookReader = currentDestination?.route == Destination.BOOK_READER_ROUTE
         val isOnPhotoViewer = currentDestination?.route == Destination.PHOTO_VIEWER_ROUTE
+        val isOnRewind = currentDestination?.route == Destination.YOUR_YEAR_ROUTE
         val isOnAnyPlayer =
-            isOnAudiobookshelfPlayer || isOnMusicPlayer || isOnBookReader || isOnPhotoViewer
+            isOnAudiobookshelfPlayer ||
+                isOnMusicPlayer ||
+                isOnBookReader ||
+                isOnPhotoViewer ||
+                isOnRewind
         val isMiniPlayerEligible = hasActiveAudioPlayback && !isOnAnyPlayer
         var miniPlayerCardHeight by remember { mutableStateOf(80.dp) }
         val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -461,6 +467,11 @@ fun MainNavigation(
                                     widthSizeClass = widthSizeClass,
                                     onMenuClick = onMenuClick,
                                     homeScrollToTopTrigger = homeScrollToTopTrigger,
+                                    onOpenYourYear = { year ->
+                                        navController.navigate(
+                                            Destination.createYourYearRoute(year),
+                                        )
+                                    },
                                 )
                             }
 
@@ -1081,6 +1092,11 @@ fun MainNavigation(
                                             ),
                                         )
                                     },
+                                    onOpenYourYear = { year ->
+                                        navController.navigate(
+                                            Destination.createYourYearRoute(year),
+                                        )
+                                    },
                                 )
                             }
 
@@ -1530,6 +1546,23 @@ fun MainNavigation(
                                     onNavigateBack =
                                         dropUnlessResumed { navController.popBackStack() },
                                     animatedVisibilityScope = this@composable,
+                                )
+                            }
+
+                            composable(
+                                route = Destination.YOUR_YEAR_ROUTE,
+                                arguments =
+                                    listOf(navArgument("year") { type = NavType.StringType }),
+                            ) {
+                                YourYearScreen(
+                                    onClose = dropUnlessResumed { navController.popBackStack() },
+                                    onShowMessage = { message ->
+                                        coroutineScope.launch {
+                                            snackbarHostState.currentSnackbarData?.dismiss()
+                                            snackbarHostState.showSnackbar(message)
+                                        }
+                                    },
+                                    onOpenAudiobooks = null,
                                 )
                             }
 
