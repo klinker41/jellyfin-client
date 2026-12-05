@@ -38,7 +38,7 @@ import com.makd.afinity.data.models.player.StreamDecision
 import com.makd.afinity.data.models.player.VideoQuality
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.PreferencesRepository
-import com.makd.afinity.data.repository.admin.ServerAdminRepository
+import com.makd.afinity.data.repository.admin.AdminRepository
 import com.makd.afinity.data.repository.download.JellyfinDownloadRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.playback.PlaybackRepository
@@ -203,7 +203,7 @@ class PlayerViewModelRobolectricTest {
         }
         val serverRepository: ServerRepository =
             mockk(relaxed = true) { coEvery { pingServer(any(), any()) } returns true }
-        val serverAdminRepository: ServerAdminRepository = mockk(relaxed = true)
+        val adminRepository: AdminRepository = mockk(relaxed = true)
         val userDataRepository: UserDataRepository = mockk(relaxed = true)
 
         val store = ViewModelStore()
@@ -235,7 +235,7 @@ class PlayerViewModelRobolectricTest {
                             remoteMessageManager = remoteMessageManager,
                             networkConnectivityMonitor = networkMonitor,
                             serverRepository = serverRepository,
-                            serverAdminRepository = serverAdminRepository,
+                            adminRepository = adminRepository,
                             userDataRepository = userDataRepository,
                         )
                             as T

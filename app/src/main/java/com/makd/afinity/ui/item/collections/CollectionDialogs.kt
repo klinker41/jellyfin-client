@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -41,7 +42,6 @@ import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
-import com.makd.afinity.ui.admin.components.AdminRemoveButton
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.CreateNamedItemDialog
@@ -346,7 +346,7 @@ fun ManageCollectionItemsSheet(
                                 )
                             }
                         }
-                        AdminRemoveButton(
+                        CollectionRemoveButton(
                             contentDescription =
                                 stringResource(R.string.cd_collection_remove_item, item.name),
                             enabled = !state.isSubmitting,
@@ -369,5 +369,29 @@ fun ManageCollectionItemsSheet(
                 modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp),
             )
         }
+    }
+}
+
+private const val REMOVE_BUTTON_DISABLED_ALPHA = 0.38f
+
+@Composable
+private fun CollectionRemoveButton(
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val tint = MaterialTheme.colorScheme.error
+    androidx.compose.material3.IconButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+    ) {
+        androidx.compose.material3.Icon(
+            painter = painterResource(id = R.drawable.ic_close),
+            contentDescription = contentDescription,
+            tint = if (enabled) tint else tint.copy(alpha = REMOVE_BUTTON_DISABLED_ALPHA),
+            modifier = Modifier.size(18.dp),
+        )
     }
 }

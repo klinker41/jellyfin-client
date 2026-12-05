@@ -533,7 +533,6 @@
     <string name="section_library_overview">Bibliotheksübersicht</string>
     <string name="stat_series">Serien</string>
     <string name="stat_collections">Kollektionen</string>
-    <string name="role_admin">Admin</string>
     <string name="label_unlimited">Unendlich</string>
     <string name="time_today">Heute</string>
     <string name="cd_server_options">Server Optionen</string>
@@ -578,18 +577,6 @@
     <string name="watchlist_empty_title">Noch nichts auf der Merkliste</string>
     <string name="watchlists_empty_message">Artikel, die Sie Ihrer Merkliste hinzufügen, werden hier angezeigt</string>
     <string name="warning_http_insecure">Warnung: Bei einer Verbindung über HTTP wird Ihr Passwort im Klartext übertragen. Die Verwendung von HTTPS wird dringend empfohlen.</string>
-    <string name="dialog_restart_server_title">Server neu starten</string>
-    <string name="dialog_restart_server_message">%1$s neu starten? Aktive Streams werden unterbrochen.</string>
-    <string name="action_restart">Neu starten</string>
-    <string name="dialog_shutdown_server_title">Server herunterfahren</string>
-    <string name="dialog_shutdown_server_message">%1$s herunterfahren? Der Server wird vollständig offline gehen.</string>
-    <string name="action_shutdown">Herunterfahren</string>
-    <string name="title_control_panel">Kontrollpanel</string>
-    <string name="action_refresh_libraries">Bibliotheken aktualisieren</string>
-    <string name="active_sessions_title">Aktive Sitzungen</string>
-    <string name="active_sessions_count_fmt">Aktive Sitzungen (%1$d)</string>
-    <string name="active_sessions_empty">Keine aktiven Sitzungen.</string>
-    <string name="category_running">Läuft</string>
     <string name="playback_stats_label_video_range">Videobereich</string>
     <string name="playback_stats_label_color">Farbe</string>
     <string name="playback_stats_label_container">Container</string>
@@ -605,7 +592,6 @@
     <string name="episode_missing">FEHLT</string>
     <string name="discover_filter_title">Filter</string>
     <string name="cd_filter_fab">Filter</string>
-    <string name="discover_filter_runtime">Laufzeit</string>
     <string name="music_tab_playlists">Wiedergabelisten</string>
     <string name="music_tab_albums">Alben</string>
     <string name="music_tab_tracks">Titel</string>

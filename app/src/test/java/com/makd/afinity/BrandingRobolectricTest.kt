@@ -4,7 +4,6 @@ import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.makd.afinity.core.AppConstants
-import com.makd.afinity.ui.admin.devices.OWN_APP_NAME
 import com.makd.afinity.util.logging.LogExporter
 import java.lang.reflect.Modifier
 import org.junit.Assert.assertEquals
@@ -22,9 +21,8 @@ class BrandingRobolectricTest {
         get() = ApplicationProvider.getApplicationContext()
 
     @Test
-    fun `app constants and own device name use Jellyfin branding`() {
+    fun `app constants use Jellyfin branding`() {
         assertEquals("Jellyfin", AppConstants.APP_NAME)
-        assertEquals("Jellyfin", OWN_APP_NAME)
         assertTrue(LogExporter.buildHeader(context).startsWith("Jellyfin "))
     }
 

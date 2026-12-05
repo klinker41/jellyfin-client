@@ -61,7 +61,6 @@ fun ActionButtonsRow(
     isLandscape: Boolean = false,
     downloadUnavailable: Boolean = false,
     isAdmin: Boolean = false,
-    canIdentify: Boolean = true,
     canDelete: Boolean = false,
     showUserDataToggles: Boolean = true,
     onAdminAction: (AdminAction) -> Unit = {},
@@ -217,33 +216,10 @@ fun ActionButtonsRow(
                 if (isAdmin) {
                     add(
                         DetailMenuAction(
-                            label = stringResource(R.string.admin_action_edit_metadata),
-                            iconRes = R.drawable.ic_edit_circle,
-                            onClick = { onAdminAction(AdminAction.EditMetadata) },
-                            dividerBefore = userActions.isNotEmpty(),
-                        ),
-                    )
-                    if (canIdentify) {
-                        add(
-                            DetailMenuAction(
-                                label = stringResource(R.string.admin_action_identify),
-                                iconRes = R.drawable.ic_search,
-                                onClick = { onAdminAction(AdminAction.Identify) },
-                            ),
-                        )
-                    }
-                    add(
-                        DetailMenuAction(
-                            label = stringResource(R.string.admin_action_edit_images),
-                            iconRes = R.drawable.ic_photo_search,
-                            onClick = { onAdminAction(AdminAction.EditImages) },
-                        ),
-                    )
-                    add(
-                        DetailMenuAction(
                             label = stringResource(R.string.admin_action_refresh_metadata),
                             iconRes = R.drawable.ic_refresh,
                             onClick = { onAdminAction(AdminAction.Refresh) },
+                            dividerBefore = userActions.isNotEmpty(),
                         ),
                     )
                 }

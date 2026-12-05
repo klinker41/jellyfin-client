@@ -43,15 +43,12 @@ import org.jellyfin.sdk.model.api.PlayMessage
 import org.jellyfin.sdk.model.api.PlayRequest
 import org.jellyfin.sdk.model.api.PlaystateMessage
 import org.jellyfin.sdk.model.api.PlaystateRequest
-import org.jellyfin.sdk.model.api.RestartRequiredMessage
 import org.jellyfin.sdk.model.api.ScheduledTasksInfoMessage
 import org.jellyfin.sdk.model.api.SendCommand
 import org.jellyfin.sdk.model.api.SeriesTimerCancelledMessage
 import org.jellyfin.sdk.model.api.SeriesTimerCreatedMessage
 import org.jellyfin.sdk.model.api.ServerRestartingMessage
 import org.jellyfin.sdk.model.api.ServerShuttingDownMessage
-import org.jellyfin.sdk.model.api.SessionInfoDto
-import org.jellyfin.sdk.model.api.SessionsMessage
 import org.jellyfin.sdk.model.api.SyncPlayCommandMessage
 import org.jellyfin.sdk.model.api.SyncPlayGroupUpdateMessage
 import org.jellyfin.sdk.model.api.TaskInfo
@@ -87,15 +84,6 @@ constructor(
 
     private val _connectionState = MutableStateFlow(WebSocketState.DISCONNECTED)
     val connectionState: StateFlow<WebSocketState> = _connectionState.asStateFlow()
-
-    private val _liveSessions = MutableSharedFlow<List<SessionInfoDto>>(replay = 0)
-    val liveSessions: SharedFlow<List<SessionInfoDto>> = _liveSessions.asSharedFlow()
-
-    private val _liveTasks = MutableSharedFlow<List<TaskInfo>>(replay = 0)
-    val liveTasks = _liveTasks.asSharedFlow()
-
-    private val _restartRequired = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    val restartRequired: SharedFlow<Unit> = _restartRequired.asSharedFlow()
 
     private val _syncPlayCommands = MutableSharedFlow<SendCommand>(extraBufferCapacity = 16)
     val syncPlayCommands: SharedFlow<SendCommand> = _syncPlayCommands.asSharedFlow()
@@ -159,9 +147,6 @@ constructor(
                 launch { monitorSocketState(currentApiClient) }
                 launch { subscribeToLibraryChanges(currentApiClient) }
                 launch { subscribeToUserDataChanges(currentApiClient) }
-                if (sessionManager.currentSession.value?.isAdmin == true) {
-                    launch { subscribeToSessionChanges(currentApiClient) }
-                }
                 launch { subscribeToPlayCommands(currentApiClient) }
                 launch { subscribeToGeneralCommands(currentApiClient) }
                 launch { subscribeToServerMessages(currentApiClient) }
@@ -279,15 +264,6 @@ constructor(
         }
     }
 
-    private suspend fun subscribeToSessionChanges(apiClient: ApiClient) {
-        collectWithRetry(
-            "Sessions",
-            { apiClient.webSocket.subscribe(SessionsMessage::class) },
-        ) { message ->
-            handleSessionsUpdate(message)
-        }
-    }
-
     private suspend fun subscribeToPlayCommands(apiClient: ApiClient) {
         coroutineScope {
             launch {
@@ -327,15 +303,6 @@ constructor(
                     { apiClient.webSocket.subscribe(ServerShuttingDownMessage::class) },
                 ) {
                     handleServerShutdown()
-                }
-            }
-
-            launch {
-                collectWithRetry(
-                    "Restart required",
-                    { apiClient.webSocket.subscribe(RestartRequiredMessage::class) },
-                ) {
-                    _restartRequired.tryEmit(Unit)
                 }
             }
         }
@@ -382,10 +349,7 @@ constructor(
             "Tasks",
             { apiClient.webSocket.subscribe(ScheduledTasksInfoMessage::class) },
         ) { message ->
-            message.data?.let { tasks ->
-                _liveTasks.emit(tasks)
-                handleScheduledTasksChanged(tasks)
-            }
+            message.data?.let { tasks -> handleScheduledTasksChanged(tasks) }
         }
     }
 
@@ -410,11 +374,6 @@ constructor(
             Timber.d("Batch processing ${userDataList.size} user data changes")
             mediaChangeManager.applyUserDataChangesBatch(userDataList)
         }
-    }
-
-    private suspend fun handleSessionsUpdate(message: SessionsMessage) {
-        Timber.d("WebSocket: Sessions updated !")
-        message.data?.let { sessions -> _liveSessions.emit(sessions) }
     }
 
     private suspend fun handlePlayCommand(message: PlayMessage) {

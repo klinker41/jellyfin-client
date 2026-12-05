@@ -21,7 +21,6 @@ import com.makd.afinity.data.models.server.Server
 import com.makd.afinity.data.models.user.User
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.PreferencesRepository
-import com.makd.afinity.data.repository.admin.ServerAdminRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.home.HomeLayoutPreferencesRepository
@@ -41,12 +40,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import org.jellyfin.sdk.model.api.InstallationInfo
-import org.jellyfin.sdk.model.api.PluginInfo
-import org.jellyfin.sdk.model.api.PluginStatus
-import org.jellyfin.sdk.model.api.SystemInfo
-import org.jellyfin.sdk.model.api.TaskInfo
-import org.jellyfin.sdk.model.api.TaskState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -75,9 +68,6 @@ class SettingsViewModelTest {
             MutableStateFlow<Session?>(
                 Session("srv-1", userId, server.address, server = server, isAdmin = true),
             )
-        val systemInfoFlow = MutableStateFlow<Result<SystemInfo>?>(null)
-        val pluginsFlow = MutableStateFlow<Result<List<PluginInfo>>?>(null)
-        val scheduledTasksFlow = MutableStateFlow<Result<List<TaskInfo>>?>(null)
         val jellyfinDownloadsFlow = MutableStateFlow<List<DownloadInfo>>(emptyList())
         val hiddenRowsFlow = MutableStateFlow<Set<HomeRow>>(emptySet())
         val offlineModeFlow = MutableStateFlow(false)
@@ -148,12 +138,6 @@ class SettingsViewModelTest {
             mockk(relaxed = true) {
                 every { getCompletedDownloadsFlow() } returns jellyfinDownloadsFlow
             }
-        val adminRepository: ServerAdminRepository =
-            mockk(relaxed = true) {
-                every { systemInfo } returns systemInfoFlow
-                every { plugins } returns pluginsFlow
-                every { scheduledTasks } returns scheduledTasksFlow
-            }
         val audiobookPlayerSettings: AudiobookPlayerSettings = mockk(relaxed = true)
 
         val viewModel =
@@ -170,45 +154,7 @@ class SettingsViewModelTest {
                 audiobookshelfPlayer = audiobookshelfPlayer,
                 audiobookPlayerSettings = audiobookPlayerSettings,
                 downloadRepository = downloadRepository,
-                adminRepository = adminRepository,
             )
-    }
-
-    @Test
-    fun `controlPanelStatus aggregates restart flags, plugins, and running task`() = runTest {
-        val harness = Harness()
-        val sysInfo =
-            mockk<SystemInfo>(relaxed = true) {
-                every { hasPendingRestart } returns true
-                val install =
-                    mockk<InstallationInfo>(relaxed = true) {
-                        every { name } returns "IntroSkipper"
-                    }
-                every { completedInstallations } returns listOf(install)
-            }
-        val plugin =
-            mockk<PluginInfo>(relaxed = true) {
-                every { status } returns PluginStatus.RESTART
-                every { name } returns "PlaybackReporting"
-            }
-        val task =
-            mockk<TaskInfo>(relaxed = true) {
-                every { state } returns TaskState.RUNNING
-                every { name } returns "Scan Media Library"
-            }
-
-        harness.viewModel.controlPanelStatus.test {
-            awaitItem()
-            harness.systemInfoFlow.value = Result.success(sysInfo)
-            harness.pluginsFlow.value = Result.success(listOf(plugin))
-            harness.scheduledTasksFlow.value = Result.success(listOf(task))
-
-            val latest = expectMostRecentItem()
-            assertTrue(latest.restartRequired)
-            assertTrue(latest.hasPendingConfigRestart)
-            assertEquals(listOf("PlaybackReporting", "IntroSkipper"), latest.restartingPluginNames)
-            assertEquals("Scan Media Library", latest.runningTask)
-        }
     }
 
     @Test
@@ -301,7 +247,6 @@ class SettingsViewModelTest {
                     audiobookshelfPlayer = harness.audiobookshelfPlayer,
                     audiobookPlayerSettings = harness.audiobookPlayerSettings,
                     downloadRepository = harness.downloadRepository,
-                    adminRepository = harness.adminRepository,
                 )
 
             assertTrue(vm.navigationDrawerEnabled.value)

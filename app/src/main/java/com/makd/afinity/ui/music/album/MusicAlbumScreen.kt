@@ -99,10 +99,6 @@ fun MusicAlbumScreen(
     onMusicVideoClick: (String) -> Unit,
     onBackClick: () -> Unit,
     onHomeClick: (() -> Unit)?,
-    onEditMetadataClick: (String) -> Unit,
-    onEditImagesClick: (String) -> Unit,
-    onEditLyricsClick: (String) -> Unit,
-    onIdentifyClick: (String) -> Unit,
     onNavigateUp: () -> Unit,
     onPodcastEpisodeClick: (String) -> Unit = {},
     viewModel: MusicAlbumViewModel = hiltViewModel(),
@@ -131,9 +127,6 @@ fun MusicAlbumScreen(
     val trackAdminActions =
         rememberTrackAdminActions(
             adminViewModel = adminViewModel,
-            onEditMetadata = onEditMetadataClick,
-            onEditImages = onEditImagesClick,
-            onEditLyrics = onEditLyricsClick,
             onRequest = { adminRequest = it },
         )
 
@@ -210,8 +203,6 @@ fun MusicAlbumScreen(
                             isAdmin = isAdmin && !isOffline,
                             canDelete = !isOffline && album.id in deletableIds,
                             deleteLabel = R.string.music_admin_delete_album,
-                            onEditMetadata = { onEditMetadataClick(album.id.toString()) },
-                            onEditImages = { onEditImagesClick(album.id.toString()) },
                             onRefresh = {
                                 adminRequest = MusicAdminRequest.Refresh(album.id, album.name, true)
                             },
@@ -223,7 +214,6 @@ fun MusicAlbumScreen(
                                         MusicDeleteKind.ALBUM,
                                     )
                             },
-                            onIdentify = { onIdentifyClick(album.id.toString()) },
                         )
                 } ?: emptyList(),
         ) {

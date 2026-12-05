@@ -23,7 +23,6 @@ import com.makd.afinity.data.models.player.VideoZoomMode
 import com.makd.afinity.data.models.user.User
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.PreferencesRepository
-import com.makd.afinity.data.repository.admin.ServerAdminRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.home.HomeLayoutPreferencesRepository
@@ -49,8 +48,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.jellyfin.sdk.model.api.PluginStatus
-import org.jellyfin.sdk.model.api.TaskState
 import timber.log.Timber
 
 @HiltViewModel
@@ -68,7 +65,6 @@ constructor(
     private val networkConnectivityMonitor: NetworkConnectivityMonitor,
     private val audiobookshelfPlayer: AudiobookshelfPlayer,
     private val downloadRepository: DownloadRepository,
-    private val adminRepository: ServerAdminRepository,
     private val audiobookPlayerSettings: AudiobookPlayerSettings,
 ) : ViewModel() {
 
@@ -76,37 +72,6 @@ constructor(
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
 
     val bedtimeTimer: StateFlow<BedtimeTimerSettings> = audiobookPlayerSettings.bedtime
-
-    val controlPanelStatus: StateFlow<ControlPanelStatus> =
-        combine(
-                adminRepository.systemInfo,
-                adminRepository.plugins,
-                adminRepository.scheduledTasks,
-            ) { systemInfo, plugins, tasks ->
-                val restartingPlugins =
-                    (plugins
-                            ?.getOrNull()
-                            .orEmpty()
-                            .filter { it.status == PluginStatus.RESTART }
-                            .map { it.name } +
-                            systemInfo?.getOrNull()?.completedInstallations.orEmpty().mapNotNull {
-                                it.name
-                            })
-                        .distinct()
-                val hasConfigRestart = systemInfo?.getOrNull()?.hasPendingRestart == true
-                ControlPanelStatus(
-                    restartRequired = hasConfigRestart || restartingPlugins.isNotEmpty(),
-                    restartingPluginNames = restartingPlugins,
-                    hasPendingConfigRestart = hasConfigRestart,
-                    runningTask =
-                        tasks
-                            ?.getOrNull()
-                            .orEmpty()
-                            .firstOrNull { it.state != TaskState.IDLE }
-                            ?.name,
-                )
-            }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ControlPanelStatus())
 
     val hasOfflineMedia: StateFlow<Boolean> =
         downloadRepository
@@ -332,7 +297,6 @@ constructor(
                                         isActiveServer = true,
                                     )
                                 },
-                            isAdmin = user?.isAdmin == true,
                             isLoading = false,
                         )
 
@@ -1301,13 +1265,6 @@ constructor(
     }
 }
 
-data class ControlPanelStatus(
-    val restartRequired: Boolean = false,
-    val restartingPluginNames: List<String> = emptyList(),
-    val hasPendingConfigRestart: Boolean = false,
-    val runningTask: String? = null,
-)
-
 data class SettingsUiState(
     val currentUser: User? = null,
     val serverName: String? = null,
@@ -1316,7 +1273,6 @@ data class SettingsUiState(
     val serverUrl: String? = null,
     val userProfileImageUrl: String? = null,
     val activeServer: ServerWithUserCount? = null,
-    val isAdmin: Boolean = false,
     val themeMode: String = "SYSTEM",
     val dynamicColors: Boolean = true,
     val autoPlay: Boolean = true,

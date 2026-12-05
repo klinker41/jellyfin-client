@@ -1,7 +1,6 @@
 package com.makd.afinity.ui.settings.servers.tabs
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -25,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,7 +49,6 @@ internal fun JellyfinTabContent(
     statsLoading: Boolean,
     serverStorage: ServerStorage?,
     isAdmin: Boolean?,
-    onControlPanelClick: () -> Unit,
 ) {
     val counts = jellyfinStats?.displayCounts().orEmpty()
 
@@ -83,72 +79,6 @@ internal fun JellyfinTabContent(
 
     if (isAdmin == true && serverStorage != null) {
         ServerStorageSection(storage = serverStorage)
-    }
-
-    if (isAdmin == true) {
-        val isActive = serverWithCount.isActiveServer
-        val contentAlpha = if (isActive) 1f else 0.38f
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SectionHeader(stringResource(R.string.section_administration))
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .then(
-                            if (isActive) Modifier.clickable { onControlPanelClick() }
-                            else Modifier,
-                        ),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(
-                        modifier = Modifier.weight(1f, fill = false).padding(end = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_admin_panel_settings),
-                            contentDescription = stringResource(R.string.cd_control_panel),
-                            tint = MaterialTheme.colorScheme.primary.copy(alpha = contentAlpha),
-                            modifier = Modifier.size(24.dp),
-                        )
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Column {
-                            Text(
-                                text = stringResource(R.string.action_open_control_panel),
-                                style =
-                                    MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.SemiBold,
-                                    ),
-                                color =
-                                    MaterialTheme.colorScheme.onSurface.copy(alpha = contentAlpha),
-                            )
-                            if (!isActive) {
-                                Text(
-                                    text = stringResource(R.string.control_panel_active_only),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color =
-                                        MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                            alpha = 0.6f,
-                                        ),
-                                )
-                            }
-                        }
-                    }
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_chevron_right),
-                        contentDescription = null,
-                        tint =
-                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha),
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
-        }
     }
 }
 

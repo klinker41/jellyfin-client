@@ -164,31 +164,6 @@ class DestinationRouteTest {
         assertEquals(Destination.LOGS_ROUTE, Destination.createLogsRoute())
         assertEquals("live_tv/program/p1", Destination.createLiveTvProgramRoute("p1"))
         assertEquals("live_tv/channel/c1", Destination.createLiveTvChannelRoute("c1"))
-        assertEquals(
-            "admin/server/activity?filter=all",
-            Destination.createAdminActivityRoute("all"),
-        )
-        assertEquals(
-            "admin/server/settings/general",
-            Destination.createAdminSettingsRoute("general"),
-        )
-        assertEquals("admin/server/users/u1", Destination.createAdminUserDetailRoute("u1"))
-        assertEquals(
-            "admin/server/users/u1/permissions",
-            Destination.createAdminUserPermissionsRoute("u1"),
-        )
-        assertEquals(
-            "admin/server/users/u1/parental",
-            Destination.createAdminUserParentalRoute("u1"),
-        )
-        assertEquals(
-            "admin/server/plugins/detail/plug1",
-            Destination.createAdminPluginDetailRoute("plug1"),
-        )
-        assertEquals("admin/edit_metadata/i1", Destination.createEditMetadataRoute("i1"))
-        assertEquals("admin/identify/i1/Movie", Destination.createIdentifyItemRoute("i1", "Movie"))
-        assertEquals("admin/edit_images/i1", Destination.createEditImagesRoute("i1"))
-        assertEquals("admin/edit_lyrics/i1", Destination.createEditLyricsRoute("i1"))
         assertEquals("person/p9", Destination.createPersonRoute("p9"))
         assertEquals(
             "custom_section_content/cs1",

@@ -42,7 +42,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import com.makd.afinity.R
 import com.makd.afinity.data.models.server.ServerStorage
 import com.makd.afinity.ui.components.afinityDialogProperties
@@ -66,7 +65,6 @@ internal fun ServerDetailContent(
     serverStorage: ServerStorage?,
     isAdmin: Boolean?,
     onDismiss: () -> Unit,
-    onControlPanelClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tabs = listOf(DetailTab.JELLYFIN)
@@ -163,7 +161,6 @@ internal fun ServerDetailContent(
                             statsLoading = statsLoading,
                             serverStorage = serverStorage,
                             isAdmin = isAdmin,
-                            onControlPanelClick = onControlPanelClick,
                         )
                 }
             }
@@ -179,10 +176,9 @@ internal fun ServerDetailDialog(
     serverStorage: ServerStorage?,
     isAdmin: Boolean?,
     onDismiss: () -> Unit,
-    onControlPanelClick: () -> Unit,
 ) {
     val dialogHeight = minOf(750.dp, windowHeightDp() * 0.92f)
-    Dialog(
+    androidx.compose.ui.window.Dialog(
         onDismissRequest = onDismiss,
         properties = afinityDialogProperties(usePlatformDefaultWidth = false),
     ) {
@@ -200,7 +196,6 @@ internal fun ServerDetailDialog(
                 serverStorage = serverStorage,
                 isAdmin = isAdmin,
                 onDismiss = onDismiss,
-                onControlPanelClick = onControlPanelClick,
                 modifier = Modifier.fillMaxSize(),
             )
         }

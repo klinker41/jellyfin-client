@@ -450,28 +450,12 @@ fun EpisodeDetailOverlay(
                                     add(
                                         DetailMenuAction(
                                             label =
-                                                stringResource(R.string.admin_action_edit_metadata),
-                                            iconRes = R.drawable.ic_edit_circle,
-                                            onClick = { onAdminAction(AdminAction.EditMetadata) },
-                                            dividerBefore = hasMediaInfo,
-                                        ),
-                                    )
-                                    add(
-                                        DetailMenuAction(
-                                            label =
-                                                stringResource(R.string.admin_action_edit_images),
-                                            iconRes = R.drawable.ic_photo_search,
-                                            onClick = { onAdminAction(AdminAction.EditImages) },
-                                        ),
-                                    )
-                                    add(
-                                        DetailMenuAction(
-                                            label =
                                                 stringResource(
                                                     R.string.admin_action_refresh_metadata,
                                                 ),
                                             iconRes = R.drawable.ic_refresh,
                                             onClick = { onAdminAction(AdminAction.Refresh) },
+                                            dividerBefore = hasMediaInfo,
                                         ),
                                     )
                                 }

@@ -87,9 +87,6 @@ fun MusicGenreScreen(
     onMusicArtistClick: (String) -> Unit,
     onBackClick: () -> Unit,
     onHomeClick: (() -> Unit)?,
-    onEditMetadataClick: (String) -> Unit,
-    onEditImagesClick: (String) -> Unit,
-    onEditLyricsClick: (String) -> Unit,
     viewModel: MusicGenreViewModel = hiltViewModel(),
     playerViewModel: MusicPlayerViewModel = hiltViewModel(),
     adminViewModel: MusicAdminViewModel = hiltViewModel(),
@@ -122,9 +119,6 @@ fun MusicGenreScreen(
     val trackAdminActions =
         rememberTrackAdminActions(
             adminViewModel = adminViewModel,
-            onEditMetadata = onEditMetadataClick,
-            onEditImages = onEditImagesClick,
-            onEditLyrics = onEditLyricsClick,
             onRequest = { adminRequest = it },
         )
 
@@ -161,8 +155,6 @@ fun MusicGenreScreen(
                         isAdmin = isAdmin,
                         canDelete = false,
                         deleteLabel = null,
-                        onEditMetadata = { onEditMetadataClick(id.toString()) },
-                        onEditImages = { onEditImagesClick(id.toString()) },
                         onRefresh = {
                             adminRequest = MusicAdminRequest.Refresh(id, viewModel.genreName, false)
                         },

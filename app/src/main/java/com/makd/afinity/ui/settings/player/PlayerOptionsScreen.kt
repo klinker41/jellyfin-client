@@ -89,8 +89,6 @@ import com.makd.afinity.data.models.player.VideoZoomMode
 import com.makd.afinity.di.PreferencesEntryPoint
 import com.makd.afinity.navigation.LocalPlayerOffset
 import com.makd.afinity.player.audiobookshelf.BedtimeTimerSettings
-import com.makd.afinity.ui.admin.components.AdminTimeDialog
-import com.makd.afinity.ui.admin.components.rememberAdminTimeFormatter
 import com.makd.afinity.ui.components.AfinityBackButton
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinitySlider
@@ -1528,7 +1526,7 @@ private fun BedtimeTimerSettingsItems(
     }
 
     editingStart?.let { isStart ->
-        AdminTimeDialog(
+        BedtimeTimeDialog(
             title =
                 stringResource(
                     if (isStart) R.string.pref_bedtime_start_title
@@ -1541,6 +1539,54 @@ private fun BedtimeTimerSettingsItems(
             },
             onDismiss = { editingStart = null },
         )
+    }
+}
+
+@Composable
+private fun rememberAdminTimeFormatter(): java.time.format.DateTimeFormatter {
+    val is24Hour = android.text.format.DateFormat.is24HourFormat(LocalContext.current)
+    val locale = androidx.compose.ui.platform.LocalLocale.current.platformLocale
+    return remember(is24Hour, locale) {
+        com.makd.afinity.util.localizedDateFormatter(
+            locale,
+            com.makd.afinity.util.DateSkeleton.withTime("", is24Hour),
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BedtimeTimeDialog(
+    title: String,
+    initialMinutes: Int,
+    onConfirm: (minutes: Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val pickerState =
+        androidx.compose.material3.rememberTimePickerState(
+            initialHour = initialMinutes / 60,
+            initialMinute = initialMinutes % 60,
+        )
+
+    androidx.compose.material3.TimePickerDialog(
+        properties =
+            com.makd.afinity.ui.components.afinityDialogProperties(usePlatformDefaultWidth = false),
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            androidx.compose.material3.TextButton(
+                onClick = { onConfirm(pickerState.hour * 60 + pickerState.minute) },
+            ) {
+                Text(stringResource(R.string.action_ok))
+            }
+        },
+        title = { Text(title) },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    ) {
+        androidx.compose.material3.TimePicker(state = pickerState)
     }
 }
 

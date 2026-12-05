@@ -37,9 +37,6 @@ fun PersonScreen(
     onItemClick: (AfinityItem) -> Unit,
     onBackClick: () -> Unit,
     onHomeClick: (() -> Unit)?,
-    onEditMetadataClick: (String) -> Unit,
-    onEditImagesClick: (String) -> Unit,
-    onIdentifyClick: (String) -> Unit,
     widthSizeClass: WindowWidthSizeClass,
     modifier: Modifier = Modifier,
     viewModel: PersonViewModel = hiltViewModel(),
@@ -85,21 +82,6 @@ fun PersonScreen(
                 val adminActions =
                     if (isAdmin) {
                         listOf(
-                            DetailMenuAction(
-                                label = stringResource(R.string.admin_action_edit_metadata),
-                                iconRes = R.drawable.ic_edit_circle,
-                                onClick = { onEditMetadataClick(personId) },
-                            ),
-                            DetailMenuAction(
-                                label = stringResource(R.string.admin_action_identify),
-                                iconRes = R.drawable.ic_search,
-                                onClick = { onIdentifyClick(personId) },
-                            ),
-                            DetailMenuAction(
-                                label = stringResource(R.string.admin_action_edit_images),
-                                iconRes = R.drawable.ic_photo_search,
-                                onClick = { onEditImagesClick(personId) },
-                            ),
                             DetailMenuAction(
                                 label = stringResource(R.string.admin_action_refresh_metadata),
                                 iconRes = R.drawable.ic_refresh,

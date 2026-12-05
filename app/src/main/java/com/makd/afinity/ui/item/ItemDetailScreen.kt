@@ -133,9 +133,6 @@ fun ItemDetailScreen(
     onPersonClick: (String) -> Unit,
     onMusicArtistClick: (String) -> Unit,
     onMusicAlbumClick: (String) -> Unit,
-    onEditMetadataClick: (String) -> Unit,
-    onEditImagesClick: (String) -> Unit,
-    onIdentifyClick: (itemId: String, itemType: String) -> Unit,
     onItemDeleted: () -> Unit,
     onBackClick: () -> Unit,
     onHomeClick: (() -> Unit)?,
@@ -345,9 +342,6 @@ fun ItemDetailScreen(
                             onPersonClick = onPersonClick,
                             onMusicArtistClick = onMusicArtistClick,
                             onMusicAlbumClick = onMusicAlbumClick,
-                            onEditMetadataClick = onEditMetadataClick,
-                            onEditImagesClick = onEditImagesClick,
-                            onIdentifyClick = onIdentifyClick,
                             onItemDeleted = onItemDeleted,
                             onShowSnackbar = onShowSnackbar,
                             onCollectionCreated = onCollectionCreated,
@@ -396,10 +390,7 @@ fun ItemDetailScreen(
                 showUserDataToggles = !isOffline,
                 onAdminAction = { action ->
                     when (action) {
-                        AdminAction.EditMetadata -> onEditMetadataClick(episode.id.toString())
-                        AdminAction.EditImages -> onEditImagesClick(episode.id.toString())
                         AdminAction.Refresh -> showEpisodeRefreshDialog = true
-                        AdminAction.Identify -> Unit
                         AdminAction.Delete -> showEpisodeDeleteDialog = true
                     }
                 },
@@ -575,9 +566,6 @@ private fun ItemDetailContent(
     onPersonClick: (String) -> Unit,
     onMusicArtistClick: (String) -> Unit,
     onMusicAlbumClick: (String) -> Unit,
-    onEditMetadataClick: (String) -> Unit,
-    onEditImagesClick: (String) -> Unit,
-    onIdentifyClick: (itemId: String, itemType: String) -> Unit,
     onItemDeleted: () -> Unit,
     onShowSnackbar: (String) -> Unit,
     onCollectionCreated: (collectionId: String, message: String) -> Unit,
@@ -631,9 +619,6 @@ private fun ItemDetailContent(
             onPersonClick = onPersonClick,
             onMusicArtistClick = onMusicArtistClick,
             onMusicAlbumClick = onMusicAlbumClick,
-            onEditMetadataClick = onEditMetadataClick,
-            onEditImagesClick = onEditImagesClick,
-            onIdentifyClick = onIdentifyClick,
             onItemDeleted = onItemDeleted,
             onShowSnackbar = onShowSnackbar,
             onCollectionCreated = onCollectionCreated,
@@ -687,9 +672,6 @@ private fun ItemDetailContent(
             onPersonClick = onPersonClick,
             onMusicArtistClick = onMusicArtistClick,
             onMusicAlbumClick = onMusicAlbumClick,
-            onEditMetadataClick = onEditMetadataClick,
-            onEditImagesClick = onEditImagesClick,
-            onIdentifyClick = onIdentifyClick,
             onItemDeleted = onItemDeleted,
             onShowSnackbar = onShowSnackbar,
             onCollectionCreated = onCollectionCreated,
@@ -746,9 +728,6 @@ private fun LandscapeItemDetailContent(
     onPersonClick: (String) -> Unit,
     onMusicArtistClick: (String) -> Unit,
     onMusicAlbumClick: (String) -> Unit,
-    onEditMetadataClick: (String) -> Unit,
-    onEditImagesClick: (String) -> Unit,
-    onIdentifyClick: (itemId: String, itemType: String) -> Unit,
     onItemDeleted: () -> Unit,
     onShowSnackbar: (String) -> Unit,
     onCollectionCreated: (collectionId: String, message: String) -> Unit,
@@ -876,7 +855,6 @@ private fun LandscapeItemDetailContent(
                             isLandscape = true,
                             downloadUnavailable = downloadUnavailable,
                             isAdmin = isAdmin && !isOffline,
-                            canIdentify = identifyItemType(item) != null,
                             canDelete = !isOffline && item.id in deletableItemIds,
                             showUserDataToggles = !isOffline,
                             selectedSourceId = selectedMediaSource?.id,
@@ -896,13 +874,6 @@ private fun LandscapeItemDetailContent(
                             onManageCollectionItems = collectionActions.onManage,
                             onAdminAction = { action ->
                                 when (action) {
-                                    AdminAction.EditMetadata ->
-                                        onEditMetadataClick(item.id.toString())
-                                    AdminAction.Identify ->
-                                        identifyItemType(item)?.let { itemType ->
-                                            onIdentifyClick(item.id.toString(), itemType)
-                                        }
-                                    AdminAction.EditImages -> onEditImagesClick(item.id.toString())
                                     AdminAction.Refresh -> showRefreshDialog = true
                                     AdminAction.Delete -> showDeleteDialog = true
                                 }
@@ -1048,9 +1019,6 @@ private fun PortraitItemDetailContent(
     onPersonClick: (String) -> Unit,
     onMusicArtistClick: (String) -> Unit,
     onMusicAlbumClick: (String) -> Unit,
-    onEditMetadataClick: (String) -> Unit,
-    onEditImagesClick: (String) -> Unit,
-    onIdentifyClick: (itemId: String, itemType: String) -> Unit,
     onItemDeleted: () -> Unit,
     onShowSnackbar: (String) -> Unit,
     onCollectionCreated: (collectionId: String, message: String) -> Unit,
@@ -1162,7 +1130,6 @@ private fun PortraitItemDetailContent(
                 isLandscape = false,
                 downloadUnavailable = downloadUnavailable,
                 isAdmin = isAdmin && !isOffline,
-                canIdentify = identifyItemType(item) != null,
                 canDelete = !isOffline && item.id in deletableItemIds,
                 showUserDataToggles = !isOffline,
                 selectedSourceId = selectedMediaSource?.id,
@@ -1182,12 +1149,6 @@ private fun PortraitItemDetailContent(
                 onManageCollectionItems = collectionActions.onManage,
                 onAdminAction = { action ->
                     when (action) {
-                        AdminAction.EditMetadata -> onEditMetadataClick(item.id.toString())
-                        AdminAction.Identify ->
-                            identifyItemType(item)?.let { itemType ->
-                                onIdentifyClick(item.id.toString(), itemType)
-                            }
-                        AdminAction.EditImages -> onEditImagesClick(item.id.toString())
                         AdminAction.Refresh -> showRefreshDialog = true
                         AdminAction.Delete -> showDeleteDialog = true
                     }
@@ -1563,14 +1524,6 @@ private fun CollectionPlayButton(
         initialFocusKey = itemId ?: Unit,
     )
 }
-
-private fun identifyItemType(item: AfinityItem): String? =
-    when (item) {
-        is AfinityMovie -> "Movie"
-        is AfinityShow -> "Series"
-        is AfinityBoxSet -> "BoxSet"
-        else -> null
-    }
 
 private fun refreshIncludesChildren(item: AfinityItem): Boolean =
     item is AfinityShow || item is AfinitySeason || item is AfinityBoxSet

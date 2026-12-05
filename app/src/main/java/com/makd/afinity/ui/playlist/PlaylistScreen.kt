@@ -107,9 +107,6 @@ fun PlaylistScreen(
     onPlaylistDeleted: () -> Unit,
     onBackClick: () -> Unit,
     onHomeClick: (() -> Unit)?,
-    onEditMetadataClick: (String) -> Unit,
-    onEditImagesClick: (String) -> Unit,
-    onEditLyricsClick: (String) -> Unit,
     viewModel: PlaylistViewModel = hiltViewModel(),
     playerViewModel: MusicPlayerViewModel = hiltViewModel(),
     addToPlaylistViewModel: AddToPlaylistViewModel = hiltViewModel(),
@@ -136,9 +133,6 @@ fun PlaylistScreen(
     val trackAdminActions =
         rememberTrackAdminActions(
             adminViewModel = adminViewModel,
-            onEditMetadata = onEditMetadataClick,
-            onEditImages = onEditImagesClick,
-            onEditLyrics = onEditLyricsClick,
             onRequest = { adminRequest = it },
         )
 

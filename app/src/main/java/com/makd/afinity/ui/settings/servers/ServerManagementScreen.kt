@@ -32,13 +32,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.navigation.LocalPlayerOffset
-import com.makd.afinity.ui.admin.components.adminContentBottomPadding
 import com.makd.afinity.ui.components.AFinitySnackbar
 import com.makd.afinity.ui.components.AfinityBackButton
 import com.makd.afinity.ui.components.AfinityScreen
@@ -52,11 +52,10 @@ import com.makd.afinity.ui.settings.servers.components.EmptyServersState
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ServerManagementScreen(
-    modifier: Modifier = Modifier,
     onBackClick: () -> Unit,
     onAddServerClick: () -> Unit,
     onEditServerClick: (serverId: String) -> Unit,
-    onOpenControlPanel: () -> Unit,
+    modifier: Modifier = Modifier,
     isDualPane: Boolean = false,
     viewModel: ServerManagementViewModel = hiltViewModel(),
 ) {
@@ -99,7 +98,6 @@ fun ServerManagementScreen(
                 serverStorage = state.detailStorage,
                 isAdmin = isAdmin,
                 onDismiss = { viewModel.hideServerDetail() },
-                onControlPanelClick = onOpenControlPanel,
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
@@ -113,7 +111,6 @@ fun ServerManagementScreen(
                 onBackClick = onBackClick,
                 onAddServerClick = onAddServerClick,
                 onEditServerClick = onEditServerClick,
-                onOpenControlPanel = onOpenControlPanel,
                 viewModel = viewModel,
             )
         }
@@ -127,12 +124,11 @@ private fun ServerListPane(
     isOffline: Boolean,
     isAdmin: Boolean?,
     snackbarHostState: SnackbarHostState,
-    playerOffset: androidx.compose.ui.unit.Dp,
+    playerOffset: Dp,
     showDetailDialog: Boolean,
     onBackClick: () -> Unit,
     onAddServerClick: () -> Unit,
     onEditServerClick: (serverId: String) -> Unit,
-    onOpenControlPanel: () -> Unit,
     viewModel: ServerManagementViewModel,
 ) {
     AfinityScreen(
@@ -197,7 +193,7 @@ private fun ServerListPane(
                         end = customPadding.calculateEndPadding(layoutDirection) + 16.dp,
                         bottom =
                             customPadding.calculateBottomPadding() +
-                                adminContentBottomPadding(hasFloatingButton = true),
+                                serverListBottomPadding(hasFloatingButton = true),
                     ),
             ) {
                 if (activeServer != null) {
@@ -258,12 +254,14 @@ private fun ServerListPane(
                     serverStorage = state.detailStorage,
                     isAdmin = isAdmin,
                     onDismiss = { viewModel.hideServerDetail() },
-                    onControlPanelClick = {
-                        viewModel.hideServerDetail()
-                        onOpenControlPanel()
-                    },
                 )
             }
         }
     }
 }
+
+private val FLOATING_BUTTON_CLEARANCE = 96.dp
+private val CONTENT_END_PADDING = 16.dp
+
+private fun serverListBottomPadding(hasFloatingButton: Boolean): Dp =
+    if (hasFloatingButton) FLOATING_BUTTON_CLEARANCE else CONTENT_END_PADDING

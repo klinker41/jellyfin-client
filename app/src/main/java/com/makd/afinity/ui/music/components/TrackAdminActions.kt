@@ -8,9 +8,6 @@ import java.util.UUID
 class TrackAdminActions(
     val deletableIds: Set<UUID>,
     val onMenuOpened: (AfinityTrack) -> Unit,
-    val onEditMetadata: (AfinityTrack) -> Unit,
-    val onEditImages: (AfinityTrack) -> Unit,
-    val onEditLyrics: (AfinityTrack) -> Unit,
     val onRefresh: (AfinityTrack) -> Unit,
     val onDelete: (AfinityTrack) -> Unit,
 )

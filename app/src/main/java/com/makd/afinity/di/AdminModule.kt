@@ -2,8 +2,6 @@ package com.makd.afinity.di
 
 import com.makd.afinity.data.repository.admin.AdminRepository
 import com.makd.afinity.data.repository.admin.JellyfinAdminRepository
-import com.makd.afinity.data.repository.admin.JellyfinServerAdminRepository
-import com.makd.afinity.data.repository.admin.ServerAdminRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -19,10 +17,4 @@ abstract class AdminModule {
     abstract fun bindAdminRepository(
         jellyfinAdminRepository: JellyfinAdminRepository,
     ): AdminRepository
-
-    @Binds
-    @Singleton
-    abstract fun bindServerAdminRepository(
-        jellyfinServerAdminRepository: JellyfinServerAdminRepository,
-    ): ServerAdminRepository
 }

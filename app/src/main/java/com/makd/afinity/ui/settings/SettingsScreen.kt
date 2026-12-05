@@ -117,7 +117,6 @@ import timber.log.Timber
 fun SettingsScreen(
     onBackClick: () -> Unit,
     onAddAccountClick: (serverUrl: String) -> Unit,
-    onControlPanelClick: () -> Unit,
     onAddServerClick: () -> Unit,
     onEditServerClick: (serverId: String) -> Unit,
     modifier: Modifier = Modifier,
@@ -337,79 +336,6 @@ fun SettingsScreen(
                             if (isTelevision) {
                                 item(key = "tv_launcher") {
                                     TvLauncherSettingsSection(endPadding = listEndPadding)
-                                }
-                            }
-
-                            if (uiState.isAdmin) {
-                                item(key = "control_panel") {
-                                    val status by
-                                        viewModel.controlPanelStatus.collectAsStateWithLifecycle()
-                                    val runningTask = status.runningTask
-                                    SettingsGroup(endPadding = listEndPadding) {
-                                        SettingsItem(
-                                            icon =
-                                                painterResource(
-                                                    id = R.drawable.ic_admin_panel_settings,
-                                                ),
-                                            title = stringResource(R.string.title_control_panel),
-                                            subtitle =
-                                                when {
-                                                    status.restartRequired -> {
-                                                        val targetServer =
-                                                            uiState.serverName?.takeIf {
-                                                                it.isNotBlank()
-                                                            }
-                                                                ?: stringResource(
-                                                                    R.string.generic_server_name,
-                                                                )
-                                                        when {
-                                                            status.restartingPluginNames.size ==
-                                                                1 ->
-                                                                stringResource(
-                                                                    R.string
-                                                                        .attention_restart_plugin_single,
-                                                                    targetServer,
-                                                                    status.restartingPluginNames
-                                                                        .first(),
-                                                                )
-                                                            status.restartingPluginNames.size > 1 ->
-                                                                stringResource(
-                                                                    R.string
-                                                                        .attention_restart_plugin_multiple,
-                                                                    targetServer,
-                                                                    status.restartingPluginNames
-                                                                        .size,
-                                                                    status.restartingPluginNames
-                                                                        .take(2)
-                                                                        .joinToString(", "),
-                                                                )
-                                                            status.hasPendingConfigRestart ->
-                                                                stringResource(
-                                                                    R.string
-                                                                        .attention_restart_config,
-                                                                    targetServer,
-                                                                )
-                                                            else ->
-                                                                stringResource(
-                                                                    R.string
-                                                                        .attention_restart_required_summary,
-                                                                    targetServer,
-                                                                )
-                                                        }
-                                                    }
-                                                    runningTask != null ->
-                                                        stringResource(
-                                                            R.string.tasks_running_fmt,
-                                                            runningTask,
-                                                        )
-                                                    else ->
-                                                        stringResource(
-                                                            R.string.control_panel_summary,
-                                                        )
-                                                },
-                                            onClick = onControlPanelClick,
-                                        )
-                                    }
                                 }
                             }
 
@@ -742,7 +668,6 @@ fun SettingsScreen(
                             onBackClick = { scope.launch { navigator.navigateBack() } },
                             onAddServerClick = onAddServerClick,
                             onEditServerClick = onEditServerClick,
-                            onOpenControlPanel = onControlPanelClick,
                             isDualPane = isDualPane,
                         )
                     is SettingsPaneDestination.Licenses ->

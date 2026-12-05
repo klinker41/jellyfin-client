@@ -259,7 +259,6 @@ dependencies {
     implementation(libs.aboutlibraries.compose.m3)
     implementation(libs.aboutlibraries.core)
     implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.browser)
     implementation(libs.androidx.compose.adaptive)
     implementation(libs.androidx.compose.adaptive.layout)
     implementation(libs.androidx.compose.adaptive.navigation)
@@ -362,7 +361,6 @@ val cancellationRethrowAllowlist =
         "ui/player/PlayerActivity.kt",
         "ui/player/utils/VolmeManager.kt",
         "ui/settings/player/PlayerOptionsScreen.kt",
-        "ui/settings/servers/utils/Formatters.kt",
         "ui/utils/IntentUtils.kt",
     )
 

@@ -109,9 +109,6 @@ fun MusicArtistScreen(
     onMusicVideoClick: (String) -> Unit,
     onBackClick: () -> Unit,
     onHomeClick: (() -> Unit)?,
-    onEditMetadataClick: (String) -> Unit,
-    onEditImagesClick: (String) -> Unit,
-    onEditLyricsClick: (String) -> Unit,
     onNavigateUp: () -> Unit,
     viewModel: MusicArtistViewModel = hiltViewModel(),
     playerViewModel: MusicPlayerViewModel = hiltViewModel(),
@@ -145,9 +142,6 @@ fun MusicArtistScreen(
     val trackAdminActions =
         rememberTrackAdminActions(
             adminViewModel = adminViewModel,
-            onEditMetadata = onEditMetadataClick,
-            onEditImages = onEditImagesClick,
-            onEditLyrics = onEditLyricsClick,
             onRequest = { adminRequest = it },
         )
 
@@ -219,8 +213,6 @@ fun MusicArtistScreen(
                             isAdmin = isAdmin && !isOffline,
                             canDelete = !isOffline && artist.id in deletableIds,
                             deleteLabel = R.string.music_admin_delete_artist,
-                            onEditMetadata = { onEditMetadataClick(artist.id.toString()) },
-                            onEditImages = { onEditImagesClick(artist.id.toString()) },
                             onRefresh = {
                                 adminRequest =
                                     MusicAdminRequest.Refresh(artist.id, artist.name, true)

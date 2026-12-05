@@ -137,41 +137,23 @@ fun SearchScreen(
     onMusicAlbumClick: (String) -> Unit = {},
     onMusicArtistClick: (String) -> Unit = {},
     onMusicPlaylistClick: (String) -> Unit = {},
-    onEditMetadataClick: (String) -> Unit = {},
-    onEditImagesClick: (String) -> Unit = {},
-    onEditLyricsClick: (String) -> Unit = {},
     viewModel: SearchViewModel = hiltViewModel(),
     musicPlayerViewModel: MusicPlayerViewModel = hiltViewModel(),
     adminViewModel: MusicAdminViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
-    val refreshOnResume = remember { mutableStateOf(false) }
     var adminRequest by remember { mutableStateOf<MusicAdminRequest?>(null) }
     val trackAdminActions =
         rememberTrackAdminActions(
             adminViewModel = adminViewModel,
-            onEditMetadata = { id ->
-                refreshOnResume.value = true
-                onEditMetadataClick(id)
-            },
-            onEditImages = { id ->
-                refreshOnResume.value = true
-                onEditImagesClick(id)
-            },
-            onEditLyrics = onEditLyricsClick,
             onRequest = { adminRequest = it },
         )
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                if (refreshOnResume.value) {
-                    refreshOnResume.value = false
-                    viewModel.refreshResults()
-                } else {
-                    viewModel.onScreenResumed()
-                }
+                viewModel.onScreenResumed()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)

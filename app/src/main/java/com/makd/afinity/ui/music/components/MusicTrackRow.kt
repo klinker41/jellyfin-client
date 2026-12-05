@@ -388,30 +388,6 @@ fun MusicTrackRow(
                 if (adminActions != null) {
                     HorizontalDivider()
                     AfinityMenuItem(
-                        text = stringResource(R.string.admin_action_edit_metadata),
-                        iconRes = R.drawable.ic_edit_circle,
-                        onClick = {
-                            showMenu = false
-                            adminActions.onEditMetadata(track)
-                        },
-                    )
-                    AfinityMenuItem(
-                        text = stringResource(R.string.admin_action_edit_images),
-                        iconRes = R.drawable.ic_photo_search,
-                        onClick = {
-                            showMenu = false
-                            adminActions.onEditImages(track)
-                        },
-                    )
-                    AfinityMenuItem(
-                        text = stringResource(R.string.admin_action_edit_lyrics),
-                        iconRes = R.drawable.ic_article,
-                        onClick = {
-                            showMenu = false
-                            adminActions.onEditLyrics(track)
-                        },
-                    )
-                    AfinityMenuItem(
                         text = stringResource(R.string.admin_action_refresh_metadata),
                         iconRes = R.drawable.ic_refresh,
                         onClick = {

@@ -81,7 +81,7 @@ import com.makd.afinity.data.models.player.VideoZoomMode
 import com.makd.afinity.data.models.server.ConnectionType
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.PreferencesRepository
-import com.makd.afinity.data.repository.admin.ServerAdminRepository
+import com.makd.afinity.data.repository.admin.AdminRepository
 import com.makd.afinity.data.repository.download.JellyfinDownloadRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.playback.PlaybackRepository
@@ -175,7 +175,7 @@ constructor(
     private val remoteMessageManager: RemoteMessageManager,
     private val networkConnectivityMonitor: NetworkConnectivityMonitor,
     private val serverRepository: ServerRepository,
-    private val serverAdminRepository: ServerAdminRepository,
+    private val adminRepository: AdminRepository,
     private val userDataRepository: UserDataRepository,
 ) : ViewModel(), Player.Listener {
 
@@ -885,7 +885,7 @@ constructor(
             else _uiState.value.currentMediaSourceId) ?: return
         val reason =
             withTimeoutOrNull(FAILURE_REASON_TIMEOUT_MS.milliseconds) {
-                serverAdminRepository.getTranscodeFailureReason(
+                adminRepository.getTranscodeFailureReason(
                     mediaSourceId,
                     LocalDateTime.now().minusMinutes(FAILURE_LOG_WINDOW_MINUTES),
                 )

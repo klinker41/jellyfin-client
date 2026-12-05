@@ -84,10 +84,6 @@ import com.makd.afinity.data.models.media.BookFormat
 import com.makd.afinity.data.websocket.WebSocketState
 import com.makd.afinity.tvlauncher.LocalTvLauncherStatus
 import com.makd.afinity.tvlauncher.TvLauncherManager
-import com.makd.afinity.ui.admin.identify.IdentifyScreen
-import com.makd.afinity.ui.admin.images.EditImagesScreen
-import com.makd.afinity.ui.admin.lyrics.EditLyricsScreen
-import com.makd.afinity.ui.admin.metadata.EditMetadataScreen
 import com.makd.afinity.ui.audiobook.AudiobookDetailScreen
 import com.makd.afinity.ui.audiobookshelf.player.AudiobookshelfPlayerScreen
 import com.makd.afinity.ui.book.BookDetailScreen
@@ -863,24 +859,6 @@ fun MainNavigation(
                                         onPersonClick = { personId ->
                                             navController.navigateToPerson(personId)
                                         },
-                                        onEditMetadataClick = { itemId ->
-                                            navController.navigate(
-                                                Destination.createEditMetadataRoute(itemId),
-                                            )
-                                        },
-                                        onEditImagesClick = { itemId ->
-                                            navController.navigate(
-                                                Destination.createEditImagesRoute(itemId),
-                                            )
-                                        },
-                                        onIdentifyClick = { itemId, itemType ->
-                                            navController.navigate(
-                                                Destination.createIdentifyItemRoute(
-                                                    itemId,
-                                                    itemType,
-                                                ),
-                                            )
-                                        },
                                         onItemDeleted = {
                                             navController.popIfCurrent(backStackEntry)
                                         },
@@ -971,24 +949,6 @@ fun MainNavigation(
                                         onPersonClick = { personId ->
                                             navController.navigateToPerson(personId)
                                         },
-                                        onEditMetadataClick = { itemId ->
-                                            navController.navigate(
-                                                Destination.createEditMetadataRoute(itemId),
-                                            )
-                                        },
-                                        onEditImagesClick = { itemId ->
-                                            navController.navigate(
-                                                Destination.createEditImagesRoute(itemId),
-                                            )
-                                        },
-                                        onIdentifyClick = { itemId, itemType ->
-                                            navController.navigate(
-                                                Destination.createIdentifyItemRoute(
-                                                    itemId,
-                                                    itemType,
-                                                ),
-                                            )
-                                        },
                                         onItemDeleted = {
                                             navController.popIfCurrent(backStackEntry)
                                         },
@@ -1035,64 +995,9 @@ fun MainNavigation(
                                         },
                                         onBackClick = up.onBack,
                                         onHomeClick = up.onHome,
-                                        onEditMetadataClick = { personId ->
-                                            navController.navigateToEditMetadata(personId)
-                                        },
-                                        onEditImagesClick = { personId ->
-                                            navController.navigateToEditImages(personId)
-                                        },
-                                        onIdentifyClick = { personId ->
-                                            navController.navigate(
-                                                Destination.createIdentifyItemRoute(
-                                                    personId,
-                                                    "Person",
-                                                ),
-                                            )
-                                        },
                                         modifier = Modifier.fillMaxSize(),
                                         widthSizeClass = widthSizeClass,
                                     )
-                                }
-
-                                composable(
-                                    route = Destination.EDIT_METADATA_ROUTE,
-                                    arguments =
-                                        listOf(navArgument("itemId") { type = NavType.StringType }),
-                                ) {
-                                    EditMetadataScreen(
-                                        onNavigateUp = { navController.navigateUp() },
-                                        onSaveSuccess = { navController.navigateUp() },
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.IDENTIFY_ITEM_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            navArgument("itemId") { type = NavType.StringType },
-                                            navArgument("itemType") { type = NavType.StringType },
-                                        ),
-                                ) {
-                                    IdentifyScreen(
-                                        onNavigateUp = { navController.navigateUp() },
-                                        onApplySuccess = { navController.navigateUp() },
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.EDIT_IMAGES_ROUTE,
-                                    arguments =
-                                        listOf(navArgument("itemId") { type = NavType.StringType }),
-                                ) {
-                                    EditImagesScreen(onNavigateUp = { navController.navigateUp() })
-                                }
-
-                                composable(
-                                    route = Destination.EDIT_LYRICS_ROUTE,
-                                    arguments =
-                                        listOf(navArgument("itemId") { type = NavType.StringType }),
-                                ) {
-                                    EditLyricsScreen(onNavigateUp = { navController.navigateUp() })
                                 }
 
                                 composable(Destination.FAVORITES.route) {
@@ -1429,15 +1334,6 @@ fun MainNavigation(
                                                 Destination.createPlaylistRoute(playlistId),
                                             )
                                         },
-                                        onEditMetadataClick = { itemId ->
-                                            navController.navigateToEditMetadata(itemId)
-                                        },
-                                        onEditImagesClick = { itemId ->
-                                            navController.navigateToEditImages(itemId)
-                                        },
-                                        onEditLyricsClick = { itemId ->
-                                            navController.navigateToEditLyrics(itemId)
-                                        },
                                         modifier = Modifier.fillMaxSize(),
                                     )
                                 }
@@ -1470,11 +1366,6 @@ fun MainNavigation(
                                             navController.navigate(
                                                 Destination.createLoginRoute(serverUrl = serverUrl),
                                             )
-                                        },
-                                        onControlPanelClick = {
-                                            navController.navigate(Destination.ADMIN_SERVER_ROUTE) {
-                                                launchSingleTop = true
-                                            }
                                         },
                                         onAppearanceClick = {
                                             navController.navigate(
@@ -1598,21 +1489,6 @@ fun MainNavigation(
                                                 )
                                             navController.navigate(route)
                                         },
-                                        onOpenControlPanel = {
-                                            navController.navigate(Destination.ADMIN_SERVER_ROUTE) {
-                                                launchSingleTop = true
-                                            }
-                                        },
-                                    )
-                                }
-
-                                pinnedDrawerComposable(
-                                    Destination.ADMIN_SERVER_ROUTE,
-                                    { MaterialTheme.colorScheme.surface },
-                                ) {
-                                    ControlPanelRoute(
-                                        onBackClick =
-                                            dropUnlessResumed { navController.popBackStack() },
                                     )
                                 }
 
@@ -1738,15 +1614,6 @@ fun MainNavigation(
                                         },
                                         onOpenMusicPlayer = {
                                             navController.navigateToMusicPlayer()
-                                        },
-                                        onEditMetadataClick = { itemId ->
-                                            navController.navigateToEditMetadata(itemId)
-                                        },
-                                        onEditImagesClick = { itemId ->
-                                            navController.navigateToEditImages(itemId)
-                                        },
-                                        onEditLyricsClick = { itemId ->
-                                            navController.navigateToEditLyrics(itemId)
                                         },
                                     )
                                 }
@@ -1887,23 +1754,6 @@ fun MainNavigation(
                                         },
                                         onBackClick = up.onBack,
                                         onHomeClick = up.onHome,
-                                        onEditMetadataClick = { itemId ->
-                                            navController.navigateToEditMetadata(itemId)
-                                        },
-                                        onEditImagesClick = { itemId ->
-                                            navController.navigateToEditImages(itemId)
-                                        },
-                                        onEditLyricsClick = { itemId ->
-                                            navController.navigateToEditLyrics(itemId)
-                                        },
-                                        onIdentifyClick = { itemId ->
-                                            navController.navigate(
-                                                Destination.createIdentifyItemRoute(
-                                                    itemId,
-                                                    "MusicAlbum",
-                                                ),
-                                            )
-                                        },
                                         onNavigateUp = {
                                             navController.popIfCurrent(backStackEntry)
                                         },
@@ -1929,15 +1779,6 @@ fun MainNavigation(
                                         },
                                         onBackClick = up.onBack,
                                         onHomeClick = up.onHome,
-                                        onEditMetadataClick = { itemId ->
-                                            navController.navigateToEditMetadata(itemId)
-                                        },
-                                        onEditImagesClick = { itemId ->
-                                            navController.navigateToEditImages(itemId)
-                                        },
-                                        onEditLyricsClick = { itemId ->
-                                            navController.navigateToEditLyrics(itemId)
-                                        },
                                         onNavigateUp = {
                                             navController.popIfCurrent(backStackEntry)
                                         },
@@ -1960,15 +1801,6 @@ fun MainNavigation(
                                         onPlaylistDeleted = { navController.popBackStack() },
                                         onBackClick = up.onBack,
                                         onHomeClick = up.onHome,
-                                        onEditMetadataClick = { itemId ->
-                                            navController.navigateToEditMetadata(itemId)
-                                        },
-                                        onEditImagesClick = { itemId ->
-                                            navController.navigateToEditImages(itemId)
-                                        },
-                                        onEditLyricsClick = { itemId ->
-                                            navController.navigateToEditLyrics(itemId)
-                                        },
                                     )
                                 }
 
@@ -2004,15 +1836,6 @@ fun MainNavigation(
                                         },
                                         onBackClick = up.onBack,
                                         onHomeClick = up.onHome,
-                                        onEditMetadataClick = { itemId ->
-                                            navController.navigateToEditMetadata(itemId)
-                                        },
-                                        onEditImagesClick = { itemId ->
-                                            navController.navigateToEditImages(itemId)
-                                        },
-                                        onEditLyricsClick = { itemId ->
-                                            navController.navigateToEditLyrics(itemId)
-                                        },
                                     )
                                 }
 
@@ -2360,18 +2183,6 @@ private fun NavController.navigateToMusicArtist(artistId: String) {
 
 private fun NavController.navigateToMusicPlaylist(playlistId: String) {
     navigate(Destination.createPlaylistRoute(playlistId, audioOnly = true))
-}
-
-private fun NavController.navigateToEditMetadata(itemId: String) {
-    navigate(Destination.createEditMetadataRoute(itemId))
-}
-
-private fun NavController.navigateToEditImages(itemId: String) {
-    navigate(Destination.createEditImagesRoute(itemId))
-}
-
-private fun NavController.navigateToEditLyrics(itemId: String) {
-    navigate(Destination.createEditLyricsRoute(itemId))
 }
 
 private fun NavController.navigateToSeason(season: AfinitySeason) {
