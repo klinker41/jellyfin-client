@@ -532,15 +532,6 @@ private fun buildFallbackOnlineRows(uiState: HomeUiState): List<FallbackOnlineRo
                     ),
                 )
             }
-            uiState.latestHomeVideoSections.forEach { (library, _) ->
-                add(
-                    FallbackOnlineRow(
-                        "home_video_lib_${library.id}",
-                        focusableInitial = true,
-                        focusableTopmost = true,
-                    ),
-                )
-            }
             uiState.latestMusicVideoSections.forEach { (library, _) ->
                 add(
                     FallbackOnlineRow(

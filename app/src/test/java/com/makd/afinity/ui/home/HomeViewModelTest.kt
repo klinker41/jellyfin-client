@@ -87,7 +87,6 @@ class HomeViewModelTest {
                 every { latestBookSections } returns MutableStateFlow(emptyList())
                 every { latestAudiobookSections } returns MutableStateFlow(emptyList())
                 every { latestPodcastSections } returns latestPodcastSectionsFlow
-                every { latestHomeVideoSections } returns MutableStateFlow(emptyList())
                 every { latestMusicVideoSections } returns MutableStateFlow(emptyList())
                 every { latestMovies } returns latestMoviesFlow
                 every { latestTvSeries } returns MutableStateFlow(emptyList())

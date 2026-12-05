@@ -42,7 +42,6 @@ import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.ContinueWatchingCard
-import com.makd.afinity.ui.components.GalleryTile
 import com.makd.afinity.ui.components.MediaItemCard
 import com.makd.afinity.ui.components.MusicVideoCardRow
 import com.makd.afinity.ui.components.formatTimeLeftTicks
@@ -195,62 +194,6 @@ private fun ContinueReadingCard(book: AfinityBook, onClick: () -> Unit, cardWidt
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-    }
-}
-
-@Composable
-fun LatestGalleryRowSection(
-    title: String,
-    items: List<AfinityItem>,
-    onItemClick: (AfinityItem) -> Unit,
-    widthSizeClass: WindowWidthSizeClass,
-) {
-    val cardWidth = widthSizeClass.landscapeWidth
-    val fixedRowHeight =
-        CardDimensions.rowHeight(
-            cardWidth,
-            CardDimensions.ASPECT_RATIO_LANDSCAPE,
-            metadataHeight = 0.dp,
-        )
-
-    Column {
-        HomeSectionHeader(
-            title = title,
-            modifier = Modifier.padding(horizontal = CardDimensions.RowGutter),
-        )
-
-        val scrollState = rememberCardRowListState()
-        val firstId = items.firstOrNull()?.id
-        val lastKnownFirstId = remember { mutableStateOf<Any?>(null) }
-        LaunchedEffect(firstId) {
-            val previous = lastKnownFirstId.value
-            if (firstId != null && previous != null && firstId != previous) {
-                scrollState.scrollToItem(0)
-            }
-            if (firstId != null) lastKnownFirstId.value = firstId
-        }
-
-        CardRow(
-            state = scrollState,
-            modifier = Modifier.fillMaxWidth().height(fixedRowHeight),
-            contentPadding = CardDimensions.RowContentPadding,
-        ) {
-            items(
-                items = items,
-                key = { item -> "gallery_${item.id}" },
-                contentType = { "gallery_card" },
-            ) { item ->
-                Box(modifier = Modifier.width(cardWidth)) {
-                    GalleryTile(
-                        item = item,
-                        onClick = { onItemClick(item) },
-                        fixedRatio = CardDimensions.ASPECT_RATIO_LANDSCAPE,
-                        galleryStyle = false,
-                        showTitle = true,
-                    )
-                }
-            }
-        }
     }
 }
 

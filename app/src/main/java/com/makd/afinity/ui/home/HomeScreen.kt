@@ -106,7 +106,6 @@ import com.makd.afinity.ui.home.components.ContinueListeningRowSection
 import com.makd.afinity.ui.home.components.ContinueReadingSection
 import com.makd.afinity.ui.home.components.DownloadedMusicAlbumsSection
 import com.makd.afinity.ui.home.components.DownloadedMusicTracksSection
-import com.makd.afinity.ui.home.components.LatestGalleryRowSection
 import com.makd.afinity.ui.home.components.LatestMusicVideoRowSection
 import com.makd.afinity.ui.home.components.LatestPodcastRowSection
 import com.makd.afinity.ui.home.components.NextUpSection
@@ -1115,27 +1114,6 @@ fun HomeScreen(
                                             widthSizeClass = widthSizeClass,
                                         )
                                     }
-                                }
-                            }
-                        }
-
-                        if (!uiState.isOffline) {
-                            items(
-                                items = uiState.latestHomeVideoSections,
-                                key = { (library, _) -> "home_video_lib_${library.id}" },
-                                contentType = { "home_video_library_row" },
-                            ) { (library, entries) ->
-                                HomeTvRowBox(
-                                    rowKey = "home_video_lib_${library.id}",
-                                    tvFocus = tvFocus,
-                                    modifier = baseModifier.padding(top = 24.dp),
-                                ) {
-                                    LatestGalleryRowSection(
-                                        title = library.name,
-                                        items = entries,
-                                        onItemClick = onItemClick,
-                                        widthSizeClass = widthSizeClass,
-                                    )
                                 }
                             }
                         }

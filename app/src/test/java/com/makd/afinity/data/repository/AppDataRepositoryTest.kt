@@ -27,6 +27,7 @@ import com.makd.afinity.testutil.TestMediaFixtures.testTrack
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
 import com.makd.afinity.util.JellyfinImageUrlBuilder
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import java.util.UUID
@@ -561,6 +562,47 @@ class AppDataRepositoryTest {
                     listOf(testUuid(97)),
                     repo.latestPodcastSections.value.single().second.map { it.id },
                 )
+            } finally {
+                h.dispose()
+            }
+        }
+
+    @Test
+    fun `loadInitialData retains photo and home video libraries without fetching home rows for them`() =
+        runTest(timeout = 30.seconds) {
+            val h = Harness()
+            try {
+                val photosLib = testCollection(testUuid(110), "Photos", CollectionType.Photos)
+                val homeVideosLib =
+                    testCollection(testUuid(111), "Home Videos", CollectionType.HomeVideos)
+
+                coEvery { h.mediaRepository.getLibrariesResult() } returns
+                    Result.success(listOf(photosLib, homeVideosLib))
+
+                val repo = h.createRepository()
+                runCurrent()
+                repo.loadInitialData()
+                runCurrent()
+
+                assertEquals(listOf(photosLib, homeVideosLib), repo.libraries.value)
+                coVerify(exactly = 0) {
+                    h.mediaRepository.getLatestDtos(
+                        parentId = photosLib.id,
+                        limit = any(),
+                        fields = any(),
+                        groupItems = any(),
+                        includeItemTypes = any(),
+                    )
+                }
+                coVerify(exactly = 0) {
+                    h.mediaRepository.getLatestDtos(
+                        parentId = homeVideosLib.id,
+                        limit = any(),
+                        fields = any(),
+                        groupItems = any(),
+                        includeItemTypes = any(),
+                    )
+                }
             } finally {
                 h.dispose()
             }
