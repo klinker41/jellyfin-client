@@ -22,14 +22,95 @@ import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinitySources
-import com.makd.afinity.ui.components.CircleFlagIcon
-import com.makd.afinity.ui.components.circleFlagAsset
-import com.makd.afinity.ui.components.languageToFlagCode
 import org.jellyfin.sdk.model.api.MediaStreamType
 
-private sealed interface LanguageChip {
-    data class Flag(val assetUrl: String) : LanguageChip
+private val ISO_639_2_TO_1 =
+    mapOf(
+        "eng" to "EN",
+        "jpn" to "JA",
+        "spa" to "ES",
+        "fra" to "FR",
+        "fre" to "FR",
+        "deu" to "DE",
+        "ger" to "DE",
+        "zho" to "ZH",
+        "chi" to "ZH",
+        "ita" to "IT",
+        "por" to "PT",
+        "rus" to "RU",
+        "kor" to "KO",
+        "ara" to "AR",
+        "hin" to "HI",
+        "ben" to "BN",
+        "nld" to "NL",
+        "dut" to "NL",
+        "pol" to "PL",
+        "tur" to "TR",
+        "swe" to "SV",
+        "dan" to "DA",
+        "nor" to "NO",
+        "nob" to "NB",
+        "nno" to "NN",
+        "fin" to "FI",
+        "hun" to "HU",
+        "ces" to "CS",
+        "cze" to "CS",
+        "ell" to "EL",
+        "gre" to "EL",
+        "ron" to "RO",
+        "rum" to "RO",
+        "slk" to "SK",
+        "slo" to "SK",
+        "fas" to "FA",
+        "per" to "FA",
+        "ind" to "ID",
+        "msa" to "MS",
+        "may" to "MS",
+        "tha" to "TH",
+        "vie" to "VI",
+        "ukr" to "UK",
+        "heb" to "HE",
+        "tam" to "TA",
+        "tel" to "TE",
+        "mal" to "ML",
+        "cat" to "CA",
+        "bul" to "BG",
+        "hrv" to "HR",
+        "srp" to "SR",
+        "slv" to "SL",
+        "lit" to "LT",
+        "lav" to "LV",
+        "est" to "ET",
+        "tgl" to "TL",
+        "mya" to "MY",
+        "bur" to "MY",
+        "cym" to "CY",
+        "wel" to "CY",
+        "isl" to "IS",
+        "ice" to "IS",
+        "hye" to "HY",
+        "arm" to "HY",
+        "kat" to "KA",
+        "geo" to "KA",
+        "eus" to "EU",
+        "baq" to "EU",
+        "sqi" to "SQ",
+        "alb" to "SQ",
+        "mkd" to "MK",
+        "mac" to "MK",
+        "bod" to "BO",
+        "tib" to "BO",
+        "mri" to "MI",
+        "mao" to "MI",
+        "gle" to "GA",
+        "pan" to "PA",
+        "urd" to "UR",
+        "mar" to "MR",
+        "guj" to "GU",
+        "kan" to "KN",
+    )
 
+internal sealed interface LanguageChip {
     data object NoLanguage : LanguageChip
 
     data object Unidentified : LanguageChip
@@ -37,14 +118,15 @@ private sealed interface LanguageChip {
     data class Code(val text: String) : LanguageChip
 }
 
-private fun languageChips(
+internal fun normalizeLanguageCode(base: String): String = ISO_639_2_TO_1[base] ?: base.uppercase()
+
+internal fun languageChips(
     item: AfinityItem,
     type: MediaStreamType,
     selectedSourceId: String?,
 ): List<LanguageChip> {
     val sources = (item as? AfinitySources)?.sources ?: return emptyList()
     val source = sources.find { it.id == selectedSourceId } ?: sources.firstOrNull()
-    val seenCountries = LinkedHashSet<String>()
     val seenCodes = LinkedHashSet<String>()
     var hasNoLanguage = false
     var hasUnidentified = false
@@ -57,8 +139,7 @@ private fun languageChips(
         .forEach { stream ->
             val raw = stream.language.trim()
             if (raw.isBlank()) return@forEach
-            val lower = raw.lowercase()
-            val base = lower.substringBefore('-')
+            val base = raw.lowercase().substringBefore('-')
             if (base.isBlank() || base == "root" || base == "mis") return@forEach
             if (base == "zxx") {
                 if (!hasNoLanguage) {
@@ -74,16 +155,9 @@ private fun languageChips(
                 }
                 return@forEach
             }
-            val country = languageToFlagCode(lower)
-            if (country != null) {
-                if (seenCountries.add(country)) {
-                    chips.add(LanguageChip.Flag(circleFlagAsset(country)))
-                }
-            } else {
-                val label = base.uppercase()
-                if (seenCodes.add(label)) {
-                    chips.add(LanguageChip.Code(label))
-                }
+            val label = normalizeLanguageCode(base)
+            if (seenCodes.add(label)) {
+                chips.add(LanguageChip.Code(label))
             }
         }
     return chips
@@ -170,31 +244,8 @@ private fun LanguageCluster(label: String, chips: List<LanguageChip>) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.align(Alignment.CenterVertically),
         )
-
         chips.forEach { chip ->
-            when (chip) {
-                is LanguageChip.Flag ->
-                    CircleFlagIcon(
-                        url = chip.assetUrl,
-                        size = 16.dp,
-                        modifier = Modifier.align(Alignment.CenterVertically),
-                    )
-                LanguageChip.NoLanguage ->
-                    LanguageCodeChip(
-                        text = stringResource(R.string.media_language_none),
-                        modifier = Modifier.align(Alignment.CenterVertically),
-                    )
-                LanguageChip.Unidentified ->
-                    LanguageCodeChip(
-                        text = stringResource(R.string.media_language_unidentified),
-                        modifier = Modifier.align(Alignment.CenterVertically),
-                    )
-                is LanguageChip.Code ->
-                    LanguageCodeChip(
-                        text = chip.text,
-                        modifier = Modifier.align(Alignment.CenterVertically),
-                    )
-            }
+            LanguageChipItem(chip = chip, modifier = Modifier.align(Alignment.CenterVertically))
         }
     }
 }
@@ -218,32 +269,7 @@ fun LanguageChipsRow(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         chips.forEach { chip ->
-            when (chip) {
-                is LanguageChip.Flag ->
-                    CircleFlagIcon(
-                        url = chip.assetUrl,
-                        size = 16.dp,
-                        modifier = Modifier.align(Alignment.CenterVertically),
-                    )
-
-                LanguageChip.NoLanguage ->
-                    LanguageCodeChip(
-                        text = stringResource(R.string.media_language_none),
-                        modifier = Modifier.align(Alignment.CenterVertically),
-                    )
-
-                LanguageChip.Unidentified ->
-                    LanguageCodeChip(
-                        text = stringResource(R.string.media_language_unidentified),
-                        modifier = Modifier.align(Alignment.CenterVertically),
-                    )
-
-                is LanguageChip.Code ->
-                    LanguageCodeChip(
-                        text = chip.text,
-                        modifier = Modifier.align(Alignment.CenterVertically),
-                    )
-            }
+            LanguageChipItem(chip = chip, modifier = Modifier.align(Alignment.CenterVertically))
         }
     }
 }
@@ -263,31 +289,20 @@ private fun LanguageFlagRow(label: String, chips: List<LanguageChip>) {
             modifier = Modifier.align(Alignment.CenterVertically),
         )
         chips.forEach { chip ->
-            when (chip) {
-                is LanguageChip.Flag ->
-                    CircleFlagIcon(
-                        url = chip.assetUrl,
-                        size = 14.dp,
-                        modifier = Modifier.align(Alignment.CenterVertically),
-                    )
-                LanguageChip.NoLanguage ->
-                    LanguageCodeChip(
-                        text = stringResource(R.string.media_language_none),
-                        modifier = Modifier.align(Alignment.CenterVertically),
-                    )
-                LanguageChip.Unidentified ->
-                    LanguageCodeChip(
-                        text = stringResource(R.string.media_language_unidentified),
-                        modifier = Modifier.align(Alignment.CenterVertically),
-                    )
-                is LanguageChip.Code ->
-                    LanguageCodeChip(
-                        text = chip.text,
-                        modifier = Modifier.align(Alignment.CenterVertically),
-                    )
-            }
+            LanguageChipItem(chip = chip, modifier = Modifier.align(Alignment.CenterVertically))
         }
     }
+}
+
+@Composable
+private fun LanguageChipItem(chip: LanguageChip, modifier: Modifier = Modifier) {
+    val text =
+        when (chip) {
+            LanguageChip.NoLanguage -> stringResource(R.string.media_language_none)
+            LanguageChip.Unidentified -> stringResource(R.string.media_language_unidentified)
+            is LanguageChip.Code -> chip.text
+        }
+    LanguageCodeChip(text = text, modifier = modifier)
 }
 
 @Composable

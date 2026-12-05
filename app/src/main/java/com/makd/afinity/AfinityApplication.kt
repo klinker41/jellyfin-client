@@ -16,7 +16,6 @@ import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.CachePolicy
 import coil3.request.crossfade
-import coil3.svg.SvgDecoder
 import com.makd.afinity.cast.CastManager
 import com.makd.afinity.cast.CastPlaybackBridge
 import com.makd.afinity.data.autodownload.AutoDownloadManager
@@ -171,7 +170,6 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
         return ImageLoader.Builder(context)
             .components {
                 add(OkHttpNetworkFetcherFactory(callFactory = { imageOkHttpClient.get() }))
-                add(SvgDecoder.Factory())
             }
             .memoryCache {
                 MemoryCache.Builder()

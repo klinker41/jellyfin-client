@@ -495,4 +495,167 @@ class DatabaseMigrationsRobolectricTest {
                 assertTrue(listColumns(db, "books").isNotEmpty())
             }
     }
+
+    @Test
+    fun `v93 to v94 migration drops removed tables and external columns while preserving retained data`() =
+        runTest {
+            val dbFile = tempFolder.newFile("afinity_v93.db")
+            val serverId = "srv-93"
+            val userId = testUuid(1).toString()
+            val movieId = testUuid(10).toString()
+            val showId = testUuid(20).toString()
+            val seasonId = testUuid(21).toString()
+            val episodeId = testUuid(22).toString()
+            val downloadId = testUuid(30).toString()
+            val bookId = testUuid(40).toString()
+
+            openSqliteDb(dbFile, 93) { db ->
+                    createSchemaFromJson(db, 93)
+                    db.execSQL(
+                        "INSERT INTO servers (id, name, version, address) VALUES (?, 'Home', '10.10.3', 'https://jf.example.com')",
+                        arrayOf(serverId),
+                    )
+                    db.execSQL(
+                        "INSERT INTO users (id, name, serverId, accessToken, primaryImageTag, isAdmin, canAccessLiveTv, canDownload) VALUES (?, 'Alex', ?, 'tok', NULL, 1, 1, 1)",
+                        arrayOf(userId, serverId),
+                    )
+                    db.execSQL(
+                        "INSERT INTO movies (id, serverId, name, originalTitle, overview, runtimeTicks, premiereDate, dateCreated, communityRating, officialRating, criticRating, status, productionYear, endDate, chapters, images, genres, tagline, people, tmdbReviews, mdbRatings, providerIds, externalUrls) VALUES (?, ?, 'Arrival', NULL, 'First contact', 69600000000, NULL, NULL, 7.9, 'PG-13', 94.0, 'Released', 2016, NULL, NULL, NULL, NULL, NULL, NULL, '[{\"author\":\"A\"}]', '[]', NULL, NULL)",
+                        arrayOf(movieId, serverId),
+                    )
+                    db.execSQL(
+                        "INSERT INTO shows (id, serverId, name, originalTitle, overview, runtimeTicks, communityRating, officialRating, status, productionYear, premiereDate, dateCreated, dateLastContentAdded, endDate, images, genres, people, tmdbReviews, mdbRatings, providerIds, externalUrls, tagline) VALUES (?, ?, 'Andor', NULL, 'Rebellion', 0, 8.4, 'TV-14', 'Continuing', 2022, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '[]', '[{\"source\":\"imdb\"}]', NULL, NULL, NULL)",
+                        arrayOf(showId, serverId),
+                    )
+                    db.execSQL(
+                        "INSERT INTO seasons (id, serverId, seriesId, name, seriesName, overview, indexNumber, images, productionYear, premiereDate) VALUES (?, ?, ?, 'Season 1', 'Andor', 'S1', 1, NULL, 2022, NULL)",
+                        arrayOf(seasonId, serverId, showId),
+                    )
+                    db.execSQL(
+                        "INSERT INTO episodes (id, serverId, seasonId, seriesId, name, seriesName, overview, indexNumber, indexNumberEnd, parentIndexNumber, runtimeTicks, premiereDate, communityRating, chapters, images, people) VALUES (?, ?, ?, ?, 'Kassa', 'Andor', 'Ep1', 1, NULL, 1, 24000000000, NULL, 8.0, NULL, NULL, NULL)",
+                        arrayOf(episodeId, serverId, seasonId, showId),
+                    )
+                    db.execSQL(
+                        "INSERT INTO userdata (userId, itemId, serverId, played, favorite, likes, playbackPositionTicks, toBeSynced, audioStreamIndex, subtitleStreamIndex, lastPlayedAt, unplayedItemCount, playCount) VALUES (?, ?, ?, 1, 1, 0, 120000, 0, 1, 2, 1000, 0, 1)",
+                        arrayOf(userId, movieId, serverId),
+                    )
+                    db.execSQL(
+                        "INSERT INTO downloads (id, itemId, itemName, itemType, sourceId, sourceName, status, progress, bytesDownloaded, totalBytes, filePath, error, createdAt, updatedAt, serverId, userId, imageUrl, seriesImageUrl, seriesName, seasonNumber, episodeNumber, releaseYear, runtimeTicks, folderPath, seriesId, storageVolumeId, playlistId) VALUES (?, ?, 'Arrival', 'Movie', 'src-1', '1080p', 'COMPLETED', 1.0, 500, 500, '/dl/a.mkv', NULL, 100, 200, ?, ?, NULL, NULL, NULL, NULL, NULL, '2016', 69600000000, NULL, NULL, 'primary', NULL)",
+                        arrayOf(downloadId, movieId, serverId, userId),
+                    )
+                    db.execSQL(
+                        "INSERT INTO books (id, serverId, name, originalTitle, overview, runtimeTicks, format, parentId) VALUES (?, ?, 'Dune', NULL, 'Arrakis', 0, 'EPUB', NULL)",
+                        arrayOf(bookId, serverId),
+                    )
+                    db.execSQL(
+                        "INSERT INTO home_cache (`key`, `json`, updatedAt) VALUES ('latest_movies:srv-93', '[]', 12345)",
+                    )
+
+                    // Seed rows in removed tables that MIGRATION_93_94 must drop
+                    db.execSQL(
+                        "INSERT INTO jellyseerr_requests (id, jellyfinServerId, jellyfinUserId, status, mediaType, title, requestedAt, updatedAt, cachedAt, is4k) VALUES (1, ?, ?, 2, 'movie', 'Dune', 100, 100, 100, 0)",
+                        arrayOf(serverId, userId),
+                    )
+                    db.execSQL(
+                        "INSERT INTO audiobookshelf_config (jellyfinServerId, jellyfinUserId, serverUrl, absUserId, username, isLoggedIn, lastSync) VALUES (?, ?, 'https://abs.example.com', 'abs-1', 'alex', 1, 100)",
+                        arrayOf(serverId, userId),
+                    )
+                    db.execSQL(
+                        "INSERT INTO item_metadata_cache (itemId, serverId, userId, tmdbReviews, mdbRatings, mdbRatingBadges, omdbAwards, watchProviders, lastUpdated) VALUES (?, ?, ?, '[]', '[]', '{}', NULL, NULL, 100)",
+                        arrayOf(movieId, serverId, userId),
+                    )
+                    db.execSQL(
+                        "INSERT INTO custom_home_sections (id, sessionKey, position, title, sourceType, sourceValue, includeItemTypes, itemLimit, sortBy, sortDescending, randomOrder, cardStyle, enabled) VALUES ('cs-1', 'sk', 0, 'Sci-Fi', 'GENRE', 'Sci-Fi', 'MOVIE', 10, 'NAME', 0, 0, 'PORTRAIT', 1)",
+                    )
+                    db.execSQL(
+                        "INSERT INTO home_layout_preferences (sessionKey, sectionKey, position, visible, maxCount) VALUES ('sk', 'latest_movies', 0, 1, 10)",
+                    )
+                    db.execSQL(
+                        "INSERT INTO genre_cache (genreName, serverId, userId, lastFetchedTimestamp, movieCount) VALUES ('Sci-Fi', ?, ?, 100, 42)",
+                        arrayOf(serverId, userId),
+                    )
+                    db.execSQL(
+                        "INSERT INTO top_people_cache (personType, serverId, userId, peopleData, cachedTimestamp) VALUES ('ACTOR', ?, ?, '[]', 100)",
+                        arrayOf(serverId, userId),
+                    )
+                }
+                .use { it.writableDatabase }
+
+            val roomDb =
+                Room.databaseBuilder(context(), AfinityDatabase::class.java, dbFile.absolutePath)
+                    .addMigrations(*DatabaseMigrations.ALL_MIGRATIONS)
+                    .allowMainThreadQueries()
+                    .build()
+            try {
+                // Queries force Room to execute MIGRATION_93_94 and validate against the v94
+                // schema.
+                assertEquals("Home", roomDb.serverDao().getServer(serverId)?.name)
+                assertEquals("Arrival", roomDb.movieDao().getMovie(testUuid(10), serverId)?.name)
+                assertEquals("Andor", roomDb.showDao().getShow(testUuid(20), serverId)?.name)
+                assertEquals(
+                    "Kassa",
+                    roomDb.episodeDao().getEpisode(testUuid(22), serverId)?.name,
+                )
+                assertTrue(
+                    roomDb.userDataDao().getUserData(testUuid(1), testUuid(10), serverId)?.played ==
+                        true,
+                )
+                assertEquals(
+                    "Arrival",
+                    roomDb.serverDatabaseDao().getDownload(testUuid(30))?.itemName,
+                )
+                assertEquals("Dune", roomDb.bookDao().getBook(testUuid(40), serverId)?.name)
+                assertEquals("[]", roomDb.homeCacheDao().get("latest_movies:srv-93")?.json)
+
+                val migratedDb = roomDb.openHelper.readableDatabase
+                migratedDb.query("PRAGMA integrity_check").use { c ->
+                    assertTrue(c.moveToFirst())
+                    assertEquals("ok", c.getString(0))
+                }
+
+                val droppedTables =
+                    listOf(
+                        "jellyseerr_requests",
+                        "jellyseerr_config",
+                        "jellyseerr_addresses",
+                        "jellyseerr_discover_filters",
+                        "seerr_artwork",
+                        "audiobookshelf_config",
+                        "audiobookshelf_libraries",
+                        "audiobookshelf_episodes",
+                        "audiobookshelf_items",
+                        "audiobookshelf_progress",
+                        "audiobookshelf_bookmarks",
+                        "audiobookshelf_addresses",
+                        "abs_downloads",
+                        "audible_ratings",
+                        "item_metadata_cache",
+                        "lastfm_artist_cache",
+                        "lastfm_popular_cache",
+                        "wikidata_awards_cache",
+                        "wikidata_franchise_titles",
+                        "wikidata_franchise_entities",
+                        "genre_cache",
+                        "genre_movie_cache",
+                        "show_genre_cache",
+                        "genre_show_cache",
+                        "top_people_cache",
+                        "person_section_cache",
+                        "custom_home_sections",
+                        "home_layout_preferences",
+                    )
+                for (table in droppedTables) {
+                    assertFalse("Expected $table to be dropped", tableExists(migratedDb, table))
+                }
+
+                val movieCols = listColumns(migratedDb, "movies")
+                assertFalse(movieCols.contains("tmdbReviews"))
+                assertFalse(movieCols.contains("mdbRatings"))
+                val showCols = listColumns(migratedDb, "shows")
+                assertFalse(showCols.contains("tmdbReviews"))
+                assertFalse(showCols.contains("mdbRatings"))
+            } finally {
+                roomDb.close()
+            }
+        }
 }

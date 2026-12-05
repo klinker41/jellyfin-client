@@ -1,10 +1,6 @@
 package com.makd.afinity.ui.settings
 
-import android.app.LocaleConfig
-import android.app.LocaleManager
-import android.os.LocaleList
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,7 +35,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -65,7 +60,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -129,20 +123,9 @@ fun SettingsScreen(
     val unreachableReason = (connectivity as? Connectivity.ServerUnreachable)?.reason
     val hasOfflineMedia by viewModel.hasOfflineMedia.collectAsStateWithLifecycle()
 
-    val context = LocalContext.current
     val isTelevision = LocalIsTelevision.current
-    val defaultLangString = stringResource(R.string.lang_system_default)
-    val appLanguageSubtitle =
-        remember(defaultLangString) {
-            val localeManager = context.getSystemService(LocaleManager::class.java)
-            val appLocales = localeManager.applicationLocales
-
-            if (appLocales.isEmpty) defaultLangString
-            else appLocales.get(0).let { it.getDisplayName(it).replaceFirstChar(Char::uppercase) }
-        }
 
     var showLogoutDialog by remember { mutableStateOf(false) }
-    var showLanguageDialog by remember { mutableStateOf(false) }
     var showQuickConnectDialog by remember { mutableStateOf(false) }
     var showSessionSwitcherSheet by remember { mutableStateOf(false) }
     val sessionSwitcherSheetState = rememberAfinitySheetState()
@@ -204,10 +187,6 @@ fun SettingsScreen(
             },
             onDismiss = { showLogoutDialog = false },
         )
-    }
-
-    if (showLanguageDialog) {
-        LanguagePickerDialog(onDismiss = { showLanguageDialog = false })
     }
 
     if (showQuickConnectDialog) {
@@ -347,17 +326,6 @@ fun SettingsScreen(
                                         checked = effectiveOfflineMode,
                                         onCheckedChange = viewModel::toggleOfflineMode,
                                         enabled = isNetworkAvailable,
-                                    )
-                                    SettingsDivider()
-                                    SettingsItem(
-                                        icon = painterResource(id = R.drawable.ic_language),
-                                        title = stringResource(R.string.pref_app_language),
-                                        subtitle = appLanguageSubtitle,
-                                        onClick = {
-                                            openSection(SettingsPaneDestination.Language) {
-                                                showLanguageDialog = true
-                                            }
-                                        },
                                     )
                                 }
                             }
@@ -583,10 +551,6 @@ fun SettingsScreen(
                                 onAddAccountClick(server.address)
                             },
                         )
-                    is SettingsPaneDestination.Language ->
-                        LanguagePickerPane(
-                            onBackClick = { scope.launch { navigator.navigateBack() } },
-                        )
                     is SettingsPaneDestination.QuickConnect ->
                         QuickConnectPane(
                             isAuthorizing = uiState.isAuthorizingQuickConnect,
@@ -759,120 +723,6 @@ private fun LogoutConfirmationDialog(onConfirm: () -> Unit, onDismiss: () -> Uni
     )
 }
 
-@Composable
-private fun LanguagePickerDialog(onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val localeManager = remember { context.getSystemService(LocaleManager::class.java) }
-    val supportedLocales = remember { LocaleConfig(context).supportedLocales }
-    val currentLocale = remember {
-        val appLocales = localeManager.applicationLocales
-        if (appLocales.isEmpty) null else appLocales.get(0)
-    }
-
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = stringResource(R.string.dialog_select_language_title),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()),
-            ) {
-                LanguageOption(
-                    name = stringResource(R.string.lang_system_default),
-                    isSelected = currentLocale == null,
-                    onClick = {
-                        localeManager.applicationLocales = LocaleList.getEmptyLocaleList()
-                        onDismiss()
-                    },
-                )
-                if (supportedLocales != null) {
-                    repeat(supportedLocales.size()) { index ->
-                        val locale = supportedLocales.get(index)
-                        LanguageOption(
-                            name = locale.getDisplayName(locale).replaceFirstChar(Char::uppercase),
-                            isSelected =
-                                currentLocale != null &&
-                                    locale.language == currentLocale.language &&
-                                    locale.country == currentLocale.country,
-                            onClick = {
-                                localeManager.applicationLocales = LocaleList(locale)
-                                onDismiss()
-                            },
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-        shape = MaterialTheme.shapes.extraLarge,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun LanguagePickerPane(onBackClick: () -> Unit) {
-    val context = LocalContext.current
-    val localeManager = remember { context.getSystemService(LocaleManager::class.java) }
-    val supportedLocales = remember { LocaleConfig(context).supportedLocales }
-    var currentLocale by remember {
-        mutableStateOf(localeManager.applicationLocales.let { if (it.isEmpty) null else it.get(0) })
-    }
-
-    AfinityScreen(
-        topBar = { backgroundOpacity ->
-            AfinityTopBar(
-                title = { AfinityTopAppBarTitle(stringResource(R.string.pref_app_language)) },
-                navigationIcon = { AfinityBackButton(onClick = onBackClick) },
-                backgroundOpacity = backgroundOpacity,
-            )
-        },
-        containerColor = MaterialTheme.colorScheme.surface,
-    ) { innerPadding ->
-        Column(
-            modifier =
-                Modifier.fillMaxSize()
-                    .padding(innerPadding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(vertical = 8.dp),
-        ) {
-            LanguageOption(
-                name = stringResource(R.string.lang_system_default),
-                isSelected = currentLocale == null,
-                onClick = {
-                    localeManager.applicationLocales = LocaleList.getEmptyLocaleList()
-                    currentLocale = null
-                    onBackClick()
-                },
-            )
-            if (supportedLocales != null) {
-                repeat(supportedLocales.size()) { index ->
-                    val locale = supportedLocales.get(index)
-                    LanguageOption(
-                        name = locale.getDisplayName(locale).replaceFirstChar(Char::uppercase),
-                        isSelected =
-                            currentLocale != null &&
-                                locale.language == currentLocale!!.language &&
-                                locale.country == currentLocale!!.country,
-                        onClick = {
-                            localeManager.applicationLocales = LocaleList(locale)
-                            currentLocale = locale
-                            onBackClick()
-                        },
-                    )
-                }
-            }
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun QuickConnectPane(
@@ -1006,25 +856,4 @@ private fun AuthorizeQuickConnectDialog(
         shape = MaterialTheme.shapes.extraLarge,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     )
-}
-
-@Composable
-private fun LanguageOption(name: String, isSelected: Boolean, onClick: () -> Unit) {
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(vertical = 4.dp, horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = isSelected, onClick = onClick)
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = name,
-            style = MaterialTheme.typography.bodyLarge,
-            color =
-                if (isSelected) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurface,
-        )
-    }
 }

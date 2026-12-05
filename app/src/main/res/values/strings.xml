@@ -668,7 +668,6 @@
 
     <string name="cd_series_logo">Series Logo</string>
     <string name="cd_back">Back</string>
-    <string name="cd_flag">Flag</string>
     <string name="cd_logo">Logo</string>
     <string name="cd_included">Included</string>
     <string name="cd_mask_overlay">Mask overlay</string>
@@ -1057,10 +1056,6 @@
     <string name="pref_manage_servers_summary">Add or remove Jellyfin servers</string>
 
     <string name="pref_group_preferences">Preferences</string>
-
-    <string name="pref_app_language">App Language</string>
-    <string name="lang_system_default">System Default</string>
-    <string name="dialog_select_language_title">Select Language</string>
 
     <string name="pref_playback">Playback</string>
     <string name="pref_playback_summary">Player behavior and quality</string>

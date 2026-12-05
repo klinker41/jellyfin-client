@@ -148,8 +148,6 @@ configure<ApplicationExtension> {
         resValues = true
     }
 
-    androidResources { generateLocaleConfig = true }
-
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
@@ -278,7 +276,6 @@ dependencies {
     implementation(libs.blurhash)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
-    implementation(libs.coil.svg)
     implementation(libs.hilt.android)
     implementation(libs.jellyfin.core)
     implementation(libs.kotlin.logging)
