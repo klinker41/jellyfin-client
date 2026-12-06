@@ -5,12 +5,15 @@ import android.os.SystemClock
 import android.view.animation.AccelerateDecelerateInterpolator
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -33,6 +36,18 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.KeyInputModifierNode
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
@@ -42,6 +57,7 @@ import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.PointerInputModifierNode
 import androidx.compose.ui.node.TraversableNode
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.findNearestAncestor
@@ -52,11 +68,14 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import kotlin.math.abs
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
@@ -66,6 +85,9 @@ private const val WideControlMinWidthDp = 260f
 private const val SmallControlFocusScale = 1.14f
 private const val DefaultCardFocusScale = 1.06f
 private const val WideControlFocusScale = 1.03f
+private const val SmallControlPressedScale = 0.98f
+private const val DefaultCardPressedScale = 0.96f
+private const val WideControlPressedScale = 0.97f
 
 private val DefaultFocusStrokeWidth = 3.dp
 private val DefaultFocusHaloExtra = 2.dp
@@ -74,18 +96,48 @@ private val DefaultFocusBorderColor = Color.White
 private val DefaultFocusHaloColor = Color.Black.copy(alpha = 0.65f)
 private const val FocusSheenTopAlpha = 0.14f
 private const val FocusSheenBottomAlpha = 0.04f
+private const val PressedSheenTopAlpha = 0.36f
+private const val PressedSheenBottomAlpha = 0.22f
 private const val FocusPulseHalfCycleMs = 1100L
 internal const val FocusPulseMinFrameIntervalMs = 48L
 private const val FocusPulseMinBorderAlpha = 0.55f
 private const val FocusPulseMaxGlowAlpha = 0.32f
+private const val PressedGlowAlpha = 0.72f
+internal const val ClickPressInDurationMs = 75
+internal const val ClickFeedbackHoldMs = 110L
 
 internal data class FocusPulseVisuals(val borderAlpha: Float, val glowAlpha: Float)
+
+internal data class FocusHighlightVisuals(
+    val sheenTopAlpha: Float,
+    val sheenBottomAlpha: Float,
+    val borderAlpha: Float,
+    val glowAlpha: Float,
+)
 
 internal fun resolveFocusPulseVisuals(pulse: Float): FocusPulseVisuals {
     val clamped = pulse.coerceIn(0f, 1f)
     return FocusPulseVisuals(
         borderAlpha = FocusPulseMinBorderAlpha + (1f - FocusPulseMinBorderAlpha) * clamped,
         glowAlpha = FocusPulseMaxGlowAlpha * clamped,
+    )
+}
+
+internal fun resolveFocusHighlightVisuals(
+    pulse: Float,
+    pressProgress: Float = 0f,
+): FocusHighlightVisuals {
+    val pulseVisuals = resolveFocusPulseVisuals(pulse)
+    val clampedPress = pressProgress.coerceIn(0f, 1f)
+    return FocusHighlightVisuals(
+        sheenTopAlpha =
+            FocusSheenTopAlpha + (PressedSheenTopAlpha - FocusSheenTopAlpha) * clampedPress,
+        sheenBottomAlpha =
+            FocusSheenBottomAlpha +
+                (PressedSheenBottomAlpha - FocusSheenBottomAlpha) * clampedPress,
+        borderAlpha = pulseVisuals.borderAlpha + (1f - pulseVisuals.borderAlpha) * clampedPress,
+        glowAlpha =
+            pulseVisuals.glowAlpha + (PressedGlowAlpha - pulseVisuals.glowAlpha) * clampedPress,
     )
 }
 
@@ -223,6 +275,8 @@ internal class FocusHighlightCache {
         private set
 
     private var sheenAlpha: Float = Float.NaN
+    private var sheenTopAlpha: Float = Float.NaN
+    private var sheenBottomAlpha: Float = Float.NaN
 
     var cachedHaloStroke: Stroke? = null
         private set
@@ -283,21 +337,32 @@ internal class FocusHighlightCache {
         }
     }
 
-    fun getOrCreateSheenBrush(alpha: Float): Brush {
+    fun getOrCreateSheenBrush(
+        alpha: Float,
+        topAlpha: Float = FocusSheenTopAlpha,
+        bottomAlpha: Float = FocusSheenBottomAlpha,
+    ): Brush {
         val existing = cachedSheenBrush
-        if (existing != null && sheenAlpha == alpha) {
+        if (
+            existing != null &&
+                sheenAlpha == alpha &&
+                sheenTopAlpha == topAlpha &&
+                sheenBottomAlpha == bottomAlpha
+        ) {
             return existing
         }
         return Brush.verticalGradient(
                 colors =
                     listOf(
-                        Color.White.copy(alpha = FocusSheenTopAlpha * alpha),
-                        Color.White.copy(alpha = FocusSheenBottomAlpha * alpha),
+                        Color.White.copy(alpha = topAlpha * alpha),
+                        Color.White.copy(alpha = bottomAlpha * alpha),
                     ),
             )
             .also {
                 cachedSheenBrush = it
                 sheenAlpha = alpha
+                sheenTopAlpha = topAlpha
+                sheenBottomAlpha = bottomAlpha
             }
     }
 
@@ -323,6 +388,15 @@ private val FocusScaleAnimationSpec =
         stiffness = Spring.StiffnessMedium,
     )
 
+private val ClickPressInAnimationSpec =
+    tween<Float>(durationMillis = ClickPressInDurationMs, easing = FastOutSlowInEasing)
+
+private val ClickReleaseAnimationSpec =
+    spring<Float>(
+        dampingRatio = Spring.DampingRatioNoBouncy,
+        stiffness = Spring.StiffnessMediumLow,
+    )
+
 private object FocusScaleTraverseKey
 
 internal fun resolveFocusScale(
@@ -341,27 +415,151 @@ internal fun resolveFocusScale(
     }
 }
 
+internal fun resolvePressedScale(
+    widthDp: Float,
+    heightDp: Float,
+    explicitScale: Float = Float.NaN,
+): Float {
+    if (!explicitScale.isNaN() && explicitScale <= 1f) return 1f
+    return when {
+        widthDp > 0f &&
+            heightDp > 0f &&
+            widthDp <= SmallControlMaxDp &&
+            heightDp <= SmallControlMaxDp -> SmallControlPressedScale
+        widthDp >= WideControlMinWidthDp -> WideControlPressedScale
+        else -> DefaultCardPressedScale
+    }
+}
+
+internal fun resolveFocusPressScale(
+    focusedScale: Float,
+    pressedScale: Float,
+    focusProgress: Float,
+    pressProgress: Float,
+): Float {
+    val clampedFocus = focusProgress.coerceIn(0f, 1f)
+    val clampedPress = pressProgress.coerceIn(0f, 1f)
+    val focusBaseScale = 1f + (focusedScale - 1f) * clampedFocus
+    val effectivePress = clampedPress * clampedFocus
+    return focusBaseScale + (pressedScale - focusBaseScale) * effectivePress
+}
+
+private fun Key.isClickKey(): Boolean =
+    this == Key.DirectionCenter ||
+        this == Key.Enter ||
+        this == Key.NumPadEnter ||
+        this == Key.Spacebar
+
+internal class FocusPressFeedbackController(private val onSettled: () -> Unit = {}) {
+    private val progressAnimatable = Animatable(0f)
+    private var animationJob: Job? = null
+    private var isAnimating = false
+    private var releasePending = false
+    private var holdCompleted = false
+
+    var isPressed: Boolean = false
+        private set
+
+    val progress: Float
+        get() = progressAnimatable.value.coerceIn(0f, 1f)
+
+    val isActive: Boolean
+        get() = isPressed || isAnimating || progress > 0f
+
+    fun onPressStart(scope: CoroutineScope) {
+        isPressed = true
+        isAnimating = true
+        releasePending = false
+        holdCompleted = false
+        animationJob?.cancel()
+        animationJob = scope.launch {
+            progressAnimatable.animateTo(1f, ClickPressInAnimationSpec)
+            delay(ClickFeedbackHoldMs)
+            holdCompleted = true
+            if (releasePending && !isPressed) {
+                releasePending = false
+                animateRelease()
+            } else {
+                isAnimating = false
+            }
+        }
+    }
+
+    fun onPressRelease(scope: CoroutineScope, confirmed: Boolean) {
+        if (!isPressed) return
+        isPressed = false
+        if (!confirmed || holdCompleted || animationJob?.isActive != true) {
+            releasePending = false
+            if (!confirmed) {
+                holdCompleted = false
+            }
+            isAnimating = true
+            animationJob?.cancel()
+            animationJob = scope.launch { animateRelease() }
+        } else {
+            releasePending = true
+        }
+    }
+
+    fun onFocusLost(scope: CoroutineScope) {
+        isPressed = false
+        releasePending = false
+        holdCompleted = false
+        if (progressAnimatable.value > 0f || isAnimating || animationJob?.isActive == true) {
+            isAnimating = true
+            animationJob?.cancel()
+            animationJob = scope.launch {
+                progressAnimatable.animateTo(0f, FocusScaleAnimationSpec)
+                isAnimating = false
+                onSettled()
+            }
+        }
+    }
+
+    fun cancel() {
+        isPressed = false
+        isAnimating = false
+        releasePending = false
+        holdCompleted = false
+        animationJob?.cancel()
+        animationJob = null
+    }
+
+    private suspend fun animateRelease() {
+        isAnimating = true
+        progressAnimatable.animateTo(0f, ClickReleaseAnimationSpec)
+        isAnimating = false
+        onSettled()
+    }
+}
+
 internal fun DrawScope.drawFocusHighlight(
     shape: Shape,
     strokeWidth: Dp,
     borderColor: Color,
     alpha: Float,
     pulse: Float = 1f,
+    pressProgress: Float = 0f,
     cache: FocusHighlightCache? = null,
 ) {
     val clampedAlpha = alpha.coerceIn(0f, 1f)
     if (clampedAlpha <= 0f || size.width <= 0f || size.height <= 0f) return
 
+    val visuals = resolveFocusHighlightVisuals(pulse = pulse, pressProgress = pressProgress)
     val fillOutline =
         cache?.getOrCreateFillOutline(shape, size, layoutDirection, this)
             ?: shape.createOutline(size, layoutDirection, this)
     val sheenBrush =
-        cache?.getOrCreateSheenBrush(clampedAlpha)
+        cache?.getOrCreateSheenBrush(
+            alpha = clampedAlpha,
+            topAlpha = visuals.sheenTopAlpha,
+            bottomAlpha = visuals.sheenBottomAlpha,
+        )
             ?: Brush.verticalGradient(
                 colors =
                     listOf(
-                        Color.White.copy(alpha = FocusSheenTopAlpha * clampedAlpha),
-                        Color.White.copy(alpha = FocusSheenBottomAlpha * clampedAlpha),
+                        Color.White.copy(alpha = visuals.sheenTopAlpha * clampedAlpha),
+                        Color.White.copy(alpha = visuals.sheenBottomAlpha * clampedAlpha),
                     ),
             )
     drawOutline(outline = fillOutline, brush = sheenBrush)
@@ -370,7 +568,6 @@ internal fun DrawScope.drawFocusHighlight(
     val haloPx = DefaultFocusHaloExtra.toPx()
     if (strokePx <= 0f) return
 
-    val pulseVisuals = resolveFocusPulseVisuals(pulse)
     val insetPx = strokePx / 2f
     inset(insetPx, insetPx) {
         if (size.width <= 0f || size.height <= 0f) return@inset
@@ -392,12 +589,12 @@ internal fun DrawScope.drawFocusHighlight(
             color = DefaultFocusHaloColor.copy(alpha = DefaultFocusHaloColor.alpha * clampedAlpha),
             style = haloStroke,
         )
-        if (pulseVisuals.glowAlpha > 0f) {
+        if (visuals.glowAlpha > 0f) {
             drawOutline(
                 outline = strokeOutline,
                 color =
                     borderColor.copy(
-                        alpha = borderColor.alpha * pulseVisuals.glowAlpha * clampedAlpha,
+                        alpha = borderColor.alpha * visuals.glowAlpha * clampedAlpha,
                     ),
                 style = haloStroke,
             )
@@ -406,7 +603,7 @@ internal fun DrawScope.drawFocusHighlight(
             outline = strokeOutline,
             color =
                 borderColor.copy(
-                    alpha = borderColor.alpha * pulseVisuals.borderAlpha * clampedAlpha,
+                    alpha = borderColor.alpha * visuals.borderAlpha * clampedAlpha,
                 ),
             style = borderStroke,
         )
@@ -453,6 +650,7 @@ private class FocusScaleIndicationNode(
     private var focusProgress: Animatable<Float, AnimationVector1D>? = null
     private var animationJob: Job? = null
     private var pulseController: FocusOutlinePulseController? = null
+    private var pressController: FocusPressFeedbackController? = null
     private var highlightCache: FocusHighlightCache? = null
     private var removeSuppressionListener: (() -> Unit)? = null
 
@@ -468,6 +666,15 @@ private class FocusScaleIndicationNode(
             ?: FocusOutlinePulseController { if (isAttached) invalidateDraw() }
                 .also { pulseController = it }
 
+    private fun getOrCreatePressController(): FocusPressFeedbackController =
+        pressController
+            ?: FocusPressFeedbackController {
+                if (shouldRunPulse()) {
+                    getOrCreatePulseController().setActive(true)
+                }
+            }
+                .also { pressController = it }
+
     private fun getOrCreateHighlightCache(): FocusHighlightCache =
         highlightCache ?: FocusHighlightCache().also { highlightCache = it }
 
@@ -478,6 +685,7 @@ private class FocusScaleIndicationNode(
         isAttached &&
             isFocused &&
             (focusProgress?.value ?: 0f) >= 1f &&
+            pressController?.isActive != true &&
             !hasActiveFocusScaleAncestor() &&
             shouldShowFocusHighlight() &&
             !isPulseSuppressed()
@@ -504,10 +712,37 @@ private class FocusScaleIndicationNode(
     override fun onAttach() {
         coroutineScope.launch {
             val activeFocus = mutableSetOf<FocusInteraction.Focus>()
+            val activePresses = mutableSetOf<PressInteraction.Press>()
             interactionSource.interactions.collect { interaction ->
                 when (interaction) {
                     is FocusInteraction.Focus -> activeFocus.add(interaction)
                     is FocusInteraction.Unfocus -> activeFocus.remove(interaction.focus)
+                    is PressInteraction.Press -> {
+                        val wasPressed = activePresses.isNotEmpty()
+                        activePresses.add(interaction)
+                        if (
+                            !wasPressed &&
+                                isFocused &&
+                                !hasActiveFocusScaleAncestor() &&
+                                shouldShowFocusHighlight()
+                        ) {
+                            pulseController?.stop()
+                            getOrCreatePressController().onPressStart(coroutineScope)
+                            invalidateDraw()
+                        }
+                    }
+                    is PressInteraction.Release -> {
+                        if (activePresses.remove(interaction.press) && activePresses.isEmpty()) {
+                            pressController?.onPressRelease(coroutineScope, confirmed = true)
+                            invalidateDraw()
+                        }
+                    }
+                    is PressInteraction.Cancel -> {
+                        if (activePresses.remove(interaction.press) && activePresses.isEmpty()) {
+                            pressController?.onPressRelease(coroutineScope, confirmed = false)
+                            invalidateDraw()
+                        }
+                    }
                 }
                 val focused = activeFocus.isNotEmpty()
                 if (isFocused != focused) {
@@ -517,6 +752,8 @@ private class FocusScaleIndicationNode(
                     val target = if (focused && !hasExplicitScaleAncestor) 1f else 0f
                     if (target == 0f) {
                         pulseController?.stop()
+                        activePresses.clear()
+                        pressController?.onFocusLost(coroutineScope)
                     }
                     animateProgressTo(target)
                     invalidateDraw()
@@ -534,6 +771,8 @@ private class FocusScaleIndicationNode(
         animationJob = null
         pulseController?.stop()
         pulseController = null
+        pressController?.cancel()
+        pressController = null
         highlightCache = null
         isFocused = false
         focusProgress = null
@@ -560,8 +799,10 @@ private class FocusScaleIndicationNode(
             drawContent()
             return
         }
+        val pressProgress = pressController?.progress ?: 0f
+        val pressActive = pressController?.isActive == true
         val showHighlight = !hasActiveFocusScaleAncestor() && shouldShowFocusHighlight()
-        if (!showHighlight || isPulseSuppressed()) {
+        if (!showHighlight || isPulseSuppressed() || pressActive) {
             pulseController?.stop()
         } else if (isFocused && progress >= 1f) {
             getOrCreatePulseController().setActive(true)
@@ -574,7 +815,15 @@ private class FocusScaleIndicationNode(
         val widthDp = size.width.toDp().value
         val heightDp = size.height.toDp().value
         val targetScale = resolveFocusScale(widthDp, heightDp, focusedScale)
-        val currentScale = 1f + (targetScale - 1f) * progress
+        val pressedScale = resolvePressedScale(widthDp, heightDp, focusedScale)
+        val currentScale =
+            resolveFocusPressScale(
+                focusedScale = targetScale,
+                pressedScale = pressedScale,
+                focusProgress = progress,
+                pressProgress = pressProgress,
+            )
+        val effectivePress = pressProgress * progress
         val fallbackShape =
             if (
                 widthDp > 0f &&
@@ -599,6 +848,7 @@ private class FocusScaleIndicationNode(
                     borderColor = DefaultFocusBorderColor,
                     alpha = progress,
                     pulse = pulse,
+                    pressProgress = effectivePress,
                     cache = cache,
                 )
             }
@@ -610,6 +860,7 @@ private class FocusScaleIndicationNode(
                 borderColor = DefaultFocusBorderColor,
                 alpha = progress,
                 pulse = pulse,
+                pressProgress = effectivePress,
                 cache = cache,
             )
         }
@@ -687,6 +938,8 @@ private class FocusScaleNode(
     Modifier.Node(),
     CompositionLocalConsumerModifierNode,
     FocusEventModifierNode,
+    KeyInputModifierNode,
+    PointerInputModifierNode,
     LayoutModifierNode,
     DrawModifierNode,
     TraversableNode {
@@ -699,6 +952,9 @@ private class FocusScaleNode(
     private var focusProgress: Animatable<Float, AnimationVector1D>? = null
     private var animationJob: Job? = null
     private var pulseController: FocusOutlinePulseController? = null
+    private var pressController: FocusPressFeedbackController? = null
+    private var activePressedKeys: MutableSet<Key>? = null
+    private var activePointerId: PointerId? = null
     private var highlightCache: FocusHighlightCache? = null
     private var removeSuppressionListener: (() -> Unit)? = null
 
@@ -710,6 +966,15 @@ private class FocusScaleNode(
             ?: FocusOutlinePulseController { if (isAttached) invalidateDraw() }
                 .also { pulseController = it }
 
+    private fun getOrCreatePressController(): FocusPressFeedbackController =
+        pressController
+            ?: FocusPressFeedbackController {
+                if (shouldRunPulse()) {
+                    getOrCreatePulseController().setActive(true)
+                }
+            }
+                .also { pressController = it }
+
     private fun getOrCreateHighlightCache(): FocusHighlightCache =
         highlightCache ?: FocusHighlightCache().also { highlightCache = it }
 
@@ -720,8 +985,114 @@ private class FocusScaleNode(
         isAttached &&
             isFocused &&
             (focusProgress?.value ?: 0f) >= 1f &&
+            pressController?.isActive != true &&
             shouldShowFocusHighlight() &&
             !isPulseSuppressed()
+
+    private fun startPressFeedback() {
+        if (!isAttached) return
+        pulseController?.stop()
+        getOrCreatePressController().onPressStart(coroutineScope)
+        invalidateDraw()
+    }
+
+    private fun releasePressFeedback(confirmed: Boolean) {
+        if (!isAttached) return
+        pressController?.onPressRelease(coroutineScope, confirmed = confirmed)
+        invalidateDraw()
+    }
+
+    override fun onPreKeyEvent(event: KeyEvent): Boolean {
+        if (!event.key.isClickKey()) return false
+        when (event.type) {
+            KeyEventType.KeyDown -> {
+                if (
+                    !isFocused ||
+                        !shouldShowFocusHighlight() ||
+                        event.nativeKeyEvent.repeatCount != 0
+                ) {
+                    return false
+                }
+                val keys = activePressedKeys ?: mutableSetOf<Key>().also { activePressedKeys = it }
+                val wasPressed = keys.isNotEmpty() || activePointerId != null
+                if (keys.add(event.key) && !wasPressed) {
+                    startPressFeedback()
+                }
+            }
+            KeyEventType.KeyUp -> {
+                if (
+                    activePressedKeys?.remove(event.key) == true &&
+                        activePressedKeys.isNullOrEmpty() &&
+                        activePointerId == null
+                ) {
+                    val confirmed =
+                        isFocused && shouldShowFocusHighlight() && !event.nativeKeyEvent.isCanceled
+                    releasePressFeedback(confirmed = confirmed)
+                }
+            }
+        }
+        return false
+    }
+
+    override fun onKeyEvent(event: KeyEvent): Boolean = false
+
+    override fun onPointerEvent(
+        pointerEvent: PointerEvent,
+        pass: PointerEventPass,
+        bounds: IntSize,
+    ) {
+        if (pass != PointerEventPass.Final) return
+        when (pointerEvent.type) {
+            PointerEventType.Press -> {
+                if (activePointerId == null && isFocused && shouldShowFocusHighlight()) {
+                    val downChange =
+                        pointerEvent.changes.firstOrNull { it.changedToDownIgnoreConsumed() }
+                            ?: return
+                    activePointerId = downChange.id
+                    if (activePressedKeys.isNullOrEmpty()) {
+                        startPressFeedback()
+                    }
+                }
+            }
+            PointerEventType.Move -> {
+                val pointerId = activePointerId ?: return
+                val change = pointerEvent.changes.firstOrNull { it.id == pointerId }
+                val insideBounds =
+                    change != null &&
+                        change.position.x in 0f..bounds.width.toFloat() &&
+                        change.position.y in 0f..bounds.height.toFloat()
+                if (change == null || !change.pressed || change.isConsumed || !insideBounds) {
+                    activePointerId = null
+                    if (activePressedKeys.isNullOrEmpty()) {
+                        releasePressFeedback(confirmed = false)
+                    }
+                }
+            }
+            PointerEventType.Release -> {
+                val pointerId = activePointerId ?: return
+                val change = pointerEvent.changes.firstOrNull { it.id == pointerId }
+                if (change == null || change.changedToUpIgnoreConsumed() || !change.pressed) {
+                    activePointerId = null
+                    val insideBounds =
+                        change != null &&
+                            change.position.x in 0f..bounds.width.toFloat() &&
+                            change.position.y in 0f..bounds.height.toFloat()
+                    if (activePressedKeys.isNullOrEmpty()) {
+                        releasePressFeedback(confirmed = insideBounds)
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onCancelPointerInput() {
+        if (activePointerId != null) {
+            activePointerId = null
+            if (activePressedKeys.isNullOrEmpty()) {
+                releasePressFeedback(confirmed = false)
+            }
+        }
+    }
 
     private fun syncSuppressionListener(active: Boolean) {
         if (!active) {
@@ -751,6 +1122,11 @@ private class FocusScaleNode(
             }
             if (!focused) {
                 pulseController?.stop()
+                activePressedKeys?.clear()
+                activePointerId = null
+                if (isAttached) {
+                    pressController?.onFocusLost(coroutineScope)
+                }
             }
             invalidatePlacement()
             invalidateDraw()
@@ -780,6 +1156,11 @@ private class FocusScaleNode(
         animationJob = null
         pulseController?.stop()
         pulseController = null
+        activePressedKeys?.clear()
+        activePressedKeys = null
+        activePointerId = null
+        pressController?.cancel()
+        pressController = null
         highlightCache = null
         isFocused = false
         focusProgress = null
@@ -804,8 +1185,10 @@ private class FocusScaleNode(
             drawContent()
             return
         }
+        val pressProgress = pressController?.progress ?: 0f
+        val pressActive = pressController?.isActive == true
         val showHighlight = shouldShowFocusHighlight()
-        if (!showHighlight || isPulseSuppressed()) {
+        if (!showHighlight || isPulseSuppressed() || pressActive) {
             pulseController?.stop()
         } else if (isFocused && progress >= 1f) {
             getOrCreatePulseController().setActive(true)
@@ -818,7 +1201,15 @@ private class FocusScaleNode(
         val widthDp = size.width.toDp().value
         val heightDp = size.height.toDp().value
         val targetScale = resolveFocusScale(widthDp, heightDp, focusedScale)
-        val currentScale = 1f + (targetScale - 1f) * progress
+        val pressedScale = resolvePressedScale(widthDp, heightDp, focusedScale)
+        val currentScale =
+            resolveFocusPressScale(
+                focusedScale = targetScale,
+                pressedScale = pressedScale,
+                focusProgress = progress,
+                pressProgress = pressProgress,
+            )
+        val effectivePress = pressProgress * progress
         val borderColor = if (color == Color.Unspecified) DefaultFocusBorderColor else color
         val cache = getOrCreateHighlightCache()
         val pulse = pulseController?.pulse ?: 1f
@@ -832,6 +1223,7 @@ private class FocusScaleNode(
                     borderColor = borderColor,
                     alpha = progress,
                     pulse = pulse,
+                    pressProgress = effectivePress,
                     cache = cache,
                 )
             }
@@ -843,6 +1235,7 @@ private class FocusScaleNode(
                 borderColor = borderColor,
                 alpha = progress,
                 pulse = pulse,
+                pressProgress = effectivePress,
                 cache = cache,
             )
         }

@@ -26,16 +26,19 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -46,7 +49,9 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.makd.afinity.ui.components.CardRow
@@ -914,5 +919,787 @@ class FocusIndicationRobolectricTest {
         } finally {
             ShadowChoreographer.setPaused(false)
         }
+    }
+
+    @Test
+    fun `resolvePressedScale adapts to small buttons, medium cards, wide controls, and explicit opt-outs`() {
+        assertEquals(0.98f, resolvePressedScale(widthDp = 48f, heightDp = 48f), 0.001f)
+        assertEquals(0.98f, resolvePressedScale(widthDp = 64f, heightDp = 64f), 0.001f)
+        assertEquals(0.96f, resolvePressedScale(widthDp = 140f, heightDp = 210f), 0.001f)
+        assertEquals(0.97f, resolvePressedScale(widthDp = 320f, heightDp = 56f), 0.001f)
+        assertEquals(
+            0.96f,
+            resolvePressedScale(widthDp = 140f, heightDp = 210f, explicitScale = 1.09f),
+            0.001f,
+        )
+        assertEquals(
+            1f,
+            resolvePressedScale(widthDp = 320f, heightDp = 56f, explicitScale = 1.0f),
+            0.001f,
+        )
+    }
+
+    @Test
+    fun `resolveFocusPressScale interpolates focus, inward press shrink, and focus loss cleanly`() {
+        assertEquals(
+            1f,
+            resolveFocusPressScale(
+                focusedScale = 1.06f,
+                pressedScale = 0.96f,
+                focusProgress = 0f,
+                pressProgress = 0f,
+            ),
+            0.001f,
+        )
+        assertEquals(
+            1f,
+            resolveFocusPressScale(
+                focusedScale = 1.06f,
+                pressedScale = 0.96f,
+                focusProgress = 0f,
+                pressProgress = 1f,
+            ),
+            0.001f,
+        )
+        assertEquals(
+            1.06f,
+            resolveFocusPressScale(
+                focusedScale = 1.06f,
+                pressedScale = 0.96f,
+                focusProgress = 1f,
+                pressProgress = 0f,
+            ),
+            0.001f,
+        )
+        assertEquals(
+            0.96f,
+            resolveFocusPressScale(
+                focusedScale = 1.06f,
+                pressedScale = 0.96f,
+                focusProgress = 1f,
+                pressProgress = 1f,
+            ),
+            0.001f,
+        )
+        assertEquals(
+            1.01f,
+            resolveFocusPressScale(
+                focusedScale = 1.06f,
+                pressedScale = 0.96f,
+                focusProgress = 1f,
+                pressProgress = 0.5f,
+            ),
+            0.001f,
+        )
+    }
+
+    @Test
+    fun `resolveFocusHighlightVisuals preserves idle pulse at zero press and boosts sheen, border, and glow on press`() {
+        val idleTrough = resolveFocusHighlightVisuals(pulse = 0f, pressProgress = 0f)
+        assertEquals(0.14f, idleTrough.sheenTopAlpha, 0.001f)
+        assertEquals(0.04f, idleTrough.sheenBottomAlpha, 0.001f)
+        assertEquals(0.55f, idleTrough.borderAlpha, 0.001f)
+        assertEquals(0f, idleTrough.glowAlpha, 0.001f)
+
+        val pressedFromTrough = resolveFocusHighlightVisuals(pulse = 0f, pressProgress = 1f)
+        assertEquals(0.36f, pressedFromTrough.sheenTopAlpha, 0.001f)
+        assertEquals(0.22f, pressedFromTrough.sheenBottomAlpha, 0.001f)
+        assertEquals(1f, pressedFromTrough.borderAlpha, 0.001f)
+        assertEquals(0.72f, pressedFromTrough.glowAlpha, 0.001f)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `FocusHighlightCache updates sheen brush on pressProgress change while reusing outlines and strokes`() {
+        lateinit var hostView: View
+        var pressProgressState by mutableStateOf(0f)
+        val cache = FocusHighlightCache()
+
+        composeTestRule.setContent {
+            AFinityTheme(darkTheme = true, dynamicColor = false) {
+                hostView = LocalView.current
+                Box(modifier = Modifier.fillMaxSize().background(Color.Black).padding(16.dp)) {
+                    Box(
+                        modifier =
+                            Modifier.size(100.dp).background(Color.Black).drawWithContent {
+                                drawContent()
+                                drawFocusHighlight(
+                                    shape = RoundedCornerShape(12.dp),
+                                    strokeWidth = 3.dp,
+                                    borderColor = Color.White,
+                                    alpha = 1f,
+                                    pulse = 1f,
+                                    pressProgress = pressProgressState,
+                                    cache = cache,
+                                )
+                            },
+                    )
+                }
+            }
+        }
+
+        fun renderOnce() {
+            composeTestRule.waitForIdle()
+            composeTestRule.runOnIdle {
+                val bitmap =
+                    Bitmap.createBitmap(
+                        hostView.width.coerceAtLeast(1),
+                        hostView.height.coerceAtLeast(1),
+                        Bitmap.Config.ARGB_8888,
+                    )
+                try {
+                    hostView.draw(Canvas(bitmap))
+                } finally {
+                    bitmap.recycle()
+                }
+            }
+        }
+
+        renderOnce()
+        val fillOutline1 = cache.cachedFillOutline
+        val strokeOutline1 = cache.cachedStrokeOutline
+        val sheenBrush1 = cache.cachedSheenBrush
+        val haloStroke1 = cache.cachedHaloStroke
+        val borderStroke1 = cache.cachedBorderStroke
+        assertNotNull(sheenBrush1)
+
+        pressProgressState = 1f
+        renderOnce()
+        assertSame(fillOutline1, cache.cachedFillOutline)
+        assertSame(strokeOutline1, cache.cachedStrokeOutline)
+        assertNotSame(sheenBrush1, cache.cachedSheenBrush)
+        assertSame(haloStroke1, cache.cachedHaloStroke)
+        assertSame(borderStroke1, cache.cachedBorderStroke)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `clicking focused TV focusOutline card shrinks inward, flashes highlight, and rebounds to focused scale`() {
+        lateinit var hostView: View
+        var cardBounds: Rect? = null
+        var outsideInsetPx = 0
+        var insideInsetPx = 0
+        var clicks = 0
+
+        composeTestRule.setContent {
+            AFinityTheme(darkTheme = true, dynamicColor = false) {
+                hostView = LocalView.current
+                val density = LocalDensity.current
+                outsideInsetPx = with(density) { 1.5.dp.toPx().roundToInt() }
+                insideInsetPx = with(density) { 3.dp.toPx().roundToInt() }
+                val inputModeManager = LocalInputModeManager.current
+                LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
+
+                CompositionLocalProvider(LocalIsTelevision provides true) {
+                    Box(modifier = Modifier.fillMaxSize().background(Color.Black).padding(32.dp)) {
+                        Box(
+                            modifier =
+                                Modifier.size(100.dp)
+                                    .testTag("tv_click_outline_card")
+                                    .onGloballyPositioned { cardBounds = it.boundsInRoot() }
+                                    .background(Color.Black)
+                                    .focusOutline(RoundedCornerShape(12.dp))
+                                    .clickable { clicks++ },
+                        )
+                    }
+                }
+            }
+        }
+
+        fun drawHostAndSample(x: Int, y: Int): Int {
+            val bitmap =
+                Bitmap.createBitmap(
+                    hostView.width.coerceAtLeast(1),
+                    hostView.height.coerceAtLeast(1),
+                    Bitmap.Config.ARGB_8888,
+                )
+            return try {
+                hostView.draw(Canvas(bitmap))
+                bitmap.getPixel(x.coerceIn(0, bitmap.width - 1), y.coerceIn(0, bitmap.height - 1))
+            } finally {
+                bitmap.recycle()
+            }
+        }
+
+        composeTestRule
+            .onNodeWithTag("tv_click_outline_card")
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        composeTestRule.onNodeWithTag("tv_click_outline_card").assertIsFocused()
+        composeTestRule.mainClock.advanceTimeBy(500)
+        composeTestRule.waitForIdle()
+
+        val bounds = requireNotNull(cardBounds)
+        val centerX = bounds.center.x.roundToInt()
+        val centerY = bounds.center.y.roundToInt()
+        val outsideTopY = (bounds.top - outsideInsetPx).roundToInt().coerceAtLeast(0)
+        val shrunkTopBorderY = (bounds.top + insideInsetPx).roundToInt()
+
+        val focusedOutsideRed = android.graphics.Color.red(drawHostAndSample(centerX, outsideTopY))
+        val idleFocusedCenterRed = android.graphics.Color.red(drawHostAndSample(centerX, centerY))
+        assertTrue(
+            "Expected expanded focused border outside resting bounds, got red=$focusedOutsideRed",
+            focusedOutsideRed > 100,
+        )
+        assertTrue(
+            "Expected subtle idle focus sheen < 45, got $idleFocusedCenterRed",
+            idleFocusedCenterRed in 1..44,
+        )
+
+        composeTestRule.mainClock.autoAdvance = false
+        try {
+            composeTestRule.onNodeWithTag("tv_click_outline_card").performKeyInput {
+                keyDown(Key.DirectionCenter)
+            }
+            composeTestRule.mainClock.advanceTimeBy(30)
+            composeTestRule.onNodeWithTag("tv_click_outline_card").performKeyInput {
+                keyUp(Key.DirectionCenter)
+            }
+            composeTestRule.mainClock.advanceTimeBy(80)
+
+            assertEquals(1, clicks)
+            val pressedOutsideRed =
+                android.graphics.Color.red(drawHostAndSample(centerX, outsideTopY))
+            val pressedInnerBorderRed =
+                android.graphics.Color.red(drawHostAndSample(centerX, shrunkTopBorderY))
+            val pressedCenterRed = android.graphics.Color.red(drawHostAndSample(centerX, centerY))
+
+            assertEquals(
+                "Expected outside top pixel to return to black while card is shrunk below 1.0x",
+                0,
+                pressedOutsideRed,
+            )
+            assertTrue(
+                "Expected bright inner border while shrunk, got $pressedInnerBorderRed",
+                pressedInnerBorderRed > 180,
+            )
+            assertTrue(
+                "Expected intensified click sheen (pressed=$pressedCenterRed vs idle=$idleFocusedCenterRed)",
+                pressedCenterRed > idleFocusedCenterRed + 25,
+            )
+        } finally {
+            composeTestRule.mainClock.autoAdvance = true
+        }
+
+        composeTestRule.mainClock.advanceTimeBy(600)
+        composeTestRule.waitForIdle()
+        val reboundedOutsideRed =
+            android.graphics.Color.red(drawHostAndSample(centerX, outsideTopY))
+        val reboundedCenterRed = android.graphics.Color.red(drawHostAndSample(centerX, centerY))
+        assertTrue(
+            "Expected expanded focused border to rebound after click, got red=$reboundedOutsideRed",
+            reboundedOutsideRed > 100,
+        )
+        assertTrue(
+            "Expected center sheen to return to subtle idle focus level, got $reboundedCenterRed",
+            reboundedCenterRed < 45,
+        )
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `clicking focused TV FocusScaleIndication item shrinks inward, flashes highlight, and rebounds`() {
+        lateinit var hostView: View
+        var itemBounds: Rect? = null
+        var outsideInsetPx = 0
+        var insideInsetPx = 0
+        var clicks = 0
+
+        composeTestRule.setContent {
+            AFinityTheme(darkTheme = true, dynamicColor = false) {
+                hostView = LocalView.current
+                val density = LocalDensity.current
+                outsideInsetPx = with(density) { 1.5.dp.toPx().roundToInt() }
+                insideInsetPx = with(density) { 3.dp.toPx().roundToInt() }
+                val inputModeManager = LocalInputModeManager.current
+                LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
+
+                CompositionLocalProvider(LocalIsTelevision provides true) {
+                    Box(modifier = Modifier.fillMaxSize().background(Color.Black).padding(32.dp)) {
+                        Box(
+                            modifier =
+                                Modifier.size(100.dp)
+                                    .testTag("tv_click_indication_item")
+                                    .onGloballyPositioned { itemBounds = it.boundsInRoot() }
+                                    .background(Color.Black)
+                                    .clickable { clicks++ },
+                        )
+                    }
+                }
+            }
+        }
+
+        fun drawHostAndSample(x: Int, y: Int): Int {
+            val bitmap =
+                Bitmap.createBitmap(
+                    hostView.width.coerceAtLeast(1),
+                    hostView.height.coerceAtLeast(1),
+                    Bitmap.Config.ARGB_8888,
+                )
+            return try {
+                hostView.draw(Canvas(bitmap))
+                bitmap.getPixel(x.coerceIn(0, bitmap.width - 1), y.coerceIn(0, bitmap.height - 1))
+            } finally {
+                bitmap.recycle()
+            }
+        }
+
+        composeTestRule
+            .onNodeWithTag("tv_click_indication_item")
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        composeTestRule.onNodeWithTag("tv_click_indication_item").assertIsFocused()
+        composeTestRule.mainClock.advanceTimeBy(500)
+        composeTestRule.waitForIdle()
+
+        val bounds = requireNotNull(itemBounds)
+        val centerX = bounds.center.x.roundToInt()
+        val centerY = bounds.center.y.roundToInt()
+        val outsideTopY = (bounds.top - outsideInsetPx).roundToInt().coerceAtLeast(0)
+        val shrunkTopBorderY = (bounds.top + insideInsetPx).roundToInt()
+
+        val focusedOutsideRed = android.graphics.Color.red(drawHostAndSample(centerX, outsideTopY))
+        val idleFocusedCenterRed = android.graphics.Color.red(drawHostAndSample(centerX, centerY))
+        assertTrue(
+            "Expected expanded focused border, got red=$focusedOutsideRed",
+            focusedOutsideRed > 100,
+        )
+
+        composeTestRule.mainClock.autoAdvance = false
+        try {
+            composeTestRule.onNodeWithTag("tv_click_indication_item").performKeyInput {
+                keyDown(Key.DirectionCenter)
+            }
+            composeTestRule.mainClock.advanceTimeBy(30)
+            composeTestRule.onNodeWithTag("tv_click_indication_item").performKeyInput {
+                keyUp(Key.DirectionCenter)
+            }
+            composeTestRule.mainClock.advanceTimeBy(80)
+
+            assertEquals(1, clicks)
+            assertEquals(0, android.graphics.Color.red(drawHostAndSample(centerX, outsideTopY)))
+            assertTrue(
+                android.graphics.Color.red(drawHostAndSample(centerX, shrunkTopBorderY)) > 180,
+            )
+            val pressedCenterRed = android.graphics.Color.red(drawHostAndSample(centerX, centerY))
+            assertTrue(
+                "Expected intensified click sheen (pressed=$pressedCenterRed vs idle=$idleFocusedCenterRed)",
+                pressedCenterRed > idleFocusedCenterRed + 25,
+            )
+        } finally {
+            composeTestRule.mainClock.autoAdvance = true
+        }
+
+        composeTestRule.mainClock.advanceTimeBy(600)
+        composeTestRule.waitForIdle()
+        assertTrue(
+            android.graphics.Color.red(drawHostAndSample(centerX, outsideTopY)) > 100,
+        )
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `stale keyUp without keyDown does not shrink card and non-TV touch mode stays suppressed`() {
+        lateinit var hostView: View
+        lateinit var inputModeManager: InputModeManager
+        var isTv by mutableStateOf(true)
+        var cardBounds: Rect? = null
+        var outsideInsetPx = 0
+
+        composeTestRule.setContent {
+            AFinityTheme(darkTheme = true, dynamicColor = false) {
+                hostView = LocalView.current
+                inputModeManager = LocalInputModeManager.current
+                outsideInsetPx = with(LocalDensity.current) { 1.5.dp.toPx().roundToInt() }
+
+                CompositionLocalProvider(LocalIsTelevision provides isTv) {
+                    Box(modifier = Modifier.fillMaxSize().background(Color.Black).padding(32.dp)) {
+                        Box(
+                            modifier =
+                                Modifier.size(100.dp)
+                                    .testTag("tv_stale_key_card")
+                                    .onGloballyPositioned { cardBounds = it.boundsInRoot() }
+                                    .background(Color.Black)
+                                    .focusProperties { canFocus = true }
+                                    .focusOutline(RoundedCornerShape(12.dp))
+                                    .clickable(onClick = {}),
+                        )
+                    }
+                }
+            }
+        }
+
+        fun drawHostAndSample(x: Int, y: Int): Int {
+            val bitmap =
+                Bitmap.createBitmap(
+                    hostView.width.coerceAtLeast(1),
+                    hostView.height.coerceAtLeast(1),
+                    Bitmap.Config.ARGB_8888,
+                )
+            return try {
+                hostView.draw(Canvas(bitmap))
+                bitmap.getPixel(x.coerceIn(0, bitmap.width - 1), y.coerceIn(0, bitmap.height - 1))
+            } finally {
+                bitmap.recycle()
+            }
+        }
+
+        composeTestRule
+            .onNodeWithTag("tv_stale_key_card")
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        composeTestRule.onNodeWithTag("tv_stale_key_card").assertIsFocused()
+        composeTestRule.mainClock.advanceTimeBy(500)
+        composeTestRule.waitForIdle()
+
+        val bounds = requireNotNull(cardBounds)
+        val centerX = bounds.center.x.roundToInt()
+        val centerY = bounds.center.y.roundToInt()
+        val outsideTopY = (bounds.top - outsideInsetPx).roundToInt().coerceAtLeast(0)
+
+        composeTestRule.mainClock.autoAdvance = false
+        try {
+            composeTestRule.runOnIdle {
+                hostView.dispatchKeyEvent(
+                    android.view.KeyEvent(
+                        android.view.KeyEvent.ACTION_UP,
+                        android.view.KeyEvent.KEYCODE_DPAD_CENTER,
+                    ),
+                )
+            }
+            composeTestRule.mainClock.advanceTimeBy(80)
+            assertTrue(android.graphics.Color.red(drawHostAndSample(centerX, outsideTopY)) > 100)
+            assertTrue(android.graphics.Color.red(drawHostAndSample(centerX, centerY)) < 45)
+        } finally {
+            composeTestRule.mainClock.autoAdvance = true
+        }
+
+        isTv = false
+        composeTestRule.waitForIdle()
+        assertEquals(InputMode.Touch, inputModeManager.inputMode)
+        composeTestRule.mainClock.autoAdvance = false
+        try {
+            composeTestRule.onNodeWithTag("tv_stale_key_card").performKeyInput {
+                keyDown(Key.DirectionCenter)
+            }
+            composeTestRule.mainClock.advanceTimeBy(80)
+            assertEquals(0, android.graphics.Color.red(drawHostAndSample(centerX, outsideTopY)))
+            assertEquals(0, android.graphics.Color.red(drawHostAndSample(centerX, centerY)))
+            composeTestRule.onNodeWithTag("tv_stale_key_card").performKeyInput {
+                keyUp(Key.DirectionCenter)
+            }
+        } finally {
+            composeTestRule.mainClock.autoAdvance = true
+        }
+    }
+
+    @Test
+    fun `FocusPressFeedbackController holds confirmed clicks, skips hold on cancel, supports long press, and clears isActive before onSettled`() {
+        lateinit var scope: kotlinx.coroutines.CoroutineScope
+        var settledCount = 0
+        var activeDuringSettle = true
+        lateinit var controller: FocusPressFeedbackController
+        controller = FocusPressFeedbackController {
+            settledCount++
+            activeDuringSettle = controller.isActive
+        }
+
+        composeTestRule.setContent { scope = rememberCoroutineScope() }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.mainClock.autoAdvance = false
+        try {
+            // 1. Quick confirmed release holds through ClickFeedbackHoldMs before rebounding.
+            controller.onPressStart(scope)
+            composeTestRule.mainClock.advanceTimeBy(30)
+            assertTrue(controller.isPressed)
+            assertTrue(controller.isActive)
+
+            controller.onPressRelease(scope, confirmed = true)
+            assertFalse(controller.isPressed)
+            composeTestRule.mainClock.advanceTimeBy(60)
+            assertEquals(1f, controller.progress, 0.01f)
+            assertTrue(controller.isActive)
+            assertEquals(0, settledCount)
+
+            composeTestRule.mainClock.advanceTimeBy(500)
+            assertEquals(0f, controller.progress, 0.001f)
+            assertFalse(controller.isActive)
+            assertEquals(1, settledCount)
+            assertFalse(activeDuringSettle)
+
+            // 2. Unconfirmed release skips hold and starts rebounding immediately.
+            activeDuringSettle = true
+            controller.onPressStart(scope)
+            composeTestRule.mainClock.advanceTimeBy(ClickPressInDurationMs + 10L)
+            assertEquals(1f, controller.progress, 0.01f)
+            controller.onPressRelease(scope, confirmed = false)
+            composeTestRule.mainClock.advanceTimeBy(60)
+            assertTrue(
+                "Expected immediate release on unconfirmed cancel, progress=${controller.progress}",
+                controller.progress < 0.99f,
+            )
+
+            composeTestRule.mainClock.advanceTimeBy(500)
+            assertEquals(0f, controller.progress, 0.001f)
+            assertFalse(controller.isActive)
+            assertEquals(2, settledCount)
+            assertFalse(activeDuringSettle)
+
+            // 3. Long press held past ClickFeedbackHoldMs stays pressed until released.
+            activeDuringSettle = true
+            controller.onPressStart(scope)
+            composeTestRule.mainClock.advanceTimeBy(
+                ClickPressInDurationMs + ClickFeedbackHoldMs + 100L,
+            )
+            assertTrue(controller.isPressed)
+            assertEquals(1f, controller.progress, 0.01f)
+            assertEquals(2, settledCount)
+
+            controller.onPressRelease(scope, confirmed = true)
+            composeTestRule.mainClock.advanceTimeBy(500)
+            assertEquals(0f, controller.progress, 0.001f)
+            assertFalse(controller.isActive)
+            assertEquals(3, settledCount)
+            assertFalse(activeDuringSettle)
+
+            // 4. Focus loss clears pressed state and settles cleanly.
+            activeDuringSettle = true
+            controller.onPressStart(scope)
+            composeTestRule.mainClock.advanceTimeBy(50)
+            assertTrue(controller.progress > 0f)
+            controller.onFocusLost(scope)
+            assertFalse(controller.isPressed)
+            composeTestRule.mainClock.advanceTimeBy(500)
+            assertEquals(0f, controller.progress, 0.001f)
+            assertFalse(controller.isActive)
+            assertEquals(4, settledCount)
+            assertFalse(activeDuringSettle)
+        } finally {
+            composeTestRule.mainClock.autoAdvance = true
+        }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `FocusScaleNode pointer press handles release inside bounds and cancels when dragged out`() {
+        lateinit var hostView: View
+        var cardBounds: Rect? = null
+        var outsideInsetPx = 0
+        var clicks = 0
+
+        composeTestRule.setContent {
+            AFinityTheme(darkTheme = true, dynamicColor = false) {
+                hostView = LocalView.current
+                outsideInsetPx = with(LocalDensity.current) { 1.5.dp.toPx().roundToInt() }
+                val inputModeManager = LocalInputModeManager.current
+                LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
+
+                CompositionLocalProvider(LocalIsTelevision provides true) {
+                    Box(modifier = Modifier.fillMaxSize().background(Color.Black).padding(32.dp)) {
+                        Box(
+                            modifier =
+                                Modifier.size(100.dp)
+                                    .testTag("tv_pointer_card")
+                                    .onGloballyPositioned { cardBounds = it.boundsInRoot() }
+                                    .background(Color.Black)
+                                    .focusOutline(RoundedCornerShape(12.dp))
+                                    .clickable { clicks++ },
+                        )
+                    }
+                }
+            }
+        }
+
+        fun drawHostAndSample(x: Int, y: Int): Int {
+            val bitmap =
+                Bitmap.createBitmap(
+                    hostView.width.coerceAtLeast(1),
+                    hostView.height.coerceAtLeast(1),
+                    Bitmap.Config.ARGB_8888,
+                )
+            return try {
+                hostView.draw(Canvas(bitmap))
+                bitmap.getPixel(x.coerceIn(0, bitmap.width - 1), y.coerceIn(0, bitmap.height - 1))
+            } finally {
+                bitmap.recycle()
+            }
+        }
+
+        composeTestRule
+            .onNodeWithTag("tv_pointer_card")
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        composeTestRule.onNodeWithTag("tv_pointer_card").assertIsFocused()
+        composeTestRule.mainClock.advanceTimeBy(500)
+        composeTestRule.waitForIdle()
+
+        val bounds = requireNotNull(cardBounds)
+        val centerX = bounds.center.x.roundToInt()
+        val centerY = bounds.center.y.roundToInt()
+        val outsideTopY = (bounds.top - outsideInsetPx).roundToInt().coerceAtLeast(0)
+        val idleFocusedCenterRed = android.graphics.Color.red(drawHostAndSample(centerX, centerY))
+
+        composeTestRule.mainClock.autoAdvance = false
+        try {
+            // Dragging outside bounds cancels press without invoking click.
+            composeTestRule.onNodeWithTag("tv_pointer_card").performTouchInput { down(center) }
+            composeTestRule.mainClock.advanceTimeBy(80)
+            assertEquals(0, android.graphics.Color.red(drawHostAndSample(centerX, outsideTopY)))
+            assertTrue(
+                android.graphics.Color.red(drawHostAndSample(centerX, centerY)) >
+                    idleFocusedCenterRed + 25,
+            )
+
+            composeTestRule.onNodeWithTag("tv_pointer_card").performTouchInput {
+                moveBy(Offset(300f, 0f))
+                up()
+            }
+            composeTestRule.mainClock.advanceTimeBy(500)
+            assertEquals(0, clicks)
+            assertTrue(android.graphics.Color.red(drawHostAndSample(centerX, outsideTopY)) > 100)
+
+            // Quick pointer press and release inside bounds holds confirmation feedback and fires
+            // click.
+            composeTestRule.onNodeWithTag("tv_pointer_card").performTouchInput { down(center) }
+            composeTestRule.mainClock.advanceTimeBy(30)
+            composeTestRule.onNodeWithTag("tv_pointer_card").performTouchInput { up() }
+            composeTestRule.mainClock.advanceTimeBy(80)
+            assertEquals(1, clicks)
+            assertEquals(0, android.graphics.Color.red(drawHostAndSample(centerX, outsideTopY)))
+            assertTrue(
+                android.graphics.Color.red(drawHostAndSample(centerX, centerY)) >
+                    idleFocusedCenterRed + 25,
+            )
+
+            composeTestRule.mainClock.advanceTimeBy(600)
+            assertTrue(android.graphics.Color.red(drawHostAndSample(centerX, outsideTopY)) > 100)
+        } finally {
+            composeTestRule.mainClock.autoAdvance = true
+        }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `cancelled keyUp and mid-press highlight suppression clean up FocusScaleNode pressed state`() {
+        lateinit var hostView: View
+        var isTv by mutableStateOf(true)
+        var cardBounds: Rect? = null
+        var outsideInsetPx = 0
+
+        composeTestRule.setContent {
+            AFinityTheme(darkTheme = true, dynamicColor = false) {
+                hostView = LocalView.current
+                outsideInsetPx = with(LocalDensity.current) { 1.5.dp.toPx().roundToInt() }
+
+                CompositionLocalProvider(LocalIsTelevision provides isTv) {
+                    Box(modifier = Modifier.fillMaxSize().background(Color.Black).padding(32.dp)) {
+                        Box(
+                            modifier =
+                                Modifier.size(100.dp)
+                                    .testTag("tv_cancel_key_card")
+                                    .onGloballyPositioned { cardBounds = it.boundsInRoot() }
+                                    .background(Color.Black)
+                                    .focusProperties { canFocus = true }
+                                    .focusOutline(RoundedCornerShape(12.dp))
+                                    .clickable(onClick = {}),
+                        )
+                    }
+                }
+            }
+        }
+
+        fun drawHostAndSample(x: Int, y: Int): Int {
+            val bitmap =
+                Bitmap.createBitmap(
+                    hostView.width.coerceAtLeast(1),
+                    hostView.height.coerceAtLeast(1),
+                    Bitmap.Config.ARGB_8888,
+                )
+            return try {
+                hostView.draw(Canvas(bitmap))
+                bitmap.getPixel(x.coerceIn(0, bitmap.width - 1), y.coerceIn(0, bitmap.height - 1))
+            } finally {
+                bitmap.recycle()
+            }
+        }
+
+        composeTestRule
+            .onNodeWithTag("tv_cancel_key_card")
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        composeTestRule.onNodeWithTag("tv_cancel_key_card").assertIsFocused()
+        composeTestRule.mainClock.advanceTimeBy(500)
+        composeTestRule.waitForIdle()
+
+        val bounds = requireNotNull(cardBounds)
+        val centerX = bounds.center.x.roundToInt()
+        val centerY = bounds.center.y.roundToInt()
+        val outsideTopY = (bounds.top - outsideInsetPx).roundToInt().coerceAtLeast(0)
+        val idleFocusedCenterRed = android.graphics.Color.red(drawHostAndSample(centerX, centerY))
+
+        composeTestRule.mainClock.autoAdvance = false
+        try {
+            // 1. Cancelled keyUp skips hold and rebounds immediately.
+            composeTestRule.runOnIdle {
+                hostView.dispatchKeyEvent(
+                    android.view.KeyEvent(
+                        android.view.KeyEvent.ACTION_DOWN,
+                        android.view.KeyEvent.KEYCODE_DPAD_CENTER,
+                    ),
+                )
+            }
+            composeTestRule.mainClock.advanceTimeBy(80)
+            assertEquals(0, android.graphics.Color.red(drawHostAndSample(centerX, outsideTopY)))
+            assertTrue(
+                android.graphics.Color.red(drawHostAndSample(centerX, centerY)) >
+                    idleFocusedCenterRed + 25,
+            )
+
+            composeTestRule.runOnIdle {
+                hostView.dispatchKeyEvent(
+                    android.view.KeyEvent(
+                        0L,
+                        0L,
+                        android.view.KeyEvent.ACTION_UP,
+                        android.view.KeyEvent.KEYCODE_DPAD_CENTER,
+                        0,
+                        0,
+                        -1,
+                        0,
+                        android.view.KeyEvent.FLAG_CANCELED,
+                    ),
+                )
+            }
+            composeTestRule.mainClock.advanceTimeBy(500)
+            assertTrue(android.graphics.Color.red(drawHostAndSample(centerX, outsideTopY)) > 100)
+            assertTrue(android.graphics.Color.red(drawHostAndSample(centerX, centerY)) < 45)
+
+            // 2. Switching highlight visibility off mid-press still cleans up on keyUp.
+            composeTestRule.runOnIdle {
+                hostView.dispatchKeyEvent(
+                    android.view.KeyEvent(
+                        android.view.KeyEvent.ACTION_DOWN,
+                        android.view.KeyEvent.KEYCODE_DPAD_CENTER,
+                    ),
+                )
+            }
+            composeTestRule.mainClock.advanceTimeBy(80)
+            assertEquals(0, android.graphics.Color.red(drawHostAndSample(centerX, outsideTopY)))
+
+            Snapshot.withMutableSnapshot { isTv = false }
+            composeTestRule.mainClock.advanceTimeByFrame()
+            composeTestRule.runOnIdle {
+                hostView.dispatchKeyEvent(
+                    android.view.KeyEvent(
+                        android.view.KeyEvent.ACTION_UP,
+                        android.view.KeyEvent.KEYCODE_DPAD_CENTER,
+                    ),
+                )
+            }
+            composeTestRule.mainClock.advanceTimeBy(500)
+        } finally {
+            composeTestRule.mainClock.autoAdvance = true
+        }
+
+        isTv = true
+        composeTestRule.waitForIdle()
+        assertTrue(android.graphics.Color.red(drawHostAndSample(centerX, outsideTopY)) > 100)
+        assertTrue(android.graphics.Color.red(drawHostAndSample(centerX, centerY)) < 45)
     }
 }
