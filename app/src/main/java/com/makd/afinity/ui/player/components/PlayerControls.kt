@@ -83,6 +83,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInputModeManager
@@ -91,7 +92,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.C
 import androidx.media3.common.Player
@@ -315,97 +320,100 @@ fun PlayerControls(
                 ),
             )
             var embeddedOrdinal = 0
-            player.currentTracks.groups
-                .filter { it.type == C.TRACK_TYPE_TEXT }
-                .forEachIndexed { index, trackGroup ->
-                    val format = trackGroup.mediaTrackGroup.getFormat(0)
-                    val sideLoadedIndex =
-                        TrackMapping.streamIndexFromSideLoadedId(format.id)
-                            ?: (format.customData as? String)?.let { external ->
-                                uiState.sideLoadedSubtitleUris.entries
-                                    .firstOrNull { it.value == external }
-                                    ?.key
-                            }
-                    val serverStream =
-                        if (sideLoadedIndex != null) {
-                            serverSubtitleStreams.firstOrNull { it.index == sideLoadedIndex }
-                        } else {
-                            embeddedSubtitleStreams.getOrNull(embeddedOrdinal++)
-                        }
-                    if (!trackGroup.isSupported) return@forEachIndexed
-                    val streamIndex =
-                        serverStream?.index ?: sideLoadedIndex ?: return@forEachIndexed
+            val textTrackGroups =
+                player.currentTracks.groups.filter { it.type == C.TRACK_TYPE_TEXT }
+            val externalUris = textTrackGroups.mapNotNull {
+                it.mediaTrackGroup.getFormat(0).customData as? String
+            }
+            textTrackGroups.forEachIndexed { index, trackGroup ->
+                val format = trackGroup.mediaTrackGroup.getFormat(0)
+                val sideLoadedIndex =
+                    TrackMapping.streamIndexFromSideLoadedId(format.id)
+                        ?: TrackMapping.streamIndexFromExternalUri(
+                            format.customData as? String,
+                            uiState.sideLoadedSubtitleUris,
+                            externalUris,
+                        )
+                val serverStream =
+                    if (sideLoadedIndex != null) {
+                        serverSubtitleStreams.firstOrNull { it.index == sideLoadedIndex }
+                    } else if (format.customData == null) {
+                        embeddedSubtitleStreams.getOrNull(embeddedOrdinal++)
+                    } else {
+                        null
+                    }
+                if (!trackGroup.isSupported) return@forEachIndexed
+                val streamIndex = serverStream?.index ?: sideLoadedIndex ?: return@forEachIndexed
 
-                    val displayName =
-                        if (serverStream != null) {
-                            val langCode =
-                                serverStream.language.ifEmpty { format.language.orEmpty() }
-                            val localizedLang =
-                                serverStream.localizedLanguage?.takeIf { it.isNotBlank() }
-                                    ?: if (langCode.isNotEmpty() && langCode != "und") {
-                                        langCode.toLocalizedLanguageName() ?: langCode.uppercase()
-                                    } else {
-                                        String.format(trackFmt, index + 1)
-                                    }
-                            buildString {
-                                append(localizedLang)
-                                if (serverStream.isOriginal) {
-                                    append(
-                                        " [${serverStream.localizedOriginal ?: trackTags.original}]",
-                                    )
-                                }
-                                if (serverStream.isForced) {
-                                    append(" [${serverStream.localizedForced ?: trackTags.forced}]")
-                                }
-                                if (serverStream.isHearingImpaired) {
-                                    append(
-                                        " [${serverStream.localizedHearingImpaired ?: trackTags.hearingImpaired}]",
-                                    )
-                                }
-                                if (serverStream.isExternal) {
-                                    append(
-                                        " [${serverStream.localizedExternal ?: trackTags.external}]",
-                                    )
-                                }
-                            }
-                        } else {
-                            val langCode = format.language.orEmpty()
-                            format.label?.takeIf { it.isNotBlank() }
+                val displayName =
+                    if (serverStream != null) {
+                        val langCode = serverStream.language.ifEmpty { format.language.orEmpty() }
+                        val localizedLang =
+                            serverStream.localizedLanguage?.takeIf { it.isNotBlank() }
                                 ?: if (langCode.isNotEmpty() && langCode != "und") {
                                     langCode.toLocalizedLanguageName() ?: langCode.uppercase()
                                 } else {
                                     String.format(trackFmt, index + 1)
                                 }
+                        buildString {
+                            append(localizedLang)
+                            if (serverStream.isOriginal) {
+                                append(
+                                    " [${serverStream.localizedOriginal ?: trackTags.original}]",
+                                )
+                            }
+                            if (serverStream.isForced) {
+                                append(" [${serverStream.localizedForced ?: trackTags.forced}]")
+                            }
+                            if (serverStream.isHearingImpaired) {
+                                append(
+                                    " [${serverStream.localizedHearingImpaired ?: trackTags.hearingImpaired}]",
+                                )
+                            }
+                            if (serverStream.isExternal) {
+                                append(
+                                    " [${serverStream.localizedExternal ?: trackTags.external}]",
+                                )
+                            }
                         }
+                    } else {
+                        val langCode = format.language.orEmpty()
+                        format.label?.takeIf { it.isNotBlank() }
+                            ?: if (langCode.isNotEmpty() && langCode != "und") {
+                                langCode.toLocalizedLanguageName() ?: langCode.uppercase()
+                            } else {
+                                String.format(trackFmt, index + 1)
+                            }
+                    }
 
-                    options.add(
-                        SubtitleStreamOption(
-                            stream = serverStream,
-                            displayName = displayName,
-                            isDefault = trackGroup.isSelected,
-                            index = streamIndex,
-                            isNone = false,
-                            secondaryName =
-                                subtitleSecondaryLabel(
-                                    stream = serverStream,
-                                    formatLabel = format.label,
-                                    formatMimeType = format.sampleMimeType,
-                                    primaryLabel = displayName,
-                                ),
-                        ),
-                    )
-                }
+                options.add(
+                    SubtitleStreamOption(
+                        stream = serverStream,
+                        displayName = displayName,
+                        isDefault = trackGroup.isSelected,
+                        index = streamIndex,
+                        isNone = false,
+                        secondaryName =
+                            subtitleSecondaryLabel(
+                                stream = serverStream,
+                                formatLabel = format.label,
+                                formatMimeType = format.sampleMimeType,
+                                primaryLabel = displayName,
+                            ),
+                    ),
+                )
+            }
             assertSubtitleOptions(options, trackFmt)
         }
 
     val shouldShowControls = uiState.showControls && !uiState.isInPictureInPictureMode
-    val logoStartPadding by
+    val logoStartPadding =
         animateDpAsState(
             targetValue = if (shouldShowControls) 60.dp else 0.dp,
             animationSpec = tween(300),
             label = "logoStartPadding",
         )
-    val overlayBottomPadding by
+    val overlayBottomPadding =
         animateDpAsState(
             targetValue = if (shouldShowControls) 116.dp else 24.dp,
             animationSpec = tween(300),
@@ -464,7 +472,7 @@ fun PlayerControls(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(
-                        modifier = Modifier.padding(start = logoStartPadding),
+                        modifier = Modifier.deferredPadding(start = { logoStartPadding.value }),
                         horizontalAlignment = Alignment.Start,
                     ) {
                         val displayItem =
@@ -684,7 +692,7 @@ fun PlayerControls(
                             WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
                         ),
                     )
-                    .padding(end = 16.dp, bottom = overlayBottomPadding)
+                    .deferredPadding(end = 16.dp, bottom = { overlayBottomPadding.value })
                     .focusProperties { if (anyOverlayOpen) onEnter = { cancelFocusChange() } },
             enter =
                 fadeIn(tween(300)) +
@@ -726,7 +734,7 @@ fun PlayerControls(
                             WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
                         ),
                     )
-                    .padding(end = 16.dp, bottom = overlayBottomPadding)
+                    .deferredPadding(end = 16.dp, bottom = { overlayBottomPadding.value })
                     .focusProperties { if (anyOverlayOpen) onEnter = { cancelFocusChange() } },
             enter =
                 fadeIn(tween(300)) +
@@ -782,7 +790,7 @@ fun PlayerControls(
                             WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
                         ),
                     )
-                    .padding(end = 16.dp, bottom = overlayBottomPadding)
+                    .deferredPadding(end = 16.dp, bottom = { overlayBottomPadding.value })
                     .focusProperties { if (anyOverlayOpen) onEnter = { cancelFocusChange() } },
             enter =
                 fadeIn(tween(300)) +
@@ -914,6 +922,23 @@ fun PlayerControls(
                 onResume = { onPlayerEvent(PlayerEvent.ResumeFromSleepTimer) },
             )
         }
+    }
+}
+
+private fun Modifier.deferredPadding(
+    start: () -> Dp = { 0.dp },
+    end: Dp = 0.dp,
+    bottom: () -> Dp = { 0.dp },
+): Modifier = layout { measurable, constraints ->
+    val startPx = start().roundToPx()
+    val horizontal = startPx + end.roundToPx()
+    val vertical = bottom().roundToPx()
+    val placeable = measurable.measure(constraints.offset(-horizontal, -vertical))
+    layout(
+        constraints.constrainWidth(placeable.width + horizontal),
+        constraints.constrainHeight(placeable.height + vertical),
+    ) {
+        placeable.placeRelative(startPx, 0)
     }
 }
 
@@ -1528,12 +1553,13 @@ internal fun SeekBar(
         )
     DisposableEffect(Unit) { onDispose { dpadController.commitIfScrubbing() } }
     val duration = uiState.duration
-    val position =
+    val position: () -> Long = {
         when {
             dpadController.isScrubbing -> dpadController.scrubPositionMs
             uiState.isSeeking -> uiState.seekPosition
             else -> playbackProgress.value.currentPosition
         }
+    }
 
     if (uiState.isLiveChannel) {
         Row(
@@ -1551,10 +1577,9 @@ internal fun SeekBar(
             LiveBadge()
         }
     } else {
-        val displayedPosition = draggedPosition?.toLong() ?: position
         val seekRange = 0f..duration.toFloat().coerceAtLeast(0f)
         val seekState = remember(seekRange) { SliderState(trackRange = seekRange) }
-        seekState.value = draggedPosition ?: position.toFloat()
+        SyncSliderValue(seekState) { draggedPosition ?: position().toFloat() }
         val interactionSource = remember { MutableInteractionSource() }
         val seekBarStyle =
             rememberSeekBarVisualStyle(
@@ -1576,8 +1601,8 @@ internal fun SeekBar(
                 },
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            SeekBarTimestamps(
-                positionMs = displayedPosition,
+            SeekBarTimestampsContainer(
+                positionMs = { draggedPosition?.toLong() ?: position() },
                 durationMs = duration,
                 showRemainingTime = uiState.showRemainingTime,
                 onToggleRemainingTime = { onPlayerEvent(PlayerEvent.ToggleRemainingTime) },
@@ -1594,7 +1619,7 @@ internal fun SeekBar(
                 },
                 onValueChangeFinished = {
                     onPlayerEvent(
-                        PlayerEvent.OnSeekBarDragFinished((draggedPosition ?: position).toLong()),
+                        PlayerEvent.OnSeekBarDragFinished(draggedPosition?.toLong() ?: position()),
                     )
                     draggedPosition = null
                 },
@@ -1690,7 +1715,7 @@ internal fun SeekBar(
                             dpadController.handleKeyEvent(
                                 key = keyEvent.key,
                                 type = keyEvent.type,
-                                currentPositionMs = position,
+                                currentPositionMs = position(),
                                 durationMs = duration,
                                 seekBackMs = SeekStep.defaultBack.millis,
                                 seekForwardMs = SeekStep.defaultForward.millis,
@@ -1705,6 +1730,26 @@ internal fun SeekBar(
             )
         }
     }
+}
+
+@Composable
+private fun SyncSliderValue(state: SliderState, value: () -> Float) {
+    state.value = value()
+}
+
+@Composable
+private fun SeekBarTimestampsContainer(
+    positionMs: () -> Long,
+    durationMs: Long,
+    showRemainingTime: Boolean,
+    onToggleRemainingTime: () -> Unit,
+) {
+    SeekBarTimestamps(
+        positionMs = positionMs(),
+        durationMs = durationMs,
+        showRemainingTime = showRemainingTime,
+        onToggleRemainingTime = onToggleRemainingTime,
+    )
 }
 
 @OptIn(UnstableApi::class)

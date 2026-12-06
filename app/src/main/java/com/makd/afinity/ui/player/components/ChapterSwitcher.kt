@@ -35,7 +35,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -72,10 +75,13 @@ fun ChapterSwitcher(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val position = currentPosition()
-    val activeChapterIndex =
-        remember(chapters, position) {
-            chapters.indexOfLast { it.startPosition <= position }.coerceAtLeast(0)
+    val currentPositionState = rememberUpdatedState(currentPosition)
+    val activeChapterIndex by
+        remember(chapters) {
+            derivedStateOf {
+                val position = currentPositionState.value()
+                chapters.indexOfLast { it.startPosition <= position }.coerceAtLeast(0)
+            }
         }
 
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = activeChapterIndex)

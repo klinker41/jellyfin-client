@@ -10,7 +10,10 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -25,6 +28,8 @@ import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
 import com.makd.afinity.player.music.MusicPlaybackManager
 import com.makd.afinity.ui.player.AudioMiniPlayer
 import com.makd.afinity.ui.player.AudioMiniPlayerState
+import com.makd.afinity.ui.player.audiobookMiniPlayerProgress
+import com.makd.afinity.ui.player.musicMiniPlayerProgress
 import timber.log.Timber
 
 /** Isolates high-frequency audio playback progress ticks from the root [MainNavigation] layout. */
@@ -51,43 +56,61 @@ fun SharedTransitionScope.AudioMiniPlayerOverlay(
         val absSeekBackStep by audiobookshelfPlayer.seekBackStep.collectAsStateWithLifecycle()
         val absSeekForwardStep by audiobookshelfPlayer.seekForwardStep.collectAsStateWithLifecycle()
         val musicPlaybackState by musicPlaybackManager.state.collectAsStateWithLifecycle()
-        val currentTrack = musicPlaybackState.currentTrack
-        val miniPlayerState: AudioMiniPlayerState? =
-            when {
-                audiobookshelfPlaybackState.sessionId != null ->
-                    AudioMiniPlayerState.Abs(
-                        title = audiobookshelfPlaybackState.displayTitle,
-                        author = audiobookshelfPlaybackState.displayAuthor,
-                        currentChapter = audiobookshelfPlaybackState.currentChapter,
-                        coverUrl = audiobookshelfPlaybackState.coverUrl,
-                        coverImageUrl = audiobookshelfPlaybackState.coverUrl,
-                        currentTime = audiobookshelfPlaybackState.currentTime,
-                        duration = audiobookshelfPlaybackState.duration,
-                        isPlaying = audiobookshelfPlaybackState.isPlaying,
-                        isBuffering = audiobookshelfPlaybackState.isBuffering,
-                        seekBackStep = absSeekBackStep,
-                        seekForwardStep = absSeekForwardStep,
-                    )
+        val miniPlayerState by remember {
+            derivedStateOf(structuralEqualityPolicy()) {
+                val absState = audiobookshelfPlaybackState
+                val musicState = musicPlaybackState
+                val currentTrack = musicState.currentTrack
+                when {
+                    absState.sessionId != null ->
+                        AudioMiniPlayerState.Abs(
+                            title = absState.displayTitle,
+                            author = absState.displayAuthor,
+                            currentChapter = absState.currentChapter,
+                            coverUrl = absState.coverUrl,
+                            coverImageUrl = absState.coverUrl,
+                            isPlaying = absState.isPlaying,
+                            isBuffering = absState.isBuffering,
+                            seekBackStep = absSeekBackStep,
+                            seekForwardStep = absSeekForwardStep,
+                        )
 
-                currentTrack != null ->
-                    AudioMiniPlayerState.Music(
-                        title = currentTrack.name,
-                        artist = currentTrack.artist ?: currentTrack.artists.firstOrNull(),
-                        coverUrl = currentTrack.images.primary?.toString(),
-                        blurHash = currentTrack.images.primaryImageBlurHash,
-                        positionMs = musicPlaybackState.positionMs,
-                        durationMs = musicPlaybackState.durationMs,
-                        isPlaying = musicPlaybackState.isPlaying,
-                        isBuffering = musicPlaybackState.isBuffering,
-                    )
+                    currentTrack != null ->
+                        AudioMiniPlayerState.Music(
+                            title = currentTrack.name,
+                            artist = currentTrack.artist ?: currentTrack.artists.firstOrNull(),
+                            coverUrl = currentTrack.images.primary?.toString(),
+                            blurHash = currentTrack.images.primaryImageBlurHash,
+                            isPlaying = musicState.isPlaying,
+                            isBuffering = musicState.isBuffering,
+                        )
 
-                else -> null
+                    else -> null
+                }
             }
+        }
+        val miniPlayerProgress: () -> Float = remember {
+            {
+                val absState = audiobookshelfPlaybackState
+                if (absState.sessionId != null) {
+                    audiobookMiniPlayerProgress(
+                        currentChapter = absState.currentChapter,
+                        currentTime = absState.currentTime,
+                        duration = absState.duration,
+                    )
+                } else {
+                    val musicState = musicPlaybackState
+                    musicMiniPlayerProgress(musicState.positionMs, musicState.durationMs)
+                }
+            }
+        }
 
-        if (miniPlayerState != null) {
+        val activeMiniPlayerState = miniPlayerState
+        if (activeMiniPlayerState != null) {
             val density = LocalDensity.current
             AudioMiniPlayer(
-                state = miniPlayerState,
+                state = activeMiniPlayerState,
+                progress = miniPlayerProgress,
                 modifier =
                     Modifier.navigationBarsPadding().onSizeChanged { size ->
                         if (size.height > 0) {
@@ -96,7 +119,7 @@ fun SharedTransitionScope.AudioMiniPlayerOverlay(
                     },
                 animatedVisibilityScope = this@AnimatedVisibility,
                 onPlayPauseClick = {
-                    when (miniPlayerState) {
+                    when (activeMiniPlayerState) {
                         is AudioMiniPlayerState.Abs ->
                             if (audiobookshelfPlayer.isPlaying()) audiobookshelfPlayer.pause()
                             else audiobookshelfPlayer.play()
@@ -107,19 +130,19 @@ fun SharedTransitionScope.AudioMiniPlayerOverlay(
                     }
                 },
                 onBackward = {
-                    when (miniPlayerState) {
+                    when (activeMiniPlayerState) {
                         is AudioMiniPlayerState.Abs -> audiobookshelfPlayer.skipBackward()
                         is AudioMiniPlayerState.Music -> musicPlaybackManager.skipToPrevious()
                     }
                 },
                 onForward = {
-                    when (miniPlayerState) {
+                    when (activeMiniPlayerState) {
                         is AudioMiniPlayerState.Abs -> audiobookshelfPlayer.skipForward()
                         is AudioMiniPlayerState.Music -> musicPlaybackManager.skipToNext()
                     }
                 },
                 onCloseClick = {
-                    when (miniPlayerState) {
+                    when (activeMiniPlayerState) {
                         is AudioMiniPlayerState.Abs -> {
                             Timber.tag("ABS-MiniPlayer")
                                 .d(
@@ -146,7 +169,7 @@ fun SharedTransitionScope.AudioMiniPlayerOverlay(
                     }
                 },
                 onClick = {
-                    when (miniPlayerState) {
+                    when (activeMiniPlayerState) {
                         is AudioMiniPlayerState.Abs -> {
                             val itemId = audiobookshelfPlaybackState.itemId
                             if (itemId != null) {

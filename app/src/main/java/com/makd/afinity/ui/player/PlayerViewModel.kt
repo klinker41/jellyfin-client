@@ -28,7 +28,6 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.CacheKeyFactory
-import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
@@ -86,6 +85,7 @@ import com.makd.afinity.data.repository.segments.SegmentsRepository
 import com.makd.afinity.data.repository.server.ServerRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.websocket.JellyfinWebSocketManager
+import com.makd.afinity.player.VideoStreamCache
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
 import com.makd.afinity.player.common.TrackMapping
 import com.makd.afinity.player.common.TrackSelection
@@ -102,7 +102,9 @@ import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -138,6 +140,9 @@ private const val TICKS_PER_MILLISECOND = 10_000L
 private const val REMOTE_SEEK_STEP_MS = 30_000L
 private const val REMOTE_VOLUME_STEP = 10
 private const val VERSION_POSITION_TIMEOUT_MS = 3_000L
+private val PAUSE_REPORT_SETTLE = 1.seconds
+private val PAUSED_REPORT_INTERVAL_DIRECT = 2.minutes
+private val PAUSED_REPORT_INTERVAL_SERVER_STREAM = 15.seconds
 
 @UnstableApi
 @HiltViewModel
@@ -146,7 +151,7 @@ class PlayerViewModel
 constructor(
     @param:ApplicationContext private val context: Context,
     private val application: Application,
-    private val exoCache: SimpleCache,
+    private val exoCache: VideoStreamCache,
     private val playbackRepository: PlaybackRepository,
     private val playbackStateManager: PlaybackStateManager,
     val castManager: CastManager,
@@ -227,6 +232,7 @@ constructor(
     private var speedBeforeLongPress: Float? = null
     private var currentMediaSegments: List<AfinitySegment> = emptyList()
     private var segmentCheckingJob: Job? = null
+    private var segmentMonitorWarm = false
     private var skipButtonHideJob: Job? = null
     private var undoSkipHideJob: Job? = null
     private var lastShownSegmentKey: String? = null
@@ -239,9 +245,12 @@ constructor(
     private var volumeBeforeSleepFade: Float? = null
 
     private var progressReportingJob: Job? = null
+    private var progressReportingEnabled = false
+    private var pausedReportingJob: Job? = null
     private var pendingMainItemOptions: MainItemPlaybackOptions? = null
     private var attachToCastItemId: UUID? = null
     private var queueInitJob: Job? = null
+    private var playStartGeneration = 0
     private var pendingAudioStreamIndex: Int? = null
     private var pendingSubtitleStreamIndex: Int? = null
     private var sideLoadedSubtitleUris: Map<Int, String> = emptyMap()
@@ -403,7 +412,7 @@ constructor(
         val startPositionMs = startPositionOverride ?: player.currentPosition
         Timber.d("startCasting: captured position=${startPositionMs}ms for ${item.name}")
 
-        progressReportingJob?.cancel()
+        stopProgressReporting()
         player.pause()
 
         viewModelScope.launch {
@@ -430,7 +439,7 @@ constructor(
 
     fun stopCastPlayback() {
         hasStoppedPlayback = true
-        progressReportingJob?.cancel()
+        stopProgressReporting()
         castManager.stop()
     }
 
@@ -507,59 +516,92 @@ constructor(
     }
 
     private fun startProgressReporting() {
+        progressReportingEnabled = true
+        if (!::player.isInitialized || player.playWhenReady) {
+            startProgressLoop()
+        } else {
+            onLocalPlaybackPaused()
+        }
+    }
+
+    private fun stopProgressReporting() {
+        progressReportingEnabled = false
+        progressReportingJob?.cancel()
+        progressReportingJob = null
+        pausedReportingJob?.cancel()
+        pausedReportingJob = null
+    }
+
+    private fun startProgressLoop() {
+        pausedReportingJob?.cancel()
+        pausedReportingJob = null
         progressReportingJob?.cancel()
         progressReportingJob = viewModelScope.launch {
             while (true) {
                 delay(5.seconds)
-                currentItem?.let { item ->
-                    if (_uiState.value.isPlayingIntro) {
-                        return@let
-                    }
-                    currentSessionId?.let { sessionId ->
-                        try {
-                            val positionTicks = player.currentPosition * 10000
-                            val isPaused = !player.isPlaying
-                            playbackStateManager.updatePlaybackPosition(player.currentPosition)
-                            val sourceId =
-                                _uiState.value.currentMediaSourceId
-                                    ?: item.sources.firstOrNull()?.id
-                                    ?: ""
-                            val source =
-                                item.sources.firstOrNull { it.id == sourceId }
-                                    ?: item.sources.firstOrNull()
-                            val jfAudioIndex = _uiState.value.audioStreamIndex
-                            val jfSubIndex =
-                                _uiState.value.subtitleStreamIndex ?: TrackSelection.NO_SUBTITLE
-
-                            val livePlaybackInfo = currentLivePlaybackInfo
-                            playbackRepository.reportPlaybackProgress(
-                                itemId = item.id,
-                                sessionId = sessionId,
-                                positionTicks = positionTicks,
-                                isPaused = isPaused,
-                                audioStreamIndex = jfAudioIndex,
-                                subtitleStreamIndex = jfSubIndex,
-                                playMethod =
-                                    livePlaybackInfo?.playMethod
-                                        ?: (currentStreamDecision?.playMethod
-                                                ?: PlayMethod.DIRECT_PLAY)
-                                            .serialName,
-                                liveStreamId = livePlaybackInfo?.liveStreamId,
-                                repeatMode = "RepeatNone",
-                                mediaSourceId =
-                                    livePlaybackInfo?.mediaSourceId ?: sourceId.ifEmpty { null },
-                            )
-                            Timber.d(
-                                "Reported progress: ${player.currentPosition}ms, paused: $isPaused, audio: $jfAudioIndex, sub: $jfSubIndex",
-                            )
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            Timber.e(e, "Failed to report periodic progress")
-                        }
-                    }
-                }
+                reportPeriodicProgress()
             }
+        }
+    }
+
+    private fun onLocalPlaybackPaused() {
+        progressReportingJob?.cancel()
+        progressReportingJob = null
+        if (!progressReportingEnabled || hasStoppedPlayback) return
+        pausedReportingJob?.cancel()
+        pausedReportingJob = viewModelScope.launch {
+            delay(PAUSE_REPORT_SETTLE)
+            while (true) {
+                reportPeriodicProgress()
+                delay(pausedReportInterval())
+            }
+        }
+    }
+
+    private fun pausedReportInterval(): Duration {
+        val isDirectPlay =
+            currentLivePlaybackInfo == null &&
+                !_uiState.value.isLiveChannel &&
+                currentStreamDecision?.playMethod == PlayMethod.DIRECT_PLAY
+        return if (isDirectPlay) PAUSED_REPORT_INTERVAL_DIRECT
+        else PAUSED_REPORT_INTERVAL_SERVER_STREAM
+    }
+
+    private suspend fun reportPeriodicProgress() {
+        val item = currentItem ?: return
+        if (_uiState.value.isPlayingIntro) return
+        val sessionId = currentSessionId ?: return
+        try {
+            val positionTicks = player.currentPosition * 10000
+            val isPaused = !player.isPlaying
+            playbackStateManager.updatePlaybackPosition(player.currentPosition)
+            val sourceId =
+                _uiState.value.currentMediaSourceId ?: item.sources.firstOrNull()?.id ?: ""
+            val jfAudioIndex = _uiState.value.audioStreamIndex
+            val jfSubIndex = _uiState.value.subtitleStreamIndex ?: TrackSelection.NO_SUBTITLE
+
+            val livePlaybackInfo = currentLivePlaybackInfo
+            playbackRepository.reportPlaybackProgress(
+                itemId = item.id,
+                sessionId = sessionId,
+                positionTicks = positionTicks,
+                isPaused = isPaused,
+                audioStreamIndex = jfAudioIndex,
+                subtitleStreamIndex = jfSubIndex,
+                playMethod =
+                    livePlaybackInfo?.playMethod
+                        ?: (currentStreamDecision?.playMethod ?: PlayMethod.DIRECT_PLAY).serialName,
+                liveStreamId = livePlaybackInfo?.liveStreamId,
+                repeatMode = "RepeatNone",
+                mediaSourceId = livePlaybackInfo?.mediaSourceId ?: sourceId.ifEmpty { null },
+            )
+            Timber.d(
+                "Reported progress: ${player.currentPosition}ms, paused: $isPaused, audio: $jfAudioIndex, sub: $jfSubIndex",
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to report periodic progress")
         }
     }
 
@@ -622,7 +664,7 @@ constructor(
 
         val cacheDataSourceFactory =
             CacheDataSource.Factory()
-                .setCache(exoCache)
+                .setCache(exoCache.get())
                 .setUpstreamDataSourceFactory(upstreamFactory)
                 .setCacheKeyFactory(cacheKeyFactory)
                 .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
@@ -877,6 +919,10 @@ constructor(
                 startControlsAutoHide()
             }
             startPositionUpdateLoop()
+            resumeSegmentMonitoring()
+        } else {
+            segmentCheckingJob?.cancel()
+            segmentCheckingJob = null
         }
         updatePlayerState()
         updatePipParams?.invoke()
@@ -888,19 +934,34 @@ constructor(
         reason: Int,
     ) {
         updatePlayerState()
+        if (segmentMonitorWarm && currentMediaSegments.isNotEmpty() && !player.isPlaying) {
+            viewModelScope.launch { updateCurrentSegment() }
+        }
     }
 
     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
         if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
+            progressReportingJob?.cancel()
+            progressReportingJob = null
             reportCurrentItemStopped(isEnded = true)
             playlistManager.markCurrentItemAsPlayed()
             advanceAfterItemEnd()
+        } else if (!playWhenReady) {
+            onLocalPlaybackPaused()
+        } else if (progressReportingEnabled) {
+            startProgressLoop()
         }
         updatePlayerState()
     }
 
+    private suspend fun awaitQueue(needed: Boolean) {
+        val job = queueInitJob ?: return
+        if (needed && job.isActive) job.join()
+    }
+
     private fun advanceAfterItemEnd() {
         viewModelScope.launch {
+            awaitQueue(needed = !playlistManager.hasNext())
             val stopAtItemEnd =
                 !_uiState.value.isPlayingIntro &&
                     _uiState.value.sleepTimerMode is SleepTimerMode.EndOfItem
@@ -943,15 +1004,25 @@ constructor(
         _playbackProgress.value =
             PlaybackProgress(currentPosition = position, bufferedPosition = bufferedPosition)
 
-        _uiState.update { state ->
-            state.copy(
-                isPlaying = isPlaying,
-                isPaused = isPausedState,
-                isBuffering = isBuffering,
-                playWhenReady = playWhenReady,
-                duration = duration,
-                showPlayButton = state.showControls && !state.isControlsLocked,
-            )
+        val current = _uiState.value
+        val showPlayButton = current.showControls && !current.isControlsLocked
+        if (
+            current.isPlaying != isPlaying ||
+                current.isPaused != isPausedState ||
+                current.isBuffering != isBuffering ||
+                current.playWhenReady != playWhenReady ||
+                current.duration != duration ||
+                current.showPlayButton != showPlayButton
+        ) {
+            _uiState.value =
+                current.copy(
+                    isPlaying = isPlaying,
+                    isPaused = isPausedState,
+                    isBuffering = isBuffering,
+                    playWhenReady = playWhenReady,
+                    duration = duration,
+                    showPlayButton = showPlayButton,
+                )
         }
     }
 
@@ -1390,7 +1461,10 @@ constructor(
                         val uri = currentPlayer.currentMediaItem?.localConfiguration?.uri
                         val cachedBytes =
                             if (uri != null)
-                                exoCache.getCachedBytes(streamCacheKey(uri), 0, currentSource.size)
+                                exoCache
+                                    .getIfOpen()
+                                    ?.getCachedBytes(streamCacheKey(uri), 0, currentSource.size)
+                                    ?: 0L
                             else 0L
                         if (cachedBytes > 0)
                             "${formatSize(cachedBytes)} / ${formatSize(currentSource.size)}"
@@ -1539,11 +1613,13 @@ constructor(
         }
     }
 
+    private fun streamAuthToken(): String? =
+        sessionManager.getCurrentApiClient()?.accessToken?.takeIf { it.isNotBlank() }
+            ?: apiClient.accessToken?.takeIf { it.isNotBlank() }
+
     private fun refreshStreamAuthHeader() {
         val factory = httpDataSourceFactory ?: return
-        val token =
-            sessionManager.getCurrentApiClient()?.accessToken?.takeIf { it.isNotBlank() }
-                ?: apiClient.accessToken?.takeIf { it.isNotBlank() }
+        val token = streamAuthToken()
         if (token == null) {
             Timber.w("No access token available for stream requests")
             return
@@ -2200,7 +2276,7 @@ constructor(
                     player.setMediaItems(listOf(mediaItem), 0, startPositionMs)
                     player.prepare()
                     if (isAttachingToCast) {
-                        progressReportingJob?.cancel()
+                        stopProgressReporting()
                     } else if (castManager.isCasting) {
                         startCasting(startPositionOverride = startPositionMs)
                     } else {
@@ -2222,8 +2298,14 @@ constructor(
                             Timber.d(
                                 "[MultiPart] getAdditionalParts returned ${parts.size} item(s): ${parts.map { "'${it.name}' (${it.id})" }}",
                             )
-                            if (parts.isNotEmpty()) {
-                                playlistManager.insertAfterCurrent(parts)
+                            val inserted =
+                                parts.isNotEmpty() &&
+                                    withContext(Dispatchers.Main) {
+                                        if (currentItem?.id != fullItem.id) return@withContext false
+                                        playlistManager.insertAfterCurrent(parts)
+                                        true
+                                    }
+                            if (inserted) {
                                 Timber.d(
                                     "[MultiPart] Inserted ${parts.size} parts into queue after '${fullItem.name}'",
                                 )
@@ -2447,11 +2529,22 @@ constructor(
 
     private fun orderedAudioGroups(): List<Tracks.Group> =
         player.currentTracks.groups
-            .filter { it.type == C.TRACK_TYPE_AUDIO }
+            .filter {
+                it.type == C.TRACK_TYPE_AUDIO && it.mediaTrackGroup.getFormat(0).customData == null
+            }
             .sortedBy { TrackMapping.audioSortKey(it.mediaTrackGroup.getFormat(0).id) }
 
     private fun textGroups(): List<Tracks.Group> =
         player.currentTracks.groups.filter { it.type == C.TRACK_TYPE_TEXT }
+
+    private fun embeddedTextGroups(): List<Tracks.Group> =
+        textGroups().filter {
+            val format = it.mediaTrackGroup.getFormat(0)
+            TrackMapping.isEmbeddedTrack(format.id, format.customData)
+        }
+
+    private fun externalSubtitleUris(): List<String> =
+        textGroups().mapNotNull { it.mediaTrackGroup.getFormat(0).customData as? String }
 
     private fun audioGroupForStreamIndex(streamIndex: Int): Tracks.Group? {
         val ordinal =
@@ -2460,20 +2553,23 @@ constructor(
     }
 
     private fun subtitleGroupForStreamIndex(streamIndex: Int): Tracks.Group? {
-        val sideLoadedUri = sideLoadedSubtitleUris[streamIndex]
-        val groups = textGroups()
-        groups
+        val externalUris = externalSubtitleUris()
+        textGroups()
             .firstOrNull { group ->
                 val format = group.mediaTrackGroup.getFormat(0)
                 TrackMapping.streamIndexFromSideLoadedId(format.id) == streamIndex ||
-                    (sideLoadedUri != null && format.customData == sideLoadedUri)
+                    TrackMapping.streamIndexFromExternalUri(
+                        format.customData as? String,
+                        sideLoadedSubtitleUris,
+                        externalUris,
+                    ) == streamIndex
             }
             ?.let {
                 return it.takeIf { group -> group.isSupported }
             }
         val ordinal =
             TrackMapping.embeddedOrdinal(currentMediaStreams(MediaStreamType.SUBTITLE), streamIndex)
-        return ordinal?.let { groups.getOrNull(it) }?.takeIf { it.isSupported }
+        return ordinal?.let { embeddedTextGroups().getOrNull(it) }?.takeIf { it.isSupported }
     }
 
     private fun streamIndexForAudioGroup(group: Tracks.Group): Int? {
@@ -2492,11 +2588,13 @@ constructor(
         TrackMapping.streamIndexFromExternalUri(
                 format.customData as? String,
                 sideLoadedSubtitleUris,
+                externalSubtitleUris(),
             )
             ?.let {
                 return it
             }
-        val ordinal = textGroups().indexOf(group).takeIf { it >= 0 } ?: return null
+        if (format.customData != null) return null
+        val ordinal = embeddedTextGroups().indexOf(group).takeIf { it >= 0 } ?: return null
         return TrackMapping.streamIndexAtEmbeddedOrdinal(
             currentMediaStreams(MediaStreamType.SUBTITLE),
             ordinal,
@@ -2756,6 +2854,7 @@ constructor(
 
     private suspend fun loadSegments(itemId: UUID, mediaSourceId: String, isLocalSource: Boolean) {
         segmentCheckingJob?.cancel()
+        segmentMonitorWarm = false
         currentMediaSegments = emptyList()
         lastShownSegmentKey = null
         clearUndoSkip()
@@ -2781,15 +2880,21 @@ constructor(
     private fun startSegmentMonitoring() {
         segmentCheckingJob?.cancel()
         segmentCheckingJob = viewModelScope.launch {
-            delay(2.seconds)
-            while (true) {
+            delay(if (segmentMonitorWarm) 250.milliseconds else 2.seconds)
+            segmentMonitorWarm = true
+            do {
                 updateCurrentSegment()
                 delay(250.milliseconds)
-            }
+            } while (player.isPlaying)
         }
     }
 
-    private fun updateCurrentSegment() {
+    private fun resumeSegmentMonitoring() {
+        if (currentMediaSegments.isEmpty() || segmentCheckingJob?.isActive == true) return
+        startSegmentMonitoring()
+    }
+
+    private suspend fun updateCurrentSegment() {
         if (currentMediaSegments.isEmpty()) return
 
         val currentPositionMs = _playbackProgress.value.currentPosition
@@ -2886,6 +2991,9 @@ constructor(
         explicitStart: Boolean = false,
     ) {
         attachToCastItemId = if (attachToCast) item.id else null
+        queueInitJob?.cancel()
+        queueInitJob = null
+        val startToken = ++playStartGeneration
 
         val targetSource =
             item.sources.firstOrNull { it.id == mediaSourceId } ?: item.sources.firstOrNull()
@@ -2942,16 +3050,29 @@ constructor(
             val startMs =
                 if (explicitStart || shuffle || attachToCast) startPositionMs
                 else versionStartPositionMs(item, mediaSourceId, startPositionMs)
-            playlistManager.initializePlaylist(
-                item,
-                seasonId,
-                startMs,
-                playlistId,
-                collectionId,
-            )
-            if (shuffle) {
-                playlistManager.shuffleQueue()
+            val plainStart = playlistId == null && collectionId == null && !shuffle
+            if (plainStart) {
+                val needsEpisodeQueue = playlistManager.initializeProvisionalPlaylist(item, startMs)
+                if (
+                    needsEpisodeQueue && item is AfinityEpisode && startToken == playStartGeneration
+                ) {
+                    queueInitJob = viewModelScope.launch {
+                        playlistManager.completeEpisodeQueue(item, seasonId)
+                    }
+                }
+            } else {
+                playlistManager.initializePlaylist(
+                    item,
+                    seasonId,
+                    startMs,
+                    playlistId,
+                    collectionId,
+                )
+                if (shuffle) {
+                    playlistManager.shuffleQueue()
+                }
             }
+            if (startToken != playStartGeneration) return@launch
             val firstItem = playlistManager.getCurrentItem() ?: item
             val queueState = playlistManager.playlistState.value
             val isOnIntro = queueState.contentStartIndex > queueState.currentIndex
@@ -3181,6 +3302,7 @@ constructor(
     fun onNextEpisode() {
         reportCurrentItemStopped()
         viewModelScope.launch {
+            awaitQueue(needed = !playlistManager.hasNext())
             playlistManager.getNextItem()?.let { nextItem ->
                 playQueueItem(nextItem)
                 playlistManager.next()
@@ -3191,6 +3313,7 @@ constructor(
     fun onPreviousEpisode() {
         reportCurrentItemStopped()
         viewModelScope.launch {
+            awaitQueue(needed = !playlistManager.hasPrevious())
             playlistManager.getPreviousItem()?.let { prevItem ->
                 playQueueItem(prevItem)
                 playlistManager.previous()
@@ -3201,6 +3324,7 @@ constructor(
     fun jumpToEpisode(episodeId: UUID) {
         reportCurrentItemStopped()
         viewModelScope.launch {
+            awaitQueue(needed = true)
             playlistManager.jumpToItem(episodeId)?.let { targetItem -> playQueueItem(targetItem) }
         }
     }
@@ -3360,7 +3484,7 @@ constructor(
         if (hasStoppedPlayback) return
         if (!::player.isInitialized) return
         hasStoppedPlayback = true
-        progressReportingJob?.cancel()
+        stopProgressReporting()
 
         val finalPosition = castOrLocalPositionMs()
         val item = currentItem
@@ -3634,7 +3758,7 @@ constructor(
         if (!(castState.isConnected && castState.currentItem != null)) clearPlaylist()
         stopPlayback()
 
-        progressReportingJob?.cancel()
+        stopProgressReporting()
         segmentCheckingJob?.cancel()
         skipButtonHideJob?.cancel()
         undoSkipHideJob?.cancel()
@@ -3649,6 +3773,7 @@ constructor(
             player.removeListener(this)
             player.release()
         }
+        trickplayLoader.release()
     }
 
     fun onPipModeChanged(isInPictureInPictureMode: Boolean) {

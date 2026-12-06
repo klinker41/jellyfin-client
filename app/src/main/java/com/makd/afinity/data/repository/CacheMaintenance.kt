@@ -71,7 +71,7 @@ data class CacheUsage(
 }
 
 fun interface VideoCacheCleaner {
-    fun clear()
+    suspend fun clear()
 }
 
 @Singleton
@@ -151,9 +151,8 @@ constructor(
                     .onFailure { Timber.e(it, "Failed to clear deleted item tombstones") }
             }
 
-            vacuum()
-
             if (CacheSection.JELLYFIN_METADATA in sections) {
+                vacuum()
                 runCatching { appDataRepository.reloadHomeData() }
                     .onFailure { Timber.e(it, "Failed to reload home data") }
             }

@@ -261,6 +261,7 @@ fun PlayerScreen(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 (viewModel.player as? ExoPlayer)?.let { exoPlayer ->
+                    val resizeMode = uiState.videoZoomMode.toExoPlayerResizeMode()
                     Box(modifier = Modifier.fillMaxSize()) {
                         AndroidView(
                             factory = { ctx ->
@@ -284,9 +285,7 @@ fun PlayerScreen(
                                     this.player = exoPlayer
                                 }
                             },
-                            update = { view ->
-                                view.resizeMode = uiState.videoZoomMode.toExoPlayerResizeMode()
-                            },
+                            update = { view -> view.resizeMode = resizeMode },
                             modifier = Modifier.fillMaxSize(),
                         )
                     }

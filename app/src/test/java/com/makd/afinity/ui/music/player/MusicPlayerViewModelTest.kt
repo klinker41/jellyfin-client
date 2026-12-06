@@ -38,6 +38,7 @@ import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -134,6 +135,13 @@ class MusicPlayerViewModelTest {
 
             harness.playbackStateFlow.value = MusicPlaybackState(currentTrack = track)
             advanceUntilIdle()
+            assertTrue(harness.viewModel.lyrics.value.isEmpty())
+
+            val collectJob =
+                backgroundScope.launch(mainDispatcherRule.testDispatcher) {
+                    harness.viewModel.lyrics.collect {}
+                }
+            advanceUntilIdle()
             assertEquals(lines, harness.viewModel.lyrics.value)
 
             harness.adminChangesFlow.tryEmit(
@@ -145,6 +153,7 @@ class MusicPlayerViewModelTest {
             harness.playbackStateFlow.value = MusicPlaybackState(currentTrack = null)
             advanceUntilIdle()
             assertTrue(harness.viewModel.lyrics.value.isEmpty())
+            collectJob.cancel()
         }
 
     @Test

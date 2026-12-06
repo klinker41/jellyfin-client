@@ -43,6 +43,7 @@ import com.makd.afinity.data.repository.segments.SegmentsRepository
 import com.makd.afinity.data.repository.server.ServerRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.websocket.JellyfinWebSocketManager
+import com.makd.afinity.player.VideoStreamCache
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
 import com.makd.afinity.player.music.MusicPlaybackManager
 import com.makd.afinity.testutil.FakeApiClient
@@ -107,6 +108,10 @@ class PlayerViewModelRobolectricTest {
                 every { startReadWrite(any(), any(), any()) } throws
                     IOException("Cache disabled in unit test")
             }
+        val videoStreamCache: VideoStreamCache = mockk {
+            coEvery { get() } returns exoCache
+            every { getIfOpen() } returns exoCache
+        }
         val userId = testUuid(1)
         val apiClient = FakeApiClient(baseUrl = "https://jf.example.com", accessToken = "tok-1")
         val sessionFlow =
@@ -200,7 +205,7 @@ class PlayerViewModelRobolectricTest {
                         PlayerViewModel(
                             context = context,
                             application = application,
-                            exoCache = exoCache,
+                            exoCache = videoStreamCache,
                             playbackRepository = playbackRepository,
                             playbackStateManager = playbackStateManager,
                             castManager = castManager,
