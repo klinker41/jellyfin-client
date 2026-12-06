@@ -35,6 +35,7 @@ fun PaginatedMediaGrid(
     state: LazyGridState = rememberMediaGridState(),
     contentPadding: PaddingValues = PaddingValues(0.dp),
     columns: GridCells = CardDimensions.gridCells(),
+    placeholderContent: (@Composable () -> Unit)? = null,
     itemContent: @Composable (AfinityItem) -> Unit,
 ) {
     PauseFocusPulseWhileScrolling(state)
@@ -52,7 +53,8 @@ fun PaginatedMediaGrid(
             key = items.itemKey { it.id },
             contentType = items.itemContentType { it::class },
         ) { index ->
-            items[index]?.let { item -> itemContent(item) }
+            val item = items[index]
+            if (item != null) itemContent(item) else placeholderContent?.invoke()
         }
 
         items.apply {

@@ -820,7 +820,7 @@ constructor(
                 if (cachedMovies != null) {
                     Timber.d("Cache hit — rendering immediately, refreshing in the background")
                     _latestMovies.value = cachedMovies
-                    coroutineScope {
+                    val cachedHero = coroutineScope {
                         val showsDeferred = async {
                             homeCacheRepository.getLatestShows(
                                 "latest_shows_$cacheKey",
@@ -828,11 +828,19 @@ constructor(
                             ) ?: emptyList()
                         }
                         val libsDeferred = async { mediaRepository.restoreCachedLibraries() }
+                        val heroDeferred = async {
+                            homeCacheRepository.getItems(heroCacheKey(cacheKey), currentBaseUrl)
+                        }
                         launch { restoreBookShelves(cacheKey) }
                         launch { restorePodcastShelves(cacheKey) }
                         launch { restoreVideoShelves(cacheKey) }
                         _latestTvSeries.value = showsDeferred.await()
                         libsDeferred.await()?.let { _libraries.value = it }
+                        heroDeferred.await()
+                    }
+                    if (!cachedHero.isNullOrEmpty()) {
+                        _heroCarouselItems.value = cachedHero
+                        _heroLoaded.value = true
                     }
 
                     startLiveDataCollectors()
@@ -841,7 +849,9 @@ constructor(
 
                     scope.launch {
                         try {
-                            _heroCarouselItems.value = loadHeroCarousel()
+                            val fresh = loadHeroCarousel()
+                            if (cachedHero.isNullOrEmpty()) _heroCarouselItems.value = fresh
+                            homeCacheRepository.putItems(heroCacheKey(cacheKey), fresh)
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
@@ -897,7 +907,11 @@ constructor(
 
                     launch {
                         try {
-                            _heroCarouselItems.value = heroCarouselDeferred.await()
+                            val hero = heroCarouselDeferred.await()
+                            _heroCarouselItems.value = hero
+                            if (hasSession) {
+                                homeCacheRepository.putItems(heroCacheKey(cacheKey), hero)
+                            }
                         } finally {
                             _heroLoaded.value = true
                         }
@@ -1180,10 +1194,20 @@ constructor(
         return merged
     }
 
+    private fun heroCacheKey(cacheKey: String) = "hero_carousel_$cacheKey"
+
     fun reloadHeroCarousel() {
+        val session = sessionManager.currentSession.value
         scope.launch {
             try {
-                _heroCarouselItems.value = loadHeroCarousel()
+                val hero = loadHeroCarousel()
+                _heroCarouselItems.value = hero
+                if (session != null) {
+                    homeCacheRepository.putItems(
+                        heroCacheKey("${session.serverId}_${session.userId}"),
+                        hero,
+                    )
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

@@ -37,7 +37,6 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,6 +81,7 @@ import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.LocalPinnedDrawerStartInset
 import com.makd.afinity.ui.components.MasonryMediaGrid
 import com.makd.afinity.ui.components.MediaItemGridCard
+import com.makd.afinity.ui.components.MediaItemGridCardPlaceholder
 import com.makd.afinity.ui.components.PaginatedMediaGrid
 import com.makd.afinity.ui.components.RadioOptionRow
 import com.makd.afinity.ui.components.afinityDialogProperties
@@ -113,7 +113,6 @@ fun LibraryContentScreen(
     val lazyPagingItems = pagingDataFlow.collectAsLazyPagingItems()
     val gridState = rememberMediaGridState()
     val galleryState = rememberLazyStaggeredGridState()
-    val scrollToIndex by viewModel.scrollToIndex.collectAsStateWithLifecycle()
     var showSortDialog by remember { mutableStateOf(false) }
     var showFilterSheet by remember { mutableStateOf(false) }
     val selectedEpisode by viewModel.selectedEpisode.collectAsStateWithLifecycle()
@@ -149,13 +148,6 @@ fun LibraryContentScreen(
                 }
             }
         }
-
-    LaunchedEffect(scrollToIndex) {
-        if (scrollToIndex >= 0) {
-            gridState.animateScrollToItem(scrollToIndex)
-            viewModel.resetScrollIndex()
-        }
-    }
 
     AfinityScreen(
         topBar = { backgroundOpacity ->
@@ -325,6 +317,16 @@ fun LibraryContentScreen(
                                         top = 16.dp,
                                         bottom = FAB_CONTENT_BOTTOM_PADDING + bottomClearance,
                                     ),
+                                placeholderContent = {
+                                    MediaItemGridCardPlaceholder(
+                                        aspectRatio =
+                                            if (uiState.libraryType == CollectionType.MusicVideos) {
+                                                CardDimensions.ASPECT_RATIO_LANDSCAPE
+                                            } else {
+                                                CardDimensions.ASPECT_RATIO_PORTRAIT
+                                            },
+                                    )
+                                },
                             ) { item ->
                                 MediaItemGridCard(
                                     item = item,
