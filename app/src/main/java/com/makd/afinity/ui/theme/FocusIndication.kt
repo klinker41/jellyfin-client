@@ -85,9 +85,7 @@ private const val WideControlMinWidthDp = 260f
 private const val SmallControlFocusScale = 1.14f
 private const val DefaultCardFocusScale = 1.06f
 private const val WideControlFocusScale = 1.03f
-private const val SmallControlPressedScale = 0.98f
-private const val DefaultCardPressedScale = 0.96f
-private const val WideControlPressedScale = 0.97f
+private const val PressedFocusLiftRetention = 0.5f
 
 private val DefaultFocusStrokeWidth = 3.dp
 private val DefaultFocusHaloExtra = 2.dp
@@ -96,15 +94,15 @@ private val DefaultFocusBorderColor = Color.White
 private val DefaultFocusHaloColor = Color.Black.copy(alpha = 0.65f)
 private const val FocusSheenTopAlpha = 0.14f
 private const val FocusSheenBottomAlpha = 0.04f
-private const val PressedSheenTopAlpha = 0.36f
-private const val PressedSheenBottomAlpha = 0.22f
+private const val PressedSheenTopAlpha = 0.24f
+private const val PressedSheenBottomAlpha = 0.12f
 private const val FocusPulseHalfCycleMs = 1100L
 internal const val FocusPulseMinFrameIntervalMs = 48L
 private const val FocusPulseMinBorderAlpha = 0.55f
 private const val FocusPulseMaxGlowAlpha = 0.32f
-private const val PressedGlowAlpha = 0.72f
+private const val PressedGlowAlpha = 0.50f
 internal const val ClickPressInDurationMs = 75
-internal const val ClickFeedbackHoldMs = 110L
+internal const val ClickFeedbackHoldMs = 80L
 
 internal data class FocusPulseVisuals(val borderAlpha: Float, val glowAlpha: Float)
 
@@ -394,7 +392,7 @@ private val ClickPressInAnimationSpec =
 private val ClickReleaseAnimationSpec =
     spring<Float>(
         dampingRatio = Spring.DampingRatioNoBouncy,
-        stiffness = Spring.StiffnessMediumLow,
+        stiffness = Spring.StiffnessMedium,
     )
 
 private object FocusScaleTraverseKey
@@ -420,15 +418,8 @@ internal fun resolvePressedScale(
     heightDp: Float,
     explicitScale: Float = Float.NaN,
 ): Float {
-    if (!explicitScale.isNaN() && explicitScale <= 1f) return 1f
-    return when {
-        widthDp > 0f &&
-            heightDp > 0f &&
-            widthDp <= SmallControlMaxDp &&
-            heightDp <= SmallControlMaxDp -> SmallControlPressedScale
-        widthDp >= WideControlMinWidthDp -> WideControlPressedScale
-        else -> DefaultCardPressedScale
-    }
+    val focusedScale = resolveFocusScale(widthDp, heightDp, explicitScale)
+    return 1f + (focusedScale - 1f) * PressedFocusLiftRetention
 }
 
 internal fun resolveFocusPressScale(
@@ -439,9 +430,8 @@ internal fun resolveFocusPressScale(
 ): Float {
     val clampedFocus = focusProgress.coerceIn(0f, 1f)
     val clampedPress = pressProgress.coerceIn(0f, 1f)
-    val focusBaseScale = 1f + (focusedScale - 1f) * clampedFocus
-    val effectivePress = clampedPress * clampedFocus
-    return focusBaseScale + (pressedScale - focusBaseScale) * effectivePress
+    val activeScale = focusedScale + (pressedScale - focusedScale) * clampedPress
+    return 1f + (activeScale - 1f) * clampedFocus
 }
 
 private fun Key.isClickKey(): Boolean =

@@ -923,18 +923,28 @@ class FocusIndicationRobolectricTest {
 
     @Test
     fun `resolvePressedScale adapts to small buttons, medium cards, wide controls, and explicit opt-outs`() {
-        assertEquals(0.98f, resolvePressedScale(widthDp = 48f, heightDp = 48f), 0.001f)
-        assertEquals(0.98f, resolvePressedScale(widthDp = 64f, heightDp = 64f), 0.001f)
-        assertEquals(0.96f, resolvePressedScale(widthDp = 140f, heightDp = 210f), 0.001f)
-        assertEquals(0.97f, resolvePressedScale(widthDp = 320f, heightDp = 56f), 0.001f)
+        assertEquals(1.07f, resolvePressedScale(widthDp = 48f, heightDp = 48f), 0.001f)
+        assertEquals(1.07f, resolvePressedScale(widthDp = 64f, heightDp = 64f), 0.001f)
+        assertEquals(1.03f, resolvePressedScale(widthDp = 140f, heightDp = 210f), 0.001f)
+        assertEquals(1.015f, resolvePressedScale(widthDp = 320f, heightDp = 56f), 0.001f)
         assertEquals(
-            0.96f,
+            1.045f,
             resolvePressedScale(widthDp = 140f, heightDp = 210f, explicitScale = 1.09f),
+            0.001f,
+        )
+        assertEquals(
+            1.01f,
+            resolvePressedScale(widthDp = 140f, heightDp = 210f, explicitScale = 1.02f),
             0.001f,
         )
         assertEquals(
             1f,
             resolvePressedScale(widthDp = 320f, heightDp = 56f, explicitScale = 1.0f),
+            0.001f,
+        )
+        assertEquals(
+            1f,
+            resolvePressedScale(widthDp = 48f, heightDp = 48f, explicitScale = 0.9f),
             0.001f,
         )
     }
@@ -945,7 +955,7 @@ class FocusIndicationRobolectricTest {
             1f,
             resolveFocusPressScale(
                 focusedScale = 1.06f,
-                pressedScale = 0.96f,
+                pressedScale = 1.03f,
                 focusProgress = 0f,
                 pressProgress = 0f,
             ),
@@ -955,7 +965,7 @@ class FocusIndicationRobolectricTest {
             1f,
             resolveFocusPressScale(
                 focusedScale = 1.06f,
-                pressedScale = 0.96f,
+                pressedScale = 1.03f,
                 focusProgress = 0f,
                 pressProgress = 1f,
             ),
@@ -965,29 +975,49 @@ class FocusIndicationRobolectricTest {
             1.06f,
             resolveFocusPressScale(
                 focusedScale = 1.06f,
-                pressedScale = 0.96f,
+                pressedScale = 1.03f,
                 focusProgress = 1f,
                 pressProgress = 0f,
             ),
             0.001f,
         )
         assertEquals(
-            0.96f,
+            1.03f,
             resolveFocusPressScale(
                 focusedScale = 1.06f,
-                pressedScale = 0.96f,
+                pressedScale = 1.03f,
                 focusProgress = 1f,
                 pressProgress = 1f,
             ),
             0.001f,
         )
         assertEquals(
-            1.01f,
+            1.045f,
             resolveFocusPressScale(
                 focusedScale = 1.06f,
-                pressedScale = 0.96f,
+                pressedScale = 1.03f,
                 focusProgress = 1f,
                 pressProgress = 0.5f,
+            ),
+            0.001f,
+        )
+        assertEquals(
+            1.0225f,
+            resolveFocusPressScale(
+                focusedScale = 1.06f,
+                pressedScale = 1.03f,
+                focusProgress = 0.75f,
+                pressProgress = 1f,
+            ),
+            0.0001f,
+        )
+        assertEquals(
+            1.015f,
+            resolveFocusPressScale(
+                focusedScale = 1.06f,
+                pressedScale = 1.03f,
+                focusProgress = 0.5f,
+                pressProgress = 1f,
             ),
             0.001f,
         )
@@ -1002,10 +1032,10 @@ class FocusIndicationRobolectricTest {
         assertEquals(0f, idleTrough.glowAlpha, 0.001f)
 
         val pressedFromTrough = resolveFocusHighlightVisuals(pulse = 0f, pressProgress = 1f)
-        assertEquals(0.36f, pressedFromTrough.sheenTopAlpha, 0.001f)
-        assertEquals(0.22f, pressedFromTrough.sheenBottomAlpha, 0.001f)
+        assertEquals(0.24f, pressedFromTrough.sheenTopAlpha, 0.001f)
+        assertEquals(0.12f, pressedFromTrough.sheenBottomAlpha, 0.001f)
         assertEquals(1f, pressedFromTrough.borderAlpha, 0.001f)
-        assertEquals(0.72f, pressedFromTrough.glowAlpha, 0.001f)
+        assertEquals(0.50f, pressedFromTrough.glowAlpha, 0.001f)
     }
 
     @Test
@@ -1078,6 +1108,7 @@ class FocusIndicationRobolectricTest {
         lateinit var hostView: View
         var cardBounds: Rect? = null
         var outsideInsetPx = 0
+        var pressedBorderOffsetPx = 0
         var insideInsetPx = 0
         var clicks = 0
 
@@ -1085,7 +1116,8 @@ class FocusIndicationRobolectricTest {
             AFinityTheme(darkTheme = true, dynamicColor = false) {
                 hostView = LocalView.current
                 val density = LocalDensity.current
-                outsideInsetPx = with(density) { 1.5.dp.toPx().roundToInt() }
+                outsideInsetPx = with(density) { 6.dp.toPx().roundToInt() }
+                pressedBorderOffsetPx = with(density) { 2.dp.toPx().roundToInt() }
                 insideInsetPx = with(density) { 3.dp.toPx().roundToInt() }
                 val inputModeManager = LocalInputModeManager.current
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
@@ -1094,7 +1126,7 @@ class FocusIndicationRobolectricTest {
                     Box(modifier = Modifier.fillMaxSize().background(Color.Black).padding(32.dp)) {
                         Box(
                             modifier =
-                                Modifier.size(100.dp)
+                                Modifier.size(200.dp)
                                     .testTag("tv_click_outline_card")
                                     .onGloballyPositioned { cardBounds = it.boundsInRoot() }
                                     .background(Color.Black)
@@ -1132,7 +1164,8 @@ class FocusIndicationRobolectricTest {
         val centerX = bounds.center.x.roundToInt()
         val centerY = bounds.center.y.roundToInt()
         val outsideTopY = (bounds.top - outsideInsetPx).roundToInt().coerceAtLeast(0)
-        val shrunkTopBorderY = (bounds.top + insideInsetPx).roundToInt()
+        val pressedTopBorderY = (bounds.top - pressedBorderOffsetPx).roundToInt().coerceAtLeast(0)
+        val innerTopY = (bounds.top + insideInsetPx).roundToInt()
 
         val focusedOutsideRed = android.graphics.Color.red(drawHostAndSample(centerX, outsideTopY))
         val idleFocusedCenterRed = android.graphics.Color.red(drawHostAndSample(centerX, centerY))
@@ -1159,22 +1192,27 @@ class FocusIndicationRobolectricTest {
             assertEquals(1, clicks)
             val pressedOutsideRed =
                 android.graphics.Color.red(drawHostAndSample(centerX, outsideTopY))
-            val pressedInnerBorderRed =
-                android.graphics.Color.red(drawHostAndSample(centerX, shrunkTopBorderY))
+            val pressedTopBorderRed =
+                android.graphics.Color.red(drawHostAndSample(centerX, pressedTopBorderY))
+            val pressedInnerRed = android.graphics.Color.red(drawHostAndSample(centerX, innerTopY))
             val pressedCenterRed = android.graphics.Color.red(drawHostAndSample(centerX, centerY))
 
             assertEquals(
-                "Expected outside top pixel to return to black while card is shrunk below 1.0x",
+                "Expected outer 1.06x pixel to return to black when pressed inward to 1.03x",
                 0,
                 pressedOutsideRed,
             )
             assertTrue(
-                "Expected bright inner border while shrunk, got $pressedInnerBorderRed",
-                pressedInnerBorderRed > 180,
+                "Expected bright border just above resting edge while gently lifted at 1.03x, got $pressedTopBorderRed",
+                pressedTopBorderRed > 180,
             )
             assertTrue(
-                "Expected intensified click sheen (pressed=$pressedCenterRed vs idle=$idleFocusedCenterRed)",
-                pressedCenterRed > idleFocusedCenterRed + 25,
+                "Expected inner pixel to avoid collapsed inner border (< 80), got $pressedInnerRed",
+                pressedInnerRed < 80,
+            )
+            assertTrue(
+                "Expected subtle intensified click sheen (pressed=$pressedCenterRed vs idle=$idleFocusedCenterRed)",
+                pressedCenterRed > idleFocusedCenterRed + 12 && pressedCenterRed < 65,
             )
         } finally {
             composeTestRule.mainClock.autoAdvance = true
@@ -1201,6 +1239,7 @@ class FocusIndicationRobolectricTest {
         lateinit var hostView: View
         var itemBounds: Rect? = null
         var outsideInsetPx = 0
+        var pressedBorderOffsetPx = 0
         var insideInsetPx = 0
         var clicks = 0
 
@@ -1208,7 +1247,8 @@ class FocusIndicationRobolectricTest {
             AFinityTheme(darkTheme = true, dynamicColor = false) {
                 hostView = LocalView.current
                 val density = LocalDensity.current
-                outsideInsetPx = with(density) { 1.5.dp.toPx().roundToInt() }
+                outsideInsetPx = with(density) { 6.dp.toPx().roundToInt() }
+                pressedBorderOffsetPx = with(density) { 2.dp.toPx().roundToInt() }
                 insideInsetPx = with(density) { 3.dp.toPx().roundToInt() }
                 val inputModeManager = LocalInputModeManager.current
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
@@ -1217,7 +1257,7 @@ class FocusIndicationRobolectricTest {
                     Box(modifier = Modifier.fillMaxSize().background(Color.Black).padding(32.dp)) {
                         Box(
                             modifier =
-                                Modifier.size(100.dp)
+                                Modifier.size(200.dp)
                                     .testTag("tv_click_indication_item")
                                     .onGloballyPositioned { itemBounds = it.boundsInRoot() }
                                     .background(Color.Black)
@@ -1254,7 +1294,8 @@ class FocusIndicationRobolectricTest {
         val centerX = bounds.center.x.roundToInt()
         val centerY = bounds.center.y.roundToInt()
         val outsideTopY = (bounds.top - outsideInsetPx).roundToInt().coerceAtLeast(0)
-        val shrunkTopBorderY = (bounds.top + insideInsetPx).roundToInt()
+        val pressedTopBorderY = (bounds.top - pressedBorderOffsetPx).roundToInt().coerceAtLeast(0)
+        val innerTopY = (bounds.top + insideInsetPx).roundToInt()
 
         val focusedOutsideRed = android.graphics.Color.red(drawHostAndSample(centerX, outsideTopY))
         val idleFocusedCenterRed = android.graphics.Color.red(drawHostAndSample(centerX, centerY))
@@ -1277,12 +1318,15 @@ class FocusIndicationRobolectricTest {
             assertEquals(1, clicks)
             assertEquals(0, android.graphics.Color.red(drawHostAndSample(centerX, outsideTopY)))
             assertTrue(
-                android.graphics.Color.red(drawHostAndSample(centerX, shrunkTopBorderY)) > 180,
+                android.graphics.Color.red(drawHostAndSample(centerX, pressedTopBorderY)) > 180,
+            )
+            assertTrue(
+                android.graphics.Color.red(drawHostAndSample(centerX, innerTopY)) < 80,
             )
             val pressedCenterRed = android.graphics.Color.red(drawHostAndSample(centerX, centerY))
             assertTrue(
-                "Expected intensified click sheen (pressed=$pressedCenterRed vs idle=$idleFocusedCenterRed)",
-                pressedCenterRed > idleFocusedCenterRed + 25,
+                "Expected subtle intensified click sheen (pressed=$pressedCenterRed vs idle=$idleFocusedCenterRed)",
+                pressedCenterRed > idleFocusedCenterRed + 12,
             )
         } finally {
             composeTestRule.mainClock.autoAdvance = true
@@ -1488,7 +1532,7 @@ class FocusIndicationRobolectricTest {
         composeTestRule.setContent {
             AFinityTheme(darkTheme = true, dynamicColor = false) {
                 hostView = LocalView.current
-                outsideInsetPx = with(LocalDensity.current) { 1.5.dp.toPx().roundToInt() }
+                outsideInsetPx = with(LocalDensity.current) { 6.dp.toPx().roundToInt() }
                 val inputModeManager = LocalInputModeManager.current
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
 
@@ -1496,7 +1540,7 @@ class FocusIndicationRobolectricTest {
                     Box(modifier = Modifier.fillMaxSize().background(Color.Black).padding(32.dp)) {
                         Box(
                             modifier =
-                                Modifier.size(100.dp)
+                                Modifier.size(200.dp)
                                     .testTag("tv_pointer_card")
                                     .onGloballyPositioned { cardBounds = it.boundsInRoot() }
                                     .background(Color.Black)
@@ -1544,7 +1588,7 @@ class FocusIndicationRobolectricTest {
             assertEquals(0, android.graphics.Color.red(drawHostAndSample(centerX, outsideTopY)))
             assertTrue(
                 android.graphics.Color.red(drawHostAndSample(centerX, centerY)) >
-                    idleFocusedCenterRed + 25,
+                    idleFocusedCenterRed + 12,
             )
 
             composeTestRule.onNodeWithTag("tv_pointer_card").performTouchInput {
@@ -1565,7 +1609,7 @@ class FocusIndicationRobolectricTest {
             assertEquals(0, android.graphics.Color.red(drawHostAndSample(centerX, outsideTopY)))
             assertTrue(
                 android.graphics.Color.red(drawHostAndSample(centerX, centerY)) >
-                    idleFocusedCenterRed + 25,
+                    idleFocusedCenterRed + 12,
             )
 
             composeTestRule.mainClock.advanceTimeBy(600)
@@ -1586,13 +1630,13 @@ class FocusIndicationRobolectricTest {
         composeTestRule.setContent {
             AFinityTheme(darkTheme = true, dynamicColor = false) {
                 hostView = LocalView.current
-                outsideInsetPx = with(LocalDensity.current) { 1.5.dp.toPx().roundToInt() }
+                outsideInsetPx = with(LocalDensity.current) { 6.dp.toPx().roundToInt() }
 
                 CompositionLocalProvider(LocalIsTelevision provides isTv) {
                     Box(modifier = Modifier.fillMaxSize().background(Color.Black).padding(32.dp)) {
                         Box(
                             modifier =
-                                Modifier.size(100.dp)
+                                Modifier.size(200.dp)
                                     .testTag("tv_cancel_key_card")
                                     .onGloballyPositioned { cardBounds = it.boundsInRoot() }
                                     .background(Color.Black)
@@ -1648,7 +1692,7 @@ class FocusIndicationRobolectricTest {
             assertEquals(0, android.graphics.Color.red(drawHostAndSample(centerX, outsideTopY)))
             assertTrue(
                 android.graphics.Color.red(drawHostAndSample(centerX, centerY)) >
-                    idleFocusedCenterRed + 25,
+                    idleFocusedCenterRed + 12,
             )
 
             composeTestRule.runOnIdle {
