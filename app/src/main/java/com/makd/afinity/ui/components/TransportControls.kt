@@ -2,7 +2,6 @@ package com.makd.afinity.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +30,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -39,7 +40,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.ui.player.components.BufferingIndicator
+import com.makd.afinity.ui.theme.focusOutline
 import com.makd.afinity.ui.theme.isDarkSurface
+import com.makd.afinity.ui.utils.rememberTvInitialFocusRequester
 
 @Composable
 fun TransportControls(
@@ -69,18 +72,26 @@ fun TransportControls(
     playContentDescription: String? = null,
     pauseContentDescription: String? = null,
     timeRowCenter: (@Composable () -> Unit)? = null,
+    requestInitialTvFocus: Boolean = true,
 ) {
     var sliderValue by remember(position) { mutableFloatStateOf(position) }
     var isDragging by remember { mutableStateOf(false) }
+    var isSeekBarFocused by remember { mutableStateOf(false) }
 
     val isDark = isDarkSurface()
     val trackColor = if (isDark) Color.White else MaterialTheme.colorScheme.primary
-    val inactiveTrackColor =
-        if (isDark) Color.White.copy(alpha = 0.2f)
-        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f)
-    val bufferedTrackColor =
-        if (isDark) Color.White.copy(alpha = 0.4f)
-        else MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+    val inactiveBaseColor = if (isDark) Color.White else MaterialTheme.colorScheme.onSurface
+    val bufferedBaseColor = if (isDark) Color.White else MaterialTheme.colorScheme.primary
+    val seekBarStyle =
+        rememberTransportSeekBarStyle(
+            isFocused = isSeekBarFocused,
+            isDragging = isDragging,
+            isDark = isDark,
+            activeBaseColor = trackColor,
+            inactiveBaseColor = inactiveBaseColor,
+            bufferedBaseColor = bufferedBaseColor,
+        )
+    val playPauseFocusRequester = rememberTvInitialFocusRequester(enabled = requestInitialTvFocus)
     val primaryControlTint = if (isDark) Color.White else MaterialTheme.colorScheme.onSurface
     val secondaryControlTint =
         if (isDark) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant
@@ -104,19 +115,20 @@ fun TransportControls(
                     onSeek(sliderValue)
                     isDragging = false
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier =
+                    Modifier.fillMaxWidth().onFocusChanged {
+                        isSeekBarFocused = it.isFocused || it.hasFocus
+                    },
                 colors =
                     SliderDefaults.colors(
-                        thumbColor = trackColor,
-                        activeTrackColor = trackColor,
-                        inactiveTrackColor = inactiveTrackColor,
+                        thumbColor = seekBarStyle.dotColor,
+                        activeTrackColor = seekBarStyle.activeTrackColor,
+                        inactiveTrackColor = seekBarStyle.inactiveTrackColor,
                     ),
-                thumb = {
-                    Box(modifier = Modifier.size(16.dp).background(trackColor, CircleShape))
-                },
+                thumb = { TransportSeekBarThumb(style = seekBarStyle) },
                 track = { sliderState ->
-                    Canvas(modifier = Modifier.fillMaxWidth().height(2.dp)) {
-                        val thumbRadiusPx = 8.dp.toPx()
+                    Canvas(modifier = Modifier.fillMaxWidth().height(seekBarStyle.trackHeight)) {
+                        val thumbRadiusPx = if (seekBarStyle.useTvTrackBounds) 0f else 8.dp.toPx()
                         val trackEnd = size.width - thumbRadiusPx
                         val trackRange = trackEnd - thumbRadiusPx
                         val h = size.height
@@ -129,7 +141,7 @@ fun TransportControls(
                         val thumbCenterX = thumbRadiusPx + progress * trackRange
 
                         drawRoundRect(
-                            color = inactiveTrackColor,
+                            color = seekBarStyle.inactiveTrackColor,
                             topLeft = Offset(thumbRadiusPx, 0f),
                             size = Size(trackRange, h),
                             cornerRadius = cornerR,
@@ -142,7 +154,7 @@ fun TransportControls(
                             (thumbRadiusPx + bufferedFraction * trackRange).coerceAtMost(trackEnd)
                         if (bufferedEndX > thumbCenterX) {
                             drawRoundRect(
-                                color = bufferedTrackColor,
+                                color = seekBarStyle.bufferedTrackColor,
                                 topLeft = Offset(thumbCenterX, 0f),
                                 size = Size(bufferedEndX - thumbCenterX, h),
                                 cornerRadius = cornerR,
@@ -150,7 +162,7 @@ fun TransportControls(
                         }
 
                         drawRoundRect(
-                            color = trackColor,
+                            color = seekBarStyle.activeTrackColor,
                             topLeft = Offset(thumbRadiusPx, 0f),
                             size = Size((thumbCenterX - thumbRadiusPx).coerceAtLeast(0f), h),
                             cornerRadius = cornerR,
@@ -185,7 +197,11 @@ fun TransportControls(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onPrevious, enabled = previousEnabled) {
+            IconButton(
+                onClick = onPrevious,
+                enabled = previousEnabled,
+                modifier = Modifier.focusOutline(CircleShape),
+            ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_player_skip_back),
                     contentDescription = previousContentDescription,
@@ -194,7 +210,7 @@ fun TransportControls(
                 )
             }
 
-            IconButton(onClick = onSkipBackward) {
+            IconButton(onClick = onSkipBackward, modifier = Modifier.focusOutline(CircleShape)) {
                 Icon(
                     painter = painterResource(seekBackwardIcon),
                     contentDescription = seekBackwardContentDescription,
@@ -207,7 +223,20 @@ fun TransportControls(
                 onClick = onPlayPauseClick,
                 shape = RoundedCornerShape(28.dp),
                 color = playButtonBg,
-                modifier = Modifier.size(76.dp),
+                modifier =
+                    Modifier.size(76.dp)
+                        .then(
+                            if (playPauseFocusRequester != null) {
+                                Modifier.focusRequester(playPauseFocusRequester)
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .focusOutline(
+                            shape = RoundedCornerShape(34.dp),
+                            focusedScale = 1.10f,
+                            outset = 6.dp,
+                        ),
                 shadowElevation = 8.dp,
             ) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
@@ -231,7 +260,7 @@ fun TransportControls(
                 }
             }
 
-            IconButton(onClick = onSkipForward) {
+            IconButton(onClick = onSkipForward, modifier = Modifier.focusOutline(CircleShape)) {
                 Icon(
                     painter = painterResource(seekForwardIcon),
                     contentDescription = seekForwardContentDescription,
@@ -240,7 +269,11 @@ fun TransportControls(
                 )
             }
 
-            IconButton(onClick = onNext, enabled = nextEnabled) {
+            IconButton(
+                onClick = onNext,
+                enabled = nextEnabled,
+                modifier = Modifier.focusOutline(CircleShape),
+            ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_player_skip_forward),
                     contentDescription = nextContentDescription,

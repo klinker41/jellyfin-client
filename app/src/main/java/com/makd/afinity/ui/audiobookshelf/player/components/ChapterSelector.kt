@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -26,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -40,6 +42,9 @@ import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.formatClockSeconds
 import com.makd.afinity.ui.components.formatRuntimeSeconds
 import com.makd.afinity.ui.components.rememberAfinitySheetState
+import com.makd.afinity.ui.theme.PauseFocusPulseWhileScrolling
+import com.makd.afinity.ui.theme.focusOutline
+import com.makd.afinity.ui.utils.rememberTvInitialFocusRequester
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,7 +56,15 @@ fun ChapterSelector(
     modifier: Modifier = Modifier,
 ) {
     val sheetState = rememberAfinitySheetState()
-    val listState = rememberLazyListState()
+    val listState =
+        rememberLazyListState(
+            initialFirstVisibleItemIndex =
+                if (currentChapterIndex in chapters.indices) {
+                    (currentChapterIndex - 3).coerceAtLeast(0)
+                } else {
+                    0
+                },
+        )
 
     LaunchedEffect(currentChapterIndex) {
         if (currentChapterIndex >= 0 && currentChapterIndex < chapters.size) {
@@ -64,6 +77,11 @@ fun ChapterSelector(
         sheetState = sheetState,
         modifier = modifier,
     ) {
+        val initialFocusRequester =
+            rememberTvInitialFocusRequester(enabled = chapters.isNotEmpty(), key = "chapters")
+        val initialFocusIndex = currentChapterIndex.takeIf { it in chapters.indices } ?: 0
+        PauseFocusPulseWhileScrolling(listState)
+
         Column(modifier = Modifier.fillMaxWidth().fillMaxHeight(0.85f)) {
             Text(
                 text = stringResource(R.string.abs_chapters_header),
@@ -79,7 +97,7 @@ fun ChapterSelector(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.weight(1f),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp),
+                contentPadding = PaddingValues(top = 6.dp, bottom = 32.dp),
             ) {
                 itemsIndexed(chapters, key = { _, chapter -> chapter.id }) { index, chapter ->
                     val isCurrent = index == currentChapterIndex
@@ -88,6 +106,12 @@ fun ChapterSelector(
                         index = index + 1,
                         isCurrent = isCurrent,
                         onClick = { onChapterSelected(index) },
+                        modifier =
+                            if (index == initialFocusIndex && initialFocusRequester != null) {
+                                Modifier.focusRequester(initialFocusRequester)
+                            } else {
+                                Modifier
+                            },
                     )
                 }
             }
@@ -96,16 +120,26 @@ fun ChapterSelector(
 }
 
 @Composable
-private fun ChapterRow(chapter: BookChapter, index: Int, isCurrent: Boolean, onClick: () -> Unit) {
+private fun ChapterRow(
+    chapter: BookChapter,
+    index: Int,
+    isCurrent: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Row(
         modifier =
             Modifier.fillMaxWidth()
-                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = 12.dp)
+                .then(modifier)
+                .focusOutline(RoundedCornerShape(12.dp), focusedScale = 1.02f)
+                .clip(RoundedCornerShape(12.dp))
                 .background(
                     if (isCurrent) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                     else MaterialTheme.colorScheme.surface,
                 )
-                .padding(horizontal = 24.dp, vertical = 16.dp),
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = 12.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(

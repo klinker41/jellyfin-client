@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -45,6 +46,7 @@ import com.makd.afinity.ui.player.components.PlayerMoreSheet
 import com.makd.afinity.ui.player.components.SwipeCoverItem
 import com.makd.afinity.ui.player.components.SwipeableCover
 import com.makd.afinity.ui.player.components.rememberDominantColor
+import com.makd.afinity.ui.utils.rememberTvInitialFocusRequester
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -224,12 +226,16 @@ fun SharedTransitionScope.AudiobookshelfPlayerScreen(
 
         if (showMoreSheet) {
             PlayerMoreSheet(onDismiss = { showMoreSheet = false }) {
+                val moreInitialFocus = rememberTvInitialFocusRequester(key = "abs_more_sheet")
                 PlayerMoreSectionHeader(stringResource(R.string.abs_more_section_controls))
                 PlayerMoreRow(
                     painter = painterResource(id = seekBackStep.backIcon),
                     title = stringResource(R.string.abs_more_skip_back),
                     value = stringResource(R.string.seek_step_seconds_fmt, seekBackStep.seconds),
                     onClick = viewModel::cycleSeekBackStep,
+                    modifier =
+                        if (moreInitialFocus != null) Modifier.focusRequester(moreInitialFocus)
+                        else Modifier,
                 )
                 PlayerMoreRow(
                     painter = painterResource(id = seekForwardStep.forwardIcon),

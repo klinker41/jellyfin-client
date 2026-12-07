@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -19,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -26,6 +28,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.rememberAfinitySheetState
+import com.makd.afinity.ui.theme.PauseFocusPulseWhileScrolling
+import com.makd.afinity.ui.theme.focusOutline
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -41,11 +45,14 @@ fun PlayerMoreSheet(
         sheetState = sheetState,
         modifier = modifier,
     ) {
+        val scrollState = rememberScrollState()
+        PauseFocusPulseWhileScrolling(scrollState)
+
         Column(
             modifier =
                 Modifier.fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(bottom = 28.dp),
+                    .verticalScroll(scrollState)
+                    .padding(top = 6.dp, bottom = 28.dp),
         ) {
             content()
         }
@@ -68,14 +75,19 @@ fun PlayerMoreRow(
     painter: Painter,
     title: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     value: String? = null,
     enabled: Boolean = true,
 ) {
     Row(
         modifier =
             Modifier.fillMaxWidth()
+                .padding(horizontal = 12.dp)
+                .then(modifier)
+                .focusOutline(RoundedCornerShape(12.dp), focusedScale = 1.02f)
+                .clip(RoundedCornerShape(12.dp))
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-                .padding(horizontal = 24.dp, vertical = 13.dp),
+                .padding(horizontal = 12.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {

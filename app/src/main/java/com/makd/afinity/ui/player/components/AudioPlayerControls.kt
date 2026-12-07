@@ -2,6 +2,7 @@ package com.makd.afinity.ui.player.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,8 +19,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -29,6 +32,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.makd.afinity.ui.theme.focusOutline
 
 @Immutable
 object AudioPlayerLayout {
@@ -66,7 +70,11 @@ fun AudioPlayerControlSlot(
     enabled: Boolean = true,
 ) {
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        IconButton(onClick = onClick, enabled = enabled) {
+        IconButton(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = Modifier.focusOutline(CircleShape),
+        ) {
             Icon(
                 painter = painter,
                 contentDescription = contentDescription,
@@ -91,9 +99,12 @@ fun AudioPlayerValueSlot(
         Box(
             modifier =
                 Modifier.minimumInteractiveComponentSize()
+                    .focusOutline(RoundedCornerShape(50))
                     .clip(RoundedCornerShape(50))
                     .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                     .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = ripple(),
                         onClickLabel = contentDescription,
                         role = Role.Button,
                         onClick = onClick,

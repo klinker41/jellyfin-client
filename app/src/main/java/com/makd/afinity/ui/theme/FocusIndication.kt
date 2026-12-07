@@ -531,34 +531,38 @@ internal fun DrawScope.drawFocusHighlight(
     pulse: Float = 1f,
     pressProgress: Float = 0f,
     cache: FocusHighlightCache? = null,
+    outset: Dp = 0.dp,
 ) {
     val clampedAlpha = alpha.coerceIn(0f, 1f)
     if (clampedAlpha <= 0f || size.width <= 0f || size.height <= 0f) return
 
     val visuals = resolveFocusHighlightVisuals(pulse = pulse, pressProgress = pressProgress)
-    val fillOutline =
-        cache?.getOrCreateFillOutline(shape, size, layoutDirection, this)
-            ?: shape.createOutline(size, layoutDirection, this)
-    val sheenBrush =
-        cache?.getOrCreateSheenBrush(
-            alpha = clampedAlpha,
-            topAlpha = visuals.sheenTopAlpha,
-            bottomAlpha = visuals.sheenBottomAlpha,
-        )
-            ?: Brush.verticalGradient(
-                colors =
-                    listOf(
-                        Color.White.copy(alpha = visuals.sheenTopAlpha * clampedAlpha),
-                        Color.White.copy(alpha = visuals.sheenBottomAlpha * clampedAlpha),
-                    ),
+    val outsetPx = outset.toPx().coerceAtLeast(0f)
+    if (outsetPx <= 0f) {
+        val fillOutline =
+            cache?.getOrCreateFillOutline(shape, size, layoutDirection, this)
+                ?: shape.createOutline(size, layoutDirection, this)
+        val sheenBrush =
+            cache?.getOrCreateSheenBrush(
+                alpha = clampedAlpha,
+                topAlpha = visuals.sheenTopAlpha,
+                bottomAlpha = visuals.sheenBottomAlpha,
             )
-    drawOutline(outline = fillOutline, brush = sheenBrush)
+                ?: Brush.verticalGradient(
+                    colors =
+                        listOf(
+                            Color.White.copy(alpha = visuals.sheenTopAlpha * clampedAlpha),
+                            Color.White.copy(alpha = visuals.sheenBottomAlpha * clampedAlpha),
+                        ),
+                )
+        drawOutline(outline = fillOutline, brush = sheenBrush)
+    }
 
     val strokePx = strokeWidth.toPx()
     val haloPx = DefaultFocusHaloExtra.toPx()
     if (strokePx <= 0f) return
 
-    val insetPx = strokePx / 2f
+    val insetPx = strokePx / 2f - outsetPx
     inset(insetPx, insetPx) {
         if (size.width <= 0f || size.height <= 0f) return@inset
         val strokeOutline =
@@ -864,6 +868,7 @@ fun Modifier.focusScale(focusedScale: Float = Float.NaN): Modifier =
             strokeWidth = DefaultFocusStrokeWidth,
             color = Color.Unspecified,
             focusedScale = focusedScale,
+            outset = 0.dp,
         )
 
 fun Modifier.focusOutline(
@@ -871,6 +876,7 @@ fun Modifier.focusOutline(
     strokeWidth: Dp = DefaultFocusStrokeWidth,
     color: Color = Color.Unspecified,
     focusedScale: Float = Float.NaN,
+    outset: Dp = 0.dp,
 ): Modifier =
     this then
         FocusScaleElement(
@@ -878,6 +884,7 @@ fun Modifier.focusOutline(
             strokeWidth = strokeWidth,
             color = color,
             focusedScale = focusedScale,
+            outset = outset,
         )
 
 private data class FocusScaleElement(
@@ -885,6 +892,7 @@ private data class FocusScaleElement(
     val strokeWidth: Dp,
     val color: Color,
     val focusedScale: Float,
+    val outset: Dp,
 ) : ModifierNodeElement<FocusScaleNode>() {
 
     override fun create(): FocusScaleNode =
@@ -893,6 +901,7 @@ private data class FocusScaleElement(
             strokeWidth = strokeWidth,
             color = color,
             focusedScale = focusedScale,
+            outset = outset,
         )
 
     override fun update(node: FocusScaleNode) {
@@ -900,11 +909,13 @@ private data class FocusScaleElement(
             node.shape != shape ||
                 node.strokeWidth != strokeWidth ||
                 node.color != color ||
-                node.focusedScale.toRawBits() != focusedScale.toRawBits()
+                node.focusedScale.toRawBits() != focusedScale.toRawBits() ||
+                node.outset != outset
         node.shape = shape
         node.strokeWidth = strokeWidth
         node.color = color
         node.focusedScale = focusedScale
+        node.outset = outset
         if (visualChanged) {
             node.invalidateDraw()
         }
@@ -916,6 +927,7 @@ private data class FocusScaleElement(
         properties["strokeWidth"] = strokeWidth
         properties["color"] = color
         properties["focusedScale"] = focusedScale
+        properties["outset"] = outset
     }
 }
 
@@ -924,6 +936,7 @@ private class FocusScaleNode(
     var strokeWidth: Dp,
     var color: Color,
     var focusedScale: Float,
+    var outset: Dp,
 ) :
     Modifier.Node(),
     CompositionLocalConsumerModifierNode,
@@ -1215,6 +1228,7 @@ private class FocusScaleNode(
                     pulse = pulse,
                     pressProgress = effectivePress,
                     cache = cache,
+                    outset = outset,
                 )
             }
         } else {
@@ -1227,6 +1241,7 @@ private class FocusScaleNode(
                 pulse = pulse,
                 pressProgress = effectivePress,
                 cache = cache,
+                outset = outset,
             )
         }
     }

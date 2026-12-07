@@ -1746,4 +1746,79 @@ class FocusIndicationRobolectricTest {
         assertTrue(android.graphics.Color.red(drawHostAndSample(centerX, outsideTopY)) > 100)
         assertTrue(android.graphics.Color.red(drawHostAndSample(centerX, centerY)) < 45)
     }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `outset focusOutline renders outer ring separated by dark gap around solid white control`() {
+        lateinit var hostView: View
+        var buttonBounds: Rect? = null
+        var gapOffsetPx = 0
+        var ringOffsetPx = 0
+
+        composeTestRule.setContent {
+            AFinityTheme(darkTheme = true, dynamicColor = false) {
+                hostView = LocalView.current
+                gapOffsetPx = with(LocalDensity.current) { 5.dp.toPx().roundToInt() }
+                ringOffsetPx = with(LocalDensity.current) { 9.dp.toPx().roundToInt() }
+
+                CompositionLocalProvider(LocalIsTelevision provides true) {
+                    Box(modifier = Modifier.fillMaxSize().background(Color.Black).padding(32.dp)) {
+                        Box(
+                            modifier =
+                                Modifier.size(76.dp)
+                                    .testTag("solid_white_btn")
+                                    .onGloballyPositioned { buttonBounds = it.boundsInRoot() }
+                                    .focusProperties { canFocus = true }
+                                    .focusOutline(
+                                        shape = RoundedCornerShape(34.dp),
+                                        focusedScale = 1.10f,
+                                        outset = 6.dp,
+                                    )
+                                    .background(Color.White, RoundedCornerShape(28.dp))
+                                    .clickable(onClick = {}),
+                        )
+                    }
+                }
+            }
+        }
+
+        fun drawHostAndSample(x: Int, y: Int): Int {
+            composeTestRule.waitForIdle()
+            val bitmap =
+                Bitmap.createBitmap(
+                    hostView.width.coerceAtLeast(1),
+                    hostView.height.coerceAtLeast(1),
+                    Bitmap.Config.ARGB_8888,
+                )
+            return try {
+                composeTestRule.runOnIdle { hostView.draw(Canvas(bitmap)) }
+                bitmap.getPixel(x.coerceIn(0, bitmap.width - 1), y.coerceIn(0, bitmap.height - 1))
+            } finally {
+                bitmap.recycle()
+            }
+        }
+
+        composeTestRule.waitForIdle()
+        val bounds = requireNotNull(buttonBounds)
+        val centerX = bounds.center.x.roundToInt()
+        val gapY = (bounds.top - gapOffsetPx).roundToInt().coerceAtLeast(0)
+        val ringY = (bounds.top - ringOffsetPx).roundToInt().coerceAtLeast(0)
+
+        // Unfocused: both the gap and outer ring regions remain black.
+        assertEquals(0, android.graphics.Color.red(drawHostAndSample(centerX, gapY)))
+        assertEquals(0, android.graphics.Color.red(drawHostAndSample(centerX, ringY)))
+
+        // Focused: outer ring renders brightly with a dark gap separating it from the white fill.
+        composeTestRule
+            .onNodeWithTag("solid_white_btn")
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        composeTestRule.onNodeWithTag("solid_white_btn").assertIsFocused()
+        composeTestRule.mainClock.advanceTimeBy(500)
+        composeTestRule.waitForIdle()
+
+        val gapRed = android.graphics.Color.red(drawHostAndSample(centerX, gapY))
+        val ringRed = android.graphics.Color.red(drawHostAndSample(centerX, ringY))
+        assertTrue("Expected dark separation gap (< 60), got $gapRed", gapRed < 60)
+        assertTrue("Expected bright outset ring (> 160), got $ringRed", ringRed > 160)
+    }
 }

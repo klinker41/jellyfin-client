@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -17,6 +18,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -33,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -45,6 +48,8 @@ import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.formatClock
 import com.makd.afinity.ui.components.rememberAfinitySheetState
 import com.makd.afinity.ui.player.components.rememberSleepTimerRemainingMs
+import com.makd.afinity.ui.theme.focusOutline
+import com.makd.afinity.ui.utils.rememberTvInitialFocusRequester
 
 private const val SLEEP_TIMER_ADJUST_MINUTES = 5
 private const val MIN_SLEEP_TIMER_REMAINING_MS = 60_000L
@@ -86,6 +91,8 @@ fun SleepTimerDialog(
         sheetState = sheetState,
         modifier = modifier,
     ) {
+        val initialFocusRequester = rememberTvInitialFocusRequester(key = "sleep_timer")
+
         Column(
             modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 48.dp),
         ) {
@@ -180,7 +187,16 @@ fun SleepTimerDialog(
                                     contentColor = MaterialTheme.colorScheme.error,
                                 ),
                             shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .then(
+                                        if (initialFocusRequester != null) {
+                                            Modifier.focusRequester(initialFocusRequester)
+                                        } else {
+                                            Modifier
+                                        },
+                                    )
+                                    .focusOutline(RoundedCornerShape(12.dp), focusedScale = 1.02f),
                         ) {
                             Icon(painterResource(id = R.drawable.ic_timer_off), null)
                             Spacer(modifier = Modifier.width(8.dp))
@@ -218,6 +234,12 @@ fun SleepTimerDialog(
                     onDecrease = { extraChapters = (extraChapters - 1).coerceAtLeast(0) },
                     onIncrease = { extraChapters = (extraChapters + 1).coerceAtMost(maxExtra) },
                     onClick = { onChapterTimerSelected(extraChapters) },
+                    modifier =
+                        if (!isTimerActive && initialFocusRequester != null) {
+                            Modifier.focusRequester(initialFocusRequester)
+                        } else {
+                            Modifier
+                        },
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -225,12 +247,27 @@ fun SleepTimerDialog(
 
             LazyVerticalGrid(
                 columns = GridCells.Fixed(4),
+                contentPadding = PaddingValues(6.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 items(timerOptions, key = { it }) { minutes ->
-                    TimerTile(minutes = minutes, onClick = { onTimerSelected(minutes) })
+                    TimerTile(
+                        minutes = minutes,
+                        onClick = { onTimerSelected(minutes) },
+                        modifier =
+                            if (
+                                !isTimerActive &&
+                                    chapterRemaining == null &&
+                                    minutes == timerOptions.first() &&
+                                    initialFocusRequester != null
+                            ) {
+                                Modifier.focusRequester(initialFocusRequester)
+                            } else {
+                                Modifier
+                            },
+                    )
                 }
             }
         }
@@ -252,7 +289,11 @@ private fun SleepTimerAdjustRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        IconButton(onClick = onDecrease, enabled = canDecrease) {
+        IconButton(
+            onClick = onDecrease,
+            enabled = canDecrease,
+            modifier = Modifier.focusOutline(CircleShape),
+        ) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_minus),
                 contentDescription = decreaseDescription,
@@ -264,7 +305,11 @@ private fun SleepTimerAdjustRow(
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onPrimaryContainer,
         )
-        IconButton(onClick = onIncrease, enabled = canIncrease) {
+        IconButton(
+            onClick = onIncrease,
+            enabled = canIncrease,
+            modifier = Modifier.focusOutline(CircleShape),
+        ) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_plus),
                 contentDescription = increaseDescription,
@@ -285,6 +330,7 @@ private fun ChapterTimerRow(
     onDecrease: () -> Unit,
     onIncrease: () -> Unit,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Row(
         modifier =
@@ -294,12 +340,19 @@ private fun ChapterTimerRow(
                     if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
                     else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
                 )
-                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-                .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+                .padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier =
+                Modifier.weight(1f)
+                    .then(modifier)
+                    .focusOutline(RoundedCornerShape(12.dp), focusedScale = 1.02f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+        ) {
             Text(
                 text = if (extraChapters > 0) "$label +$extraChapters" else label,
                 style = MaterialTheme.typography.bodyLarge,
@@ -318,14 +371,22 @@ private fun ChapterTimerRow(
             )
         }
 
-        IconButton(onClick = onDecrease, enabled = canDecrease) {
+        IconButton(
+            onClick = onDecrease,
+            enabled = canDecrease,
+            modifier = Modifier.focusOutline(CircleShape),
+        ) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_minus),
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
             )
         }
-        IconButton(onClick = onIncrease, enabled = canIncrease) {
+        IconButton(
+            onClick = onIncrease,
+            enabled = canIncrease,
+            modifier = Modifier.focusOutline(CircleShape),
+        ) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_plus),
                 contentDescription = null,
@@ -336,10 +397,12 @@ private fun ChapterTimerRow(
 }
 
 @Composable
-private fun TimerTile(minutes: Int, onClick: () -> Unit) {
+private fun TimerTile(minutes: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier =
-            Modifier.aspectRatio(1.2f)
+            modifier
+                .aspectRatio(1.2f)
+                .focusOutline(RoundedCornerShape(16.dp))
                 .clip(RoundedCornerShape(16.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
                 .clickable(role = Role.Button, onClick = onClick),

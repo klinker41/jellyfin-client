@@ -48,7 +48,10 @@ import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
 import com.makd.afinity.ui.components.AFinitySnackbar
 import com.makd.afinity.ui.components.AsyncImage
+import com.makd.afinity.ui.theme.PauseFocusPulseWhileScrolling
+import com.makd.afinity.ui.theme.focusOutline
 import com.makd.afinity.ui.theme.isDarkSurface
+import com.makd.afinity.ui.utils.LocalIsTelevision
 
 @Immutable
 data class AudioCoverStyle(
@@ -134,11 +137,16 @@ fun AudioPlayerScaffold(
                         cover(LandscapeCoverStyle)
                     }
 
+                    val scrollState = rememberScrollState()
+                    PauseFocusPulseWhileScrolling(scrollState)
                     Column(
                         modifier =
                             Modifier.weight(0.55f)
                                 .fillMaxHeight()
-                                .verticalScroll(rememberScrollState()),
+                                .verticalScroll(scrollState)
+                                .padding(
+                                    vertical = if (LocalIsTelevision.current) 8.dp else 0.dp,
+                                ),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
@@ -209,7 +217,10 @@ private fun AudioPlayerTopRow(
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier.fillMaxWidth()) {
-        IconButton(onClick = onMinimize, modifier = Modifier.align(Alignment.CenterStart)) {
+        IconButton(
+            onClick = onMinimize,
+            modifier = Modifier.align(Alignment.CenterStart).focusOutline(CircleShape),
+        ) {
             Icon(
                 painter = painterResource(R.drawable.ic_keyboard_arrow_down),
                 contentDescription = stringResource(R.string.cd_abs_minimize),
@@ -231,7 +242,7 @@ private fun AudioPlayerTopRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (onCastClick != null) {
-                IconButton(onClick = onCastClick) {
+                IconButton(onClick = onCastClick, modifier = Modifier.focusOutline(CircleShape)) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                         Icon(
                             painter = painterResource(R.drawable.ic_cast_devices),
@@ -249,7 +260,7 @@ private fun AudioPlayerTopRow(
                     }
                 }
             }
-            IconButton(onClick = onMoreClick) {
+            IconButton(onClick = onMoreClick, modifier = Modifier.focusOutline(CircleShape)) {
                 Icon(
                     painter = painterResource(R.drawable.ic_dots_vertical),
                     contentDescription = stringResource(R.string.cd_music_more_options),
@@ -369,4 +380,6 @@ fun AudioCoverArt(
 
 private fun Modifier.plainClickable(onClick: (() -> Unit)?): Modifier =
     if (onClick == null) this
-    else clickable(interactionSource = null, indication = null, onClick = onClick)
+    else
+        focusOutline(RoundedCornerShape(8.dp), focusedScale = 1.02f)
+            .clickable(interactionSource = null, indication = null, onClick = onClick)

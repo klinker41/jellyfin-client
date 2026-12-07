@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -32,6 +33,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -44,6 +46,9 @@ import com.makd.afinity.R
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AfinitySlider
 import com.makd.afinity.ui.components.rememberAfinitySheetState
+import com.makd.afinity.ui.theme.PauseFocusPulseWhileScrolling
+import com.makd.afinity.ui.theme.focusOutline
+import com.makd.afinity.ui.utils.rememberTvInitialFocusRequester
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -65,7 +70,16 @@ fun PlaybackSpeedSelector(
     }
 
     val presets = listOf(0.5f, 0.75f, 1.0f, 1.1f, 1.25f, 1.5f, 1.75f, 2.0f, 2.5f, 3.0f)
-    val listState = rememberLazyListState()
+    val initialSelectedIndex =
+        presets
+            .indexOfFirst { it == currentSpeed }
+            .let { idx ->
+                if (idx != -1) idx else presets.indexOf(1.0f).coerceAtLeast(0)
+            }
+    val listState =
+        rememberLazyListState(
+            initialFirstVisibleItemIndex = (initialSelectedIndex - 1).coerceAtLeast(0),
+        )
 
     LaunchedEffect(Unit) {
         val index = presets.indexOfFirst { it == currentSpeed }
@@ -79,10 +93,16 @@ fun PlaybackSpeedSelector(
         sheetState = sheetState,
         modifier = modifier,
     ) {
+        val initialFocusRequester = rememberTvInitialFocusRequester(key = "playback_speed")
+        val initialFocusSpeed = presets.firstOrNull { it == currentSpeed } ?: 1.0f
+        val scrollState = rememberScrollState()
+        PauseFocusPulseWhileScrolling(scrollState)
+        PauseFocusPulseWhileScrolling(listState)
+
         Column(
             modifier =
                 Modifier.fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scrollState)
                     .padding(start = 24.dp, end = 24.dp, bottom = 48.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -120,7 +140,7 @@ fun PlaybackSpeedSelector(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant,
                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         ),
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier.size(48.dp).focusOutline(CircleShape),
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_minus),
@@ -136,7 +156,9 @@ fun PlaybackSpeedSelector(
                     },
                     onValueChangeFinished = hideSheet,
                     valueRange = presets.first()..presets.last(),
-                    modifier = Modifier.weight(1f),
+                    modifier =
+                        Modifier.weight(1f)
+                            .focusOutline(RoundedCornerShape(8.dp), focusedScale = 1.0f),
                 )
 
                 FilledIconButton(
@@ -150,7 +172,7 @@ fun PlaybackSpeedSelector(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant,
                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         ),
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier.size(48.dp).focusOutline(CircleShape),
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_plus),
@@ -163,7 +185,7 @@ fun PlaybackSpeedSelector(
 
             LazyRow(
                 state = listState,
-                contentPadding = PaddingValues(horizontal = 0.dp),
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -175,6 +197,12 @@ fun PlaybackSpeedSelector(
                             onSpeedSelected(speed)
                             hideSheet()
                         },
+                        modifier =
+                            if (speed == initialFocusSpeed && initialFocusRequester != null) {
+                                Modifier.focusRequester(initialFocusRequester)
+                            } else {
+                                Modifier
+                            },
                     )
                 }
             }
@@ -183,11 +211,18 @@ fun PlaybackSpeedSelector(
 }
 
 @Composable
-private fun PresetSpeedItem(speed: Float, isSelected: Boolean, onClick: () -> Unit) {
+private fun PresetSpeedItem(
+    speed: Float,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier =
-                Modifier.clip(RoundedCornerShape(50))
+                modifier
+                    .focusOutline(RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(50))
                     .background(
                         if (isSelected) MaterialTheme.colorScheme.primaryContainer
                         else Color.Transparent,

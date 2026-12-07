@@ -54,6 +54,7 @@ import com.makd.afinity.data.models.player.SeekStep
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.player.components.BufferingIndicator
 import com.makd.afinity.ui.player.components.rememberDominantColor
+import com.makd.afinity.ui.theme.focusOutline
 import kotlinx.coroutines.flow.collectLatest
 import timber.log.Timber
 
@@ -143,6 +144,7 @@ fun SharedTransitionScope.AudioMiniPlayer(
         Surface(
             modifier =
                 Modifier.fillMaxWidth()
+                    .focusOutline(RoundedCornerShape(32.dp), focusedScale = 1.02f)
                     .clip(RoundedCornerShape(32.dp))
                     .clickable(onClick = onClick),
             color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.95f),
@@ -210,7 +212,7 @@ fun SharedTransitionScope.AudioMiniPlayer(
                     }
                 }
 
-                IconButton(onClick = onBackward) {
+                IconButton(onClick = onBackward, modifier = Modifier.focusOutline(CircleShape)) {
                     Icon(
                         painter =
                             painterResource(
@@ -234,7 +236,10 @@ fun SharedTransitionScope.AudioMiniPlayer(
                     )
                 }
 
-                IconButton(onClick = onPlayPauseClick) {
+                IconButton(
+                    onClick = onPlayPauseClick,
+                    modifier = Modifier.focusOutline(CircleShape),
+                ) {
                     if (state.isBuffering && state.isPlaying) {
                         BufferingIndicator(
                             size = 22.dp,
@@ -258,7 +263,7 @@ fun SharedTransitionScope.AudioMiniPlayer(
                     }
                 }
 
-                IconButton(onClick = onForward) {
+                IconButton(onClick = onForward, modifier = Modifier.focusOutline(CircleShape)) {
                     Icon(
                         painter =
                             painterResource(
