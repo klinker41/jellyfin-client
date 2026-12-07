@@ -295,7 +295,7 @@ class SessionManagerTest {
             assertNull(h.manager.getCurrentApiClient())
 
             // Restoring from background rebuilds client for server with token.
-            assertNotNull(h.manager.getOrRestoreApiClient("srv-1"))
+            assertNotNull(h.manager.getOrRestoreApiClient("srv-1", user2))
         }
 
     @Test

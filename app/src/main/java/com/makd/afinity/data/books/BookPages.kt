@@ -9,6 +9,7 @@ import android.os.ext.SdkExtensions
 import java.io.Closeable
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -57,15 +58,18 @@ private constructor(
     private val cacheDir: File,
     private val targetWidth: Int,
 ) : BookPageSource {
-    private val lock = Mutex()
+    private val rendererLock = Mutex()
+    private val pageTarget = RenderTarget()
+    private val thumbnailTarget = RenderTarget()
 
     override val pageCount: Int = renderer.pageCount
 
-    override suspend fun page(index: Int): File = render(index, targetWidth)
+    override suspend fun page(index: Int): File = render(index, targetWidth, pageTarget)
 
-    override suspend fun thumbnail(index: Int): File = render(index, THUMBNAIL_WIDTH)
+    override suspend fun thumbnail(index: Int): File =
+        render(index, THUMBNAIL_WIDTH, thumbnailTarget)
 
-    suspend fun pageText(index: Int): String = lock.withLock {
+    suspend fun pageText(index: Int): String = rendererLock.withLock {
         if (
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
                 SdkExtensions.getExtensionVersion(Build.VERSION_CODES.S) >= 13
@@ -87,27 +91,42 @@ private constructor(
         return false
     }
 
-    private suspend fun render(index: Int, width: Int): File = lock.withLock {
-        withContext(Dispatchers.IO) {
-            val out = File(cacheDir, "%05d_%d.png".format(index, width))
-            if (out.exists() && out.length() > 0) return@withContext out
-            renderer.openPage(index).use { page ->
-                val height =
-                    (width.toFloat() * page.height / page.width.coerceAtLeast(1))
-                        .toInt()
-                        .coerceAtLeast(1)
-                val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-                try {
-                    bitmap.eraseColor(Color.WHITE)
-                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                    FileOutputStream(out).use {
-                        bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
-                    }
-                } finally {
-                    bitmap.recycle()
-                }
+    private suspend fun render(index: Int, width: Int, target: RenderTarget): File {
+        val out = File(cacheDir, "%05d_%d.$CACHE_EXTENSION".format(index, width))
+        withContext(Dispatchers.IO) { out.takeIf { it.exists() && it.length() > 0 } }
+            ?.let {
+                return it
             }
-            out
+        return target.lock.withLock {
+            withContext(Dispatchers.IO) {
+                if (out.exists() && out.length() > 0) return@withContext out
+                val bitmap = rendererLock.withLock {
+                    renderer.openPage(index).use { page ->
+                        val height =
+                            (width.toFloat() * page.height / page.width.coerceAtLeast(1))
+                                .toInt()
+                                .coerceAtLeast(1)
+                        target.obtain(width, height).also { bitmap ->
+                            bitmap.eraseColor(Color.WHITE)
+                            page.render(
+                                bitmap,
+                                null,
+                                null,
+                                PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY,
+                            )
+                        }
+                    }
+                }
+                val partial = File(cacheDir, "${out.name}.part")
+                FileOutputStream(partial).use {
+                    bitmap.compress(Bitmap.CompressFormat.WEBP_LOSSY, WEBP_QUALITY, it)
+                }
+                if (!partial.renameTo(out)) {
+                    partial.delete()
+                    throw IOException("Could not store rendered page $index")
+                }
+                out
+            }
         }
     }
 
@@ -116,10 +135,33 @@ private constructor(
         runCatching { descriptor.close() }
     }
 
+    private class RenderTarget {
+        val lock = Mutex()
+        private var bitmap: Bitmap? = null
+
+        fun obtain(width: Int, height: Int): Bitmap {
+            val current = bitmap
+            val needed = width.toLong() * height * BYTES_PER_PIXEL
+            if (current != null && !current.isRecycled && current.allocationByteCount >= needed) {
+                if (current.width != width || current.height != height) {
+                    current.reconfigure(width, height, Bitmap.Config.ARGB_8888)
+                }
+                return current
+            }
+            current?.recycle()
+            return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also {
+                bitmap = it
+            }
+        }
+    }
+
     companion object {
         private const val RENDER_DIR = "pdf"
         private const val THUMBNAIL_WIDTH = 240
         private const val TEXT_PROBE_PAGES = 5
+        private const val CACHE_EXTENSION = "webp"
+        private const val WEBP_QUALITY = 92
+        private const val BYTES_PER_PIXEL = 4
 
         fun open(bookDir: File, source: File, targetWidth: Int): PdfPageSource {
             val descriptor =
@@ -148,6 +190,9 @@ private constructor(
                 throw BookOpenException(BookOpenError.NO_PAGES)
             }
             val cacheDir = File(bookDir, RENDER_DIR).apply { mkdirs() }
+            cacheDir
+                .listFiles { file -> file.extension == "png" || file.extension == "part" }
+                ?.forEach { it.delete() }
             return PdfPageSource(descriptor, renderer, cacheDir, targetWidth)
         }
     }

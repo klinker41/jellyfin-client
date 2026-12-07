@@ -50,6 +50,7 @@ import com.makd.afinity.data.repository.segments.SegmentsRepository
 import com.makd.afinity.di.DownloadClient
 import com.makd.afinity.util.LocalNetworkPermission
 import com.makd.afinity.util.Mp4FragmentProbe
+import com.makd.afinity.util.SafePath
 import com.makd.afinity.util.formatFileSize
 import com.makd.afinity.util.parseDashlessUuid
 import com.makd.afinity.util.redactUrl
@@ -111,7 +112,8 @@ constructor(
         const val KEY_FILE_PATH = "file_path"
         const val PROGRESS_KEY = "progress"
         const val BUFFER_SIZE = 256 * 1024
-        const val PROGRESS_UPDATE_INTERVAL_MS = 500L
+        const val PROGRESS_UPDATE_INTERVAL_MS = 2_000L
+        const val NOTIFICATION_REFRESH_MS = 10_000L
         const val MAX_PERMISSION_RETRY_ATTEMPTS = 5
         const val ESTIMATED_PROGRESS_CAP = 0.99f
         const val TRANSCODE_END_TOLERANCE_MS = 30_000L
@@ -240,7 +242,7 @@ constructor(
                                 )
 
                         val apiClient =
-                            sessionManager.getOrRestoreApiClient(download.serverId)
+                            sessionManager.getOrRestoreApiClient(download.serverId, download.userId)
                                 ?: throw Exception(
                                     "Could not restore session for server ${download.serverId}",
                                 )
@@ -370,8 +372,10 @@ constructor(
                                             source!!.container?.lowercase() ?: "mkv"
                                         }
 
-                                val outputFile = File(mediaDir, "$sourceId.$extension.download")
-                                var completedFile = File(mediaDir, "$sourceId.$extension")
+                                val fileStem = SafePath.segment(sourceId)
+                                val safeExtension = extension.replace(File.separatorChar, '_')
+                                val outputFile = File(mediaDir, "$fileStem.$safeExtension.download")
+                                var completedFile = File(mediaDir, "$fileStem.$safeExtension")
 
                                 if (plan != null && outputFile.exists()) {
                                     outputFile.delete()
@@ -454,7 +458,11 @@ constructor(
                                             extensionForContentType(response.header("Content-Type"))
                                                 ?: extension
                                         transcodedContainer = actualExtension
-                                        completedFile = File(mediaDir, "$sourceId.$actualExtension")
+                                        completedFile =
+                                            File(
+                                                mediaDir,
+                                                "$fileStem.${actualExtension.replace(File.separatorChar, '_')}",
+                                            )
                                         databaseRepository.getDownload(downloadId)?.let { current ->
                                             databaseRepository.insertDownload(
                                                 current.copy(
@@ -491,6 +499,8 @@ constructor(
                                         FileOutputStream(outputFile, !serverIgnoredRange).use {
                                             output ->
                                             coroutineScope {
+                                                var lastNotifiedPercent = -1
+                                                var lastNotifiedAt = 0L
                                                 val progressJob =
                                                     if (totalBytes > 0) {
                                                         launch {
@@ -526,6 +536,19 @@ constructor(
                                                                         "totalBytes" to shownTotal,
                                                                     ),
                                                                 )
+                                                                val percent =
+                                                                    (progress * 100).toInt()
+                                                                val now = System.currentTimeMillis()
+                                                                if (
+                                                                    percent ==
+                                                                        lastNotifiedPercent &&
+                                                                        now - lastNotifiedAt <
+                                                                            NOTIFICATION_REFRESH_MS
+                                                                ) {
+                                                                    continue
+                                                                }
+                                                                lastNotifiedPercent = percent
+                                                                lastNotifiedAt = now
                                                                 downloadNotificationManager.notify(
                                                                     downloadId.hashCode(),
                                                                     createForegroundInfo(
@@ -749,7 +772,9 @@ constructor(
             return false
         }
         return try {
-            val apiClient = sessionManager.getOrRestoreApiClient(download.serverId) ?: return true
+            val apiClient =
+                sessionManager.getOrRestoreApiClient(download.serverId, download.userId)
+                    ?: return true
             transcodePlanner.planVideo(apiClient, download) != null
         } catch (e: CancellationException) {
             throw e

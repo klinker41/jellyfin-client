@@ -43,6 +43,7 @@ import com.makd.afinity.data.workers.LyricsDownloadWorker
 import com.makd.afinity.data.workers.MediaDownloadWorker
 import com.makd.afinity.data.workers.SubtitleDownloadWorker
 import com.makd.afinity.data.workers.TrickplayDownloadWorker
+import com.makd.afinity.util.SafePath
 import com.makd.afinity.util.requireServerNetwork
 import java.io.File
 import java.util.UUID
@@ -213,7 +214,7 @@ constructor(
                             episodeNumber = book.seriesIndex,
                             releaseYear = book.productionYear?.toString(),
                             runtimeTicks = book.runtimeTicks,
-                            folderPath = "$serverId/books/$itemId",
+                            folderPath = "${SafePath.segment(serverId)}/books/$itemId",
                             seriesId = null,
                             storageVolumeId = resolvedVolumeId,
                         )
@@ -267,7 +268,7 @@ constructor(
                             episodeNumber = part.trackNumber,
                             releaseYear = part.productionYear?.toString(),
                             runtimeTicks = part.runtimeTicks,
-                            folderPath = "$serverId/audiobooks/$itemId",
+                            folderPath = "${SafePath.segment(serverId)}/audiobooks/$itemId",
                             seriesId = bookKey.toString(),
                             storageVolumeId = resolvedVolumeId,
                         )
@@ -321,7 +322,7 @@ constructor(
                             episodeNumber = track.indexNumber,
                             releaseYear = track.productionYear?.toString(),
                             runtimeTicks = track.runtimeTicks,
-                            folderPath = "$serverId/music/$albumId/$itemId",
+                            folderPath = "${SafePath.segment(serverId)}/music/$albumId/$itemId",
                             seriesId = albumId.toString(),
                             storageVolumeId = resolvedVolumeId,
                             playlistId = playlistId,
@@ -394,14 +395,15 @@ constructor(
                     }
                 val runtimeTicks = item.runtimeTicks
 
+                val serverDir = SafePath.segment(serverId)
                 val folderPath =
                     when (item) {
-                        is AfinityMovie -> "$serverId/movies/$itemId"
+                        is AfinityMovie -> "$serverDir/movies/$itemId"
                         is AfinityEpisode ->
-                            "$serverId/shows/${item.seriesId}/seasons/${item.parentIndexNumber}/$itemId"
+                            "$serverDir/shows/${item.seriesId}/seasons/${item.parentIndexNumber}/$itemId"
                         is AfinityVideo,
-                        is AfinityMusicVideo -> "$serverId/videos/$itemId"
-                        else -> "$serverId/$itemId"
+                        is AfinityMusicVideo -> "$serverDir/videos/$itemId"
+                        else -> "$serverDir/$itemId"
                     }
 
                 val download =
@@ -619,6 +621,10 @@ constructor(
                 if (download != null) {
                     try {
                         val itemDir = getItemDownloadDirectory(download)
+                        val root = baseDir(download.storageVolumeId)
+                        check(SafePath.isStrictlyInside(itemDir, root)) {
+                            "Download folder lies outside the download root"
+                        }
                         if (
                             download.itemType == BOOK_ITEM_TYPE ||
                                 download.itemType == AUDIOBOOK_DOWNLOAD_TYPE
@@ -628,7 +634,9 @@ constructor(
                         val mediaDir = File(itemDir, "media")
                         if (mediaDir.exists()) {
                             mediaDir
-                                .listFiles { _, name -> name.startsWith(download.sourceId) }
+                                .listFiles { _, name ->
+                                    name.startsWith(SafePath.segment(download.sourceId))
+                                }
                                 ?.forEach { file ->
                                     Timber.d("Deleting download file: ${file.name}")
                                     file.delete()
@@ -681,7 +689,9 @@ constructor(
                 val targetPath = download.folderPath ?: download.itemId.toString()
                 val itemFolder = File(baseDir, targetPath)
 
-                if (itemFolder.exists()) {
+                if (!SafePath.isStrictlyInside(itemFolder, baseDir)) {
+                    Timber.w("Refusing to delete path outside download root: $itemFolder")
+                } else if (itemFolder.exists()) {
                     itemFolder.deleteRecursively()
                 }
 
@@ -738,13 +748,16 @@ constructor(
             }
         val folders =
             listOfNotNull(
-                removal.showId?.let { "${download.serverId}/shows/$it" },
-                removal.albumId?.let { "${download.serverId}/music/$it" },
+                removal.showId?.let { "${SafePath.segment(download.serverId)}/shows/$it" },
+                removal.albumId?.let { "${SafePath.segment(download.serverId)}/music/$it" },
             )
         if (folders.isEmpty()) return
         try {
             val base = baseDir(download.storageVolumeId)
-            folders.forEach { File(base, it).deleteRecursively() }
+            folders
+                .map { File(base, it) }
+                .filter { SafePath.isStrictlyInside(it, base) }
+                .forEach { it.deleteRecursively() }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -911,7 +924,7 @@ constructor(
     }
 
     fun getShowDirectory(serverId: String, showId: UUID, volumeId: String): File {
-        val dir = File(baseDir(volumeId), "$serverId/shows/$showId")
+        val dir = File(baseDir(volumeId), "${SafePath.segment(serverId)}/shows/$showId")
         if (!dir.exists() && !dir.mkdirs()) Timber.w("Failed to create show directory")
         return dir
     }
@@ -925,7 +938,7 @@ constructor(
         val dir =
             File(
                 baseDir(volumeId),
-                "$serverId/shows/$showId/seasons/$seasonNumber",
+                "${SafePath.segment(serverId)}/shows/$showId/seasons/$seasonNumber",
             )
         if (!dir.exists() && !dir.mkdirs()) Timber.w("Failed to create season directory")
         return dir

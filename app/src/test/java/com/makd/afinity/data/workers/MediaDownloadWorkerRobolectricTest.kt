@@ -54,7 +54,9 @@ class MediaDownloadWorkerRobolectricTest {
         val baseUrl = "https://jf.example.com"
         val apiClient = FakeApiClient(baseUrl = baseUrl, accessToken = "tok-1")
         val sessionManager: SessionManager =
-            mockk(relaxed = true) { coEvery { getOrRestoreApiClient(serverId) } returns apiClient }
+            mockk(relaxed = true) {
+                coEvery { getOrRestoreApiClient(serverId, userId) } returns apiClient
+            }
         val databaseRepository: DatabaseRepository = mockk(relaxed = true)
         val downloadRepository: JellyfinDownloadRepository = mockk(relaxed = true)
         val segmentsRepository: SegmentsRepository = mockk(relaxed = true)

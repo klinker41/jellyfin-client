@@ -36,6 +36,7 @@ import javax.inject.Inject
 import kotlin.math.max
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,7 +50,9 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jellyfin.sdk.model.api.BaseItemKind
 import timber.log.Timber
 
@@ -135,6 +138,8 @@ constructor(
 
     private var searchJob: Job? = null
 
+    private var pageTexts: Pair<PdfPageSource, Array<String?>>? = null
+
     fun search(query: String) {
         searchJob?.cancel()
         val normalized = normalizeSearchText(query)
@@ -146,9 +151,19 @@ constructor(
         _search.value = ReaderSearchState(query = normalized, searching = true)
         searchJob = viewModelScope.launch {
             try {
+                val texts =
+                    pageTexts?.takeIf { it.first === pdf }?.second
+                        ?: arrayOfNulls<String>(pdf.pageCount).also { pageTexts = pdf to it }
                 for (page in 0 until pdf.pageCount) {
-                    val text = normalizeSearchText(pdf.pageText(page))
-                    val hits = findHits(text, normalized, page)
+                    val hits =
+                        withContext(Dispatchers.Default) {
+                            val text =
+                                texts[page]
+                                    ?: normalizeSearchText(pdf.pageText(page)).also {
+                                        texts[page] = it
+                                    }
+                            findHits(text, normalized, page)
+                        }
                     if (hits.isNotEmpty()) {
                         _search.update { it.copy(hits = (it.hits + hits).take(MAX_SEARCH_HITS)) }
                     }
@@ -159,7 +174,7 @@ constructor(
             } catch (e: Exception) {
                 Timber.w(e, "PDF search failed for $itemId")
             } finally {
-                _search.update { it.copy(searching = false) }
+                if (isActive) _search.update { it.copy(searching = false) }
             }
         }
     }
@@ -263,7 +278,7 @@ constructor(
                 val pageSource = openSource(loaded, downloaded?.file)
                 source?.close()
                 source = pageSource
-                bookFileCache.touch(itemId)
+                withContext(Dispatchers.IO) { bookFileCache.touch(itemId) }
                 bookFileCache.evict(keep = itemId)
                 val lastPage = pageSource.pageCount - 1
                 val resumePage =
@@ -299,19 +314,29 @@ constructor(
     }
 
     private suspend fun openSource(loaded: AfinityBook, offlineFile: File?): BookPageSource {
-        val dir = bookFileCache.bookDir(itemId)
+        val dir = withContext(Dispatchers.IO) { bookFileCache.bookDir(itemId) }
         val file = offlineFile ?: bookFileCache.sourceFile(itemId)
-        if (!file.exists()) {
+        if (!withContext(Dispatchers.IO) { file.exists() }) {
             if (!loaded.canDownload) throw ReaderDownloadNotAllowed()
             bookFileCache.download(itemId) { downloaded, total ->
                 _uiState.update { it.copy(load = ReaderLoadState.Downloading(downloaded, total)) }
             }
         }
         _uiState.update { it.copy(load = ReaderLoadState.Preparing) }
-        return when (BookFileSniffer.detect(file)) {
-            BookContainer.PDF -> PdfPageSource.open(dir, file, renderWidth())
-            BookContainer.ZIP,
-            BookContainer.UNKNOWN -> throw BookOpenException(BookOpenError.UNSUPPORTED_FORMAT)
+        val width = renderWidth()
+        var opened: BookPageSource? = null
+        try {
+            return withContext(Dispatchers.IO) {
+                when (BookFileSniffer.detect(file)) {
+                    BookContainer.PDF -> PdfPageSource.open(dir, file, width)
+                    BookContainer.ZIP,
+                    BookContainer.UNKNOWN ->
+                        throw BookOpenException(BookOpenError.UNSUPPORTED_FORMAT)
+                }.also { opened = it }
+            }
+        } catch (e: CancellationException) {
+            opened?.close()
+            throw e
         }
     }
 

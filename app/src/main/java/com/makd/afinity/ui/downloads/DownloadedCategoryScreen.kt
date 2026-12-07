@@ -355,74 +355,108 @@ fun DownloadedCategoryScreen(
     var showFilterSheet by remember { mutableStateOf(false) }
 
     val movies =
-        remember(uiState.downloadedMovies, sortField, sortDescending, filters) {
-            uiState.downloadedMovies.sortedAndFiltered(
-                sortField,
-                sortDescending,
-                filters,
-                AfinityMovie::sortKeys,
-                AfinityMovie::filterKeys,
-            )
+        remember(category, uiState.downloadedMovies, sortField, sortDescending, filters) {
+            if (category != DownloadedCategory.MOVIES) {
+                emptyList()
+            } else {
+                uiState.downloadedMovies.sortedAndFiltered(
+                    sortField,
+                    sortDescending,
+                    filters,
+                    AfinityMovie::sortKeys,
+                    AfinityMovie::filterKeys,
+                )
+            }
         }
     val shows =
-        remember(uiState.downloadedShows, sortField, sortDescending, filters) {
-            uiState.downloadedShows.sortedAndFiltered(
-                sortField,
-                sortDescending,
-                filters,
-                AfinityShow::sortKeys,
-                AfinityShow::filterKeys,
-            )
+        remember(category, uiState.downloadedShows, sortField, sortDescending, filters) {
+            if (category != DownloadedCategory.SHOWS) {
+                emptyList()
+            } else {
+                uiState.downloadedShows.sortedAndFiltered(
+                    sortField,
+                    sortDescending,
+                    filters,
+                    AfinityShow::sortKeys,
+                    AfinityShow::filterKeys,
+                )
+            }
         }
     val videos =
-        remember(uiState.downloadedVideos, sortField, sortDescending) {
-            uiState.downloadedVideos.sortedAndFiltered(
-                sortField,
-                sortDescending,
-                filters,
-                AfinityItem::videoSortKeys,
-                null,
-            )
+        remember(category, uiState.downloadedVideos, sortField, sortDescending) {
+            if (category != DownloadedCategory.VIDEOS) {
+                emptyList()
+            } else {
+                uiState.downloadedVideos.sortedAndFiltered(
+                    sortField,
+                    sortDescending,
+                    filters,
+                    AfinityItem::videoSortKeys,
+                    null,
+                )
+            }
         }
     val books =
-        remember(uiState.downloadedBooks, sortField, sortDescending, filters) {
-            uiState.downloadedBooks.sortedAndFiltered(
-                sortField,
-                sortDescending,
-                filters,
-                AfinityBook::sortKeys,
-                AfinityBook::filterKeys,
-            )
+        remember(category, uiState.downloadedBooks, sortField, sortDescending, filters) {
+            if (category != DownloadedCategory.BOOKS) {
+                emptyList()
+            } else {
+                uiState.downloadedBooks.sortedAndFiltered(
+                    sortField,
+                    sortDescending,
+                    filters,
+                    AfinityBook::sortKeys,
+                    AfinityBook::filterKeys,
+                )
+            }
         }
     val jellyfinAudiobooks =
-        remember(uiState.downloadedJellyfinAudiobooks, sortField, sortDescending, filters) {
-            uiState.downloadedJellyfinAudiobooks.sortedAndFiltered(
-                sortField,
-                sortDescending,
-                filters,
-                AfinityAudiobook::sortKeys,
-                AfinityAudiobook::filterKeys,
-            )
+        remember(
+            category,
+            uiState.downloadedJellyfinAudiobooks,
+            sortField,
+            sortDescending,
+            filters,
+        ) {
+            if (category != DownloadedCategory.JELLYFIN_AUDIOBOOKS) {
+                emptyList()
+            } else {
+                uiState.downloadedJellyfinAudiobooks.sortedAndFiltered(
+                    sortField,
+                    sortDescending,
+                    filters,
+                    AfinityAudiobook::sortKeys,
+                    AfinityAudiobook::filterKeys,
+                )
+            }
         }
     val albums =
-        remember(uiState.downloadedMusicAlbums, sortField, sortDescending, filters) {
-            uiState.downloadedMusicAlbums.sortedAndFiltered(
-                sortField,
-                sortDescending,
-                filters,
-                AfinityAlbum::sortKeys,
-                AfinityAlbum::filterKeys,
-            )
+        remember(category, uiState.downloadedMusicAlbums, sortField, sortDescending, filters) {
+            if (category != DownloadedCategory.ALBUMS) {
+                emptyList()
+            } else {
+                uiState.downloadedMusicAlbums.sortedAndFiltered(
+                    sortField,
+                    sortDescending,
+                    filters,
+                    AfinityAlbum::sortKeys,
+                    AfinityAlbum::filterKeys,
+                )
+            }
         }
     val tracks =
-        remember(uiState.downloadedMusicTracks, sortField, sortDescending, filters) {
-            uiState.downloadedMusicTracks.sortedAndFiltered(
-                sortField,
-                sortDescending,
-                filters,
-                AfinityTrack::sortKeys,
-                AfinityTrack::filterKeys,
-            )
+        remember(category, uiState.downloadedMusicTracks, sortField, sortDescending, filters) {
+            if (category != DownloadedCategory.TRACKS) {
+                emptyList()
+            } else {
+                uiState.downloadedMusicTracks.sortedAndFiltered(
+                    sortField,
+                    sortDescending,
+                    filters,
+                    AfinityTrack::sortKeys,
+                    AfinityTrack::filterKeys,
+                )
+            }
         }
 
     val filterOptions =
@@ -431,6 +465,7 @@ fun DownloadedCategoryScreen(
             uiState.downloadedMovies,
             uiState.downloadedShows,
             uiState.downloadedBooks,
+            uiState.downloadedJellyfinAudiobooks,
             uiState.downloadedMusicAlbums,
             uiState.downloadedMusicTracks,
         ) {

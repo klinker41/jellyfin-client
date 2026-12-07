@@ -17,4 +17,15 @@
 -renamesourcefileattribute SourceFile
 
 # Google Cast SDK
--keep class com.makd.afinity.cast.CastOptionsProvider { *; }
+-keep class com.makd.afinity.cast.CastOptionsProvider {
+    public <init>();
+}
+
+-keepclassmembers class androidx.media3.extractor.mkv.MatroskaExtractor {
+    *** extractorOutput;
+    *** subtitleSample;
+}
+
+-keep class androidx.media3.decoder.ffmpeg.FfmpegAudioRenderer {
+    <init>(android.os.Handler, androidx.media3.exoplayer.audio.AudioRendererEventListener, androidx.media3.exoplayer.audio.AudioSink);
+}

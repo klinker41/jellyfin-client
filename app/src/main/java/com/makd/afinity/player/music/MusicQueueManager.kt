@@ -237,7 +237,7 @@ constructor(
                 val tracks = _queue.value
                 if (tracks.isNotEmpty()) {
                     _rearrangeQueueEvents.emit(
-                        RearrangeQueueEvent(tracks.map { buildMediaItem(it) }, _currentIndex.value),
+                        RearrangeQueueEvent(buildMediaItems(tracks), _currentIndex.value),
                     )
                 }
             }
@@ -275,7 +275,7 @@ constructor(
                     val current = _queue.value
                     if (current.isNotEmpty()) {
                         Timber.d("Server URL changed, rebuilding music queue stream URLs")
-                        val mediaItems = current.map { buildMediaItem(it) }
+                        val mediaItems = buildMediaItems(current)
                         _rearrangeQueueEvents.emit(
                             RearrangeQueueEvent(mediaItems, _currentIndex.value),
                         )
@@ -336,7 +336,7 @@ constructor(
         _queue.value = clamped
         scope.launch { persistQueue() }
 
-        val mediaItems = clamped.map { buildMediaItem(it) }
+        val mediaItems = buildMediaItems(clamped)
         scope.launch {
             if (wasEmpty) {
                 _loadQueueEvents.emit(
@@ -377,7 +377,7 @@ constructor(
             scope.launch { dataStore.edit { prefs -> prefs[KEY_CURRENT_INDEX] = newIndex } }
         }
         scope.launch { persistQueue() }
-        val mediaItems = trimmed.map { buildMediaItem(it) }
+        val mediaItems = buildMediaItems(trimmed)
         scope.launch { _rearrangeQueueEvents.emit(RearrangeQueueEvent(mediaItems, newIndex)) }
     }
 
@@ -400,7 +400,7 @@ constructor(
             _currentIndex.value =
                 _currentIndex.value.coerceAtMost((current.size - 1).coerceAtLeast(0))
         }
-        val mediaItems = current.map { buildMediaItem(it) }
+        val mediaItems = buildMediaItems(current)
         scope.launch {
             persistQueue()
             if (removingCurrent) {
@@ -432,7 +432,7 @@ constructor(
                 cur in to..<from -> cur + 1
                 else -> cur
             }
-        val mediaItems = current.map { buildMediaItem(it) }
+        val mediaItems = buildMediaItems(current)
         scope.launch {
             persistQueue()
             _rearrangeQueueEvents.emit(RearrangeQueueEvent(mediaItems, _currentIndex.value))
@@ -505,7 +505,7 @@ constructor(
         _currentIndex.value = newCurrentIndex
         setShuffled(willShuffle)
 
-        val mediaItems = newQueue.map { buildMediaItem(it) }
+        val mediaItems = buildMediaItems(newQueue)
         scope.launch {
             _rearrangeQueueEvents.emit(RearrangeQueueEvent(mediaItems, newCurrentIndex))
             persistQueue()
@@ -528,7 +528,7 @@ constructor(
                 downloadedTrackPaths.filterNotNull().first()
             }
             tracks.getOrNull(startIndex)?.let { ensureResolved(it) }
-            val mediaItems = tracks.map { buildMediaItem(it) }
+            val mediaItems = buildMediaItems(tracks)
             _loadQueueEvents.emit(
                 LoadQueueEvent(
                     mediaItems = mediaItems,
@@ -578,12 +578,21 @@ constructor(
             downloadedTrackPaths.filterNotNull().first()
         }
         ensureResolved(tracks[startIndex])
-        return ResumptionQueue(tracks.map { buildMediaItem(it) }, startIndex)
+        return ResumptionQueue(buildMediaItems(tracks), startIndex)
     }
 
     fun mediaItemFor(track: AfinityTrack): MediaItem = buildMediaItem(track)
 
-    private fun buildMediaItem(track: AfinityTrack): MediaItem {
+    private fun buildMediaItems(tracks: List<AfinityTrack>): List<MediaItem> {
+        val quality by
+            lazy(LazyThreadSafetyMode.NONE) { MusicQuality.fromBitrate(activeMusicQualityBitrate) }
+        return tracks.map { buildMediaItem(it) { quality } }
+    }
+
+    private fun buildMediaItem(
+        track: AfinityTrack,
+        quality: () -> MusicQuality = { MusicQuality.fromBitrate(activeMusicQualityBitrate) },
+    ): MediaItem {
         val artworkUri = track.images.primary
         val metadata =
             MediaMetadata.Builder()
@@ -593,13 +602,13 @@ constructor(
                 .setArtworkUri(artworkUri)
                 .build()
         return MediaItem.Builder()
-            .setUri(buildStreamUri(track))
+            .setUri(buildStreamUri(track, quality))
             .setMediaId(track.id.toString())
             .setMediaMetadata(metadata)
             .build()
     }
 
-    private fun buildStreamUri(track: AfinityTrack): Uri {
+    private fun buildStreamUri(track: AfinityTrack, activeQuality: () -> MusicQuality): Uri {
         val localPath = localPathFor(track)
         if (localPath != null) {
             val localUri = localPath.toUri()
@@ -626,7 +635,7 @@ constructor(
             return it
         }
 
-        val quality = MusicQuality.fromBitrate(activeMusicQualityBitrate)
+        val quality = activeQuality()
 
         val playSessionId =
             if (quality.isOriginal) {
