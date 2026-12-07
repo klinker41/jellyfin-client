@@ -471,6 +471,8 @@ fun HomeScreen(
                             }
                         }
 
+                    val activeYearBanner = yearBanner?.takeIf { !it.dismissed }
+
                     val focusPlan =
                         rememberHomeTvFocusPlan(
                             showCarousel = showCarousel,
@@ -484,6 +486,7 @@ fun HomeScreen(
                             hasContinueListeningItems = continueListeningEntries.isNotEmpty(),
                             showNextUpSlot = showNextUpSlot,
                             latestLibraryRowKeys = latestLibraryRowKeys,
+                            showYearBanner = activeYearBanner != null,
                         )
                     SideEffect {
                         topBarFocusState.syncListState(
@@ -579,27 +582,34 @@ fun HomeScreen(
                             }
                         }
 
-                        yearBanner
-                            ?.takeIf { !it.dismissed }
-                            ?.let { banner ->
-                                item(key = "your_year_banner") {
-                                    Box(
-                                        modifier =
-                                            baseModifier
-                                                .padding(top = 24.dp)
-                                                .padding(horizontal = CardDimensions.RowGutter),
-                                    ) {
-                                        RewindBanner(
-                                            state = banner,
-                                            source = banner.serverName.orEmpty(),
-                                            onOpen = { onOpenYourYear(banner.year) },
-                                            onDismiss = {
-                                                yearEntryViewModel.dismissBanner(banner.year)
-                                            },
-                                        )
-                                    }
+                        activeYearBanner?.let { banner ->
+                            item(key = YOUR_YEAR_BANNER_ROW_KEY) {
+                                HomeTvRowBox(
+                                    rowKey = YOUR_YEAR_BANNER_ROW_KEY,
+                                    tvFocus = tvFocus,
+                                    modifier =
+                                        baseModifier
+                                            .padding(top = 24.dp)
+                                            .padding(horizontal = CardDimensions.RowGutter),
+                                ) {
+                                    RewindBanner(
+                                        state = banner,
+                                        source = banner.serverName.orEmpty(),
+                                        onOpen = { onOpenYourYear(banner.year) },
+                                        onDismiss = {
+                                            yearEntryViewModel.dismissBanner(banner.year)
+                                            if (tvFocus.isTelevision) {
+                                                scrollToTopScope.launch {
+                                                    tvFocus.recoverFocusAfterRowDismissed(
+                                                        YOUR_YEAR_BANNER_ROW_KEY,
+                                                    )
+                                                }
+                                            }
+                                        },
+                                    )
                                 }
                             }
+                        }
                         if (showContinueWatching) {
                             item(key = "continue_watching", contentType = "landscape_media_row") {
                                 HomeTvRowBox(

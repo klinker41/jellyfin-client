@@ -29,6 +29,7 @@ class HomeTvFocusTest {
         latestTvNonEmpty: Boolean = false,
         latestLibraryRowKeys: List<String> = emptyList(),
         fallbackOnlineRows: List<Pair<String, Boolean>> = emptyList(),
+        showYearBanner: Boolean = false,
     ): HomeTvFocusTarget? =
         resolveInitialTvFocusTarget(
             isOffline = isOffline,
@@ -50,6 +51,7 @@ class HomeTvFocusTest {
             latestTvNonEmpty = latestTvNonEmpty,
             latestLibraryRowKeys = latestLibraryRowKeys,
             fallbackOnlineRows = fallbackOnlineRows,
+            showYearBanner = showYearBanner,
         )
 
     @Test
@@ -152,6 +154,40 @@ class HomeTvFocusTest {
     }
 
     @Test
+    fun `item index accounts for year banner above target without prioritizing banner`() {
+        val onlineTarget =
+            resolve(
+                showYearBanner = true,
+                showContinueWatchingSlot = true,
+                hasContinueWatchingItems = true,
+            )
+        // Index 0: hero_carousel, 1: your_year_banner, 2: continue_watching
+        assertEquals(HomeTvFocusTarget("continue_watching", itemIndex = 2), onlineTarget)
+
+        val onlineWithLauncherTarget =
+            resolve(
+                showTvLauncherApps = true,
+                showYearBanner = true,
+                showContinueWatchingSlot = true,
+                hasContinueWatchingItems = true,
+            )
+        // Index 0: hero_carousel, 1: tv_launcher_apps, 2: your_year_banner, 3: continue_watching
+        assertEquals(
+            HomeTvFocusTarget("continue_watching", itemIndex = 3),
+            onlineWithLauncherTarget,
+        )
+
+        val offlineTarget =
+            resolve(
+                isOffline = true,
+                showYearBanner = true,
+                downloadedRowKeys = listOf("downloaded_movies"),
+            )
+        // Index 0: hero_carousel, 1: your_year_banner, 2: downloaded_movies
+        assertEquals(HomeTvFocusTarget("downloaded_movies", itemIndex = 2), offlineTarget)
+    }
+
+    @Test
     fun `online falls back to fallback rows then tv launcher apps`() {
         val fallbackTarget =
             resolve(
@@ -249,6 +285,33 @@ class HomeTvFocusTest {
                 latestTvNonEmpty = false,
                 latestLibraryRowKeys = emptyList(),
                 fallbackOnlineRows = emptyList(),
+                showYearBanner = true,
+            ),
+        )
+
+        assertEquals(
+            YOUR_YEAR_BANNER_ROW_KEY,
+            resolveTopmostTvFocusRowKey(
+                showCarousel = false,
+                isOffline = false,
+                showTvLauncherApps = false,
+                showContinueWatchingSlot = true,
+                hasContinueWatchingItems = true,
+                showContinueReadingSlot = false,
+                hasContinueReadingItems = false,
+                showContinueListeningSlot = false,
+                hasContinueListeningItems = false,
+                offlineNextUpNonEmpty = false,
+                offlineContinueReadingNonEmpty = false,
+                offlineContinueListeningNonEmpty = false,
+                downloadedRowKeys = emptyList(),
+                showNextUpSlot = false,
+                hasNextUpItems = false,
+                latestMoviesNonEmpty = false,
+                latestTvNonEmpty = false,
+                latestLibraryRowKeys = emptyList(),
+                fallbackOnlineRows = emptyList(),
+                showYearBanner = true,
             ),
         )
 

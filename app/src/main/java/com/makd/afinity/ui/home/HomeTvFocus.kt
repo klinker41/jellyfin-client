@@ -40,6 +40,7 @@ import com.makd.afinity.ui.utils.requestFocusSafely
 import kotlinx.coroutines.flow.collectLatest
 
 internal const val HERO_CAROUSEL_ROW_KEY = "hero_carousel"
+internal const val YOUR_YEAR_BANNER_ROW_KEY = "your_year_banner"
 
 data class HomeTvFocusTarget(val rowKey: String, val itemIndex: Int)
 
@@ -237,6 +238,17 @@ class HomeTvFocusState(
         return requestFocusSafely(listFocusRequester)
     }
 
+    suspend fun recoverFocusAfterRowDismissed(dismissedRowKey: String) {
+        if (!isTelevision) return
+        withFrameNanos {}
+        if (focusedRowKey == dismissedRowKey) {
+            withFrameNanos {}
+        }
+        if (focusedRowKey == null || focusedRowKey == dismissedRowKey) {
+            focusTargetFirstItem()
+        }
+    }
+
     suspend fun resetToInitialPosition(
         lazyListState: LazyListState,
         topmostRowKey: String?,
@@ -301,9 +313,11 @@ internal fun resolveTopmostTvFocusRowKey(
     latestTvNonEmpty: Boolean,
     latestLibraryRowKeys: List<String>,
     fallbackOnlineRows: List<Pair<String, Boolean>>,
+    showYearBanner: Boolean = false,
 ): String? {
     if (showCarousel) return HERO_CAROUSEL_ROW_KEY
     if (showTvLauncherApps) return "tv_launcher_apps"
+    if (showYearBanner) return YOUR_YEAR_BANNER_ROW_KEY
     if (showContinueWatchingSlot && hasContinueWatchingItems) return "continue_watching"
     if (showContinueReadingSlot && hasContinueReadingItems) return "continue_reading"
     if (showContinueListeningSlot && hasContinueListeningItems) return "continue_listening"
@@ -346,11 +360,13 @@ internal fun resolveInitialTvFocusTarget(
     latestTvNonEmpty: Boolean,
     latestLibraryRowKeys: List<String>,
     fallbackOnlineRows: List<Pair<String, Boolean>>,
+    showYearBanner: Boolean = false,
 ): HomeTvFocusTarget? {
     // Index 0 in HomeScreen's LazyColumn is always "hero_carousel".
     var index = 1
 
     val tvLauncherIndex = if (showTvLauncherApps) index++ else null
+    if (showYearBanner) index++
 
     val continueWatchingIndex = if (showContinueWatchingSlot) index++ else null
     val continueReadingIndex = if (showContinueReadingSlot) index++ else null
@@ -559,6 +575,7 @@ internal fun rememberHomeTvFocusPlan(
     hasContinueListeningItems: Boolean,
     showNextUpSlot: Boolean,
     latestLibraryRowKeys: List<String>,
+    showYearBanner: Boolean = false,
 ): HomeTvFocusPlan {
     val isTelevision = LocalIsTelevision.current
     return remember(
@@ -574,6 +591,7 @@ internal fun rememberHomeTvFocusPlan(
         hasContinueListeningItems,
         showNextUpSlot,
         latestLibraryRowKeys,
+        showYearBanner,
     ) {
         if (!isTelevision) {
             HomeTvFocusPlan(target = null, topmostRowKey = null, isListLoading = false)
@@ -609,6 +627,7 @@ internal fun rememberHomeTvFocusPlan(
                     latestTvNonEmpty = latestTvNonEmpty,
                     latestLibraryRowKeys = latestLibraryRowKeys,
                     fallbackOnlineRows = fallbackOnlineRows.map { it.key to it.focusableInitial },
+                    showYearBanner = showYearBanner,
                 )
 
             val topmostRowKey =
@@ -632,6 +651,7 @@ internal fun rememberHomeTvFocusPlan(
                     latestTvNonEmpty = latestTvNonEmpty,
                     latestLibraryRowKeys = latestLibraryRowKeys,
                     fallbackOnlineRows = fallbackOnlineRows.map { it.key to it.focusableTopmost },
+                    showYearBanner = showYearBanner,
                 )
 
             val isListLoading =
