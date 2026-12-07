@@ -542,7 +542,13 @@ fun HomeScreen(
                                     isScrollingProvider = { lazyListState.isScrollInProgress },
                                     onWatchNowClick = onPlayClick,
                                     onPlayTrailerClick = { item ->
-                                        viewModel.onPlayTrailerClick(context, item)
+                                        viewModel.onPlayTrailerClick(context, item) { messageRes ->
+                                            scrollToTopScope.launch {
+                                                snackbarHostState.showSnackbar(
+                                                    context.getString(messageRes),
+                                                )
+                                            }
+                                        }
                                     },
                                     onMoreInformationClick = onItemClick,
                                     modifier =

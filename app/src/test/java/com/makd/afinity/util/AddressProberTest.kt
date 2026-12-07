@@ -131,7 +131,7 @@ class AddressProberTest {
     }
 
     @Test
-    fun networkLocalitySkipsUnroutableLocalAddressesAndReturnsNoRoute() = runTest {
+    fun networkLocalityProbesUnroutableOnlyCandidatesAndReturnsNoRouteOnFailure() = runTest {
         val local = "http://192.168.1.10:8096"
         val locality = mockk<NetworkLocality>()
         coEvery { locality.resolve(local) } returns Locality.PUBLIC
@@ -145,11 +145,11 @@ class AddressProberTest {
                 networkLocality = locality,
             ) {
                 validatorCalled = true
-                true
+                false
             }
 
         assertEquals(ProbeResult.NoRoute, result)
-        assertTrue(!validatorCalled)
+        assertTrue(validatorCalled)
     }
 
     @Test

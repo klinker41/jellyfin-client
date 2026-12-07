@@ -120,6 +120,7 @@ import com.makd.afinity.ui.player.PlayerViewModel
 import com.makd.afinity.ui.player.toLocalizedLanguageName
 import com.makd.afinity.ui.theme.focusOutline
 import com.makd.afinity.ui.utils.LocalIsTelevision
+import com.makd.afinity.ui.utils.episodeDesignatorWithTitle
 import com.makd.afinity.ui.utils.requestFocusSafely
 import org.jellyfin.sdk.model.api.MediaStreamType
 import org.jellyfin.sdk.model.api.PlayMethod
@@ -349,11 +350,17 @@ fun PlayerControls(
                     if (serverStream != null) {
                         val langCode = serverStream.language.ifEmpty { format.language.orEmpty() }
                         val localizedLang =
-                            serverStream.localizedLanguage?.takeIf { it.isNotBlank() }
-                                ?: if (langCode.isNotEmpty() && langCode != "und") {
+                            serverStream.localizedLanguage?.takeIf {
+                                it.isNotBlank() && !isPlaceholderLanguage(it)
+                            }
+                                ?: if (!isPlaceholderLanguage(langCode)) {
                                     langCode.toLocalizedLanguageName() ?: langCode.uppercase()
                                 } else {
-                                    String.format(trackFmt, index + 1)
+                                    cleanTrackTitle(
+                                        serverStream.title,
+                                        serverStream,
+                                        format.sampleMimeType,
+                                    ) ?: String.format(trackFmt, index + 1)
                                 }
                         buildString {
                             append(localizedLang)
@@ -370,16 +377,11 @@ fun PlayerControls(
                                     " [${serverStream.localizedHearingImpaired ?: trackTags.hearingImpaired}]",
                                 )
                             }
-                            if (serverStream.isExternal) {
-                                append(
-                                    " [${serverStream.localizedExternal ?: trackTags.external}]",
-                                )
-                            }
                         }
                     } else {
                         val langCode = format.language.orEmpty()
-                        format.label?.takeIf { it.isNotBlank() }
-                            ?: if (langCode.isNotEmpty() && langCode != "und") {
+                        cleanTrackTitle(format.label, null, format.sampleMimeType, langCode)
+                            ?: if (!isPlaceholderLanguage(langCode)) {
                                 langCode.toLocalizedLanguageName() ?: langCode.uppercase()
                             } else {
                                 String.format(trackFmt, index + 1)
@@ -399,6 +401,15 @@ fun PlayerControls(
                                 formatLabel = format.label,
                                 formatMimeType = format.sampleMimeType,
                                 primaryLabel = displayName,
+                                externalTag =
+                                    if (
+                                        serverStream?.isExternal == true ||
+                                            (serverStream == null && format.customData != null)
+                                    ) {
+                                        serverStream?.localizedExternal ?: trackTags.external
+                                    } else {
+                                        null
+                                    },
                             ),
                     ),
                 )
@@ -463,12 +474,9 @@ fun PlayerControls(
                 modifier =
                     Modifier.align(Alignment.TopStart)
                         .fillMaxWidth()
-                        .windowInsetsPadding(
-                            WindowInsets.displayCutout.only(
-                                WindowInsetsSides.Horizontal + WindowInsetsSides.Top,
-                            ),
-                        )
-                        .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 16.dp),
+                        .playerOverlayInsets(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
+                        .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
+                        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(
@@ -507,9 +515,6 @@ fun PlayerControls(
                         }
 
                         if (displayItem is AfinityEpisode) {
-                            val seasonNumber = displayItem.parentIndexNumber
-                            val episodeNumber = displayItem.indexNumber
-                            val episodeEnd = displayItem.indexNumberEnd
                             val episodeTitle = displayItem.name
                             val seriesName = displayItem.seriesName
 
@@ -540,15 +545,7 @@ fun PlayerControls(
                                     )
                                 }
                                 Text(
-                                    text =
-                                        stringResource(
-                                            R.string.player_episode_header_fmt,
-                                            seasonNumber.toString().padStart(2, '0'),
-                                            if (episodeEnd != null && episodeEnd != episodeNumber)
-                                                "${episodeNumber.toString().padStart(2, '0')}-${episodeEnd.toString().padStart(2, '0')}"
-                                            else episodeNumber.toString().padStart(2, '0'),
-                                            episodeTitle,
-                                        ),
+                                    text = episodeDesignatorWithTitle(displayItem, episodeTitle),
                                     color = Color.White.copy(alpha = 0.8f),
                                     fontSize = 14.sp,
                                     maxLines = 1,
@@ -2288,10 +2285,75 @@ private fun subtitleSecondaryLabel(
     formatLabel: String?,
     formatMimeType: String?,
     primaryLabel: String,
+    externalTag: String? = null,
 ): String? {
-    val title = trackTitle(stream, formatLabel, primaryLabel)
     val codec = prettySubtitleCodec(stream?.codec?.takeIf { it.isNotBlank() } ?: formatMimeType)
-    return listOfNotNull(title, codec).joinToString(" · ").takeIf { it.isNotBlank() }
+    val title =
+        listOf(stream?.title, formatLabel, stream?.displayTitle)
+            .firstNotNullOfOrNull {
+                cleanTrackTitle(it, stream, formatMimeType, primaryLabel.substringBefore(" ["))
+            }
+            ?.takeIf { !it.equals(primaryLabel, ignoreCase = true) }
+    return listOfNotNull(title, codec, externalTag?.takeIf { it.isNotBlank() })
+        .distinctBy { it.lowercase() }
+        .joinToString(" · ")
+        .takeIf { it.isNotBlank() }
+}
+
+private fun cleanTrackTitle(
+    raw: String?,
+    stream: AfinityMediaStream?,
+    formatMimeType: String?,
+    vararg extraNoise: String?,
+): String? {
+    val value = raw?.replace(placeholderTagRegex, "")?.trim()?.takeIf { it.isNotBlank() }
+    if (value == null) return null
+    val codec = prettySubtitleCodec(stream?.codec?.takeIf { it.isNotBlank() } ?: formatMimeType)
+    val noise = buildSet {
+        stream?.let {
+            add(it.language.lowercase())
+            it.language.toLocalizedLanguageName()?.let { name -> add(name.lowercase()) }
+            add(it.codec.lowercase())
+            listOfNotNull(
+                    it.localizedLanguage,
+                    it.localizedExternal,
+                    it.localizedForced,
+                    it.localizedHearingImpaired,
+                    it.localizedOriginal,
+                )
+                .forEach { tag -> add(tag.lowercase()) }
+        }
+        extraNoise.filterNotNull().forEach { extra ->
+            add(extra.lowercase())
+            extra.toLocalizedLanguageName()?.let { add(it.lowercase()) }
+        }
+        addAll(listOf("default", "forced", "external", "undefined", "und", "unknown"))
+    }
+    return value
+        .split(" - ")
+        .map { it.trim() }
+        .filter { part ->
+            part.isNotBlank() &&
+                part.lowercase() !in noise &&
+                !isPlaceholderLanguage(part) &&
+                (codec == null || prettySubtitleCodec(part) != codec)
+        }
+        .joinToString(" - ")
+        .takeIf { it.isNotBlank() }
+}
+
+private val placeholderTagRegex =
+    Regex("""\s*\[(?:unk\w*|und|undefined|unknown|n/?a|none)]""", RegexOption.IGNORE_CASE)
+
+private fun isPlaceholderLanguage(code: String): Boolean {
+    val value = code.trim().lowercase()
+    return value.isEmpty() ||
+        value == "und" ||
+        value == "undefined" ||
+        value == "unknown" ||
+        value == "zxx" ||
+        value == "mis" ||
+        value.startsWith("unk")
 }
 
 private fun assertSubtitleOptions(

@@ -33,12 +33,17 @@ import coil3.memory.MemoryCache
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import coil3.size.Precision
 import coil3.size.Size
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.vanniktech.blurhash.BlurHash
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
@@ -157,6 +162,13 @@ private class BlurHashPainter(initial: ImageBitmap?) : Painter() {
             dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
         )
     }
+}
+
+private val brokenImageEvictionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+private fun evictBrokenImage(context: Context, url: String) {
+    val loader = context.imageLoader
+    brokenImageEvictionScope.launch { runCatching { loader.diskCache?.remove(url) } }
 }
 
 @Composable
@@ -418,7 +430,12 @@ private fun AsyncImageContent(
         ) {
             ImageRequest.Builder(context)
                 .data(optimizedUrl)
-                .apply { imageSize?.let { size(it) } }
+                .apply {
+                    imageSize?.let {
+                        size(it)
+                        precision(Precision.INEXACT)
+                    }
+                }
                 .memoryCachePolicy(CachePolicy.ENABLED)
                 .diskCachePolicy(CachePolicy.ENABLED)
                 .networkCachePolicy(if (isFileUrl) CachePolicy.DISABLED else CachePolicy.ENABLED)
@@ -427,21 +444,22 @@ private fun AsyncImageContent(
                     else crossfade(false)
                 }
                 .placeholderMemoryCacheKey(lowResMemoryCacheKey)
-                .apply {
-                    if (hasListeners) {
-                        listener(
-                            onStart = { currentOnLoading?.value?.invoke(true) },
-                            onSuccess = { _, _ ->
-                                currentOnLoading?.value?.invoke(false)
-                                currentOnSuccess?.value?.invoke()
-                            },
-                            onError = { _, _ ->
-                                currentOnLoading?.value?.invoke(false)
-                                currentOnError?.value?.invoke()
-                            },
-                        )
-                    }
-                }
+                .listener(
+                    onStart = { currentOnLoading?.value?.invoke(true) },
+                    onSuccess = { _, _ ->
+                        currentOnLoading?.value?.invoke(false)
+                        currentOnSuccess?.value?.invoke()
+                    },
+                    onCancel = { currentOnLoading?.value?.invoke(false) },
+                    onError = { request, _ ->
+                        val failedUrl = request.data as? String
+                        if (failedUrl != null && !failedUrl.startsWith("file://")) {
+                            evictBrokenImage(context, failedUrl)
+                        }
+                        currentOnLoading?.value?.invoke(false)
+                        currentOnError?.value?.invoke()
+                    },
+                )
                 .build()
         }
 

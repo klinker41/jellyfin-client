@@ -1,18 +1,15 @@
 package com.makd.afinity.ui.music.player
 
 import android.content.Context
-import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import com.makd.afinity.R
-import com.makd.afinity.cast.CastEvent
 import com.makd.afinity.cast.CastManager
 import com.makd.afinity.data.manager.AdminChangeBroadcaster
 import com.makd.afinity.data.manager.AdminChangeKind
 import com.makd.afinity.data.manager.OfflineModeManager
-import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.music.AfinityLyricLine
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.models.music.MusicPlaybackState
@@ -25,8 +22,8 @@ import com.makd.afinity.data.models.player.PlaybackStats
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.music.MusicRepository
 import com.makd.afinity.data.repository.playback.PlaybackRepository
-import com.makd.afinity.player.AudioService
 import com.makd.afinity.player.common.EqualizerPreset
+import com.makd.afinity.player.music.MusicCastCoordinator
 import com.makd.afinity.player.music.MusicEqualizerManager
 import com.makd.afinity.player.music.MusicPlaybackManager
 import com.makd.afinity.player.music.MusicQueueManager
@@ -62,13 +59,13 @@ constructor(
     private val queueManager: MusicQueueManager,
     private val musicRepository: MusicRepository,
     val castManager: CastManager,
-    private val sessionManager: SessionManager,
     private val offlineModeManager: OfflineModeManager,
     private val radioManager: RadioManager,
     private val equalizerManager: MusicEqualizerManager,
     private val appDataRepository: AppDataRepository,
     private val playbackRepository: PlaybackRepository,
     private val adminChangeBroadcaster: AdminChangeBroadcaster,
+    private val musicCastCoordinator: MusicCastCoordinator,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
@@ -270,58 +267,13 @@ constructor(
                 }
             }
         }
-        viewModelScope.launch {
-            castManager.castEvents.collect { event ->
-                when (event) {
-                    is CastEvent.Connected -> {
-                        if (playbackState.value.currentTrack != null && !isMusicCasting.value) {
-                            castCurrentQueue()
-                        }
-                    }
-                    is CastEvent.MusicCastDisconnected -> resumeFromCast(event.lastPositionMs)
-                    else -> {}
-                }
-            }
-        }
+        musicCastCoordinator.start()
     }
 
-    @UnstableApi
-    private fun resumeFromCast(lastPositionMs: Long) {
-        if (queueManager.queue.value.isEmpty()) return
-        queueManager.reloadQueue(lastPositionMs)
-        context.startService(
-            Intent(context, AudioService::class.java).setAction(AudioService.ACTION_ENGINE_MUSIC),
-        )
-    }
+    fun castCurrentQueue() = musicCastCoordinator.castCurrentQueue()
 
-    @UnstableApi
-    fun castCurrentQueue() {
-        val loaded =
-            loadQueueOnCast(queueManager.currentIndex.value, playbackState.value.positionMs)
-        if (!loaded) return
-        context.startService(
-            Intent(context, AudioService::class.java).setAction(AudioService.ACTION_PAUSE_FOR_CAST),
-        )
-    }
-
-    private fun loadQueueOnCast(index: Int, positionMs: Long): Boolean {
-        val tracks = queueManager.queue.value
-        if (tracks.isEmpty()) return false
-        val serverUrl = sessionManager.currentSession.value?.serverUrl ?: return false
-        val token = sessionManager.getCurrentApiClient()?.accessToken ?: return false
-        val state = playbackState.value
-
-        castManager.loadMusicQueue(
-            tracks = tracks,
-            startIndex = index,
-            startPositionMs = positionMs,
-            serverBaseUrl = serverUrl,
-            token = token,
-            repeatMode = state.repeatMode,
-            playbackSpeed = 1.0f,
-        )
-        return true
-    }
+    private fun loadQueueOnCast(index: Int, positionMs: Long): Boolean =
+        musicCastCoordinator.loadQueueOnCast(index, positionMs)
 
     private suspend fun loadLyrics(trackId: UUID) {
         _lyricsLoading.value = true
@@ -501,6 +453,8 @@ constructor(
     }
 
     fun setSleepTimer(durationMs: Long) = playbackManager.setSleepTimer(durationMs)
+
+    fun setSleepTimerEndOfTrack() = playbackManager.setSleepTimerEndOfTrack()
 
     fun cancelSleepTimer() = playbackManager.cancelSleepTimer()
 }

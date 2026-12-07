@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
@@ -43,6 +45,7 @@ import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
 import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldDestinationItem
+import androidx.compose.material3.adaptive.navigation.BackNavigationBehavior
 import androidx.compose.material3.adaptive.navigation.NavigableListDetailPaneScaffold
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
@@ -77,6 +80,7 @@ import com.makd.afinity.data.models.server.ConnectionType
 import com.makd.afinity.navigation.LocalPlayerOffset
 import com.makd.afinity.tvlauncher.ui.TvLauncherSettingsSection
 import com.makd.afinity.ui.components.AfinityBackButton
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
@@ -100,6 +104,8 @@ import com.makd.afinity.ui.utils.LocalIsTelevision
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.launch
 import timber.log.Timber
+
+internal val SettingsPaneContentMaxWidth = 560.dp
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class)
 @Composable
@@ -143,19 +149,21 @@ fun SettingsScreen(
     val navigator =
         key(isDualPane) {
             val initialHistory =
-                mutableListOf<ThreePaneScaffoldDestinationItem<SettingsPaneDestination>>(
-                    ThreePaneScaffoldDestinationItem(ListDetailPaneScaffoldRole.List, null),
-                )
-
-            if (isDualPane) {
-                val detailPane = activePane ?: SettingsPaneDestination.Player
-                initialHistory.add(
-                    ThreePaneScaffoldDestinationItem(
-                        ListDetailPaneScaffoldRole.Detail,
-                        detailPane,
-                    ),
-                )
-            }
+                if (isDualPane) {
+                    listOf(
+                        ThreePaneScaffoldDestinationItem(
+                            ListDetailPaneScaffoldRole.Detail,
+                            activePane ?: SettingsPaneDestination.Player,
+                        ),
+                    )
+                } else {
+                    listOf(
+                        ThreePaneScaffoldDestinationItem<SettingsPaneDestination>(
+                            ListDetailPaneScaffoldRole.List,
+                            null,
+                        ),
+                    )
+                }
 
             rememberListDetailPaneScaffoldNavigator(
                 scaffoldDirective = customDirective,
@@ -222,7 +230,7 @@ fun SettingsScreen(
         AlertDialog(
             properties = afinityDialogProperties(),
             onDismissRequest = { viewModel.clearError() },
-            title = { Text(stringResource(R.string.dialog_error_title)) },
+            title = { AfinityDialogTitle(text = stringResource(R.string.dialog_error_title)) },
             text = { Text(error) },
             confirmButton = {
                 TextButton(onClick = { viewModel.clearError() }) {
@@ -234,6 +242,7 @@ fun SettingsScreen(
 
     NavigableListDetailPaneScaffold(
         navigator = navigator,
+        defaultBackBehavior = BackNavigationBehavior.PopUntilContentChange,
         modifier = modifier,
         listPane = {
             AnimatedPane(
@@ -544,31 +553,81 @@ fun SettingsScreen(
                 when (navigator.currentDestination?.contentKey) {
                     is SettingsPaneDestination.Player ->
                         PlayerOptionsScreen(
-                            onBackClick = { scope.launch { navigator.navigateBack() } },
+                            onBackClick = {
+                                scope.launch {
+                                    navigator.navigateBack(
+                                        BackNavigationBehavior.PopUntilContentChange,
+                                    )
+                                }
+                            },
                         )
                     is SettingsPaneDestination.Downloads ->
                         DownloadSettingsScreen(
-                            onBackClick = { scope.launch { navigator.navigateBack() } },
+                            onBackClick = {
+                                scope.launch {
+                                    navigator.navigateBack(
+                                        BackNavigationBehavior.PopUntilContentChange,
+                                    )
+                                }
+                            },
                         )
                     is SettingsPaneDestination.StorageSettings ->
                         StorageSettingsScreen(
-                            onBackClick = { scope.launch { navigator.navigateBack() } },
+                            onBackClick = {
+                                scope.launch {
+                                    navigator.navigateBack(
+                                        BackNavigationBehavior.PopUntilContentChange,
+                                    )
+                                }
+                            },
                         )
                     is SettingsPaneDestination.ServerManagement ->
                         ServerManagementScreen(
-                            onBackClick = { scope.launch { navigator.navigateBack() } },
+                            onBackClick = {
+                                scope.launch {
+                                    navigator.navigateBack(
+                                        BackNavigationBehavior.PopUntilContentChange,
+                                    )
+                                }
+                            },
                             onAddServerClick = onAddServerClick,
                             onEditServerClick = onEditServerClick,
                             isDualPane = isDualPane,
+                            onLoginToServer = onAddAccountClick,
                         )
                     is SettingsPaneDestination.SessionSwitcher ->
-                        SessionSwitcherContent(
-                            onDismiss = { scope.launch { navigator.navigateBack() } },
-                            onAddAccountClick = { server ->
-                                scope.launch { navigator.navigateBack() }
-                                onAddAccountClick(server.address)
-                            },
-                        )
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.TopCenter,
+                        ) {
+                            SessionSwitcherContent(
+                                modifier =
+                                    Modifier.widthIn(max = SettingsPaneContentMaxWidth)
+                                        .fillMaxHeight(),
+                                onClose = {
+                                    scope.launch {
+                                        navigator.navigateBack(
+                                            BackNavigationBehavior.PopUntilContentChange,
+                                        )
+                                    }
+                                },
+                                onDismiss = {
+                                    scope.launch {
+                                        navigator.navigateBack(
+                                            BackNavigationBehavior.PopUntilContentChange,
+                                        )
+                                    }
+                                },
+                                onAddAccountClick = { server ->
+                                    scope.launch {
+                                        navigator.navigateBack(
+                                            BackNavigationBehavior.PopUntilContentChange,
+                                        )
+                                    }
+                                    onAddAccountClick(server.address)
+                                },
+                            )
+                        }
                     is SettingsPaneDestination.QuickConnect ->
                         QuickConnectPane(
                             isAuthorizing = uiState.isAuthorizingQuickConnect,
@@ -576,7 +635,11 @@ fun SettingsScreen(
                             errorMessage = uiState.quickConnectAuthError,
                             onAuthorize = { code -> viewModel.authorizeQuickConnect(code) },
                             onBackClick = {
-                                scope.launch { navigator.navigateBack() }
+                                scope.launch {
+                                    navigator.navigateBack(
+                                        BackNavigationBehavior.PopUntilContentChange,
+                                    )
+                                }
                                 viewModel.clearQuickConnectAuthState()
                             },
                         )
@@ -709,12 +772,7 @@ private fun LogoutConfirmationDialog(onConfirm: () -> Unit, onDismiss: () -> Uni
                 tint = MaterialTheme.colorScheme.error,
             )
         },
-        title = {
-            Text(
-                stringResource(R.string.dialog_logout_title),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            )
-        },
+        title = { AfinityDialogTitle(text = stringResource(R.string.dialog_logout_title)) },
         text = {
             Text(
                 stringResource(R.string.dialog_logout_message),
@@ -837,12 +895,7 @@ private fun AuthorizeQuickConnectDialog(
                 tint = MaterialTheme.colorScheme.primary,
             )
         },
-        title = {
-            Text(
-                stringResource(R.string.dialog_quickconnect_title),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            )
-        },
+        title = { AfinityDialogTitle(text = stringResource(R.string.dialog_quickconnect_title)) },
         text = {
             QuickConnectDigitEntry(
                 codeState = codeState,

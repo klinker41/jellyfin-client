@@ -57,6 +57,7 @@ import com.makd.afinity.ui.components.formatRuntimeTicks
 import com.makd.afinity.ui.components.rememberAfinitySheetState
 import com.makd.afinity.ui.components.rememberRatingMetadataScale
 import com.makd.afinity.ui.player.components.EqualizerIndicator
+import com.makd.afinity.ui.utils.episodeDesignator
 import java.util.Locale
 import java.util.UUID
 
@@ -242,17 +243,7 @@ private fun CastEpisodeCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(
-                        text =
-                            stringResource(
-                                R.string.player_season_episode_fmt,
-                                episode.parentIndexNumber,
-                                if (
-                                    episode.indexNumberEnd != null &&
-                                        episode.indexNumberEnd != episode.indexNumber
-                                )
-                                    "${episode.indexNumber}-${episode.indexNumberEnd}"
-                                else "${episode.indexNumber}",
-                            ),
+                        text = episodeDesignator(episode),
                         style = MaterialTheme.typography.labelSmall,
                         color =
                             if (isCurrentlyPlaying) MaterialTheme.colorScheme.primary

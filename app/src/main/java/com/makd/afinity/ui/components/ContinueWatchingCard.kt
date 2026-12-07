@@ -59,6 +59,7 @@ import com.makd.afinity.ui.preview.StressPreviews
 import com.makd.afinity.ui.preview.WidthPreviews
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.focusOutline
+import com.makd.afinity.ui.utils.episodeDesignatorWithTitle
 import com.makd.afinity.util.formatOneDecimal
 
 @Composable
@@ -213,23 +214,8 @@ fun ContinueWatchingCard(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            val episodeNumberStr =
-                                if (
-                                    item.indexNumberEnd != null &&
-                                        item.indexNumberEnd != item.indexNumber
-                                ) {
-                                    "${item.indexNumber}-E${item.indexNumberEnd}"
-                                } else {
-                                    "${item.indexNumber}"
-                                }
                             Text(
-                                text =
-                                    stringResource(
-                                        R.string.episode_season_episode_fmt,
-                                        item.parentIndexNumber,
-                                        episodeNumberStr,
-                                        item.seriesName,
-                                    ),
+                                text = episodeDesignatorWithTitle(item, item.seriesName),
                                 style = bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,

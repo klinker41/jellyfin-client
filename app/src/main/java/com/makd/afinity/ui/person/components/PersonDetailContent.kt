@@ -93,6 +93,7 @@ fun PersonDetailContent(
     modifier: Modifier = Modifier,
     lazyListState: LazyListState = rememberLazyListState(),
     adminActions: List<DetailMenuAction> = emptyList(),
+    onShowSnackbar: (String) -> Unit = {},
 ) {
     val isLandscape = isLandscapeWindow()
 
@@ -109,6 +110,7 @@ fun PersonDetailContent(
             modifier = modifier,
             lazyListState = lazyListState,
             adminActions = adminActions,
+            onShowSnackbar = onShowSnackbar,
         )
     } else {
         PortraitPersonDetailContent(
@@ -124,6 +126,7 @@ fun PersonDetailContent(
             modifier = modifier,
             lazyListState = lazyListState,
             adminActions = adminActions,
+            onShowSnackbar = onShowSnackbar,
         )
     }
 }
@@ -141,6 +144,7 @@ private fun LandscapePersonDetailContent(
     modifier: Modifier = Modifier,
     lazyListState: LazyListState = rememberLazyListState(),
     adminActions: List<DetailMenuAction> = emptyList(),
+    onShowSnackbar: (String) -> Unit = {},
 ) {
     val screenWidthDp = windowWidthDp()
     val sidebarWidth =
@@ -188,6 +192,7 @@ private fun LandscapePersonDetailContent(
                     person = person,
                     onToggleFavorite = onToggleFavorite,
                     adminActions = adminActions,
+                    onShowSnackbar = onShowSnackbar,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -225,6 +230,7 @@ private fun PortraitPersonDetailContent(
     modifier: Modifier = Modifier,
     lazyListState: LazyListState = rememberLazyListState(),
     adminActions: List<DetailMenuAction> = emptyList(),
+    onShowSnackbar: (String) -> Unit = {},
 ) {
     val cardWidth = widthSizeClass.portraitWidth
 
@@ -255,6 +261,7 @@ private fun PortraitPersonDetailContent(
                 person = person,
                 onToggleFavorite = onToggleFavorite,
                 adminActions = adminActions,
+                onShowSnackbar = onShowSnackbar,
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -394,6 +401,7 @@ private fun PersonMetadataSection(
     person: AfinityPersonDetail,
     onToggleFavorite: () -> Unit,
     adminActions: List<DetailMenuAction>,
+    onShowSnackbar: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -462,7 +470,9 @@ private fun PersonMetadataSection(
                         interactionSource = remember { MutableInteractionSource() },
                         role = Role.Button,
                     ) {
-                        IntentUtils.openMapLocation(context, birthplace)
+                        IntentUtils.openMapLocation(context, birthplace) {
+                            onShowSnackbar(context.getString(it))
+                        }
                     },
             ) {
                 Icon(

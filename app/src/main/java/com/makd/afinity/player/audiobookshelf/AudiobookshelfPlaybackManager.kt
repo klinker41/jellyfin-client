@@ -29,8 +29,8 @@ class AudiobookshelfPlaybackManager @Inject constructor() {
         librarySpeedKey: String? = null,
         playbackSpeed: Float = 1.0f,
     ) {
-        _playbackState.value =
-            _playbackState.value.copy(
+        _playbackState.update {
+            it.copy(
                 sessionId = session.sessionId,
                 itemId = session.bookId,
                 duration = session.tracks.sumOf { it.duration },
@@ -48,6 +48,7 @@ class AudiobookshelfPlaybackManager @Inject constructor() {
                 librarySpeedKey = librarySpeedKey,
                 isPodcast = session.isPodcast,
             )
+        }
     }
 
     fun updatePosition(
@@ -55,20 +56,19 @@ class AudiobookshelfPlaybackManager @Inject constructor() {
         bufferedPosition: Double? = null,
         duration: Double? = null,
     ) {
-        _playbackState.value =
-            _playbackState.value.copy(
+        _playbackState.update {
+            it.copy(
                 currentTime = currentTime,
-                bufferedPosition = bufferedPosition ?: _playbackState.value.bufferedPosition,
+                bufferedPosition = bufferedPosition ?: it.bufferedPosition,
                 duration =
-                    if (
-                        duration != null && duration > 0.0 && _playbackState.value.duration <= 0.0
-                    ) {
+                    if (duration != null && duration > 0.0 && it.duration <= 0.0) {
                         duration
                     } else {
-                        _playbackState.value.duration
+                        it.duration
                     },
-                currentChapter = findCurrentChapter(currentTime),
+                currentChapter = findCurrentChapter(it, currentTime),
             )
+        }
     }
 
     fun updatePlayingState(isPlaying: Boolean) {
@@ -114,12 +114,16 @@ class AudiobookshelfPlaybackManager @Inject constructor() {
                 displayTitle = current.displayTitle,
                 displayAuthor = current.displayAuthor,
                 coverUrl = current.coverUrl,
+                sleepTimerEndTime = current.sleepTimerEndTime,
             )
         }
     }
 
-    private fun findCurrentChapter(currentTime: Double): BookChapter? {
-        return _playbackState.value.chapters.find { chapter ->
+    private fun findCurrentChapter(
+        state: AudiobookshelfPlaybackState,
+        currentTime: Double,
+    ): BookChapter? {
+        return state.chapters.find { chapter ->
             currentTime >= chapter.start && currentTime < chapter.end
         }
     }

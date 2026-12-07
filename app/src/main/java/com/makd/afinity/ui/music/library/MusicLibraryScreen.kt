@@ -85,6 +85,7 @@ import com.makd.afinity.ui.components.AppBarProfile
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.FullScreenLoading
+import com.makd.afinity.ui.components.GridCardArtworkFallbackWidth
 import com.makd.afinity.ui.components.LibraryShortcutCard
 import com.makd.afinity.ui.components.LibraryShortcutsRow
 import com.makd.afinity.ui.components.SectionRowHeader
@@ -92,6 +93,7 @@ import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.components.focalAlpha
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.playerClearance
+import com.makd.afinity.ui.components.rememberGridCellWidth
 import com.makd.afinity.ui.components.windowHeightDp
 import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.home.components.ArtistAlbumsCarousel
@@ -328,9 +330,10 @@ internal fun AlbumsGrid(
     }
 
     val playerClearance = playerClearance()
+    val cellWidth = rememberGridCellWidth()
     Row(modifier = modifier.fillMaxSize()) {
         LazyVerticalGrid(
-            columns = CardDimensions.gridCells(),
+            columns = cellWidth.track(CardDimensions.gridCells()),
             state = gridState,
             contentPadding =
                 PaddingValues(
@@ -345,7 +348,11 @@ internal fun AlbumsGrid(
         ) {
             items(count = albums.itemCount, key = albums.itemKey { it.id }) { index ->
                 val album = albums[index] ?: return@items
-                MusicAlbumCard(album = album, onClick = { onAlbumClick(album) })
+                MusicAlbumCard(
+                    album = album,
+                    onClick = { onAlbumClick(album) },
+                    artworkWidth = cellWidth.orElse(GridCardArtworkFallbackWidth),
+                )
             }
         }
         Box(modifier = Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
@@ -423,8 +430,9 @@ internal fun PlaylistsGrid(
     modifier: Modifier = Modifier,
 ) {
     val playerClearance = playerClearance()
+    val cellWidth = rememberGridCellWidth()
     LazyVerticalGrid(
-        columns = CardDimensions.gridCells(),
+        columns = cellWidth.track(CardDimensions.gridCells()),
         state = gridState,
         contentPadding =
             PaddingValues(
@@ -457,6 +465,7 @@ internal fun PlaylistsGrid(
                         images = playlist.images,
                     ),
                 onClick = { onPlaylistClick(playlist) },
+                artworkWidth = cellWidth.orElse(GridCardArtworkFallbackWidth),
             )
         }
     }

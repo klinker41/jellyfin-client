@@ -1987,6 +1987,18 @@ object DatabaseMigrations {
             }
         }
 
+    val MIGRATION_95_96 =
+        object : Migration(95, 96) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_sources_itemId` ON `sources` (`itemId`)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_mediastreams_sourceId` ON `mediastreams` (`sourceId`)",
+                )
+            }
+        }
+
     val ALL_MIGRATIONS =
         arrayOf(
             MIGRATION_1_2,
@@ -2083,5 +2095,6 @@ object DatabaseMigrations {
             MIGRATION_92_93,
             MIGRATION_93_94,
             MIGRATION_94_95,
+            MIGRATION_95_96,
         )
 }

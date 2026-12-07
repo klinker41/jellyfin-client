@@ -213,6 +213,7 @@ class ItemDetailViewModelTest {
                 networkMonitor = networkMonitor,
                 downloadPermissions = downloadPermissions,
                 itemStore = itemStore,
+                playlistManager = mockk(relaxed = true),
                 queryInvalidator = queryInvalidator,
                 savedStateHandle = savedStateHandle,
             )

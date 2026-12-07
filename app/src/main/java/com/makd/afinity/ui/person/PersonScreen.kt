@@ -39,6 +39,7 @@ fun PersonScreen(
     onHomeClick: (() -> Unit)?,
     widthSizeClass: WindowWidthSizeClass,
     modifier: Modifier = Modifier,
+    onShowSnackbar: (String) -> Unit = {},
     viewModel: PersonViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -105,6 +106,7 @@ fun PersonScreen(
                 PersonDetailContent(
                     person = person,
                     adminActions = adminActions,
+                    onShowSnackbar = onShowSnackbar,
                     movies = uiState.movies,
                     shows = uiState.shows,
                     books = uiState.books,

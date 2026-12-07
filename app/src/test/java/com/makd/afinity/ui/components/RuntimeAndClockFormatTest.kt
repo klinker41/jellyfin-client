@@ -13,17 +13,21 @@ class RuntimeAndClockFormatTest {
     private val ticksPerMinute = 600_000_000L
 
     @Test
-    fun ticksAndSecondsToTotalMinutesClampNonPositiveAndCeilPositive() {
+    fun ticksAndSecondsToTotalMinutesClampNonPositiveAndRoundPositive() {
         assertEquals(0, ticksToTotalMinutes(-100L))
         assertEquals(0, ticksToTotalMinutes(0L))
-        assertEquals(1, ticksToTotalMinutes(1L))
-        assertEquals(2, ticksToTotalMinutes(ticksPerMinute + 1L))
+        assertEquals(0, ticksToTotalMinutes(1L))
+        assertEquals(1, ticksToTotalMinutes(ticksPerMinute / 2))
+        assertEquals(1, ticksToTotalMinutes(ticksPerMinute + 1L))
+        assertEquals(2, ticksToTotalMinutes(ticksPerMinute * 3 / 2))
         assertEquals(90, ticksToTotalMinutes(90L * ticksPerMinute))
 
         assertEquals(0, secondsToTotalMinutes(-5.0))
         assertEquals(0, secondsToTotalMinutes(0.0))
-        assertEquals(1, secondsToTotalMinutes(0.1))
-        assertEquals(2, secondsToTotalMinutes(61.0))
+        assertEquals(0, secondsToTotalMinutes(0.1))
+        assertEquals(1, secondsToTotalMinutes(30.0))
+        assertEquals(1, secondsToTotalMinutes(61.0))
+        assertEquals(2, secondsToTotalMinutes(90.0))
         assertEquals(45, secondsToTotalMinutes(2700.0))
     }
 

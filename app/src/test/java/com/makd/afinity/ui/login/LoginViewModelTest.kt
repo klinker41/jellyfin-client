@@ -3,6 +3,7 @@ package com.makd.afinity.ui.login
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
+import com.makd.afinity.R
 import com.makd.afinity.data.manager.ForgetUserUseCase
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.server.Server
@@ -53,6 +54,7 @@ class LoginViewModelTest {
         val context: Context =
             mockk(relaxed = true) {
                 every { getString(any()) } returns "Error message"
+                every { getString(R.string.error_invalid_url_format) } returns "Invalid URL format"
                 every { getString(any(), any()) } returns "Formatted error"
                 every { getString(any(), any(), any()) } returns "Formatted connect error"
             }

@@ -82,6 +82,7 @@ import com.makd.afinity.ui.components.PortraitDetailLayout
 import com.makd.afinity.ui.components.PortraitHero
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.rememberDetailTopBarBlurState
+import com.makd.afinity.ui.components.rememberDismissWhenCovered
 import com.makd.afinity.ui.item.collections.CollectionDialog
 import com.makd.afinity.ui.item.collections.CollectionDialogHost
 import com.makd.afinity.ui.item.collections.collectionMenuActions
@@ -195,18 +196,24 @@ fun ItemDetailScreen(
         }
     }
 
-    fun interceptPlayClick(item: AfinityItem, selection: PlaybackSelection?) {
+    fun interceptPlayClick(item: AfinityItem, selection: PlaybackSelection?): Boolean {
         val remoteSources =
             item.sources.filter {
                 it.type == com.makd.afinity.data.models.media.AfinitySourceType.REMOTE
             }
-        if (remoteSources.size > 1 && item !is AfinityMovie) {
+        return if (remoteSources.size > 1 && item !is AfinityMovie) {
             pendingPlayItem = item
             pendingPlaySelection = selection
             showVersionPickerForPlay = true
+            false
         } else {
             onPlayClick(item, selection)
+            true
         }
+    }
+
+    val dismissEpisodeWhenPlayerShown = rememberDismissWhenCovered {
+        viewModel.clearSelectedEpisode()
     }
 
     val relatedRows =
@@ -339,8 +346,11 @@ fun ItemDetailScreen(
                 downloadInfo = selectedEpisodeDownloadInfo,
                 onDismiss = { viewModel.clearSelectedEpisode() },
                 onPlayClick = { episodeToPlay, selection ->
-                    viewModel.clearSelectedEpisode()
-                    interceptPlayClick(episodeToPlay, selection)
+                    if (interceptPlayClick(episodeToPlay, selection)) {
+                        dismissEpisodeWhenPlayerShown()
+                    } else {
+                        viewModel.clearSelectedEpisode()
+                    }
                 },
                 onToggleFavorite = { viewModel.toggleEpisodeFavorite(episode) },
                 onToggleWatched = { viewModel.toggleEpisodeWatched(episode) },
@@ -729,7 +739,11 @@ private fun LandscapeItemDetailContent(
         items = {
             detailItem(key = "header", horizontalPadding = DetailGutter, gap = 0.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    MediaLogoHeader(item = item, isLandscape = true)
+                    MediaLogoHeader(
+                        item = item,
+                        isLandscape = true,
+                        showSeasonName = item !is AfinitySeason,
+                    )
 
                     if (item is AfinitySeason) {
                         ModernSeasonTitle(
@@ -745,6 +759,7 @@ private fun LandscapeItemDetailContent(
                         selectedSourceId = selectedMediaSource?.id,
                         positionTicks =
                             versionPositions[selectedMediaSource?.id] ?: item.playbackPositionTicks,
+                        resumeEpisode = nextEpisode,
                     )
 
                     if (LocalShowRatings.current) {
@@ -794,7 +809,7 @@ private fun LandscapeItemDetailContent(
                             hasPlayableItems = hasPlayableItems,
                             canPlayCollection = canPlayCollection,
                             onPlayTrailer = {
-                                playTrailer(item, localTrailers, context, viewModel)
+                                playTrailer(item, localTrailers, context, viewModel, onShowSnackbar)
                             },
                             onShufflePlay = {
                                 if (item is AfinityBoxSet) viewModel.playCollection(shuffle = true)
@@ -1009,7 +1024,11 @@ private fun PortraitItemDetailContent(
         listState = lazyListState,
         edgeToEdgeItems = true,
         header = {
-            MediaLogoHeader(item = item, isLandscape = false)
+            MediaLogoHeader(
+                item = item,
+                isLandscape = false,
+                showSeasonName = item !is AfinitySeason,
+            )
 
             if (item is AfinitySeason) {
                 ModernSeasonTitle(
@@ -1025,6 +1044,7 @@ private fun PortraitItemDetailContent(
                 selectedSourceId = selectedMediaSource?.id,
                 positionTicks =
                     versionPositions[selectedMediaSource?.id] ?: item.playbackPositionTicks,
+                resumeEpisode = nextEpisode,
             )
 
             if (LocalShowRatings.current) {
@@ -1059,7 +1079,7 @@ private fun PortraitItemDetailContent(
                 hasPlayableItems = hasPlayableItems,
                 canPlayCollection = canPlayCollection,
                 onPlayTrailer = {
-                    playTrailer(item, localTrailers, context, viewModel)
+                    playTrailer(item, localTrailers, context, viewModel, onShowSnackbar)
                 },
                 onShufflePlay = {
                     if (item is AfinityBoxSet) viewModel.playCollection(shuffle = true)
@@ -1475,10 +1495,13 @@ private fun playTrailer(
     localTrailers: List<AfinityVideo>,
     context: Context,
     viewModel: ItemDetailViewModel,
+    onShowSnackbar: (String) -> Unit,
 ) {
     val localTrailer = localTrailers.firstOrNull()
     if (localTrailer != null && PlayerLauncher.launchTrailer(context, localTrailer)) return
-    viewModel.getTrailerUrl(item)?.let { IntentUtils.openYouTubeUrl(context, it) }
+    viewModel.getTrailerUrl(item)?.let { url ->
+        IntentUtils.openYouTubeUrl(context, url) { onShowSnackbar(context.getString(it)) }
+    }
 }
 
 private fun handlePlayRequest(

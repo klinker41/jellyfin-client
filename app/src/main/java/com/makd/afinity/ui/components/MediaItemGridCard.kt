@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -20,7 +21,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -32,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.extensions.landscapeBlurHash
@@ -65,12 +70,15 @@ enum class AudiobookCardFrame {
     LETTERBOX,
 }
 
+val GridCardArtworkFallbackWidth = 160.dp
+
 @Composable
 fun MediaItemGridCard(
     item: AfinityItem,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     audiobookFrame: AudiobookCardFrame = AudiobookCardFrame.SQUARE,
+    artworkWidth: Dp = GridCardArtworkFallbackWidth,
 ) {
     val letterboxed = item is AfinityAudiobook && audiobookFrame == AudiobookCardFrame.LETTERBOX
     val aspectRatio =
@@ -102,18 +110,36 @@ fun MediaItemGridCard(
             modifier = Modifier.fillMaxWidth().aspectRatio(aspectRatio),
         ) {
             if (letterboxed) {
-                LetterboxedCover(item = item, modifier = Modifier.fillMaxSize())
+                LetterboxedCover(
+                    item = item,
+                    artworkWidth = artworkWidth,
+                    modifier = Modifier.fillMaxSize(),
+                )
                 AudiobookBadge(modifier = Modifier.align(Alignment.TopStart))
             } else {
+                var imageFailed by remember(imageUrl) { mutableStateOf(false) }
                 AsyncImage(
                     imageUrl = imageUrl,
                     contentDescription = item.name,
                     blurHash = blurHash,
-                    targetWidth = 160.dp,
-                    targetHeight = 160.dp / aspectRatio,
+                    targetWidth = artworkWidth,
+                    targetHeight = artworkWidth / aspectRatio,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
+                    onSuccess = { imageFailed = false },
+                    onError = { imageFailed = true },
                 )
+                if ((imageUrl == null && item !is AfinityFolder) || imageFailed) {
+                    Text(
+                        text = item.name,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.align(Alignment.Center).padding(12.dp),
+                    )
+                }
             }
 
             if (item is AfinityFolder && imageUrl == null) {
@@ -304,14 +330,18 @@ fun MediaItemGridCardPlaceholder(
 }
 
 @Composable
-private fun LetterboxedCover(item: AfinityItem, modifier: Modifier = Modifier) {
+private fun LetterboxedCover(
+    item: AfinityItem,
+    artworkWidth: Dp,
+    modifier: Modifier = Modifier,
+) {
     Box(modifier = modifier) {
         AsyncImage(
             imageUrl = item.images.primaryImageUrl,
             contentDescription = null,
             blurHash = item.images.primaryBlurHash,
-            targetWidth = 160.dp,
-            targetHeight = 160.dp,
+            targetWidth = artworkWidth,
+            targetHeight = artworkWidth,
             modifier = Modifier.fillMaxSize().blur(24.dp),
             contentScale = ContentScale.Crop,
         )
@@ -320,8 +350,8 @@ private fun LetterboxedCover(item: AfinityItem, modifier: Modifier = Modifier) {
             imageUrl = item.images.primaryImageUrl,
             contentDescription = item.name,
             blurHash = item.images.primaryBlurHash,
-            targetWidth = 160.dp,
-            targetHeight = 160.dp,
+            targetWidth = artworkWidth,
+            targetHeight = artworkWidth,
             modifier = Modifier.fillMaxWidth().aspectRatio(1f).align(Alignment.Center),
             contentScale = ContentScale.Crop,
         )

@@ -489,7 +489,9 @@ constructor(
                 result.onFailure { error ->
                     Timber.e(error, "Failed to pause download")
                     _uiState.value =
-                        _uiState.value.copy(error = "Failed to pause download: ${error.message}")
+                        _uiState.value.copy(
+                            error = context.getString(R.string.error_download_pause_failed),
+                        )
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -506,7 +508,9 @@ constructor(
                 result.onFailure { error ->
                     Timber.e(error, "Failed to resume download")
                     _uiState.value =
-                        _uiState.value.copy(error = "Failed to resume download: ${error.message}")
+                        _uiState.value.copy(
+                            error = context.getString(R.string.error_download_resume_failed),
+                        )
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -529,7 +533,7 @@ constructor(
                         Timber.e(error, "Failed to cancel download")
                         _uiState.value =
                             _uiState.value.copy(
-                                error = "Failed to cancel download: ${error.message}",
+                                error = context.getString(R.string.error_download_cancel_failed),
                             )
                     }
             } catch (e: CancellationException) {
@@ -560,7 +564,8 @@ constructor(
                             Timber.e(error, "Failed to delete download")
                             _uiState.value =
                                 _uiState.value.copy(
-                                    error = "Failed to delete download: ${error.message}",
+                                    error =
+                                        context.getString(R.string.error_download_delete_failed),
                                 )
                         }
                     }
@@ -590,7 +595,9 @@ constructor(
                     .onFailure { error ->
                         Timber.e(error, "Failed to remove download record")
                         _uiState.value =
-                            _uiState.value.copy(error = "Failed to remove entry: ${error.message}")
+                            _uiState.value.copy(
+                                error = context.getString(R.string.error_download_remove_failed),
+                            )
                     }
             } catch (e: CancellationException) {
                 throw e

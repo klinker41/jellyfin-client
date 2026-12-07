@@ -37,10 +37,12 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -78,6 +80,7 @@ import com.makd.afinity.ui.components.FilterSortToolbar
 import com.makd.afinity.ui.components.FullScreenEmpty
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
+import com.makd.afinity.ui.components.GridCardArtworkFallbackWidth
 import com.makd.afinity.ui.components.LocalPinnedDrawerStartInset
 import com.makd.afinity.ui.components.MasonryMediaGrid
 import com.makd.afinity.ui.components.MediaItemGridCard
@@ -87,6 +90,7 @@ import com.makd.afinity.ui.components.RadioOptionRow
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.bottomClearance
 import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
+import com.makd.afinity.ui.components.rememberGridCellWidth
 import com.makd.afinity.ui.components.rememberMediaGridState
 import com.makd.afinity.ui.components.windowHeightDp
 import com.makd.afinity.ui.player.PlayerLauncher
@@ -112,6 +116,28 @@ fun LibraryContentScreen(
     val pagingDataFlow by viewModel.pagingData.collectAsStateWithLifecycle()
     val lazyPagingItems = pagingDataFlow.collectAsLazyPagingItems()
     val gridState = rememberMediaGridState()
+    var pendingGridRestore by remember { mutableStateOf(viewModel.savedGridIndex > 0) }
+    LaunchedEffect(pendingGridRestore, lazyPagingItems.itemCount) {
+        if (!pendingGridRestore) return@LaunchedEffect
+        val index = viewModel.savedGridIndex
+        if (lazyPagingItems.itemCount > index) {
+            gridState.scrollToItem(index, viewModel.savedGridOffset)
+            pendingGridRestore = false
+        } else if (
+            lazyPagingItems.itemCount > 0 && lazyPagingItems.loadState.refresh !is LoadState.Loading
+        ) {
+            pendingGridRestore = false
+        }
+    }
+    LaunchedEffect(gridState) {
+        snapshotFlow { gridState.firstVisibleItemIndex to gridState.firstVisibleItemScrollOffset }
+            .collect { (index, offset) ->
+                if (!pendingGridRestore) {
+                    viewModel.savedGridIndex = index
+                    viewModel.savedGridOffset = offset
+                }
+            }
+    }
     val galleryState = rememberLazyStaggeredGridState()
     var showSortDialog by remember { mutableStateOf(false) }
     var showFilterSheet by remember { mutableStateOf(false) }
@@ -300,10 +326,12 @@ fun LibraryContentScreen(
 
                     else -> {
                         Row(modifier = Modifier.fillMaxSize()) {
+                            val gridCellWidth = rememberGridCellWidth()
                             PaginatedMediaGrid(
                                 items = lazyPagingItems,
                                 state = gridState,
                                 modifier = Modifier.weight(1f),
+                                cellWidth = gridCellWidth,
                                 columns =
                                     if (uiState.libraryType == CollectionType.MusicVideos) {
                                         CardDimensions.landscapeGridCells()
@@ -330,6 +358,8 @@ fun LibraryContentScreen(
                             ) { item ->
                                 MediaItemGridCard(
                                     item = item,
+                                    artworkWidth =
+                                        gridCellWidth.orElse(GridCardArtworkFallbackWidth),
                                     audiobookFrame =
                                         if (uiState.bookComposition == BookLibraryComposition.MIXED)
                                             AudiobookCardFrame.LETTERBOX
@@ -337,18 +367,22 @@ fun LibraryContentScreen(
                                     onClick = { onGridItemClick(item) },
                                 )
                             }
-                            Box(
-                                modifier = Modifier.fillMaxHeight(),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                AlphabetScroller(
-                                    onLetterSelected = { viewModel.scrollToLetter(it) },
-                                    selectedLetter = uiState.selectedLetter,
-                                    modifier =
-                                        Modifier.background(
-                                            MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
-                                        ),
-                                )
+                            if (uiState.currentSortBy == SortBy.NAME) {
+                                Box(
+                                    modifier = Modifier.fillMaxHeight(),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    AlphabetScroller(
+                                        onLetterSelected = { viewModel.scrollToLetter(it) },
+                                        selectedLetter = uiState.selectedLetter,
+                                        modifier =
+                                            Modifier.background(
+                                                MaterialTheme.colorScheme.surface.copy(
+                                                    alpha = 0.8f,
+                                                ),
+                                            ),
+                                    )
+                                }
                             }
                         }
                     }
@@ -356,26 +390,28 @@ fun LibraryContentScreen(
             }
 
             val activeFilterCount = uiState.currentFilters.activeCount
-            FilterSortToolbar(
-                modifier =
-                    Modifier.align(Alignment.BottomCenter)
-                        .padding(
-                            start = LocalPinnedDrawerStartInset.current,
-                            bottom = 16.dp + bottomClearance,
-                        ),
-                onFilterClick =
-                    if (uiState.filtersLocked) null
-                    else {
-                        {
-                            viewModel.ensureFilterOptionsLoaded()
-                            showFilterSheet = true
-                        }
-                    },
-                filterActive = !uiState.filtersLocked && activeFilterCount > 0,
-                filterCount = activeFilterCount,
-                onSortClick = { showSortDialog = true },
-                scrollBehavior = toolbarScroll,
-            )
+            if (!showSortDialog && !showFilterSheet) {
+                FilterSortToolbar(
+                    modifier =
+                        Modifier.align(Alignment.BottomCenter)
+                            .padding(
+                                start = LocalPinnedDrawerStartInset.current,
+                                bottom = 16.dp + bottomClearance,
+                            ),
+                    onFilterClick =
+                        if (uiState.filtersLocked) null
+                        else {
+                            {
+                                viewModel.ensureFilterOptionsLoaded()
+                                showFilterSheet = true
+                            }
+                        },
+                    filterActive = !uiState.filtersLocked && activeFilterCount > 0,
+                    filterCount = activeFilterCount,
+                    onSortClick = { showSortDialog = true },
+                    scrollBehavior = toolbarScroll,
+                )
+            }
         }
     }
 

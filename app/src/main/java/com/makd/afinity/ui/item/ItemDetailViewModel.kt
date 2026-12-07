@@ -81,6 +81,7 @@ import com.makd.afinity.ui.item.components.shared.MediaSourceOption
 import com.makd.afinity.ui.item.components.shared.peopleOfKind
 import com.makd.afinity.ui.item.delegates.ItemDownloadDelegate
 import com.makd.afinity.ui.item.delegates.ItemUserDataDelegate
+import com.makd.afinity.ui.player.PlaylistManager
 import com.makd.afinity.util.NetworkConnectivityMonitor
 import com.makd.afinity.util.perfTrace
 import com.makd.afinity.util.perfTraceAsync
@@ -147,6 +148,7 @@ constructor(
     private val itemStore: ItemStore,
     private val queryInvalidator: QueryInvalidator,
     private val musicRepository: MusicRepository,
+    private val playlistManager: PlaylistManager,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -1339,6 +1341,7 @@ constructor(
     }
 
     private fun fetchNextUp() {
+        _uiState.update { it.copy(isNextEpisodeLoading = true) }
         viewModelScope.launch {
             try {
                 val nextEp =
@@ -1358,11 +1361,14 @@ constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to fetch parallel next episode")
+            } finally {
+                _uiState.update { it.copy(isNextEpisodeLoading = false) }
             }
         }
     }
 
     private fun fetchNextEpisodeFor(item: AfinityItem) {
+        _uiState.update { it.copy(isNextEpisodeLoading = true) }
         viewModelScope.launch {
             try {
                 val nextEp =
@@ -1379,6 +1385,8 @@ constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to fetch next episode for item: ${item.id}")
+            } finally {
+                _uiState.update { it.copy(isNextEpisodeLoading = false) }
             }
         }
     }
@@ -1860,7 +1868,7 @@ constructor(
             _uiState.update { it.copy(isStartingCollectionPlayback = true) }
             try {
                 val items =
-                    mediaRepository.getBoxSetPlaybackItemsResult(boxSet.id).getOrElse { e ->
+                    playlistManager.prepareCollectionQueue(boxSet.id).getOrElse { e ->
                         Timber.e(e, "Failed to load collection queue for ${boxSet.name}")
                         _collectionPlaybackEvents.emit(CollectionPlaybackEvent.Failed)
                         return@launch
@@ -2115,6 +2123,7 @@ data class ItemDetailUiState(
     val error: String? = null,
     val hasInternet: Boolean = true,
     val nextEpisode: AfinityEpisode? = null,
+    val isNextEpisodeLoading: Boolean = false,
     val isStartingCollectionPlayback: Boolean = false,
     val downloadConfirm: DownloadConfirm? = null,
     val episodesPagingData: Flow<PagingData<AfinityEpisode>>? = null,

@@ -38,6 +38,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
@@ -117,6 +120,9 @@ data class AppBarProfile(val onClick: () -> Unit, val name: String?, val imageUr
 private val TopBarEdgeInset = CardDimensions.RowGutter - 4.dp
 private val TopBarLeadingGap = 16.dp
 private val TopBarControlSize = 32.dp
+
+private val PillTouchInset = (48.dp - TopBarControlSize) / 2
+private val PillColor = Color.Black.copy(alpha = 0.3f)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -234,8 +240,16 @@ fun AfinityTopAppBar(
             if (onSearchClick != null || showDice) {
                 Row(
                     modifier =
-                        Modifier.height(TopBarControlSize)
-                            .background(Color.Black.copy(alpha = 0.3f), RoundedCornerShape(24.dp)),
+                        Modifier.height(48.dp).drawBehind {
+                            val inset = PillTouchInset.toPx()
+                            val pillHeight = size.height - 2 * inset
+                            drawRoundRect(
+                                color = PillColor,
+                                topLeft = Offset(inset, inset),
+                                size = Size(size.width - 2 * inset, pillHeight),
+                                cornerRadius = CornerRadius(pillHeight / 2),
+                            )
+                        },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (onRandomClick != null && connectionType != ConnectionType.OFFLINE) {
@@ -243,7 +257,7 @@ fun AfinityTopAppBar(
                             onClick = onRandomClick,
                             enabled = !isFetchingRandom,
                             modifier =
-                                Modifier.size(TopBarControlSize)
+                                Modifier.size(48.dp)
                                     .focusProperties { if (!buttonsFocusable) canFocus = false }
                                     .focusOutline(CircleShape),
                         ) {
@@ -267,7 +281,7 @@ fun AfinityTopAppBar(
                         IconButton(
                             onClick = onSearchClick,
                             modifier =
-                                Modifier.size(TopBarControlSize)
+                                Modifier.size(48.dp)
                                     .focusProperties { if (!buttonsFocusable) canFocus = false }
                                     .focusOutline(CircleShape),
                         ) {
@@ -280,7 +294,7 @@ fun AfinityTopAppBar(
                         }
                     }
                 }
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(8.dp - PillTouchInset))
             }
 
             if (profile != null) {

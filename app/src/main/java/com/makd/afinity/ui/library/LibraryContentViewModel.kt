@@ -55,6 +55,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -199,6 +200,9 @@ constructor(
 
     private var currentSortDescending = false
 
+    var savedGridIndex: Int = 0
+    var savedGridOffset: Int = 0
+
     private var libraryType: CollectionType? = null
 
     private var filterOptionsJob: Job? = null
@@ -309,8 +313,9 @@ constructor(
         }
 
         return try {
-            val libraries = mediaRepository.getLibraries()
-            val library = libraries.find { it.id.toString() == libraryId }
+            val library =
+                mediaRepository.libraries.first().find { it.id.toString() == libraryId }
+                    ?: mediaRepository.getLibraries().find { it.id.toString() == libraryId }
             Timber.d("Library '$libraryName' has type: ${library?.type}")
             isMixedLibrary = library?.type == CollectionType.Mixed
             library?.type ?: CollectionType.Mixed
@@ -507,12 +512,14 @@ constructor(
                     ),
                 )
             }
+            val letter = _uiState.value.selectedLetter.takeIf { sortBy == SortBy.NAME }
             _uiState.value =
                 _uiState.value.copy(
                     currentSortBy = currentSortBy,
                     currentSortDescending = currentSortDescending,
+                    selectedLetter = letter,
                 )
-            loadItems()
+            if (letter != null) scrollToLetterInternal(letter) else loadItems()
         }
     }
 

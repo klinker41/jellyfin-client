@@ -26,11 +26,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.makd.afinity.R
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.windowHeightDp
 
@@ -63,8 +63,8 @@ fun FilterDialog(
         ) {
             Surface(
                 modifier =
-                    Modifier.fillMaxWidth()
-                        .widthIn(max = 480.dp)
+                    Modifier.widthIn(max = 480.dp)
+                        .fillMaxWidth()
                         .heightIn(max = maxDialogHeight)
                         .padding(16.dp)
                         .pointerInput(Unit) { detectTapGestures {} },
@@ -83,13 +83,7 @@ fun FilterDialog(
                                     bottom = bodyBottomPadding,
                                 ),
                     ) {
-                        Text(
-                            text = title,
-                            style =
-                                MaterialTheme.typography.titleLarge.copy(
-                                    fontWeight = FontWeight.Bold,
-                                ),
-                        )
+                        AfinityDialogTitle(text = title)
                         content()
                     }
 

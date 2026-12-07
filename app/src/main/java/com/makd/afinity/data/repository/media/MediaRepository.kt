@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemDtoQueryResult
 import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.ItemFields
 import org.jellyfin.sdk.model.api.ParentalRating
 import org.jellyfin.sdk.model.api.UserItemDataDto
@@ -269,12 +270,14 @@ interface MediaRepository {
         fields: List<ItemFields>? = null,
         startIndex: Int = 0,
         limit: Int? = null,
+        imageTypes: List<ImageType>? = null,
     ): List<AfinityEpisode>
 
     suspend fun getSeriesEpisodes(
         seriesId: UUID,
         fields: List<ItemFields>? = null,
         limit: Int? = null,
+        imageTypes: List<ImageType>? = null,
     ): List<AfinityEpisode>
 
     suspend fun getFavoriteShows(fields: List<ItemFields>? = null): List<AfinityShow>

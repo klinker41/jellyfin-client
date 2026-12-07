@@ -67,6 +67,7 @@ import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.formatRuntimeTicks
 import com.makd.afinity.ui.components.rememberRatingMetadataScale
 import com.makd.afinity.ui.theme.focusOutline
+import com.makd.afinity.ui.utils.episodeDesignator
 import java.util.Locale
 import java.util.UUID
 
@@ -232,9 +233,10 @@ fun EpisodeSwitcher(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        itemsIndexed(items = displayEpisodes, key = { _, item -> item.id }) {
-                            index,
-                            item ->
+                        itemsIndexed(
+                            items = displayEpisodes,
+                            key = { index, item -> "$index:${item.id}" },
+                        ) { index, item ->
                             EpisodeSwitcherCard(
                                 episode = item,
                                 parentItem = partInfoMap[index]?.first,
@@ -430,17 +432,7 @@ private fun EpisodeSwitcherCard(
                 ) {
                     if (episodeMeta != null) {
                         Text(
-                            text =
-                                stringResource(
-                                    R.string.player_season_episode_fmt,
-                                    episodeMeta.parentIndexNumber,
-                                    if (
-                                        episodeMeta.indexNumberEnd != null &&
-                                            episodeMeta.indexNumberEnd != episodeMeta.indexNumber
-                                    )
-                                        "${episodeMeta.indexNumber}-${episodeMeta.indexNumberEnd}"
-                                    else "${episodeMeta.indexNumber}",
-                                ),
+                            text = episodeDesignator(episodeMeta),
                             style = MaterialTheme.typography.labelSmall,
                             color =
                                 if (isCurrentlyPlaying) MaterialTheme.colorScheme.primary

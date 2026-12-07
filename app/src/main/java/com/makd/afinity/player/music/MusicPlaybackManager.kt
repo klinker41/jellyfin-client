@@ -3,6 +3,7 @@ package com.makd.afinity.player.music
 import android.content.Context
 import android.media.AudioManager
 import android.os.SystemClock
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.models.music.MusicPlaybackState
@@ -151,15 +152,32 @@ constructor(
 
     private var sleepTimerJob: Job? = null
 
+    private val endOfTrackListener =
+        object : Player.Listener {
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (
+                    !playWhenReady &&
+                        reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM &&
+                        _state.value.sleepTimerEndOfTrack
+                ) {
+                    exoPlayer?.pauseAtEndOfMediaItems = false
+                    _state.update { it.copy(sleepTimerEndOfTrack = false) }
+                }
+            }
+        }
+
     fun setPlayer(player: ExoPlayer) {
+        exoPlayer?.removeListener(endOfTrackListener)
         exoPlayer = player
+        player.addListener(endOfTrackListener)
+        player.pauseAtEndOfMediaItems = _state.value.sleepTimerEndOfTrack
     }
 
     fun getPlayer(): ExoPlayer? = exoPlayer
 
     fun clearPlayer() {
+        exoPlayer?.removeListener(endOfTrackListener)
         exoPlayer = null
-        cancelSleepTimer()
     }
 
     fun updateTrack(track: AfinityTrack?) {
@@ -234,11 +252,17 @@ constructor(
                 if (player.mediaItemCount > 0) player.currentPosition.coerceAtLeast(0L)
                 else _state.value.positionMs.coerceAtLeast(0L)
             musicProgressReporter.onPlaybackStopped(positionMs)
+            player.removeListener(endOfTrackListener)
             player.stop()
             player.clearMediaItems()
         }
         exoPlayer = null
-        _state.update { MusicPlaybackState() }
+        _state.update {
+            MusicPlaybackState(
+                sleepTimerEndMs = it.sleepTimerEndMs,
+                sleepTimerEndOfTrack = it.sleepTimerEndOfTrack,
+            )
+        }
     }
 
     fun seekTo(positionMs: Long) {
@@ -269,13 +293,21 @@ constructor(
         exoPlayer?.seekTo(index, positionMs)
     }
 
+    fun setSleepTimerEndOfTrack() {
+        sleepTimerJob?.cancel()
+        sleepTimerJob = null
+        _state.update { it.copy(sleepTimerEndMs = null, sleepTimerEndOfTrack = true) }
+        scope.launch(Dispatchers.Main) { exoPlayer?.pauseAtEndOfMediaItems = true }
+    }
+
     fun setSleepTimer(durationMs: Long) {
         sleepTimerJob?.cancel()
+        clearEndOfTrackTimer()
         val endMs = System.currentTimeMillis() + durationMs
         _state.update { it.copy(sleepTimerEndMs = endMs) }
         sleepTimerJob = scope.launch {
             delay(durationMs.milliseconds)
-            exoPlayer?.pause()
+            withContext(Dispatchers.Main) { exoPlayer?.pause() }
             _state.update { it.copy(sleepTimerEndMs = null) }
         }
     }
@@ -283,6 +315,13 @@ constructor(
     fun cancelSleepTimer() {
         sleepTimerJob?.cancel()
         sleepTimerJob = null
+        clearEndOfTrackTimer()
         _state.update { it.copy(sleepTimerEndMs = null) }
+    }
+
+    private fun clearEndOfTrackTimer() {
+        if (!_state.value.sleepTimerEndOfTrack) return
+        _state.update { it.copy(sleepTimerEndOfTrack = false) }
+        scope.launch(Dispatchers.Main) { exoPlayer?.pauseAtEndOfMediaItems = false }
     }
 }

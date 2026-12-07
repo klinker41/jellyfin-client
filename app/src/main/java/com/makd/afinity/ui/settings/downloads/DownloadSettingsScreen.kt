@@ -57,6 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
@@ -80,6 +81,7 @@ import com.makd.afinity.data.repository.CacheUsage
 import com.makd.afinity.navigation.LocalPlayerOffset
 import com.makd.afinity.ui.components.AFinitySnackbar
 import com.makd.afinity.ui.components.AfinityBackButton
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinitySlider
@@ -105,6 +107,7 @@ import com.makd.afinity.ui.player.components.musicQualityLabel
 import com.makd.afinity.ui.player.components.qualityLabel
 import com.makd.afinity.ui.player.components.settingsQualityLabel
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.utils.formatEpisodeDesignator
 import java.util.UUID
 import kotlin.math.ceil
 
@@ -253,7 +256,11 @@ fun DownloadSettingsScreen(
         AlertDialog(
             properties = afinityDialogProperties(),
             onDismissRequest = viewModel::dismissUnavailableDelete,
-            title = { Text(stringResource(R.string.download_unavailable_delete_title)) },
+            title = {
+                AfinityDialogTitle(
+                    text = stringResource(R.string.download_unavailable_delete_title),
+                )
+            },
             text = { Text(stringResource(R.string.download_unavailable_delete_message)) },
             confirmButton = {
                 TextButton(onClick = viewModel::confirmRemoveUnavailableDelete) {
@@ -434,12 +441,7 @@ private fun DeleteDownloadsDialog(
                 tint = MaterialTheme.colorScheme.error,
             )
         },
-        title = {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            )
-        },
+        title = { AfinityDialogTitle(text = title) },
         text = { Text(text = message, style = MaterialTheme.typography.bodyMedium) },
         confirmButton = {
             Button(
@@ -546,6 +548,8 @@ private fun DownloadGroupSheet(
                     imageUrl = entry.imageUrl,
                     contentDescription = entry.title,
                     contentScale = ContentScale.Crop,
+                    targetWidth = 84.dp,
+                    targetHeight = 126.dp,
                     modifier =
                         Modifier.width(84.dp)
                             .aspectRatio(
@@ -893,6 +897,7 @@ fun CompletedDownloadRow(
     onDelete: (UUID) -> Unit,
     formatSize: (Long) -> String,
 ) {
+    val context = LocalContext.current
     val isEpisode = download.itemType.equals("Episode", ignoreCase = true)
 
     val runtimeMinutes = ceil((download.runtimeTicks ?: 0L) / 600_000_000.0).toInt()
@@ -907,7 +912,7 @@ fun CompletedDownloadRow(
             if (!download.seriesName.isNullOrBlank()) append("${download.seriesName} • ")
             if (download.seasonNumber != null && download.episodeNumber != null) {
                 append(
-                    "S${download.seasonNumber.toString().padStart(2, '0')}:E${download.episodeNumber.toString().padStart(2, '0')} • ",
+                    "${formatEpisodeDesignator(context, download.seasonNumber, download.episodeNumber)} • ",
                 )
             }
         } else {

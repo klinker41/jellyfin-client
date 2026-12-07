@@ -66,6 +66,7 @@ internal fun ServerDetailContent(
     isAdmin: Boolean?,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    accountsSection: (@Composable () -> Unit)? = null,
 ) {
     val tabs = listOf(DetailTab.JELLYFIN)
 
@@ -153,6 +154,7 @@ internal fun ServerDetailContent(
                         .padding(horizontal = 24.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
+                if (currentTab == DetailTab.JELLYFIN) accountsSection?.invoke()
                 when (currentTab) {
                     DetailTab.JELLYFIN ->
                         JellyfinTabContent(
@@ -176,6 +178,7 @@ internal fun ServerDetailDialog(
     serverStorage: ServerStorage?,
     isAdmin: Boolean?,
     onDismiss: () -> Unit,
+    accountsSection: (@Composable () -> Unit)? = null,
 ) {
     val dialogHeight = minOf(750.dp, windowHeightDp() * 0.92f)
     androidx.compose.ui.window.Dialog(
@@ -197,6 +200,7 @@ internal fun ServerDetailDialog(
                 isAdmin = isAdmin,
                 onDismiss = onDismiss,
                 modifier = Modifier.fillMaxSize(),
+                accountsSection = accountsSection,
             )
         }
     }

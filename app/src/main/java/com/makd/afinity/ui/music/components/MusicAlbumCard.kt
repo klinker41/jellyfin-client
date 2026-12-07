@@ -40,6 +40,7 @@ import com.makd.afinity.data.models.music.AfinityAlbum
 import com.makd.afinity.data.models.music.AfinityMusicGenre
 import com.makd.afinity.data.models.music.AfinityPlaylist
 import com.makd.afinity.ui.components.AsyncImage
+import com.makd.afinity.ui.components.GridCardArtworkFallbackWidth
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.focusOutline
 
@@ -87,6 +88,7 @@ fun MusicAlbumCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     showArtist: Boolean = true,
+    artworkWidth: Dp = GridCardArtworkFallbackWidth,
 ) {
     Column(
         modifier =
@@ -110,8 +112,8 @@ fun MusicAlbumCard(
                 imageUrl = album.images.primary?.toString(),
                 contentDescription = album.name,
                 blurHash = album.images.primaryImageBlurHash,
-                targetWidth = 160.dp,
-                targetHeight = 160.dp,
+                targetWidth = artworkWidth,
+                targetHeight = artworkWidth,
                 modifier = Modifier.fillMaxWidth().aspectRatio(1f),
                 contentScale = ContentScale.Crop,
             )

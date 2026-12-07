@@ -112,7 +112,7 @@ class MusicPlayerViewModelTest {
                 queueManager = queueManager,
                 musicRepository = musicRepository,
                 castManager = castManager,
-                sessionManager = sessionManager,
+                musicCastCoordinator = mockk(relaxed = true),
                 offlineModeManager = offlineModeManager,
                 radioManager = radioManager,
                 equalizerManager = equalizerManager,

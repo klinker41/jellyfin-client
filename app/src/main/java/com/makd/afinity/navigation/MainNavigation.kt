@@ -87,6 +87,7 @@ import com.makd.afinity.ui.components.AppPinnedNavigationDrawer
 import com.makd.afinity.ui.components.LocalNetworkPermissionGrantButton
 import com.makd.afinity.ui.components.LocalPinnedDrawerStartInset
 import com.makd.afinity.ui.components.PinnedDrawerStartOccupancy
+import com.makd.afinity.ui.components.TransientSnackbar
 import com.makd.afinity.ui.components.UnsupportedServerDialog
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.pinnedDrawerBlurSource
@@ -200,6 +201,8 @@ fun MainNavigation(
         navController = navController,
     )
     val snackbarHostState = remember { SnackbarHostState() }
+    val transientSnackbar =
+        remember(snackbarHostState) { TransientSnackbar(coroutineScope, snackbarHostState) }
     val webSocketState by mainViewModel.webSocketState.collectAsStateWithLifecycle()
     val serverRestartingMessage = stringResource(R.string.websocket_server_restarting)
     val serverShutdownMessage = stringResource(R.string.websocket_server_shutdown)
@@ -749,6 +752,11 @@ fun MainNavigation(
                                     },
                                     onBackClick = up.onBack,
                                     onHomeClick = up.onHome,
+                                    onShowSnackbar = { message ->
+                                        coroutineScope.launch {
+                                            snackbarHostState.showSnackbar(message)
+                                        }
+                                    },
                                     modifier = Modifier.fillMaxSize(),
                                     widthSizeClass = widthSizeClass,
                                 )
@@ -1141,6 +1149,11 @@ fun MainNavigation(
                                                 serverId = serverId,
                                             )
                                         navController.navigate(route)
+                                    },
+                                    onLoginToServer = { serverUrl ->
+                                        navController.navigate(
+                                            Destination.createLoginRoute(serverUrl = serverUrl),
+                                        )
                                     },
                                 )
                             }
@@ -1557,10 +1570,7 @@ fun MainNavigation(
                                 YourYearScreen(
                                     onClose = dropUnlessResumed { navController.popBackStack() },
                                     onShowMessage = { message ->
-                                        coroutineScope.launch {
-                                            snackbarHostState.currentSnackbarData?.dismiss()
-                                            snackbarHostState.showSnackbar(message)
-                                        }
+                                        transientSnackbar.show(message)
                                     },
                                     onOpenAudiobooks = null,
                                 )

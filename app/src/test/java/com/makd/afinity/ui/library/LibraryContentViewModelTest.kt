@@ -78,6 +78,7 @@ class LibraryContentViewModelTest {
             mockk(relaxed = true) { every { getString(any()) } returns "Content unavailable" }
         val mediaRepository: MediaRepository =
             mockk(relaxed = true) {
+                every { this@mockk.libraries } returns MutableStateFlow(libraries)
                 coEvery { getLibraries() } returns libraries
                 coEvery {
                     getItemsPaging(

@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,6 +48,10 @@ import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
 import com.makd.afinity.ui.components.SettingsGroupTitle
 import com.makd.afinity.ui.components.playerClearance
+import com.makd.afinity.ui.settings.ServerSessionGroup
+import com.makd.afinity.ui.settings.ServerSessionGroupItem
+import com.makd.afinity.ui.settings.SessionSwitcherViewModel
+import com.makd.afinity.ui.settings.SettingsPaneContentMaxWidth
 import com.makd.afinity.ui.settings.servers.components.DeleteServerConfirmationDialog
 import com.makd.afinity.ui.settings.servers.components.EmptyServersState
 
@@ -57,9 +63,30 @@ fun ServerManagementScreen(
     onEditServerClick: (serverId: String) -> Unit,
     modifier: Modifier = Modifier,
     isDualPane: Boolean = false,
+    onLoginToServer: (serverAddress: String) -> Unit = {},
     viewModel: ServerManagementViewModel = hiltViewModel(),
+    sessionViewModel: SessionSwitcherViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val sessionState by sessionViewModel.state.collectAsStateWithLifecycle()
+
+    val accountsSection: @Composable (ServerWithUserCount) -> Unit = { detail ->
+        val group =
+            sessionState.sessionGroups.firstOrNull { it.server.id == detail.server.id }
+                ?: ServerSessionGroup(server = detail.server, sessions = emptyList())
+        ServerSessionGroupItem(
+            sessionGroup = group,
+            onSessionClick = { session ->
+                viewModel.hideServerDetail()
+                sessionViewModel.switchSession(session.serverId, session.userId)
+            },
+            onSessionLongClick = {},
+            onAddAccountClick = {
+                viewModel.hideServerDetail()
+                onLoginToServer(detail.server.address)
+            },
+        )
+    }
     val isOffline by viewModel.isOffline.collectAsStateWithLifecycle()
     val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -71,6 +98,13 @@ fun ServerManagementScreen(
         state.error?.let { error ->
             snackbarHostState.showSnackbar(error)
             viewModel.clearError()
+        }
+    }
+
+    LaunchedEffect(sessionState.error) {
+        sessionState.error?.let { error ->
+            sessionViewModel.clearError()
+            snackbarHostState.showSnackbar(error)
         }
     }
 
@@ -91,15 +125,18 @@ fun ServerManagementScreen(
         label = "ServerDetailInline",
     ) { inlineServer ->
         if (inlineServer != null) {
-            ServerDetailContent(
-                serverWithCount = inlineServer,
-                stats = state.detailStats,
-                statsLoading = state.statsLoading,
-                serverStorage = state.detailStorage,
-                isAdmin = isAdmin,
-                onDismiss = { viewModel.hideServerDetail() },
-                modifier = Modifier.fillMaxSize(),
-            )
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                ServerDetailContent(
+                    serverWithCount = inlineServer,
+                    stats = state.detailStats,
+                    statsLoading = state.statsLoading,
+                    serverStorage = state.detailStorage,
+                    isAdmin = isAdmin,
+                    onDismiss = { viewModel.hideServerDetail() },
+                    modifier = Modifier.widthIn(max = SettingsPaneContentMaxWidth).fillMaxHeight(),
+                    accountsSection = { accountsSection(inlineServer) },
+                )
+            }
         } else {
             ServerListPane(
                 state = state,
@@ -112,6 +149,7 @@ fun ServerManagementScreen(
                 onAddServerClick = onAddServerClick,
                 onEditServerClick = onEditServerClick,
                 viewModel = viewModel,
+                accountsSection = accountsSection,
             )
         }
     }
@@ -130,6 +168,7 @@ private fun ServerListPane(
     onAddServerClick: () -> Unit,
     onEditServerClick: (serverId: String) -> Unit,
     viewModel: ServerManagementViewModel,
+    accountsSection: @Composable (ServerWithUserCount) -> Unit,
 ) {
     AfinityScreen(
         topBar = { backgroundOpacity ->
@@ -254,6 +293,7 @@ private fun ServerListPane(
                     serverStorage = state.detailStorage,
                     isAdmin = isAdmin,
                     onDismiss = { viewModel.hideServerDetail() },
+                    accountsSection = { accountsSection(detailServer) },
                 )
             }
         }

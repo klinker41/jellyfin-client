@@ -91,6 +91,7 @@ private fun LanguageFilterSection(
             selectedLabel = { it.name },
             onRemoveSelected = { option -> onSelectionChange(selectedCodes - option.code) },
             onClearAll = { onSelectionChange(emptySet()) },
+            showSuggestionsInitially = true,
         )
     }
 }
@@ -462,6 +463,7 @@ fun LibraryFilterBottomSheet(
                         working = working.copy(genres = working.genres - genre)
                     },
                     onClearAll = { working = working.copy(genres = emptySet()) },
+                    showSuggestionsInitially = true,
                 )
             }
         }
@@ -498,6 +500,7 @@ fun LibraryFilterBottomSheet(
                         working = working.copy(studios = working.studios - studio)
                     },
                     onClearAll = { working = working.copy(studios = emptySet()) },
+                    showSuggestionsInitially = true,
                 )
             }
         }
@@ -534,6 +537,7 @@ fun LibraryFilterBottomSheet(
                         working = working.copy(officialRatings = working.officialRatings - rating)
                     },
                     onClearAll = { working = working.copy(officialRatings = emptySet()) },
+                    showSuggestionsInitially = true,
                 )
             }
         }
@@ -567,6 +571,7 @@ fun LibraryFilterBottomSheet(
                     selectedLabel = { it },
                     onRemoveSelected = { tag -> working = working.copy(tags = working.tags - tag) },
                     onClearAll = { working = working.copy(tags = emptySet()) },
+                    showSuggestionsInitially = true,
                 )
             }
         }
@@ -682,6 +687,7 @@ fun LibraryFilterBottomSheet(
                         working = working.copy(years = working.years - year)
                     },
                     onClearAll = { working = working.copy(years = emptySet()) },
+                    showSuggestionsInitially = true,
                 )
             }
         }

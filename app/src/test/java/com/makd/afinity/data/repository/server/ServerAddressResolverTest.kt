@@ -133,7 +133,7 @@ class ServerAddressResolverTest {
             coEvery { noRouteHarness.networkLocality.resolve(localOnly) } returns Locality.PUBLIC
             assertEquals(
                 AddressResolutionResult.NoRoute("srv-1", listOf(localOnly)),
-                noRouteHarness.resolver.resolveAddress("srv-1") { true },
+                noRouteHarness.resolver.resolveAddress("srv-1") { false },
             )
 
             val failedHarness = Harness(onLocalNetwork = false, permissionExplainsFailure = false)

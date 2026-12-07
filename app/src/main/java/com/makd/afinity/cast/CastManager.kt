@@ -18,7 +18,6 @@ import com.google.android.gms.cast.framework.media.RemoteMediaClient
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.common.images.WebImage
-import com.makd.afinity.R
 import com.makd.afinity.data.manager.PlaybackStateManager
 import com.makd.afinity.data.models.audiobook.AudioTrack
 import com.makd.afinity.data.models.media.AfinityEpisode
@@ -33,9 +32,10 @@ import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.playback.PlaybackRepository
 import com.makd.afinity.player.music.MusicQueueManager
 import com.makd.afinity.player.music.PodcastProgressTracker
-import com.makd.afinity.ui.components.formatRuntime
-import com.makd.afinity.ui.components.ticksToTotalMinutes
+import com.makd.afinity.ui.components.formatRuntimeTicks
 import com.makd.afinity.ui.player.PlaylistManager
+import com.makd.afinity.ui.utils.formatEpisodeDesignator
+import com.makd.afinity.ui.utils.formatEpisodeDesignatorWithTitle
 import com.makd.afinity.util.perfTraceAsync
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDateTime
@@ -397,20 +397,12 @@ constructor(
                 }
         }
 
-    private fun episodeSubtitle(episode: AfinityEpisode): String {
-        val episodeNumber =
-            if (episode.indexNumberEnd != null && episode.indexNumberEnd != episode.indexNumber) {
-                "${episode.indexNumber}-E${episode.indexNumberEnd}"
-            } else {
-                "${episode.indexNumber}"
-            }
-        return context.getString(
-            R.string.episode_season_episode_fmt,
-            episode.parentIndexNumber,
-            episodeNumber,
+    private fun episodeSubtitle(episode: AfinityEpisode): String =
+        formatEpisodeDesignatorWithTitle(
+            context,
+            formatEpisodeDesignator(context, episode),
             episode.seriesName,
         )
-    }
 
     private fun movieSubtitle(movie: AfinityMovie): String? {
         movie.tagline
@@ -418,10 +410,7 @@ constructor(
             ?.let {
                 return it
             }
-        val runtime =
-            ticksToTotalMinutes(movie.runtimeTicks)
-                .takeIf { it > 0 }
-                ?.let { formatRuntime(context, it) }
+        val runtime = movie.runtimeTicks.takeIf { it > 0 }?.let { formatRuntimeTicks(context, it) }
         return listOfNotNull(movie.officialRating?.takeIf { it.isNotBlank() }, runtime)
             .joinToString(" • ")
             .ifEmpty { null }
@@ -1226,6 +1215,16 @@ constructor(
         }
     }
 
+    private fun attachSession(session: CastSession) {
+        val client = session.remoteMediaClient
+        if (client !== remoteMediaClient) {
+            remoteMediaClient?.unregisterCallback(remoteMediaClientCallback)
+            client?.registerCallback(remoteMediaClientCallback)
+        }
+        castSession = session
+        remoteMediaClient = client
+    }
+
     private val castSessionManagerListener =
         object : SessionManagerListener<CastSession> {
             override fun onSessionStarting(session: CastSession) {
@@ -1237,9 +1236,7 @@ constructor(
                 val volume = session.volume
                 val isMuted = session.isMute
                 Timber.d("Cast session started: $deviceName")
-                castSession = session
-                remoteMediaClient = session.remoteMediaClient
-                remoteMediaClient?.registerCallback(remoteMediaClientCallback)
+                attachSession(session)
 
                 _castState.value =
                     _castState.value.copy(
@@ -1275,10 +1272,10 @@ constructor(
                 remoteMediaClient = null
                 castSession = null
                 _castState.value = CastSessionState()
+                stopProgressReporting()
+                stopPositionPolling()
 
                 scope.launch {
-                    stopProgressReporting()
-                    stopPositionPolling()
                     val itemId = finalState.currentItemId
                     val sessionId = finalState.sessionId
                     val mediaSourceId = finalState.mediaSourceId
@@ -1329,9 +1326,7 @@ constructor(
 
             override fun onSessionResumed(session: CastSession, wasSuspended: Boolean) {
                 Timber.d("Cast session resumed")
-                castSession = session
-                remoteMediaClient = session.remoteMediaClient
-                remoteMediaClient?.registerCallback(remoteMediaClientCallback)
+                attachSession(session)
 
                 _castState.value =
                     _castState.value.copy(

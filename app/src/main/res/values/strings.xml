@@ -59,6 +59,7 @@
     <string name="cd_app_logo">App Logo</string>
     <string name="cd_scroll_to_top">Scroll to top</string>
     <string name="cd_open_navigation_menu">Open navigation menu</string>
+    <string name="m3c_wide_navigation_rail_close_rail">Close navigation menu</string>
     <string name="cd_go_to_home">Go to Home</string>
     <string name="cd_switch_account">Switch account</string>
     <string name="connection_label_local">Local</string>
@@ -135,6 +136,7 @@
 
     <string name="meta_time_remaining_hours_minutes">%1$dh %2$dm left</string>
     <string name="meta_time_remaining_minutes">%1$dm left</string>
+    <string name="meta_time_remaining_under_minute">&lt;1m left</string>
 
     <plurals name="meta_boxset_count">
         <item quantity="one">%1$d item</item>
@@ -143,6 +145,7 @@
 
     <string name="meta_runtime_hours_minutes">%1$dh %2$dm</string>
     <string name="meta_runtime_minutes">%1$dm</string>
+    <string name="meta_runtime_under_minute">&lt;1m</string>
     <plurals name="meta_parts_fmt">
         <item quantity="one">%1$d Part</item>
         <item quantity="other">%1$d Parts</item>
@@ -233,6 +236,7 @@
 
     <string name="action_play">Play</string>
     <string name="action_rewatch">Rewatch</string>
+    <string name="action_resume">Resume</string>
     <string name="action_resume_playback">Resume Playback</string>
     <string name="play_error_missing_source">No playable item found on server</string>
     <string name="status_loading">Loading…</string>
@@ -448,10 +452,10 @@
     <string name="livetv_minutes_after">minutes after</string>
     <string name="livetv_cancel_recording">Cancel Recording</string>
     <string name="livetv_recording_scheduled">Recording scheduled.</string>
-    <string name="livetv_recording_cancelled">Recording cancelled.</string>
+    <string name="livetv_recording_cancelled">Recording canceled.</string>
     <string name="livetv_recording_failed">Couldn\'t change the recording. Try again.</string>
     <string name="livetv_series_recording_scheduled">Series recording scheduled.</string>
-    <string name="livetv_series_cancelled">Series cancelled.</string>
+    <string name="livetv_series_cancelled">Series canceled.</string>
     <string name="livetv_confirm_recording_cancellation">Cancel recording?</string>
     <string name="livetv_keep_recording">Keep Recording</string>
     <string name="livetv_stop_recording_header">Stop Recording</string>
@@ -692,6 +696,7 @@
     <string name="home_downloaded_tracks">Downloaded Tracks</string>
     <string name="music_action_play_instant_mix">Play Instant Mix</string>
     <string name="music_no_playlists_yet">No playlists yet. Create one below.</string>
+    <string name="music_playlists_empty">No playlists yet</string>
     <string name="cd_lock">Lock</string>
     <string name="cd_unlock">Unlock</string>
     <string name="cd_enter_pip">Enter Picture-in-Picture</string>
@@ -775,6 +780,17 @@
 
     <string name="cd_view_all">View All</string>
 
+    <string name="error_download_pause_failed">Couldn\'t pause the download.</string>
+    <string name="error_download_resume_failed">Couldn\'t resume the download.</string>
+    <string name="error_download_cancel_failed">Couldn\'t cancel the download.</string>
+    <string name="error_download_delete_failed">Couldn\'t delete the download.</string>
+    <string name="error_download_remove_failed">Couldn\'t remove the entry.</string>
+    <string name="error_playlist_add_failed">Couldn\'t add to the playlist.</string>
+    <string name="error_playlist_create_failed">Couldn\'t create the playlist.</string>
+    <string name="error_network_failure">Network failure. Please try again.</string>
+    <string name="error_invalid_url_format">Invalid URL format</string>
+    <string name="error_quick_connect_failed">Quick Connect failed. Please try again.</string>
+    <string name="error_quick_connect_timed_out">Quick Connect timed out. Please try again.</string>
 
     <!--Search-->
     <string name="error_something_went_wrong">Something went wrong</string>
@@ -785,6 +801,8 @@
     <string name="empty_genre_books">No books found in this genre</string>
     <string name="empty_genre_music_videos">No music videos found in this genre</string>
 
+    <string name="error_search_no_results_fmt">No results found for \'%1$s\'</string>
+    <string name="search_no_results_body_fmt">No results for \'%1$s\'</string>
     <string name="search_no_results">No results found</string>
     <string name="search_placeholder">Search</string>
     <string name="cd_clear">Clear</string>
@@ -792,6 +810,10 @@
     <plurals name="search_results_count_fmt">
         <item quantity="one">%1$d result found</item>
         <item quantity="other">%1$d results found</item>
+    </plurals>
+    <plurals name="search_results_count_capped_fmt">
+        <item quantity="one">%1$d+ results found</item>
+        <item quantity="other">%1$d+ results found</item>
     </plurals>
     <string name="cd_watched">Watched</string>
 
@@ -805,7 +827,7 @@
 
 
     <string name="pref_downloads_and_storage">Downloads &amp; Storage</string>
-    <string name="pref_downloads_and_storage_summary">Download behaviour, storage locations and cache</string>
+    <string name="pref_downloads_and_storage_summary">Download behavior, storage locations and cache</string>
     <string name="pref_offline_media">Offline media</string>
     <string name="pref_offline_media_summary">Browse and free up downloaded media</string>
     <string name="active_downloads_header_fmt">In progress (%1$d)</string>
@@ -1478,6 +1500,7 @@
     <string name="rating_rotten">Rotten</string>
     <string name="episode_designator_short_fmt">S%1$02dE%2$02d</string>
     <string name="episode_designator_short_range_fmt">S%1$02dE%2$02d-%3$02d</string>
+    <string name="episode_designator_title_fmt">%1$s • %2$s</string>
     <string name="season_no_info">No season information available. All seasons will be requested.</string>
 
     <!--Season Selector-->
@@ -1745,6 +1768,9 @@
     <string name="music_queue_now_playing">Now Playing</string>
     <string name="music_queue_next">Next In Queue</string>
     <!-- Sleep Timer -->
+    <string name="music_sleep_timer_end_of_track">End of track</string>
+    <string name="music_sleep_timer_end_of_track_short">Track end</string>
+    <string name="music_sleep_timer_end_of_track_active">Pauses when this track ends</string>
     <string name="music_sleep_timer_set_new">Set new timer</string>
     <!-- Fallbacks -->
     <string name="music_fallback_album">Album</string>

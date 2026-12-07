@@ -30,6 +30,7 @@ import com.makd.afinity.data.repository.server.ServerRepository
 import com.makd.afinity.data.sync.PendingJellyfinSync
 import com.makd.afinity.di.ImageClient
 import com.makd.afinity.ui.components.IMAGE_CROSSFADE_MILLIS
+import com.makd.afinity.util.CancelledLoadInterceptor
 import com.makd.afinity.util.logging.SdkLogBridge
 import com.makd.afinity.util.perfTrace
 import dagger.hilt.android.HiltAndroidApp
@@ -204,6 +205,7 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
         return ImageLoader.Builder(context)
             .components {
                 add(OkHttpNetworkFetcherFactory(callFactory = { imageOkHttpClient.get() }))
+                add(CancelledLoadInterceptor())
             }
             .memoryCache {
                 MemoryCache.Builder()

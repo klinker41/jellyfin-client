@@ -11,7 +11,9 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -59,6 +61,7 @@ private constructor(
     private val targetWidth: Int,
 ) : BookPageSource {
     private val rendererLock = Mutex()
+    @Volatile private var closed = false
     private val pageTarget = RenderTarget()
     private val thumbnailTarget = RenderTarget()
 
@@ -75,6 +78,7 @@ private constructor(
                 SdkExtensions.getExtensionVersion(Build.VERSION_CODES.S) >= 13
         ) {
             withContext(Dispatchers.IO) {
+                checkOpen()
                 renderer.openPage(index).use { page ->
                     page.textContents.joinToString(" ") { it.text.orEmpty() }
                 }
@@ -101,6 +105,7 @@ private constructor(
             withContext(Dispatchers.IO) {
                 if (out.exists() && out.length() > 0) return@withContext out
                 val bitmap = rendererLock.withLock {
+                    checkOpen()
                     renderer.openPage(index).use { page ->
                         val height =
                             (width.toFloat() * page.height / page.width.coerceAtLeast(1))
@@ -130,9 +135,18 @@ private constructor(
         }
     }
 
+    private fun checkOpen() {
+        if (closed) throw IOException("PDF renderer is closed")
+    }
+
     override fun close() {
-        runCatching { renderer.close() }
-        runCatching { descriptor.close() }
+        CoroutineScope(Dispatchers.IO).launch {
+            rendererLock.withLock {
+                closed = true
+                runCatching { renderer.close() }
+                runCatching { descriptor.close() }
+            }
+        }
     }
 
     private class RenderTarget {

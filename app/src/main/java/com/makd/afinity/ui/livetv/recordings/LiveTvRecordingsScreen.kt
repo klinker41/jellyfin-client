@@ -75,6 +75,7 @@ import com.makd.afinity.ui.livetv.components.programTimelineItems
 import com.makd.afinity.ui.livetv.components.rememberCurrentTime
 import com.makd.afinity.ui.livetv.components.rememberProgramTimeFormatter
 import com.makd.afinity.ui.main.MainUiState
+import com.makd.afinity.ui.utils.episodeDesignator
 import com.makd.afinity.util.DateSkeleton
 import com.makd.afinity.util.localizedDateFormatter
 import java.util.Locale
@@ -315,6 +316,8 @@ private fun SeriesRuleRow(rule: SeriesRecordingRule, onClick: (() -> Unit)?) {
             AsyncImage(
                 imageUrl = rule.imageUrl,
                 contentDescription = null,
+                targetWidth = 52.dp,
+                targetHeight = 52.dp,
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -386,13 +389,7 @@ private fun RecordedRow(
     val recordedAt = recording.recordedAt
     val subtitle =
         listOfNotNull(
-                episode?.let {
-                    stringResource(
-                        R.string.playlist_entry_episode_fmt,
-                        it.parentIndexNumber,
-                        it.indexNumber,
-                    )
-                },
+                episode?.let { episodeDesignator(it) },
                 recordedAt?.format(dateFormatter),
                 recordedAt?.format(timeFormatter),
                 item.runtimeTicks.takeIf { it > 0 }?.let { formatRuntimeTicks(it) },
@@ -419,6 +416,8 @@ private fun RecordedRow(
                         ?: item.images.backdropImageUrl
                         ?: item.images.primaryImageUrl,
                 contentDescription = null,
+                targetWidth = 112.dp,
+                targetHeight = 63.dp,
                 modifier = Modifier.fillMaxSize(),
             )
         }

@@ -757,7 +757,7 @@ private fun BoxScope.HeroContentCentered(
             val genres = heroGenres(currentItem)
             if (genres.isNotEmpty()) {
                 Text(
-                    text = genres.take(3).joinToString(" • "),
+                    text = genres.take(3).joinToString(", "),
                     style =
                         MaterialTheme.typography.bodyLarge.copy(
                             fontWeight = FontWeight.Medium,
@@ -933,7 +933,7 @@ private fun HeroContentRich(
                 val genres = heroGenres(currentItem)
                 if (genres.isNotEmpty()) {
                     Text(
-                        text = genres.take(3).joinToString(" • "),
+                        text = genres.take(3).joinToString(", "),
                         style =
                             MaterialTheme.typography.bodyLarge.copy(
                                 fontWeight = FontWeight.Medium,

@@ -1,6 +1,5 @@
 package com.makd.afinity.ui.item.components.shared
 
-import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,7 +26,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.makd.afinity.R
 import com.makd.afinity.data.models.extensions.primaryBlurHash
 import com.makd.afinity.data.models.extensions.primaryImageUrl
 import com.makd.afinity.data.models.extensions.showBackdropBlurHash
@@ -41,6 +39,7 @@ import com.makd.afinity.data.models.extensions.thumbImageUrl
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.formatClockTicks
+import com.makd.afinity.ui.utils.formatEpisodeDesignator
 
 @Composable
 fun EpisodeFrame(
@@ -75,7 +74,7 @@ fun EpisodeFrame(
         }
 
     val context = LocalContext.current
-    val designator = remember(episode.id) { episodeDesignator(context, episode) }
+    val designator = remember(episode.id) { formatEpisodeDesignator(context, episode) }
 
     val progress =
         remember(episode.playbackPositionTicks, episode.runtimeTicks) {
@@ -155,17 +154,5 @@ fun EpisodeFrame(
                 trackColor = Color.Black.copy(alpha = 0.3f),
             )
         }
-    }
-}
-
-private fun episodeDesignator(context: Context, episode: AfinityEpisode): String {
-    val season = episode.parentIndexNumber
-    val number = episode.indexNumber
-    val end = episode.indexNumberEnd
-
-    return if (end != null && end != episode.indexNumber) {
-        context.getString(R.string.episode_designator_short_range_fmt, season, number, end)
-    } else {
-        context.getString(R.string.episode_designator_short_fmt, season, number)
     }
 }

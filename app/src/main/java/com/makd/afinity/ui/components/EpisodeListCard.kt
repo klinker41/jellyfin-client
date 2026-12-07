@@ -54,6 +54,7 @@ import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.focusOutline
+import com.makd.afinity.ui.utils.episodeDesignator
 import com.makd.afinity.util.DateSkeleton
 import com.makd.afinity.util.formatOneDecimal
 import com.makd.afinity.util.localizedDateFormatter
@@ -150,24 +151,7 @@ fun EpisodeListCard(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
-                        text =
-                            if (
-                                item.indexNumberEnd != null &&
-                                    item.indexNumberEnd != item.indexNumber
-                            ) {
-                                stringResource(
-                                    R.string.episode_designator_short_range_fmt,
-                                    item.parentIndexNumber,
-                                    item.indexNumber,
-                                    item.indexNumberEnd,
-                                )
-                            } else {
-                                stringResource(
-                                    R.string.episode_designator_short_fmt,
-                                    item.parentIndexNumber,
-                                    item.indexNumber,
-                                )
-                            },
+                        text = episodeDesignator(item),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.align(Alignment.CenterVertically),

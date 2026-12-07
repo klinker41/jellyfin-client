@@ -86,6 +86,8 @@ interface MusicRepository {
         limit: Int = 10,
     ): List<AfinityTrack>
 
+    suspend fun getArtistTracks(artistId: UUID): List<AfinityTrack>
+
     suspend fun getArtistTrackCount(artistId: UUID): Int?
 
     suspend fun getTracksByIds(trackIds: List<UUID>): List<AfinityTrack>
@@ -97,6 +99,8 @@ interface MusicRepository {
     suspend fun getFavoritePlaylists(): List<AfinityPlaylist>
 
     fun getPlaylistsFlow(libraryId: UUID? = null): Flow<List<AfinityPlaylist>>
+
+    fun getPlaylistsResultFlow(libraryId: UUID? = null): Flow<Result<List<AfinityPlaylist>>>
 
     fun invalidatePlaylistsCache()
 

@@ -73,8 +73,10 @@ internal constructor(
     private var latestPodcastTrack: AfinityTrack? = null
 
     @Volatile private var session: JellyfinAudiobookSession? = null
-    @Volatile private var partIndex: Int = -1
-    @Volatile private var playSessionId: String = ""
+
+    private data class PartState(val index: Int, val playSessionId: String)
+
+    @Volatile private var part = PartState(-1, "")
     @Volatile private var started: Boolean = false
     @Volatile private var serverStarted: Boolean = false
     @Volatile private var pausedAtMs: Long? = null
@@ -84,8 +86,11 @@ internal constructor(
     fun begin(session: JellyfinAudiobookSession, startIndex: Int) {
         stopProgress()
         this.session = session
-        partIndex = startIndex.coerceIn(0, session.partIds.lastIndex)
-        playSessionId = UUID.randomUUID().toString()
+        part =
+            PartState(
+                startIndex.coerceIn(0, session.partIds.lastIndex),
+                UUID.randomUUID().toString(),
+            )
         started = false
         serverStarted = false
         pausedAtMs = null
@@ -103,8 +108,8 @@ internal constructor(
     fun onCastProgress(globalSeconds: Double, isPlaying: Boolean) {
         val current = session ?: return
         val index = current.tracks.indexOfLast { it.startOffset <= globalSeconds }.coerceAtLeast(0)
-        if (index != partIndex && index in current.partIds.indices) {
-            val old = partIndex
+        val old = part.index
+        if (index != old && index in current.partIds.indices) {
             val oldTrack = current.tracks.getOrNull(old)
             val oldPositionMs =
                 oldTrack?.let {
@@ -159,20 +164,22 @@ internal constructor(
             }
             return
         }
+        val state = part
         if (isPlaying) {
             val longPause =
                 started && pausedAtMs?.let { nowMs() - it >= SESSION_RESTART_PAUSE_MS } == true
             pausedAtMs = null
             if (!started) {
-                reportStart(current, partIndex)
+                reportStart(current, state)
             } else if (longPause) {
-                playSessionId = UUID.randomUUID().toString()
-                reportStart(current, partIndex)
+                val newState = PartState(state.index, UUID.randomUUID().toString())
+                part = newState
+                reportStart(current, newState)
             } else {
                 reportProgress(
                     current,
-                    partIndex,
-                    positionInPartTicks(current),
+                    state,
+                    positionInPartTicks(current, state.index),
                     paused = false,
                     isPauseEvent = false,
                 )
@@ -184,8 +191,8 @@ internal constructor(
             if (started) {
                 reportProgress(
                     current,
-                    partIndex,
-                    positionInPartTicks(current),
+                    state,
+                    positionInPartTicks(current, state.index),
                     paused = true,
                     isPauseEvent = true,
                 )
@@ -196,23 +203,25 @@ internal constructor(
     fun onPartChanged(oldIndex: Int, oldPositionMs: Long, newIndex: Int, ended: Boolean) {
         val current = session ?: return
         if (oldIndex == newIndex || newIndex !in current.partIds.indices) return
-        if (started && oldIndex == partIndex) {
+        val oldState = part
+        if (started && oldIndex == oldState.index) {
             val runtime = current.partRuntimeTicks.getOrElse(oldIndex) { 0L }
             val position = if (ended) runtime else oldPositionMs * TICKS_PER_MS
-            reportStop(current, oldIndex, position, ended)
+            reportStop(current, oldState, position, ended)
         }
-        partIndex = newIndex
-        playSessionId = UUID.randomUUID().toString()
+        val newState = PartState(newIndex, UUID.randomUUID().toString())
+        part = newState
         started = false
         serverStarted = false
         pausedAtMs = null
-        if (playbackManager.playbackState.value.isPlaying) reportStart(current, newIndex)
+        if (playbackManager.playbackState.value.isPlaying) reportStart(current, newState)
     }
 
     fun end(globalSeconds: Double, isEnded: Boolean = false, allowCompletion: Boolean = true) {
         val current = session ?: return
         stopProgress()
         val wasStarted = started
+        val state = part
         val fallbackTrack = current.podcastTrack
         if (fallbackTrack != null) {
             val positionMs = (globalSeconds * 1000.0).toLong().coerceAtLeast(0L)
@@ -231,15 +240,15 @@ internal constructor(
                 }
             }
         } else if (wasStarted) {
-            val runtime = current.partRuntimeTicks.getOrElse(partIndex) { 0L }
-            val position = positionInPartTicks(current, globalSeconds)
+            val runtime = current.partRuntimeTicks.getOrElse(state.index) { 0L }
+            val position = positionInPartTicks(current, state.index, globalSeconds)
             val ended =
                 allowCompletion &&
                     (isEnded || (runtime > 0 && position >= runtime - TICKS_PER_SECOND))
-            reportStop(current, partIndex, if (ended) runtime else position, ended)
+            reportStop(current, state, if (ended) runtime else position, ended)
         }
         session = null
-        partIndex = -1
+        part = PartState(-1, "")
         started = false
         serverStarted = false
         pausedAtMs = null
@@ -247,9 +256,10 @@ internal constructor(
 
     private fun positionInPartTicks(
         current: JellyfinAudiobookSession,
+        index: Int,
         globalSeconds: Double = playbackManager.playbackState.value.currentTime,
     ): Long {
-        val track = current.tracks.getOrNull(partIndex) ?: return 0L
+        val track = current.tracks.getOrNull(index) ?: return 0L
         val seconds = (globalSeconds - track.startOffset).coerceIn(0.0, track.duration)
         return (seconds * TICKS_PER_SECOND).toLong()
     }
@@ -289,10 +299,11 @@ internal constructor(
                     }
                     continue
                 }
+                val state = part
                 reportProgress(
                     current,
-                    partIndex,
-                    positionInPartTicks(current),
+                    state,
+                    positionInPartTicks(current, state.index),
                     paused = false,
                     isPauseEvent = false,
                 )
@@ -305,10 +316,10 @@ internal constructor(
         progressJob = null
     }
 
-    private fun reportStart(current: JellyfinAudiobookSession, index: Int) {
-        val partId = current.partIds.getOrNull(index) ?: return
-        val sessionId = playSessionId
-        val positionTicks = positionInPartTicks(current)
+    private fun reportStart(current: JellyfinAudiobookSession, state: PartState) {
+        val partId = current.partIds.getOrNull(state.index) ?: return
+        val sessionId = state.playSessionId
+        val positionTicks = positionInPartTicks(current, state.index)
         started = true
         serverStarted = false
         inOrder {
@@ -321,7 +332,7 @@ internal constructor(
                     canSeek = true,
                     positionTicks = positionTicks,
                 )
-            if (ok && playSessionId == sessionId) {
+            if (ok && part.playSessionId == sessionId) {
                 serverStarted = true
             }
         }
@@ -329,18 +340,18 @@ internal constructor(
 
     private fun reportProgress(
         current: JellyfinAudiobookSession,
-        index: Int,
+        state: PartState,
         positionTicks: Long,
         paused: Boolean,
         isPauseEvent: Boolean = paused,
     ) {
-        val partId = current.partIds.getOrNull(index) ?: return
-        val sessionId = playSessionId
+        val partId = current.partIds.getOrNull(state.index) ?: return
+        val sessionId = state.playSessionId
         if (positionTicks > 0L) {
             itemStore.applyPatch(partId, UserDataPatch(playbackPositionTicks = positionTicks))
         }
         inOrder {
-            if (!paused && !serverStarted && playSessionId == sessionId) {
+            if (!paused && !serverStarted && part.playSessionId == sessionId) {
                 val startedOk =
                     playbackRepository.reportPlaybackStart(
                         itemId = partId,
@@ -350,7 +361,7 @@ internal constructor(
                         canSeek = true,
                         positionTicks = positionTicks,
                     )
-                if (startedOk && playSessionId == sessionId) {
+                if (startedOk && part.playSessionId == sessionId) {
                     serverStarted = true
                     return@inOrder
                 }
@@ -372,13 +383,13 @@ internal constructor(
 
     private fun reportStop(
         current: JellyfinAudiobookSession,
-        index: Int,
+        state: PartState,
         positionTicks: Long,
         ended: Boolean,
     ) {
-        val partId = current.partIds.getOrNull(index) ?: return
-        val runtime = current.partRuntimeTicks.getOrElse(index) { 0L }
-        val sessionId = playSessionId
+        val partId = current.partIds.getOrNull(state.index) ?: return
+        val runtime = current.partRuntimeTicks.getOrElse(state.index) { 0L }
+        val sessionId = state.playSessionId
         applyLocally(partId, positionTicks, runtime, ended)
         inOrder {
             val ok =

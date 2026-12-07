@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
@@ -96,6 +97,9 @@ constructor(@param:ApplicationContext private val context: Context) : SecurePref
     @Volatile private var cachedJellyfinServerUrl: String? = null
 
     private val persistScope = kotlinx.coroutines.CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val absTokenPersistDispatcher = Dispatchers.IO.limitedParallelism(1)
+    private val absTokenPersistMutex = Mutex()
 
     private val _authenticationState = MutableStateFlow(false)
 

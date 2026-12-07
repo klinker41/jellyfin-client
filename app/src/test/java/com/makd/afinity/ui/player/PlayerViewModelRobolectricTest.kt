@@ -226,6 +226,7 @@ class PlayerViewModelRobolectricTest {
                             serverRepository = serverRepository,
                             adminRepository = adminRepository,
                             userDataRepository = userDataRepository,
+                            videoSleepTimer = mockk(relaxed = true),
                         )
                             as T
                 }

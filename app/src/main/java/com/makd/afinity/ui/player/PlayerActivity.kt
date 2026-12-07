@@ -100,6 +100,32 @@ class PlayerActivity : AppCompatActivity() {
         private const val REQUEST_PLAY_PAUSE = 1001
         private const val REQUEST_SEEK_BACK = 1002
         private const val REQUEST_SEEK_FORWARD = 1003
+        private const val KEY_CALLER_ORIENTATION = "callerOrientation"
+    }
+
+    private var callerOrientation = Configuration.ORIENTATION_UNDEFINED
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_CALLER_ORIENTATION, callerOrientation)
+    }
+
+    override fun finish() {
+        restoreCallerOrientation()
+        super.finish()
+    }
+
+    private fun restoreCallerOrientation() {
+        if (isInPictureInPictureMode) return
+        if (callerOrientation == resources.configuration.orientation) return
+        requestedOrientation =
+            when (callerOrientation) {
+                Configuration.ORIENTATION_PORTRAIT ->
+                    ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                Configuration.ORIENTATION_LANDSCAPE ->
+                    ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                else -> return
+            }
     }
 
     private val pipReceiver =
@@ -156,6 +182,9 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        callerOrientation =
+            savedInstanceState?.getInt(KEY_CALLER_ORIENTATION)
+                ?: resources.configuration.orientation
 
         val filter =
             IntentFilter().apply {
@@ -177,13 +206,22 @@ class PlayerActivity : AppCompatActivity() {
 
         window.colorMode = ActivityInfo.COLOR_MODE_HDR
 
-        playbackRequest =
+        val request =
             intent.toPlaybackRequest()
                 ?: run {
                     Timber.e("PlayerActivity: No itemId provided")
                     finish()
                     return
                 }
+        playbackRequest = request
+
+        if (
+            savedInstanceState == null &&
+                !request.attachToCast &&
+                !viewModel.castManager.castState.value.isConnected
+        ) {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
 
         setContent {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -205,12 +243,12 @@ class PlayerActivity : AppCompatActivity() {
 
             LaunchedEffect(uiState.resolvedOrientation, uiState.isCasting) {
                 val isTv = isTelevision()
-                requestedOrientation =
-                    if (isTv || uiState.isCasting) {
-                        ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                    } else {
-                        uiState.resolvedOrientation
-                    }
+                when {
+                    isTv || uiState.isCasting ->
+                        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                    uiState.resolvedOrientation != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED ->
+                        requestedOrientation = uiState.resolvedOrientation
+                }
             }
 
             AFinityTheme {

@@ -52,6 +52,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -102,6 +103,7 @@ import com.makd.afinity.ui.book.seriesLine
 import com.makd.afinity.ui.components.AfinityBackButton
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.EpisodeOverlayHandler
+import com.makd.afinity.ui.components.FullScreenEmpty
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.MetadataOverflowRow
@@ -119,6 +121,7 @@ import com.makd.afinity.ui.music.components.rememberTrackAdminActions
 import com.makd.afinity.ui.music.library.startMusicService
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.utils.episodeDesignator
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
@@ -178,9 +181,13 @@ fun SearchScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
     LocalFocusManager.current
 
+    var autoFocusDone by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
-        keyboardController?.show()
+        if (!autoFocusDone && uiState.searchQuery.isEmpty()) {
+            focusRequester.requestFocus()
+            keyboardController?.show()
+        }
+        autoFocusDone = true
     }
 
     Column(
@@ -225,6 +232,20 @@ fun SearchScreen(
                     uiState.isSearching || uiState.isEpisodeSearching
                 }
 
+            val musicResults = uiState.musicSearchResults
+            val hasMusicResults =
+                musicResults != null &&
+                    (musicResults.tracks.isNotEmpty() ||
+                        musicResults.albums.isNotEmpty() ||
+                        musicResults.artists.isNotEmpty())
+            val hasAllModeContent =
+                uiState.searchResults.isNotEmpty() ||
+                    uiState.episodeResults.isNotEmpty() ||
+                    hasMusicResults ||
+                    uiState.isSearching ||
+                    uiState.isEpisodeSearching ||
+                    uiState.isMusicSearching
+
             when {
                 uiState.searchQuery.isEmpty() && !uiState.isSearching -> {
                     SearchHomeContent(genres = uiState.genres, onGenreClick = onGenreClick)
@@ -235,7 +256,10 @@ fun SearchScreen(
                 }
 
                 uiState.selectedLibrary?.type == CollectionType.Music &&
-                    uiState.musicSearchResults != null -> {
+                    musicResults != null &&
+                    (hasMusicResults ||
+                        musicResults.playlists.isNotEmpty() ||
+                        uiState.isMusicSearching) -> {
                     val musicResults =
                         uiState.musicSearchResults
                             ?: MusicSearchResults(
@@ -262,10 +286,7 @@ fun SearchScreen(
                     )
                 }
 
-                isAllMode &&
-                    (uiState.searchResults.isNotEmpty() ||
-                        uiState.episodeResults.isNotEmpty() ||
-                        uiState.musicSearchResults != null) -> {
+                isAllMode && hasAllModeContent -> {
                     CombinedSearchResultsContent(
                         jellyfinResults = uiState.searchResults,
                         episodeResults = uiState.episodeResults,
@@ -309,24 +330,15 @@ fun SearchScreen(
                 }
 
                 else -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_search),
-                                contentDescription = null,
-                                modifier = Modifier.size(48.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                text = stringResource(R.string.search_no_results),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                    FullScreenEmpty(
+                        message =
+                            stringResource(
+                                R.string.search_no_results_body_fmt,
+                                uiState.searchQuery,
+                            ),
+                        title = stringResource(R.string.search_no_results),
+                        icon = painterResource(id = R.drawable.ic_search),
+                    )
                 }
             }
         }
@@ -856,11 +868,9 @@ private fun SearchResultItem(item: AfinityItem, onClick: () -> Unit) {
                     }
                 }
                 if (item is AfinityEpisode) {
-                    val season = item.parentIndexNumber.toString().padStart(2, '0')
-                    val episode = item.indexNumber.toString().padStart(2, '0')
                     elements.add {
                         Text(
-                            text = "S$season:E$episode",
+                            text = episodeDesignator(item),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -1073,6 +1083,39 @@ private fun CombinedSearchResultsContent(
             ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        val groupedCount =
+            movies.size +
+                shows.size +
+                episodeResults.size +
+                collections.size +
+                books.size +
+                audiobooks.size +
+                videos.size +
+                photoAlbums.size +
+                photos.size +
+                musicResults?.tracks.orEmpty().take(COMBINED_MUSIC_LIMIT).size +
+                musicResults?.albums.orEmpty().take(COMBINED_MUSIC_LIMIT).size +
+                musicResults?.artists.orEmpty().take(COMBINED_MUSIC_LIMIT).size
+        val groupedCapped =
+            jellyfinResults.size >= SEARCH_RESULT_LIMIT ||
+                episodeResults.size >= EPISODE_SEARCH_LIMIT ||
+                musicResults?.tracks.orEmpty().size > COMBINED_MUSIC_LIMIT ||
+                musicResults?.albums.orEmpty().size > COMBINED_MUSIC_LIMIT ||
+                musicResults?.artists.orEmpty().size > COMBINED_MUSIC_LIMIT
+        if (groupedCount > 0 || isEpisodeSearching || isMusicSearching) {
+            item(key = "grouped_header", contentType = "section_header") {
+                SearchSectionHeader(
+                    pluralStringResource(
+                        if (groupedCapped) R.plurals.search_results_count_capped_fmt
+                        else R.plurals.search_results_count_fmt,
+                        groupedCount,
+                        groupedCount,
+                    ),
+                    isLoading = isEpisodeSearching || isMusicSearching,
+                )
+            }
+        }
+
         if (movies.isNotEmpty()) {
             item { SearchSectionHeader(stringResource(R.string.section_movies)) }
             items(movies, key = { "movie_${it.id}" }) { item ->
@@ -1168,7 +1211,7 @@ private fun CombinedSearchResultsContent(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
-            items(musicTracks.take(5), key = { "mtrack_${it.id}" }) { track ->
+            items(musicTracks.take(COMBINED_MUSIC_LIMIT), key = { "mtrack_${it.id}" }) { track ->
                 MusicTrackRow(
                     track = track,
                     showAlbumArt = true,
@@ -1189,7 +1232,7 @@ private fun CombinedSearchResultsContent(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
-            items(musicAlbums.take(5), key = { "malbum_${it.id}" }) { album ->
+            items(musicAlbums.take(COMBINED_MUSIC_LIMIT), key = { "malbum_${it.id}" }) { album ->
                 Row(
                     modifier =
                         Modifier.fillMaxWidth()
@@ -1237,7 +1280,7 @@ private fun CombinedSearchResultsContent(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
-            items(musicArtists.take(5), key = { "martist_${it.id}" }) { artist ->
+            items(musicArtists.take(COMBINED_MUSIC_LIMIT), key = { "martist_${it.id}" }) { artist ->
                 Row(
                     modifier =
                         Modifier.fillMaxWidth()
