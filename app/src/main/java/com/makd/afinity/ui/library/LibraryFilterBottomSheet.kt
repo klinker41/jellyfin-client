@@ -226,10 +226,6 @@ fun LibraryFilterBottomSheet(
     val anyLabel = stringResource(R.string.discover_filter_any)
 
     FilterDialog(
-        onDismiss = {
-            onApply(working)
-            onDismiss()
-        },
         onClearAll = { working = LibraryFilters() },
         onApply = {
             onApply(working)
