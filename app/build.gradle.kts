@@ -140,11 +140,7 @@ configure<ApplicationExtension> {
             excludes += "/META-INF/INDEX.LIST"
             excludes += "/DebugProbesKt.bin"
         }
-        jniLibs {
-            pickFirsts += "**/libc++_shared.so"
-            useLegacyPackaging = true
-        }
-        dex { useLegacyPackaging = true }
+        jniLibs { pickFirsts += "**/libc++_shared.so" }
     }
 
     buildFeatures {
