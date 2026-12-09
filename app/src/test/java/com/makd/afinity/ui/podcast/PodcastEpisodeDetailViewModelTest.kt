@@ -1,6 +1,7 @@
 package com.makd.afinity.ui.podcast
 
 import android.app.Application
+import androidx.core.net.toUri
 import androidx.lifecycle.SavedStateHandle
 import com.makd.afinity.R
 import com.makd.afinity.data.autodownload.PlayedItemEventBus
@@ -31,6 +32,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import java.time.LocalDateTime
 import java.util.UUID
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -76,7 +78,12 @@ class PodcastEpisodeDetailViewModelTest {
                 coEvery { markWatched(any()) } returns true
                 coEvery { markUnwatched(any()) } returns true
             }
-        val databaseRepository: DatabaseRepository = mockk(relaxed = true)
+        val databaseRepository: DatabaseRepository =
+            mockk(relaxed = true) {
+                coEvery { getMusicTrack(any(), any(), any()) } returns null
+                coEvery { getDownloadByItemId(any()) } returns null
+                coEvery { getUserData(any(), any()) } returns null
+            }
         val appDataRepository: AppDataRepository = mockk(relaxed = true)
         val mediaRefreshBus = MediaRefreshBus()
         val playedItemEventBus = PlayedItemEventBus()
@@ -557,4 +564,102 @@ class PodcastEpisodeDetailViewModelTest {
         assertNull(formatPodcastEpisodeNumber(null, null))
         assertNull(formatPodcastEpisodeNumber(-1, " "))
     }
+
+    @Test
+    fun `downloaded episode renders immediately while online refresh is pending and preserves local assets`() =
+        runTest {
+            val h = Harness()
+            val epId = h.itemId
+            val localFile = "/storage/emulated/0/pod.mp3"
+            val localCover = "file:///storage/emulated/0/cover.jpg"
+            val cached =
+                testTrack(id = epId, name = "Downloaded Pod", playbackPositionTicks = 300_000_000L)
+                    .copy(
+                        localFilePath = localFile,
+                        localImagePath = localCover,
+                        images =
+                            com.makd.afinity.data.models.media.AfinityImages(
+                                primary = localCover.toUri(),
+                            ),
+                    )
+            coEvery {
+                h.databaseRepository.getMusicTrack(epId, h.serverId, h.userId.toString())
+            } returns cached
+
+            val onlineDeferred = CompletableDeferred<Result<BaseItemDto?>>()
+            coEvery { h.mediaRepository.getItemResult(epId, any()) } coAnswers
+                {
+                    onlineDeferred.await()
+                }
+
+            val vm = h.createViewModel()
+            testScheduler.runCurrent()
+
+            // Immediately rendered with no loading spinner while network is still suspended
+            assertFalse(vm.uiState.value.isLoading)
+            assertNull(vm.uiState.value.errorRes)
+            assertEquals("Downloaded Pod", vm.uiState.value.episode?.name)
+            assertEquals(300_000_000L, vm.uiState.value.episode?.playbackPositionTicks)
+
+            val created = LocalDateTime.of(2026, 12, 1, 9, 0)
+            val dto =
+                BaseItemDto(
+                    id = epId,
+                    type = BaseItemKind.AUDIO,
+                    name = "Downloaded Pod",
+                    overview = "Full show notes",
+                    dateCreated = created,
+                    runTimeTicks = 36_000_000_000L,
+                    imageTags = mapOf(org.jellyfin.sdk.model.api.ImageType.PRIMARY to "tag1"),
+                    userData =
+                        UserItemDataDto(
+                            playbackPositionTicks = 900_000_000L,
+                            playCount = 1,
+                            isFavorite = true,
+                            played = false,
+                            key = epId.toString(),
+                            itemId = epId,
+                        ),
+                )
+            onlineDeferred.complete(Result.success(dto))
+            advanceUntilIdle()
+
+            val updated = vm.uiState.value.episode!!
+            assertEquals("Full show notes", updated.overview)
+            assertEquals(created, updated.dateCreated)
+            assertEquals(localFile, updated.localFilePath)
+            assertEquals(localCover, updated.localImagePath)
+            assertEquals(localCover.toUri(), updated.images.primary)
+            assertEquals(900_000_000L, updated.playbackPositionTicks)
+            coVerify(exactly = 1) {
+                h.databaseRepository.insertUserData(
+                    match {
+                        it.itemId == epId &&
+                            it.playbackPositionTicks == 900_000_000L &&
+                            it.favorite &&
+                            !it.toBeSynced
+                    },
+                )
+            }
+
+            // Does not overwrite toBeSynced userData and keeps UI on background refresh failure
+            coEvery { h.databaseRepository.getUserData(h.userId, epId) } returns
+                AfinityUserDataDto(
+                    userId = h.userId,
+                    itemId = epId,
+                    serverId = h.serverId,
+                    played = false,
+                    favorite = false,
+                    likes = false,
+                    playbackPositionTicks = 1_500_000_000L,
+                    toBeSynced = true,
+                )
+            coEvery { h.mediaRepository.getItemResult(epId, any()) } returns
+                Result.failure(RuntimeException("timeout"))
+            vm.retry()
+            advanceUntilIdle()
+            assertFalse(vm.uiState.value.isLoading)
+            assertNull(vm.uiState.value.errorRes)
+            assertEquals(1_500_000_000L, vm.uiState.value.episode?.playbackPositionTicks)
+        }
 }

@@ -1,0 +1,141 @@
+package com.makd.afinity.data.podcasts
+
+import androidx.core.net.toUri
+import com.makd.afinity.data.manager.SessionManager
+import com.makd.afinity.data.models.download.DownloadStatus
+import com.makd.afinity.data.models.media.AfinityImages
+import com.makd.afinity.data.models.music.AfinityTrack
+import com.makd.afinity.data.models.user.AfinityUserDataDto
+import com.makd.afinity.data.repository.DatabaseRepository
+import java.io.File
+import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+internal suspend fun loadLocalPodcastTrack(
+    itemId: UUID,
+    sessionManager: SessionManager,
+    databaseRepository: DatabaseRepository,
+): AfinityTrack? {
+    val session = sessionManager.currentSession.value ?: return null
+    databaseRepository.getMusicTrack(itemId, session.serverId, session.userId.toString())?.let {
+        return it
+    }
+    val dl =
+        databaseRepository.getDownloadByItemId(itemId)?.takeIf {
+            it.status == DownloadStatus.COMPLETED && !it.filePath.isNullOrBlank()
+        } ?: return null
+    val userData = databaseRepository.getUserData(session.userId, itemId)
+    val albumUuid =
+        dl.seriesId?.let {
+            try {
+                UUID.fromString(it)
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+        }
+    return AfinityTrack(
+        id = dl.itemId,
+        name = dl.itemName,
+        albumId = albumUuid,
+        album = dl.seriesName,
+        artistId = null,
+        artist = null,
+        artists = emptyList(),
+        indexNumber = dl.episodeNumber,
+        discNumber = dl.seasonNumber,
+        productionYear = dl.releaseYear?.toIntOrNull(),
+        runtimeTicks = dl.runtimeTicks ?: 0L,
+        playbackPositionTicks = userData?.playbackPositionTicks ?: 0L,
+        played = userData?.played ?: false,
+        favorite = userData?.favorite ?: false,
+        playCount = null,
+        normalizationGain = null,
+        images = AfinityImages(primary = dl.imageUrl?.takeIf { it.isNotBlank() }?.toUri()),
+        localFilePath = dl.filePath,
+    )
+}
+
+internal suspend fun resolveLocalAudioUri(
+    track: AfinityTrack,
+    databaseRepository: DatabaseRepository,
+): String? {
+    val rawPath =
+        track.localFilePath?.takeIf { it.isNotBlank() }
+            ?: databaseRepository
+                .getDownloadByItemId(track.id)
+                ?.takeIf { it.status == DownloadStatus.COMPLETED }
+                ?.filePath
+                ?.takeIf { it.isNotBlank() }
+            ?: return null
+    return withContext(Dispatchers.IO) {
+        val filePath =
+            if (rawPath.startsWith("file://"))
+                rawPath.toUri().path ?: rawPath.removePrefix("file://")
+            else rawPath
+        val file = File(filePath)
+        if (file.exists()) file.toUri().toString() else null
+    }
+}
+
+internal suspend fun applyPendingLocalTrackProgress(
+    track: AfinityTrack,
+    sessionManager: SessionManager,
+    databaseRepository: DatabaseRepository,
+): AfinityTrack {
+    val userId = sessionManager.currentSession.value?.userId ?: return track
+    val local = databaseRepository.getUserData(userId, track.id)
+    return if (local != null && local.toBeSynced) {
+        track.copy(played = local.played, playbackPositionTicks = local.playbackPositionTicks)
+    } else {
+        track
+    }
+}
+
+internal fun mergeLocalPodcastTrackAssets(online: AfinityTrack, local: AfinityTrack): AfinityTrack {
+    val localFilePath = online.localFilePath ?: local.localFilePath
+    val localImagePath = online.localImagePath ?: local.localImagePath
+    val localCover =
+        localImagePath?.takeIf { it.isNotBlank() }?.toUri()
+            ?: local.images.primary?.takeIf { it.scheme == "file" }
+    val mergedImages =
+        if (localCover != null) online.images.copy(primary = localCover) else online.images
+    return online.copy(
+        images = mergedImages,
+        localFilePath = localFilePath,
+        localImagePath = localImagePath,
+    )
+}
+
+internal suspend fun syncLocalTrackUserDataIfSynced(
+    track: AfinityTrack,
+    sessionManager: SessionManager,
+    databaseRepository: DatabaseRepository,
+) {
+    val session = sessionManager.currentSession.value ?: return
+    val existing = databaseRepository.getUserData(session.userId, track.id)
+    if (existing?.toBeSynced == true) return
+    if (
+        existing != null &&
+            existing.played == track.played &&
+            existing.playbackPositionTicks == track.playbackPositionTicks &&
+            existing.favorite == track.favorite
+    ) {
+        return
+    }
+    databaseRepository.insertUserData(
+        AfinityUserDataDto(
+            userId = session.userId,
+            itemId = track.id,
+            serverId = session.serverId,
+            played = track.played,
+            favorite = track.favorite,
+            likes = existing?.likes ?: false,
+            playbackPositionTicks = track.playbackPositionTicks,
+            toBeSynced = false,
+            playCount = existing?.playCount,
+            unplayedItemCount = existing?.unplayedItemCount,
+            lastPlayedAt = existing?.lastPlayedAt,
+        ),
+    )
+}

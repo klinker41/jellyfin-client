@@ -3,6 +3,7 @@ package com.makd.afinity.data.repository.userdata
 import com.makd.afinity.data.manager.MediaChangeManager
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.media.UserDataPatch
+import com.makd.afinity.data.models.user.AfinityUserDataDto
 import com.makd.afinity.data.repository.DatabaseRepository
 import java.util.UUID
 import javax.inject.Inject
@@ -73,6 +74,37 @@ constructor(
                 val updated = cachedShow.copy(played = isPlayed)
                 databaseRepository.updateShow(updated)
                 return
+            }
+
+            val serverId = sessionManager.currentSession.value?.serverId ?: return
+            val updated =
+                databaseRepository.updateSyncedPlaybackState(
+                    userId = userId,
+                    itemId = itemId,
+                    serverId = serverId,
+                    positionTicks = 0L,
+                    played = isPlayed,
+                    lastPlayedAt = System.currentTimeMillis(),
+                )
+            if (
+                updated == 0 &&
+                    (databaseRepository.getMusicTrack(itemId, serverId, userId.toString()) !=
+                        null || databaseRepository.getAudiobookPart(itemId, userId) != null)
+            ) {
+                val existing = databaseRepository.getUserData(userId, itemId)
+                databaseRepository.insertUserData(
+                    AfinityUserDataDto(
+                        userId = userId,
+                        itemId = itemId,
+                        serverId = serverId,
+                        played = isPlayed,
+                        favorite = existing?.favorite ?: false,
+                        likes = existing?.likes ?: false,
+                        playbackPositionTicks = 0L,
+                        toBeSynced = false,
+                        lastPlayedAt = System.currentTimeMillis(),
+                    ),
+                )
             }
         } catch (e: CancellationException) {
             throw e

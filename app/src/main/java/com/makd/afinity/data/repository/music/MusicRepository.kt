@@ -67,6 +67,12 @@ interface MusicRepository {
 
     suspend fun getAlbumTracks(albumId: UUID): List<AfinityTrack>
 
+    suspend fun getCachedAlbumById(albumId: UUID): AfinityAlbum? = null
+
+    suspend fun getCachedAlbumTracks(albumId: UUID): List<AfinityTrack> = emptyList()
+
+    suspend fun getCachedArtistImageUrl(artistId: UUID): String? = null
+
     suspend fun getArtistById(artistId: UUID): AfinityArtist?
 
     suspend fun getArtistsByIds(

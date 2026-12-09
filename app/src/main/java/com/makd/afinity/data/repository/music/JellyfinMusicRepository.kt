@@ -375,14 +375,29 @@ constructor(
             )
         }
 
-    override suspend fun getAlbumById(albumId: UUID): AfinityAlbum? {
-        suspend fun fromDb(): AfinityAlbum? {
-            val userId = sessionManager.currentSession.value?.userId ?: return null
-            return databaseRepository.getAllMusicAlbumsByUser(userId).firstOrNull {
+    override suspend fun getCachedAlbumById(albumId: UUID): AfinityAlbum? {
+        val session = sessionManager.currentSession.value ?: return null
+        return databaseRepository.getMusicAlbum(
+            albumId,
+            session.serverId,
+            session.userId.toString(),
+        )
+            ?: databaseRepository.getAllMusicAlbumsByUser(session.userId).firstOrNull {
                 it.id == albumId
             }
-        }
-        if (isOffline()) return fromDb()
+    }
+
+    override suspend fun getCachedArtistImageUrl(artistId: UUID): String? {
+        val session = sessionManager.currentSession.value ?: return null
+        return databaseRepository.getMusicArtistImagePath(
+            artistId,
+            session.serverId,
+            session.userId.toString(),
+        )
+    }
+
+    override suspend fun getAlbumById(albumId: UUID): AfinityAlbum? {
+        if (isOffline()) return getCachedAlbumById(albumId)
         val fetched =
             apiInvoker
                 .apiResult { apiClient, userId ->
@@ -396,7 +411,7 @@ constructor(
                         Timber.e(e, "Failed to fetch album: $albumId — trying DB cache")
                     }
                     null
-                } ?: return fromDb()
+                } ?: return getCachedAlbumById(albumId)
         backfillStoredAlbum(fetched)
         return fetched
     }
@@ -419,73 +434,73 @@ constructor(
         }
     }
 
-    override suspend fun getAlbumTracks(albumId: UUID): List<AfinityTrack> {
-        val session = sessionManager.currentSession.value
-        val serverId = session?.serverId
-        val userId = session?.userId
+    private fun toFileUri(rawPath: String): String =
+        if (rawPath.startsWith("/")) android.net.Uri.fromFile(java.io.File(rawPath)).toString()
+        else rawPath
 
-        fun toFileUri(rawPath: String): String =
-            if (rawPath.startsWith("/")) android.net.Uri.fromFile(java.io.File(rawPath)).toString()
-            else rawPath
-
-        suspend fun patchLocalPaths(tracks: List<AfinityTrack>): List<AfinityTrack> {
-            if (serverId == null || userId == null) return tracks
-            return tracks.map { track ->
-                if (track.localFilePath != null) return@map track
-                val download = databaseRepository.getDownloadByItemId(track.id)
-                if (download?.status == DownloadStatus.COMPLETED && download.filePath != null) {
-                    track.copy(localFilePath = toFileUri(download.filePath))
-                } else {
-                    track
-                }
+    private suspend fun patchLocalPaths(tracks: List<AfinityTrack>): List<AfinityTrack> {
+        val session = sessionManager.currentSession.value ?: return tracks
+        return tracks.map { track ->
+            if (track.localFilePath != null) return@map track
+            val download = databaseRepository.getDownloadByItemId(track.id)
+            if (download?.status == DownloadStatus.COMPLETED && download.filePath != null) {
+                track.copy(localFilePath = toFileUri(download.filePath))
+            } else {
+                track
             }
         }
+    }
 
-        suspend fun tracksFromDownloads(): List<AfinityTrack> {
-            if (serverId == null || userId == null) return emptyList()
-            return databaseRepository
-                .getCompletedAudioDownloadsByAlbum(albumId.toString(), serverId, userId)
-                .map { dl ->
-                    val cached =
-                        databaseRepository.getMusicTrack(dl.itemId, serverId, userId.toString())
-                    val userData =
-                        if (cached == null) databaseRepository.getUserData(userId, dl.itemId)
-                        else null
-                    AfinityTrack(
-                        id = dl.itemId,
-                        name = dl.itemName,
-                        albumId =
-                            dl.seriesId?.let { runCatching { UUID.fromString(it) }.getOrNull() },
-                        album = dl.seriesName,
-                        artistId = null,
-                        artist = null,
-                        artists = emptyList(),
-                        indexNumber = dl.episodeNumber,
-                        discNumber = dl.seasonNumber,
-                        productionYear = dl.releaseYear?.toIntOrNull(),
-                        runtimeTicks = dl.runtimeTicks ?: 0L,
-                        playbackPositionTicks =
-                            cached?.playbackPositionTicks ?: userData?.playbackPositionTicks ?: 0L,
-                        played = cached?.played ?: userData?.played ?: false,
-                        favorite = cached?.favorite ?: userData?.favorite ?: false,
-                        playCount = null,
-                        normalizationGain = cached?.normalizationGain,
-                        albumNormalizationGain = cached?.albumNormalizationGain,
-                        images = AfinityImages(primary = dl.imageUrl?.toUri()),
-                        localFilePath = dl.filePath?.let { toFileUri(it) },
-                    )
-                }
-        }
+    private suspend fun tracksFromDownloads(
+        albumId: UUID,
+        serverId: String,
+        userId: UUID,
+    ): List<AfinityTrack> =
+        databaseRepository
+            .getCompletedAudioDownloadsByAlbum(albumId.toString(), serverId, userId)
+            .map { dl ->
+                val cached =
+                    databaseRepository.getMusicTrack(dl.itemId, serverId, userId.toString())
+                val userData =
+                    if (cached == null) databaseRepository.getUserData(userId, dl.itemId) else null
+                AfinityTrack(
+                    id = dl.itemId,
+                    name = dl.itemName,
+                    albumId = dl.seriesId?.let { runCatching { UUID.fromString(it) }.getOrNull() },
+                    album = dl.seriesName,
+                    artistId = null,
+                    artist = null,
+                    artists = emptyList(),
+                    indexNumber = dl.episodeNumber,
+                    discNumber = dl.seasonNumber,
+                    productionYear = dl.releaseYear?.toIntOrNull(),
+                    runtimeTicks = dl.runtimeTicks ?: 0L,
+                    playbackPositionTicks =
+                        cached?.playbackPositionTicks ?: userData?.playbackPositionTicks ?: 0L,
+                    played = cached?.played ?: userData?.played ?: false,
+                    favorite = cached?.favorite ?: userData?.favorite ?: false,
+                    playCount = null,
+                    normalizationGain = cached?.normalizationGain,
+                    albumNormalizationGain = cached?.albumNormalizationGain,
+                    images = AfinityImages(primary = dl.imageUrl?.toUri()),
+                    localFilePath = dl.filePath?.let { toFileUri(it) },
+                )
+            }
 
-        suspend fun dbFallback(): List<AfinityTrack> {
-            if (serverId == null || userId == null) return emptyList()
-            val dbTracks =
-                databaseRepository.getMusicAlbumTracks(albumId, serverId, userId.toString())
-            val patched = patchLocalPaths(dbTracks)
-            return patched.ifEmpty { tracksFromDownloads() }
-        }
+    override suspend fun getCachedAlbumTracks(albumId: UUID): List<AfinityTrack> {
+        val session = sessionManager.currentSession.value ?: return emptyList()
+        val dbTracks =
+            databaseRepository.getMusicAlbumTracks(
+                albumId,
+                session.serverId,
+                session.userId.toString(),
+            )
+        val patched = patchLocalPaths(dbTracks)
+        return patched.ifEmpty { tracksFromDownloads(albumId, session.serverId, session.userId) }
+    }
 
-        if (isOffline()) return dbFallback()
+    override suspend fun getAlbumTracks(albumId: UUID): List<AfinityTrack> {
+        if (isOffline()) return getCachedAlbumTracks(albumId)
         return apiInvoker
             .apiResult { apiClient, apiUserId ->
                 val baseUrl = getBaseUrlInternal()
@@ -518,7 +533,7 @@ constructor(
                 if (e !is NoActiveSessionException) {
                     Timber.e(e, "Failed to fetch tracks for album: $albumId — trying DB cache")
                 }
-                dbFallback()
+                getCachedAlbumTracks(albumId)
             }
     }
 

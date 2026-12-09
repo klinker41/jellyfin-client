@@ -36,6 +36,7 @@ import com.makd.afinity.testutil.TestMediaFixtures.testCollection
 import com.makd.afinity.testutil.TestMediaFixtures.testTrack
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -548,5 +549,97 @@ class JellyfinPodcastStarterTest {
                 startPosition = 0.0,
             )
             assertNull(h.playbackManager.playbackState.value.sessionId)
+        }
+
+    @Test
+    fun `online start for downloaded podcast plays locally without network calls`() = runTest {
+        val h = Harness(this, isOffline = false)
+        val episodeId = testUuid(600)
+        val albumId = testUuid(601)
+        val audioFile = tempFolder.newFile("ep600.m4a")
+        val sessionSlot = slot<JellyfinAudiobookSession>()
+        val startPosSlot = slot<Double>()
+        every {
+            h.player.loadJellyfinSession(capture(sessionSlot), capture(startPosSlot))
+        } answers {}
+
+        val storedTrack =
+            testTrack(id = episodeId)
+                .copy(
+                    name = "Instant Local Podcast",
+                    albumId = albumId,
+                    album = "Local Show",
+                    playbackPositionTicks = 600_000_000L,
+                    runtimeTicks = 36_000_000_000L,
+                    localFilePath = audioFile.absolutePath,
+                )
+        coEvery {
+            h.databaseRepository.getMusicTrack(episodeId, h.serverId, h.userId.toString())
+        } returns storedTrack
+
+        val result = h.starter.start(episodeId, startPosition = null)
+        assertTrue(result.isSuccess)
+        val session = sessionSlot.captured
+        assertEquals(listOf(audioFile.toUri().toString()), session.localUris)
+        assertEquals("audio/mp4", session.tracks.single().mimeType)
+        assertEquals("m4a", session.tracks.single().codec)
+        assertEquals(h.podcastLibId, session.libraryId)
+        assertEquals(60.0, startPosSlot.captured, 0.001)
+
+        coVerify(exactly = 0) { h.mediaRepository.getItemResult(any(), any()) }
+        coVerify(exactly = 0) { h.musicRepository.getAlbumById(any()) }
+        coVerify(exactly = 0) { h.podcastProgressTracker.resolvePodcastTrack(any(), any()) }
+    }
+
+    @Test
+    fun `online start for downloaded podcast with multiple podcast libraries disallows tracker network fetch`() =
+        runTest {
+            val h = Harness(this, isOffline = false)
+            val secondPodcastLibId = testUuid(12)
+            val episodeId = testUuid(610)
+            val albumId = testUuid(611)
+            val audioFile = tempFolder.newFile("ep610.mp3")
+            every { h.mediaRepository.libraries } returns
+                MutableStateFlow(
+                    listOf(
+                        testCollection(
+                            id = h.podcastLibId,
+                            name = "Podcasts",
+                            type = CollectionType.Music,
+                        ),
+                        testCollection(
+                            id = secondPodcastLibId,
+                            name = "Tech Podcasts",
+                            type = CollectionType.Music,
+                        ),
+                    ),
+                )
+            coEvery {
+                h.podcastProgressTracker.resolvePodcastTrack(any(), allowNetwork = false)
+            } returns PodcastTrackInfo.Podcast(secondPodcastLibId)
+            val sessionSlot = slot<JellyfinAudiobookSession>()
+            every { h.player.loadJellyfinSession(capture(sessionSlot), any()) } answers {}
+
+            val storedTrack =
+                testTrack(id = episodeId)
+                    .copy(
+                        albumId = albumId,
+                        album = "Tech Show",
+                        localFilePath = audioFile.absolutePath,
+                    )
+            coEvery {
+                h.databaseRepository.getMusicTrack(episodeId, h.serverId, h.userId.toString())
+            } returns storedTrack
+
+            val result = h.starter.start(episodeId, startPosition = 0.0)
+            assertTrue(result.isSuccess)
+            assertEquals(secondPodcastLibId, sessionSlot.captured.libraryId)
+            coVerify(exactly = 1) {
+                h.podcastProgressTracker.resolvePodcastTrack(any(), allowNetwork = false)
+            }
+            coVerify(exactly = 0) {
+                h.podcastProgressTracker.resolvePodcastTrack(any(), allowNetwork = true)
+            }
+            coVerify(exactly = 0) { h.mediaRepository.getItemResult(any(), any()) }
         }
 }

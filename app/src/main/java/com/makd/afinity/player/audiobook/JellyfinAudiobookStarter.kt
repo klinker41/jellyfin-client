@@ -5,6 +5,7 @@ import androidx.core.net.toUri
 import androidx.media3.common.util.UnstableApi
 import com.makd.afinity.data.audiobooks.AudiobookDownloadStore
 import com.makd.afinity.data.audiobooks.JellyfinAudiobookLoader
+import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.models.audiobook.AudioTrack
 import com.makd.afinity.data.models.common.CollectionType
 import com.makd.afinity.data.models.media.AfinityAudiobook
@@ -34,15 +35,17 @@ constructor(
     private val mediaRepository: MediaRepository,
     private val audiobookshelfPlayer: AudiobookshelfPlayer,
     private val libraryPlaybackSpeedStore: LibraryPlaybackSpeedStore,
+    private val offlineModeManager: OfflineModeManager,
 ) {
 
     @OptIn(UnstableApi::class)
     suspend fun start(itemId: UUID, startPosition: Double?): Result<Unit> {
+        val offline = offlineModeManager.isCurrentlyOffline()
         val book =
-            loader.loadBook(itemId).getOrElse {
+            loader.loadBook(itemId, offline = offline, preferDownloaded = true).getOrElse {
                 return Result.failure(it)
             } ?: return Result.failure(AudiobookNotFoundException())
-        val session = sessionFor(book, itemId)
+        val session = sessionFor(book, itemId, offline = offline)
         audiobookshelfPlayer.loadJellyfinSession(session, startPosition ?: resumePosition(book))
         return Result.success(Unit)
     }
@@ -55,9 +58,10 @@ constructor(
             } catch (_: IllegalArgumentException) {
                 return null
             }
+        val offline = offlineModeManager.isCurrentlyOffline()
         val book =
             try {
-                loader.loadBook(id).getOrNull()
+                loader.loadBook(id, offline = offline, preferDownloaded = true).getOrNull()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -65,7 +69,10 @@ constructor(
                 null
             } ?: return null
         val prepared =
-            audiobookshelfPlayer.prepareJellyfinSession(sessionFor(book, id), resumePosition(book))
+            audiobookshelfPlayer.prepareJellyfinSession(
+                sessionFor(book, id, offline = offline),
+                resumePosition(book),
+            )
         audiobookshelfPlayer.connectController()
         return prepared
     }
@@ -85,7 +92,11 @@ constructor(
     private fun resumePosition(book: AfinityAudiobook): Double =
         if (book.played) 0.0 else book.playbackPositionTicks / TICKS_PER_SECOND
 
-    private suspend fun resolveLibraryId(book: AfinityAudiobook): UUID? {
+    private suspend fun resolveLibraryId(
+        book: AfinityAudiobook,
+        offline: Boolean,
+        hasAllLocalFiles: Boolean,
+    ): UUID? {
         val bookLibraries =
             mediaRepository.libraries.first().filter { it.type == CollectionType.Books }
         val parentId = book.parentId
@@ -98,7 +109,10 @@ constructor(
             libraryPlaybackSpeedStore.cacheJellyfinItemLibrary(book.id, onlyLibId)
             return onlyLibId
         }
-        if (bookLibraries.size > 1) {
+        libraryPlaybackSpeedStore.getCachedJellyfinItemLibrary(book.id)?.let {
+            return it
+        }
+        if (!offline && !hasAllLocalFiles && bookLibraries.size > 1) {
             val probeId = book.playableParts.firstOrNull()?.id ?: book.id
             val resolved =
                 mediaRepository.getItemLibraryId(
@@ -110,16 +124,21 @@ constructor(
                 return resolved
             }
         }
-        return libraryPlaybackSpeedStore.getCachedJellyfinItemLibrary(book.id)
+        return null
     }
 
     private suspend fun sessionFor(
         book: AfinityAudiobook,
         routeId: UUID,
+        offline: Boolean,
     ): JellyfinAudiobookSession {
         val baseUrl = mediaRepository.getBaseUrl().trimEnd('/')
-        val libraryId = resolveLibraryId(book)
         val parts = book.playableParts
+        val localFiles = downloadStore.localFiles(parts.map { it.id })
+        val localUris = parts.map { localFiles[it.id]?.toUri()?.toString() }
+        val hasAllLocalFiles = parts.isNotEmpty() && localUris.all { it != null }
+        val libraryId =
+            resolveLibraryId(book, offline = offline, hasAllLocalFiles = hasAllLocalFiles)
         var offset = 0.0
         val tracks = parts.mapIndexed { index, part ->
             val duration = part.runtimeTicks / TICKS_PER_SECOND
@@ -143,7 +162,7 @@ constructor(
             chapters = book.timeline(),
             partIds = parts.map { it.id },
             partRuntimeTicks = parts.map { it.runtimeTicks },
-            localUris = parts.map { downloadStore.localFile(it.id)?.toUri()?.toString() },
+            localUris = localUris,
             libraryId = libraryId,
         )
     }

@@ -1,17 +1,17 @@
 package com.makd.afinity.player.podcast
 
 import androidx.annotation.OptIn
-import androidx.core.net.toUri
 import androidx.media3.common.util.UnstableApi
 import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.audiobook.AudioTrack
-import com.makd.afinity.data.models.download.DownloadStatus
 import com.makd.afinity.data.models.extensions.toAfinityTrack
-import com.makd.afinity.data.models.media.AfinityImages
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.podcasts.PODCAST_EPISODE_DETAIL_FIELDS
+import com.makd.afinity.data.podcasts.applyPendingLocalTrackProgress
+import com.makd.afinity.data.podcasts.loadLocalPodcastTrack
 import com.makd.afinity.data.podcasts.podcastLibraries
+import com.makd.afinity.data.podcasts.resolveLocalAudioUri
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.music.MusicRepository
@@ -19,14 +19,11 @@ import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
 import com.makd.afinity.player.audiobookshelf.JellyfinAudiobookSession
 import com.makd.afinity.player.music.PodcastProgressTracker
 import com.makd.afinity.player.music.PodcastTrackInfo
-import java.io.File
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 private const val TICKS_PER_SECOND = 10_000_000.0
@@ -50,6 +47,7 @@ constructor(
         val track: AfinityTrack,
         val container: String?,
         val parentId: UUID?,
+        val localUri: String? = null,
     )
 
     @OptIn(UnstableApi::class)
@@ -95,13 +93,46 @@ constructor(
         return prepared
     }
 
+    private suspend fun loadDownloadedEpisode(
+        itemId: UUID,
+        fallbackTrack: AfinityTrack?,
+    ): LoadedEpisode? {
+        val cached =
+            loadLocalPodcastTrack(itemId, sessionManager, databaseRepository) ?: return null
+        val localUri = resolveLocalAudioUri(cached, databaseRepository) ?: return null
+        val withAlbum =
+            if (cached.album.isNullOrBlank() && !fallbackTrack?.album.isNullOrBlank()) {
+                cached.copy(album = fallbackTrack.album)
+            } else {
+                cached
+            }
+        val resolved = applyPendingLocalTrackProgress(withAlbum, sessionManager, databaseRepository)
+        val container =
+            localUri.substringAfterLast('/', "").substringAfterLast('.', "").lowercase().takeIf {
+                it.isNotEmpty()
+            }
+        return LoadedEpisode(
+            track = resolved,
+            container = container,
+            parentId = null,
+            localUri = localUri,
+        )
+    }
+
     private suspend fun loadEpisode(
         itemId: UUID,
         fallbackTrack: AfinityTrack?,
     ): Result<LoadedEpisode?> {
+        loadDownloadedEpisode(itemId, fallbackTrack)?.let {
+            return Result.success(it)
+        }
+
         if (offlineModeManager.isCurrentlyOffline()) {
-            val cached = loadCachedTrack(itemId) ?: fallbackTrack
-            val resolved = cached?.let { applyPendingLocalProgress(it) }
+            val cached =
+                loadLocalPodcastTrack(itemId, sessionManager, databaseRepository) ?: fallbackTrack
+            val resolved = cached?.let {
+                applyPendingLocalTrackProgress(it, sessionManager, databaseRepository)
+            }
             return Result.success(
                 resolved?.let { LoadedEpisode(it, container = null, parentId = null) },
             )
@@ -112,9 +143,11 @@ constructor(
             val dto = online.getOrNull()
             val rawTrack =
                 dto?.toAfinityTrack(mediaRepository.getBaseUrl())
-                    ?: loadCachedTrack(itemId)
+                    ?: loadLocalPodcastTrack(itemId, sessionManager, databaseRepository)
                     ?: fallbackTrack
-            val resolved = rawTrack?.let { applyPendingLocalProgress(it) }
+            val resolved = rawTrack?.let {
+                applyPendingLocalTrackProgress(it, sessionManager, databaseRepository)
+            }
             return Result.success(
                 resolved?.let {
                     LoadedEpisode(it, container = dto?.container, parentId = dto?.parentId)
@@ -123,7 +156,8 @@ constructor(
         }
 
         val fallback =
-            (loadCachedTrack(itemId) ?: fallbackTrack)?.let { applyPendingLocalProgress(it) }
+            (loadLocalPodcastTrack(itemId, sessionManager, databaseRepository) ?: fallbackTrack)
+                ?.let { applyPendingLocalTrackProgress(it, sessionManager, databaseRepository) }
         return if (fallback != null) {
             Result.success(LoadedEpisode(fallback, container = null, parentId = null))
         } else {
@@ -131,75 +165,11 @@ constructor(
         }
     }
 
-    private suspend fun loadCachedTrack(itemId: UUID): AfinityTrack? {
-        val session = sessionManager.currentSession.value ?: return null
-        databaseRepository.getMusicTrack(itemId, session.serverId, session.userId.toString())?.let {
-            return it
-        }
-        val dl =
-            databaseRepository.getDownloadByItemId(itemId)?.takeIf {
-                it.status == DownloadStatus.COMPLETED && it.filePath != null
-            } ?: return null
-        val userData = databaseRepository.getUserData(session.userId, itemId)
-        val albumUuid =
-            dl.seriesId?.let {
-                try {
-                    UUID.fromString(it)
-                } catch (_: IllegalArgumentException) {
-                    null
-                }
-            }
-        return AfinityTrack(
-            id = dl.itemId,
-            name = dl.itemName,
-            albumId = albumUuid,
-            album = dl.seriesName,
-            artistId = null,
-            artist = null,
-            artists = emptyList(),
-            indexNumber = dl.episodeNumber,
-            discNumber = dl.seasonNumber,
-            productionYear = dl.releaseYear?.toIntOrNull(),
-            runtimeTicks = dl.runtimeTicks ?: 0L,
-            playbackPositionTicks = userData?.playbackPositionTicks ?: 0L,
-            played = userData?.played ?: false,
-            favorite = userData?.favorite ?: false,
-            playCount = null,
-            normalizationGain = null,
-            images = AfinityImages(primary = dl.imageUrl?.toUri()),
-            localFilePath = dl.filePath,
-        )
-    }
-
-    private suspend fun applyPendingLocalProgress(track: AfinityTrack): AfinityTrack {
-        val userId = sessionManager.currentSession.value?.userId ?: return track
-        val local = databaseRepository.getUserData(userId, track.id)
-        return if (local != null && local.toBeSynced) {
-            track.copy(played = local.played, playbackPositionTicks = local.playbackPositionTicks)
-        } else {
-            track
-        }
-    }
-
-    private suspend fun resolveLocalUri(track: AfinityTrack): String? {
-        val rawPath =
-            track.localFilePath
-                ?: databaseRepository
-                    .getDownloadByItemId(track.id)
-                    ?.takeIf { it.status == DownloadStatus.COMPLETED }
-                    ?.filePath
-                ?: return null
-        return withContext(Dispatchers.IO) {
-            val filePath =
-                if (rawPath.startsWith("file://"))
-                    rawPath.toUri().path ?: rawPath.removePrefix("file://")
-                else rawPath
-            val file = File(filePath)
-            if (file.exists()) file.toUri().toString() else null
-        }
-    }
-
-    private suspend fun resolveShowName(track: AfinityTrack, parentId: UUID?): String? {
+    private suspend fun resolveShowName(
+        track: AfinityTrack,
+        parentId: UUID?,
+        allowNetwork: Boolean = true,
+    ): String? {
         track.album
             ?.trim()
             ?.takeIf { it.isNotEmpty() }
@@ -231,7 +201,7 @@ constructor(
                 return it
             }
 
-        if (albumOrParentId != null && !offlineModeManager.isCurrentlyOffline()) {
+        if (allowNetwork && albumOrParentId != null && !offlineModeManager.isCurrentlyOffline()) {
             val albumName =
                 try {
                     musicRepository.getAlbumById(albumOrParentId)?.name?.trim()?.takeIf {
@@ -249,22 +219,25 @@ constructor(
             ?: track.artists.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }
     }
 
-    private suspend fun resolveLibraryId(track: AfinityTrack): UUID? {
-        val info = podcastProgressTracker.resolvePodcastTrack(track)
-        if (info is PodcastTrackInfo.Podcast && info.libraryId != null) {
-            return info.libraryId
-        }
-        return try {
-            mediaRepository.libraries.first().podcastLibraries().singleOrNull()?.id
+    private suspend fun resolveLibraryId(
+        track: AfinityTrack,
+        allowNetwork: Boolean = true,
+    ): UUID? {
+        try {
+            mediaRepository.libraries.first().podcastLibraries().singleOrNull()?.let {
+                return it.id
+            }
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
-            null
-        }
+        } catch (_: Exception) {}
+        val info = podcastProgressTracker.resolvePodcastTrack(track, allowNetwork = allowNetwork)
+        return (info as? PodcastTrackInfo.Podcast)?.libraryId
     }
 
     private suspend fun sessionFor(loaded: LoadedEpisode, routeId: UUID): JellyfinAudiobookSession {
-        val showName = resolveShowName(loaded.track, loaded.parentId)
+        val localUri = loaded.localUri ?: resolveLocalAudioUri(loaded.track, databaseRepository)
+        val isLocal = localUri != null
+        val showName = resolveShowName(loaded.track, loaded.parentId, allowNetwork = !isLocal)
         val track =
             if (showName != null && loaded.track.album.isNullOrBlank()) {
                 loaded.track.copy(album = showName)
@@ -276,8 +249,7 @@ constructor(
                 .getBaseUrl()
                 .ifBlank { sessionManager.currentSession.value?.serverUrl.orEmpty() }
                 .trimEnd('/')
-        val libraryId = resolveLibraryId(track)
-        val localUri = resolveLocalUri(track)
+        val libraryId = resolveLibraryId(track, allowNetwork = !isLocal)
         val durationSeconds = track.runtimeTicks / TICKS_PER_SECOND
         val audioTrack =
             AudioTrack(

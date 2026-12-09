@@ -27,6 +27,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -160,6 +161,8 @@ constructor(
         }
     }
 
+    private var loadJob: Job? = null
+
     init {
         load()
     }
@@ -169,14 +172,44 @@ constructor(
     }
 
     private fun load() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorRes = null) }
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            val localParts = audiobookLoader.loadDownloadedParts(itemId)
+            val hasLocal = !localParts.isNullOrEmpty()
+            if (hasLocal) {
+                itemStore.put(localParts)
+                _uiState.update {
+                    it.copy(
+                        parts = localParts,
+                        book = localParts.asBook(),
+                        isLoading = false,
+                        errorRes = null,
+                    )
+                }
+            } else {
+                _uiState.update { it.copy(isLoading = true, errorRes = null) }
+            }
+
+            if (offlineModeManager.isCurrentlyOffline()) {
+                if (!hasLocal) {
+                    _uiState.update {
+                        it.copy(isLoading = false, errorRes = R.string.item_error_not_found)
+                    }
+                }
+                return@launch
+            }
+
             audiobookLoader
-                .loadParts(itemId, offline = offlineModeManager.isCurrentlyOffline())
+                .loadParts(itemId, offline = false)
                 .onSuccess { parts ->
                     if (parts.isNullOrEmpty()) {
-                        _uiState.update {
-                            it.copy(isLoading = false, errorRes = R.string.item_error_not_found)
+                        if (!hasLocal) {
+                            _uiState.update {
+                                it.copy(
+                                    isLoading = false,
+                                    errorRes = R.string.item_error_not_found,
+                                )
+                            }
                         }
                         return@onSuccess
                     }
@@ -192,11 +225,18 @@ constructor(
                 }
                 .onFailure { e ->
                     if (e is CancellationException) throw e
+                    if (hasLocal) {
+                        Timber.d(e, "Background refresh failed for downloaded audiobook $itemId")
+                        return@onFailure
+                    }
                     if (e !is NoActiveSessionException) {
                         Timber.e(e, "Failed to load audiobook $itemId")
                     }
                     _uiState.update {
-                        it.copy(isLoading = false, errorRes = R.string.error_load_content_generic)
+                        it.copy(
+                            isLoading = false,
+                            errorRes = R.string.error_load_content_generic,
+                        )
                     }
                 }
         }

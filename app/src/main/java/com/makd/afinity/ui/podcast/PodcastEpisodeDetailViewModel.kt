@@ -18,6 +18,10 @@ import com.makd.afinity.data.models.extensions.toAfinityTrack
 import com.makd.afinity.data.models.media.UserDataPatch
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.podcasts.PODCAST_EPISODE_DETAIL_FIELDS
+import com.makd.afinity.data.podcasts.applyPendingLocalTrackProgress
+import com.makd.afinity.data.podcasts.loadLocalPodcastTrack
+import com.makd.afinity.data.podcasts.mergeLocalPodcastTrackAssets
+import com.makd.afinity.data.podcasts.syncLocalTrackUserDataIfSynced
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.NoActiveSessionException
@@ -32,6 +36,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -90,6 +95,8 @@ constructor(
             .map { downloads -> downloads.find { it.itemId == itemId } }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    private var loadJob: Job? = null
+
     init {
         load()
     }
@@ -98,67 +105,92 @@ constructor(
         load()
     }
 
-    private suspend fun loadCachedTrack(): AfinityTrack? {
-        val session = sessionManager.currentSession.value ?: return null
-        return databaseRepository.getMusicTrack(itemId, session.serverId, session.userId.toString())
-    }
-
-    private suspend fun applyPendingLocalProgress(track: AfinityTrack): AfinityTrack {
-        val userId = sessionManager.currentSession.value?.userId ?: return track
-        val local = databaseRepository.getUserData(userId, track.id)
-        return if (local != null && local.toBeSynced) {
-            track.copy(played = local.played, playbackPositionTicks = local.playbackPositionTicks)
-        } else {
-            track
-        }
+    private fun mergeCachedWithStoreMetadata(cached: AfinityTrack): AfinityTrack {
+        val stored = itemStore.getAs<AfinityTrack>(itemId) ?: return cached
+        return cached.copy(
+            overview = cached.overview ?: stored.overview,
+            premiereDate = cached.premiereDate ?: stored.premiereDate,
+            dateCreated = cached.dateCreated ?: stored.dateCreated,
+        )
     }
 
     private fun load() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorRes = null) }
-            if (offlineModeManager.isCurrentlyOffline()) {
-                val cached = loadCachedTrack()
-                if (cached != null) itemStore.put(cached)
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            val cached =
+                loadLocalPodcastTrack(itemId, sessionManager, databaseRepository)?.let {
+                    applyPendingLocalTrackProgress(it, sessionManager, databaseRepository)
+                }
+            if (cached != null) {
+                val initial = mergeCachedWithStoreMetadata(cached)
+                itemStore.put(initial)
                 _uiState.update {
-                    if (cached != null) {
-                        it.copy(episode = cached, isLoading = false, errorRes = null)
-                    } else {
+                    it.copy(episode = initial, isLoading = false, errorRes = null)
+                }
+            } else {
+                _uiState.update { it.copy(isLoading = true, errorRes = null) }
+            }
+
+            if (offlineModeManager.isCurrentlyOffline()) {
+                if (cached == null) {
+                    _uiState.update {
                         it.copy(isLoading = false, errorRes = R.string.item_error_not_found)
                     }
                 }
                 return@launch
             }
+
             mediaRepository
                 .getItemResult(itemId, fields = PODCAST_EPISODE_DETAIL_FIELDS)
                 .onSuccess { dto ->
-                    val rawTrack =
-                        dto?.toAfinityTrack(mediaRepository.getBaseUrl()) ?: loadCachedTrack()
-                    val track = rawTrack?.let { applyPendingLocalProgress(it) }
-                    if (track != null) itemStore.put(track)
-                    _uiState.update {
-                        if (track != null) {
-                            it.copy(episode = track, isLoading = false, errorRes = null)
-                        } else {
+                    val onlineTrack = dto?.toAfinityTrack(mediaRepository.getBaseUrl())
+                    if (onlineTrack != null) {
+                        val merged =
+                            if (cached != null) {
+                                mergeLocalPodcastTrackAssets(onlineTrack, cached)
+                            } else {
+                                onlineTrack
+                            }
+                        val resolved =
+                            applyPendingLocalTrackProgress(
+                                merged,
+                                sessionManager,
+                                databaseRepository,
+                            )
+                        if (cached != null) {
+                            syncLocalTrackUserDataIfSynced(
+                                resolved,
+                                sessionManager,
+                                databaseRepository,
+                            )
+                        }
+                        itemStore.put(resolved)
+                        _uiState.update {
+                            it.copy(episode = resolved, isLoading = false, errorRes = null)
+                        }
+                    } else if (cached == null) {
+                        _uiState.update {
                             it.copy(isLoading = false, errorRes = R.string.item_error_not_found)
                         }
                     }
                 }
                 .onFailure { e ->
                     if (e is CancellationException) throw e
+                    if (cached != null) {
+                        Timber.d(
+                            e,
+                            "Background refresh failed for downloaded podcast episode $itemId",
+                        )
+                        return@onFailure
+                    }
                     if (e !is NoActiveSessionException) {
                         Timber.e(e, "Failed to load podcast episode $itemId")
                     }
-                    val cached = loadCachedTrack()
-                    if (cached != null) itemStore.put(cached)
                     _uiState.update {
-                        if (cached != null) {
-                            it.copy(episode = cached, isLoading = false, errorRes = null)
-                        } else {
-                            it.copy(
-                                isLoading = false,
-                                errorRes = R.string.error_load_content_generic,
-                            )
-                        }
+                        it.copy(
+                            isLoading = false,
+                            errorRes = R.string.error_load_content_generic,
+                        )
                     }
                 }
         }

@@ -4,10 +4,12 @@ import com.makd.afinity.data.manager.MediaChangeManager
 import com.makd.afinity.data.manager.Session
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.media.UserDataPatch
+import com.makd.afinity.data.models.user.AfinityUserDataDto
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.testutil.TestMediaFixtures.mockUserItemDataDto
 import com.makd.afinity.testutil.TestMediaFixtures.testEpisode
 import com.makd.afinity.testutil.TestMediaFixtures.testMovie
+import com.makd.afinity.testutil.TestMediaFixtures.testTrack
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -221,5 +223,64 @@ class JellyfinUserDataRepositoryTest {
             coEvery { anyConstructed<UserDataApi>().getItemUserData(id2, h.userId) } throws
                 ApiClientException("err")
             assertEquals(mapOf(id1 to ud1), h.repository.getUserDataBatch(listOf(id1, id2)))
+        }
+
+    @Test
+    fun `markWatched and markUnwatched sync local userData for downloaded podcast tracks and audiobooks`() =
+        runTest {
+            val h = Harness()
+            val trackId = testUuid(34)
+            val audiobookId = testUuid(35)
+
+            coEvery { h.databaseRepository.getEpisode(any(), any()) } returns null
+            coEvery { h.databaseRepository.getMovie(any(), any()) } returns null
+            coEvery { h.databaseRepository.getSeason(any(), any()) } returns null
+            coEvery { h.databaseRepository.getShow(any(), any()) } returns null
+            coEvery {
+                h.databaseRepository.updateSyncedPlaybackState(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
+            } returns 0
+            coEvery {
+                h.databaseRepository.getMusicTrack(trackId, "srv-1", h.userId.toString())
+            } returns testTrack(id = trackId)
+            coEvery { h.databaseRepository.getAudiobookPart(audiobookId, h.userId) } returns
+                mockk(relaxed = true)
+            coEvery { h.databaseRepository.getUserData(h.userId, any()) } returns null
+            coEvery {
+                anyConstructed<UserDataApi>().markPlayedItem(trackId, h.userId, any())
+            } returns Response(mockUserItemDataDto(played = true), 200, emptyMap())
+            coEvery {
+                anyConstructed<UserDataApi>().markUnplayedItem(audiobookId, h.userId)
+            } returns Response(mockUserItemDataDto(played = false), 200, emptyMap())
+
+            assertTrue(h.repository.markWatched(trackId))
+            coVerify {
+                h.databaseRepository.insertUserData(
+                    match<AfinityUserDataDto> {
+                        it.itemId == trackId &&
+                            it.played &&
+                            it.playbackPositionTicks == 0L &&
+                            !it.toBeSynced
+                    },
+                )
+            }
+
+            assertTrue(h.repository.markUnwatched(audiobookId))
+            coVerify {
+                h.databaseRepository.insertUserData(
+                    match<AfinityUserDataDto> {
+                        it.itemId == audiobookId &&
+                            !it.played &&
+                            it.playbackPositionTicks == 0L &&
+                            !it.toBeSynced
+                    },
+                )
+            }
         }
 }

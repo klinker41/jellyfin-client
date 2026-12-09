@@ -15,6 +15,7 @@ import com.makd.afinity.data.models.media.UserDataPatch
 import com.makd.afinity.data.models.music.AfinityAlbum
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.models.player.MusicQuality
+import com.makd.afinity.data.podcasts.mergeLocalPodcastTrackAssets
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
@@ -29,7 +30,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -115,6 +118,9 @@ constructor(
             }
         }
 
+    private var loadJob: Job? = null
+    private var lastAllDownloads: List<DownloadInfo> = emptyList()
+
     init {
         load()
         observeDownloads()
@@ -144,38 +150,128 @@ constructor(
         return _uiState.value.tracks.size
     }
 
+    private fun synthesizeAlbumFromTracks(tracks: List<AfinityTrack>): AfinityAlbum? {
+        val first = tracks.firstOrNull() ?: return null
+        return AfinityAlbum(
+            id = albumId,
+            name = first.album.orEmpty(),
+            artist = first.artist,
+            artistId = first.artistId,
+            artists = first.artists,
+            productionYear = first.productionYear,
+            songCount = tracks.size,
+            runtimeTicks = tracks.sumOf { it.runtimeTicks },
+            images = first.images,
+            genres = emptyList(),
+            overview = null,
+            favorite = false,
+            played = false,
+            playCount = null,
+        )
+    }
+
+    private fun mergeLocalAlbumAssets(
+        online: AfinityAlbum?,
+        cached: AfinityAlbum?,
+    ): AfinityAlbum? {
+        if (online == null) return cached
+        val localCover = cached?.images?.primary?.takeIf { it.scheme == "file" } ?: return online
+        return online.copy(images = online.images.copy(primary = localCover))
+    }
+
+    private fun mergeLocalTracksAssets(
+        online: List<AfinityTrack>,
+        cachedById: Map<UUID, AfinityTrack>,
+    ): List<AfinityTrack> {
+        if (cachedById.isEmpty()) return online
+        return online.map { track ->
+            val cached = cachedById[track.id] ?: return@map track
+            mergeLocalPodcastTrackAssets(track, cached)
+        }
+    }
+
     private fun load(showLoading: Boolean = true) {
-        viewModelScope.launch {
-            if (showLoading) _uiState.update { it.copy(isLoading = true) }
-            try {
-                val albumDeferred = async { musicRepository.getAlbumById(albumId) }
-                val tracksDeferred = async { musicRepository.getAlbumTracks(albumId) }
-                val isPodcastDeferred = async { podcastProgressTracker.isPodcastAlbum(albumId) }
-                val album = albumDeferred.await()
-                val artistDeferred = async {
-                    album?.artistId?.let {
-                        musicRepository.getArtistsByIds(listOf(it)).firstOrNull()
-                    }
-                }
-                val tracks = tracksDeferred.await()
-                val isPodcast = isPodcastDeferred.await()
-                val artistImageUrl = artistDeferred.await()?.images?.primary?.toString()
-                val hasInternet = offlineModeManager.isInternetAvailable()
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            val cachedAlbumDeferred = async {
+                musicRepository.getCachedAlbumById(albumId)
+                    ?: itemStore.getAs<AfinityAlbum>(albumId)
+            }
+            val cachedTracksDeferred = async { musicRepository.getCachedAlbumTracks(albumId) }
+            val cachedIsPodcastDeferred = async {
+                podcastProgressTracker.isPodcastAlbumCached(albumId)
+            }
+            val cachedAlbum = cachedAlbumDeferred.await()
+            val cachedTracks = cachedTracksDeferred.await()
+            val cachedIsPodcast = cachedIsPodcastDeferred.await()
+            val initialAlbum = cachedAlbum ?: synthesizeAlbumFromTracks(cachedTracks)
+            val cachedArtistImage =
+                initialAlbum?.artistId?.let { musicRepository.getCachedArtistImageUrl(it) }
+            val hasLocal = cachedTracks.isNotEmpty()
+
+            if (hasLocal) {
                 _uiState.update {
                     it.copy(
-                        album = album,
-                        tracks = tracks,
-                        artistImageUrl = artistImageUrl,
+                        album = initialAlbum,
+                        tracks = cachedTracks,
+                        artistImageUrl = cachedArtistImage ?: it.artistImageUrl,
                         isLoading = false,
-                        hasInternet = hasInternet,
-                        isPodcast = isPodcast,
+                        error = null,
+                        isPodcast = cachedIsPodcast,
                     )
                 }
                 updateDownloadState(lastAllDownloads)
-                album?.let { loadRelatedSections(it) }
+            } else if (showLoading) {
+                _uiState.update { it.copy(isLoading = true, error = null) }
+            }
+
+            if (offlineModeManager.isCurrentlyOffline()) {
+                _uiState.update { it.copy(isLoading = false, hasInternet = false) }
+                initialAlbum?.let { loadRelatedSections(it) }
+                return@launch
+            }
+
+            try {
+                coroutineScope {
+                    val albumDeferred = async { musicRepository.getAlbumById(albumId) }
+                    val tracksDeferred = async { musicRepository.getAlbumTracks(albumId) }
+                    val isPodcastDeferred = async { podcastProgressTracker.isPodcastAlbum(albumId) }
+                    val album = albumDeferred.await()
+                    val artistDeferred = async {
+                        album?.artistId?.let {
+                            musicRepository.getArtistsByIds(listOf(it)).firstOrNull()
+                        }
+                    }
+                    val tracks = tracksDeferred.await()
+                    val isPodcast = isPodcastDeferred.await()
+                    val artistImageUrl = artistDeferred.await()?.images?.primary?.toString()
+                    val hasInternet = offlineModeManager.isInternetAvailable()
+                    val mergedAlbum = mergeLocalAlbumAssets(album, cachedAlbum)
+                    val mergedTracks =
+                        mergeLocalTracksAssets(tracks, cachedTracks.associateBy { it.id })
+                    val resolvedAlbum = mergedAlbum ?: initialAlbum
+                    val resolvedTracks = mergedTracks.ifEmpty { cachedTracks }
+                    _uiState.update {
+                        it.copy(
+                            album = resolvedAlbum,
+                            tracks = resolvedTracks,
+                            artistImageUrl =
+                                artistImageUrl ?: cachedArtistImage ?: it.artistImageUrl,
+                            isLoading = false,
+                            hasInternet = hasInternet,
+                            isPodcast = isPodcast || cachedIsPodcast,
+                        )
+                    }
+                    updateDownloadState(lastAllDownloads)
+                    resolvedAlbum?.let { loadRelatedSections(it) }
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                if (hasLocal) {
+                    Timber.d(e, "Background refresh failed for downloaded album $albumId")
+                    return@launch
+                }
                 Timber.e(e, "Failed to load album $albumId")
                 _uiState.update { it.copy(isLoading = false, error = e.message) }
             }
@@ -257,8 +353,6 @@ constructor(
                 }
         }
     }
-
-    private var lastAllDownloads: List<DownloadInfo> = emptyList()
 
     private fun observeDownloads() {
         viewModelScope.launch {

@@ -9,6 +9,7 @@ import com.makd.afinity.cast.CastManager
 import com.makd.afinity.cast.CastSessionState
 import com.makd.afinity.data.audiobooks.AudiobookDownloadStore
 import com.makd.afinity.data.audiobooks.JellyfinAudiobookLoader
+import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.common.CollectionType
 import com.makd.afinity.data.models.media.AfinityAudiobook
@@ -22,6 +23,7 @@ import com.makd.afinity.testutil.MainDispatcherRule
 import com.makd.afinity.testutil.TestMediaFixtures.testCollection
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
@@ -119,12 +121,16 @@ class AudiobookshelfLibrarySpeedTest {
             val bookB = testAudiobook(bookBId, parentId = folderId)
 
             val loader: JellyfinAudiobookLoader = mockk {
-                coEvery { loadBook(bookAId) } returns Result.success(bookA)
-                coEvery { loadBook(bookBId) } returns Result.success(bookB)
+                coEvery { loadBook(bookAId, offline = false, preferDownloaded = true) } returns
+                    Result.success(bookA)
+                coEvery { loadBook(bookBId, offline = false, preferDownloaded = true) } returns
+                    Result.success(bookB)
             }
             val downloadStore: AudiobookDownloadStore = mockk {
-                coEvery { localFile(any()) } returns null
+                coEvery { localFiles(any()) } returns emptyMap()
             }
+            val offlineModeManager: OfflineModeManager =
+                mockk(relaxed = true) { coEvery { isCurrentlyOffline() } returns false }
             val mediaRepository: MediaRepository =
                 mockk(relaxed = true) {
                     every { getBaseUrl() } returns "https://jf.example.com"
@@ -153,6 +159,7 @@ class AudiobookshelfLibrarySpeedTest {
                     mediaRepository = mediaRepository,
                     audiobookshelfPlayer = spiedPlayer,
                     libraryPlaybackSpeedStore = h.speedStore,
+                    offlineModeManager = offlineModeManager,
                 )
 
             // Save different speeds for Jellyfin audiobook libraries A and B
@@ -166,5 +173,73 @@ class AudiobookshelfLibrarySpeedTest {
             val preparedB = starter.prepareForResumption(bookBId.toString())!!
             assertEquals(1.6f, preparedB.playbackSpeed, 0.001f)
             assertEquals(1.6f, h.playbackManager.playbackState.value.playbackSpeed, 0.001f)
+        }
+
+    @Test
+    fun `downloaded and offline audiobooks skip getItemLibraryId and use cached library speed`() =
+        runTest {
+            val h = Harness(this)
+            val libA = testUuid(110)
+            val libB = testUuid(111)
+            val folderId = testUuid(112)
+            val bookId = testUuid(120)
+            val audioFile = tempFolder.newFile("book120.m4b")
+            val book = testAudiobook(bookId, parentId = folderId)
+
+            h.speedStore.setSpeed(LibraryPlaybackSpeedStore.jellyfinAudiobookKey(libB), 1.45f)
+            h.speedStore.cacheJellyfinItemLibrary(bookId, libB)
+
+            val loader: JellyfinAudiobookLoader = mockk {
+                coEvery { loadBook(bookId, offline = false, preferDownloaded = true) } returns
+                    Result.success(book)
+                coEvery { loadBook(bookId, offline = true, preferDownloaded = true) } returns
+                    Result.success(book)
+            }
+            val downloadStore: AudiobookDownloadStore = mockk {
+                coEvery { localFiles(listOf(bookId)) } returns mapOf(bookId to audioFile)
+            }
+            val offlineModeManager: OfflineModeManager =
+                mockk(relaxed = true) { coEvery { isCurrentlyOffline() } returns false }
+            val mediaRepository: MediaRepository =
+                mockk(relaxed = true) {
+                    every { getBaseUrl() } returns "https://jf.example.com"
+                    every { libraries } returns
+                        MutableStateFlow(
+                            listOf(
+                                testCollection(
+                                    id = libA,
+                                    name = "Books A",
+                                    type = CollectionType.Books,
+                                ),
+                                testCollection(
+                                    id = libB,
+                                    name = "Books B",
+                                    type = CollectionType.Books,
+                                ),
+                            ),
+                        )
+                }
+            val spiedPlayer = spyk(h.player) { coEvery { connectController() } returns false }
+            val starter =
+                JellyfinAudiobookStarter(
+                    loader = loader,
+                    downloadStore = downloadStore,
+                    mediaRepository = mediaRepository,
+                    audiobookshelfPlayer = spiedPlayer,
+                    libraryPlaybackSpeedStore = h.speedStore,
+                    offlineModeManager = offlineModeManager,
+                )
+
+            val preparedOnline = starter.prepareForResumption(bookId.toString())!!
+            assertEquals(1.45f, preparedOnline.playbackSpeed, 0.001f)
+            coVerify(exactly = 0) { mediaRepository.getItemLibraryId(any(), any()) }
+
+            coEvery { offlineModeManager.isCurrentlyOffline() } returns true
+            val preparedOffline = starter.prepareForResumption(bookId.toString())!!
+            assertEquals(1.45f, preparedOffline.playbackSpeed, 0.001f)
+            coVerify(exactly = 1) {
+                loader.loadBook(bookId, offline = true, preferDownloaded = true)
+            }
+            coVerify(exactly = 0) { mediaRepository.getItemLibraryId(any(), any()) }
         }
 }

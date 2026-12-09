@@ -24,13 +24,21 @@ constructor(
     private val databaseRepository: DatabaseRepository,
 ) {
 
-    suspend fun localFile(partId: UUID): File? =
+    suspend fun localFile(partId: UUID): File? = localFiles(listOf(partId))[partId]
+
+    suspend fun localFiles(partIds: Collection<UUID>): Map<UUID, File> =
         withContext(Dispatchers.IO) {
+            if (partIds.isEmpty()) return@withContext emptyMap()
+            val wanted = partIds.toSet()
             completedDownloads()
-                .firstOrNull { it.itemId == partId }
-                ?.filePath
-                ?.let(::File)
-                ?.takeIf { it.exists() }
+                .asSequence()
+                .filter { it.itemId in wanted }
+                .mapNotNull { dl ->
+                    val file =
+                        dl.filePath?.takeIf { it.isNotBlank() }?.let(::File)?.takeIf { it.exists() }
+                    file?.let { dl.itemId to it }
+                }
+                .toMap()
         }
 
     suspend fun downloadedParts(): List<AfinityAudiobook> =

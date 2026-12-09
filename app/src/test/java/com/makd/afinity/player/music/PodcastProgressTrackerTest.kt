@@ -24,6 +24,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import java.util.UUID
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +34,7 @@ import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemDtoQueryResult
@@ -974,4 +976,425 @@ class PodcastProgressTrackerTest {
         val stored = itemStore.getAs<AfinityTrack>(epId)
         assertEquals(1_200_000_000L, stored?.playbackPositionTicks)
     }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `cold start returns persisted podcast album libraries without blocking and refreshes in background`() =
+        runTest {
+            val userId = testUuid(12)
+            val podcastLibId = testUuid(120)
+            val cachedAlbumId = testUuid(121)
+            val newAlbumId = testUuid(122)
+
+            val sessionManager: SessionManager =
+                mockk(relaxed = true) {
+                    every { currentSession } returns
+                        MutableStateFlow(Session("srv-1", userId, "https://jf.example.com"))
+                }
+            val podcastLib =
+                testCollection(id = podcastLibId, name = "Podcasts", type = CollectionType.Music)
+            val networkGate = CompletableDeferred<Result<BaseItemDtoQueryResult>>()
+            val mediaRepository: MediaRepository =
+                mockk(relaxed = true) {
+                    every { libraries } returns MutableStateFlow(listOf(podcastLib))
+                    coEvery {
+                        getItemsResult(
+                            parentId = podcastLibId,
+                            includeItemTypes = listOf("MUSIC_ALBUM"),
+                            limit = any(),
+                            fields = any(),
+                            recursive = true,
+                            enableImages = false,
+                            enableUserData = false,
+                        )
+                    } coAnswers { networkGate.await() }
+                }
+            val autoDownloadPreferences: AutoDownloadPreferences =
+                mockk(relaxed = true) {
+                    coEvery { getCachedPodcastAlbumLibraries("srv-1", userId) } returns
+                        mapOf(cachedAlbumId to podcastLibId)
+                    coEvery { getCachedPodcastAlbumIds("srv-1", userId) } returns emptySet()
+                }
+            val tracker =
+                PodcastProgressTracker(
+                    sessionManager = sessionManager,
+                    mediaRepository = mediaRepository,
+                    itemStore = ItemStore(),
+                    mediaRefreshBus = MediaRefreshBus(),
+                    databaseRepository = mockk(relaxed = true),
+                    preferencesRepository =
+                        mockk(relaxed = true) { coEvery { getOfflineMode() } returns false },
+                    userDataSyncScheduler = mockk(relaxed = true),
+                    autoDownloadPreferences = autoDownloadPreferences,
+                    playedItemEventBus = PlayedItemEventBus(),
+                    offlineModeManager =
+                        mockk(relaxed = true) { coEvery { isCurrentlyOffline() } returns false },
+                    refreshScope = this,
+                )
+
+            // Returns immediately from persisted DataStore cache while network call is still
+            // suspended
+            assertTrue(tracker.isPodcastAlbum(cachedAlbumId))
+            runCurrent()
+
+            networkGate.complete(
+                Result.success(
+                    BaseItemDtoQueryResult(
+                        items =
+                            listOf(
+                                BaseItemDto(id = cachedAlbumId, type = BaseItemKind.MUSIC_ALBUM),
+                                BaseItemDto(id = newAlbumId, type = BaseItemKind.MUSIC_ALBUM),
+                            ),
+                        startIndex = 0,
+                        totalRecordCount = 2,
+                    ),
+                ),
+            )
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) {
+                autoDownloadPreferences.setCachedPodcastAlbumLibraries(
+                    "srv-1",
+                    userId,
+                    mapOf(cachedAlbumId to podcastLibId, newAlbumId to podcastLibId),
+                )
+            }
+            assertTrue(tracker.isPodcastAlbum(newAlbumId))
+        }
+
+    @Test
+    fun `automatic offline skips network in resolve and syncProgress`() = runTest {
+        val userId = testUuid(13)
+        val podcastLibId = testUuid(130)
+        val albumId = testUuid(131)
+        val epId = testUuid(132)
+
+        val apiClient = FakeApiClient()
+        val sessionManager: SessionManager =
+            mockk(relaxed = true) {
+                every { currentSession } returns
+                    MutableStateFlow(Session("srv-1", userId, "https://jf.example.com"))
+                coEvery { getCurrentApiClient() } returns apiClient
+            }
+        val mediaRepository: MediaRepository =
+            mockk(relaxed = true) { every { libraries } returns MutableStateFlow(emptyList()) }
+        val databaseRepository: DatabaseRepository =
+            mockk(relaxed = true) { coEvery { getUserData(userId, epId) } returns null }
+        val userDataSyncScheduler: UserDataSyncScheduler = mockk(relaxed = true)
+        val autoDownloadPreferences: AutoDownloadPreferences =
+            mockk(relaxed = true) {
+                coEvery { getCachedPodcastAlbumLibraries("srv-1", userId) } returns
+                    mapOf(albumId to podcastLibId)
+                coEvery { getCachedPodcastAlbumIds("srv-1", userId) } returns emptySet()
+            }
+        val tracker =
+            PodcastProgressTracker(
+                sessionManager = sessionManager,
+                mediaRepository = mediaRepository,
+                itemStore = ItemStore(),
+                mediaRefreshBus = MediaRefreshBus(),
+                databaseRepository = databaseRepository,
+                preferencesRepository =
+                    mockk(relaxed = true) { coEvery { getOfflineMode() } returns false },
+                userDataSyncScheduler = userDataSyncScheduler,
+                autoDownloadPreferences = autoDownloadPreferences,
+                playedItemEventBus = PlayedItemEventBus(),
+                offlineModeManager =
+                    mockk(relaxed = true) { coEvery { isCurrentlyOffline() } returns true },
+            )
+
+        val episode =
+            testTrack(id = epId, played = false)
+                .copy(albumId = albumId, runtimeTicks = 18_000_000_000L)
+        assertEquals(PodcastTrackInfo.Podcast(podcastLibId), tracker.resolvePodcastTrack(episode))
+        tracker.syncProgress(episode, positionMs = 120_000L, isEnded = false)
+
+        assertTrue(apiClient.requests.isEmpty())
+        coVerify(exactly = 0) {
+            mediaRepository.getItemsResult(
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+            )
+        }
+        coVerify(exactly = 1) {
+            databaseRepository.insertUserData(match { it.itemId == epId && it.toBeSynced })
+        }
+        coVerify(exactly = 1) { userDataSyncScheduler.triggerSync() }
+    }
+
+    @Test
+    fun `resolvePodcastTrack with allowNetwork false and isPodcastAlbumCached never hit network`() =
+        runTest {
+            val userId = testUuid(14)
+            val podcastLibId = testUuid(140)
+            val cachedAlbumId = testUuid(141)
+            val legacyAlbumId = testUuid(142)
+            val unknownAlbumId = testUuid(143)
+
+            val sessionManager: SessionManager =
+                mockk(relaxed = true) {
+                    every { currentSession } returns
+                        MutableStateFlow(Session("srv-1", userId, "https://jf.example.com"))
+                }
+            val podcastLib =
+                testCollection(id = podcastLibId, name = "Podcasts", type = CollectionType.Music)
+            val mediaRepository: MediaRepository =
+                mockk(relaxed = true) {
+                    every { libraries } returns MutableStateFlow(listOf(podcastLib))
+                }
+            val autoDownloadPreferences: AutoDownloadPreferences =
+                mockk(relaxed = true) {
+                    coEvery { getCachedPodcastAlbumLibraries("srv-1", userId) } returns
+                        mapOf(cachedAlbumId to podcastLibId)
+                    coEvery { getCachedPodcastAlbumIds("srv-1", userId) } returns
+                        setOf(legacyAlbumId)
+                }
+            val tracker =
+                PodcastProgressTracker(
+                    sessionManager = sessionManager,
+                    mediaRepository = mediaRepository,
+                    itemStore = ItemStore(),
+                    mediaRefreshBus = MediaRefreshBus(),
+                    databaseRepository = mockk(relaxed = true),
+                    preferencesRepository =
+                        mockk(relaxed = true) { coEvery { getOfflineMode() } returns false },
+                    userDataSyncScheduler = mockk(relaxed = true),
+                    autoDownloadPreferences = autoDownloadPreferences,
+                    playedItemEventBus = PlayedItemEventBus(),
+                    offlineModeManager =
+                        mockk(relaxed = true) { coEvery { isCurrentlyOffline() } returns false },
+                )
+
+            assertTrue(tracker.isPodcastAlbumCached(cachedAlbumId))
+            assertTrue(tracker.isPodcastAlbumCached(legacyAlbumId))
+            assertFalse(tracker.isPodcastAlbumCached(unknownAlbumId))
+
+            val unknownTrack = testTrack(id = testUuid(144)).copy(albumId = unknownAlbumId)
+            assertEquals(
+                PodcastTrackInfo.NotPodcast,
+                tracker.resolvePodcastTrack(unknownTrack, allowNetwork = false),
+            )
+            coVerify(exactly = 0) {
+                mediaRepository.getItemsResult(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
+            }
+        }
+
+    @Test
+    fun `isPodcastAlbum discovers brand new uncached album online even when cache is non-empty`() =
+        runTest {
+            val userId = testUuid(15)
+            val podcastLibId = testUuid(150)
+            val cachedAlbumId = testUuid(151)
+            val brandNewAlbumId = testUuid(152)
+
+            val sessionManager: SessionManager =
+                mockk(relaxed = true) {
+                    every { currentSession } returns
+                        MutableStateFlow(Session("srv-1", userId, "https://jf.example.com"))
+                }
+            val podcastLib =
+                testCollection(id = podcastLibId, name = "Podcasts", type = CollectionType.Music)
+            val mediaRepository: MediaRepository =
+                mockk(relaxed = true) {
+                    every { libraries } returns MutableStateFlow(listOf(podcastLib))
+                    coEvery {
+                        getItemsResult(
+                            parentId = podcastLibId,
+                            includeItemTypes = listOf("MUSIC_ALBUM"),
+                            limit = any(),
+                            fields = any(),
+                            recursive = true,
+                            enableImages = false,
+                            enableUserData = false,
+                        )
+                    } returns
+                        Result.success(
+                            BaseItemDtoQueryResult(
+                                items =
+                                    listOf(
+                                        BaseItemDto(
+                                            id = cachedAlbumId,
+                                            type = BaseItemKind.MUSIC_ALBUM,
+                                        ),
+                                        BaseItemDto(
+                                            id = brandNewAlbumId,
+                                            type = BaseItemKind.MUSIC_ALBUM,
+                                        ),
+                                    ),
+                                startIndex = 0,
+                                totalRecordCount = 2,
+                            ),
+                        )
+                }
+            val autoDownloadPreferences: AutoDownloadPreferences =
+                mockk(relaxed = true) {
+                    coEvery { getCachedPodcastAlbumLibraries("srv-1", userId) } returns
+                        mapOf(cachedAlbumId to podcastLibId)
+                    coEvery { getCachedPodcastAlbumIds("srv-1", userId) } returns emptySet()
+                }
+            val tracker =
+                PodcastProgressTracker(
+                    sessionManager = sessionManager,
+                    mediaRepository = mediaRepository,
+                    itemStore = ItemStore(),
+                    mediaRefreshBus = MediaRefreshBus(),
+                    databaseRepository = mockk(relaxed = true),
+                    preferencesRepository =
+                        mockk(relaxed = true) { coEvery { getOfflineMode() } returns false },
+                    userDataSyncScheduler = mockk(relaxed = true),
+                    autoDownloadPreferences = autoDownloadPreferences,
+                    playedItemEventBus = PlayedItemEventBus(),
+                    offlineModeManager =
+                        mockk(relaxed = true) { coEvery { isCurrentlyOffline() } returns false },
+                )
+
+            assertTrue(tracker.isPodcastAlbum(brandNewAlbumId))
+            coVerify(exactly = 1) {
+                mediaRepository.getItemsResult(
+                    parentId = podcastLibId,
+                    includeItemTypes = listOf("MUSIC_ALBUM"),
+                    limit = any(),
+                    fields = any(),
+                    recursive = true,
+                    enableImages = false,
+                    enableUserData = false,
+                )
+            }
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `session switch cancels stale background refresh and prevents writing old session cache`() =
+        runTest {
+            val user1 = testUuid(16)
+            val user2 = testUuid(17)
+            val lib1 = testUuid(160)
+            val lib2 = testUuid(170)
+            val album1 = testUuid(161)
+            val album2 = testUuid(171)
+
+            val sessionFlow = MutableStateFlow(Session("srv-1", user1, "https://jf.example.com"))
+            val sessionManager: SessionManager =
+                mockk(relaxed = true) { every { currentSession } returns sessionFlow }
+            val user1Gate = CompletableDeferred<Result<BaseItemDtoQueryResult>>()
+            val libsFlow =
+                MutableStateFlow(
+                    listOf(
+                        testCollection(id = lib1, name = "Podcasts", type = CollectionType.Music),
+                    ),
+                )
+            val mediaRepository: MediaRepository =
+                mockk(relaxed = true) {
+                    every { libraries } returns libsFlow
+                    coEvery {
+                        getItemsResult(
+                            parentId = lib1,
+                            includeItemTypes = listOf("MUSIC_ALBUM"),
+                            limit = any(),
+                            fields = any(),
+                            recursive = true,
+                            enableImages = false,
+                            enableUserData = false,
+                        )
+                    } coAnswers { user1Gate.await() }
+                    coEvery {
+                        getItemsResult(
+                            parentId = lib2,
+                            includeItemTypes = listOf("MUSIC_ALBUM"),
+                            limit = any(),
+                            fields = any(),
+                            recursive = true,
+                            enableImages = false,
+                            enableUserData = false,
+                        )
+                    } returns
+                        Result.success(
+                            BaseItemDtoQueryResult(
+                                items =
+                                    listOf(
+                                        BaseItemDto(id = album2, type = BaseItemKind.MUSIC_ALBUM),
+                                    ),
+                                startIndex = 0,
+                                totalRecordCount = 1,
+                            ),
+                        )
+                }
+            val autoDownloadPreferences: AutoDownloadPreferences =
+                mockk(relaxed = true) {
+                    coEvery { getCachedPodcastAlbumLibraries("srv-1", user1) } returns
+                        mapOf(album1 to lib1)
+                    coEvery { getCachedPodcastAlbumLibraries("srv-1", user2) } returns
+                        mapOf(album2 to lib2)
+                    coEvery { getCachedPodcastAlbumIds(any(), any()) } returns emptySet()
+                }
+            val tracker =
+                PodcastProgressTracker(
+                    sessionManager = sessionManager,
+                    mediaRepository = mediaRepository,
+                    itemStore = ItemStore(),
+                    mediaRefreshBus = MediaRefreshBus(),
+                    databaseRepository = mockk(relaxed = true),
+                    preferencesRepository =
+                        mockk(relaxed = true) { coEvery { getOfflineMode() } returns false },
+                    userDataSyncScheduler = mockk(relaxed = true),
+                    autoDownloadPreferences = autoDownloadPreferences,
+                    playedItemEventBus = PlayedItemEventBus(),
+                    offlineModeManager =
+                        mockk(relaxed = true) { coEvery { isCurrentlyOffline() } returns false },
+                    refreshScope = this,
+                )
+
+            assertTrue(tracker.isPodcastAlbum(album1))
+            runCurrent()
+
+            // Switch active session while user1's background refresh is in flight
+            libsFlow.value =
+                listOf(testCollection(id = lib2, name = "Podcasts 2", type = CollectionType.Music))
+            sessionFlow.value = Session("srv-1", user2, "https://jf.example.com")
+            assertTrue(tracker.isPodcastAlbum(album2))
+            user1Gate.complete(
+                Result.success(
+                    BaseItemDtoQueryResult(
+                        items = listOf(BaseItemDto(id = album1, type = BaseItemKind.MUSIC_ALBUM)),
+                        startIndex = 0,
+                        totalRecordCount = 1,
+                    ),
+                ),
+            )
+            advanceUntilIdle()
+
+            coVerify(exactly = 0) {
+                autoDownloadPreferences.setCachedPodcastAlbumLibraries("srv-1", user1, any())
+            }
+            coVerify(exactly = 1) {
+                autoDownloadPreferences.setCachedPodcastAlbumLibraries(
+                    "srv-1",
+                    user2,
+                    mapOf(album2 to lib2),
+                )
+            }
+        }
 }
