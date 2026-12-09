@@ -10,9 +10,6 @@ import com.makd.afinity.data.manager.LibraryContentChangeEvent
 import com.makd.afinity.data.manager.MediaChangeManager
 import com.makd.afinity.data.models.common.CollectionType
 import com.makd.afinity.data.models.common.SortBy
-import com.makd.afinity.data.models.media.AfinityImages
-import com.makd.afinity.data.models.media.AfinitySource
-import com.makd.afinity.data.models.media.AfinityVideo
 import com.makd.afinity.data.models.media.LibraryFilterOptions
 import com.makd.afinity.data.models.media.LibraryFilters
 import com.makd.afinity.data.models.user.AfinityUserDataDto
@@ -25,7 +22,6 @@ import com.makd.afinity.data.store.ItemStore
 import com.makd.afinity.testutil.MainDispatcherRule
 import com.makd.afinity.testutil.TestMediaFixtures.testCollection
 import com.makd.afinity.testutil.TestMediaFixtures.testEpisode
-import com.makd.afinity.testutil.TestMediaFixtures.testSource
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
 import com.makd.afinity.ui.item.delegates.ItemUserDataDelegate
 import io.mockk.coEvery
@@ -217,59 +213,5 @@ class LibraryContentViewModelTest {
         assertEquals(testEpisode().id, harness.viewModel.selectedEpisode.value?.id)
         harness.viewModel.clearSelectedEpisode()
         assertNull(harness.viewModel.selectedEpisode.value)
-    }
-
-    @Test
-    fun `resolveVideoPlayback uses detailed item first source`() = runTest {
-        val libId = testUuid(13)
-        val harness = Harness(savedArgs = mapOf("libraryId" to libId.toString()))
-        val videoId = testUuid(99)
-        fun makeVideo(sources: List<AfinitySource>, pos: Long) =
-            AfinityVideo(
-                id = videoId,
-                name = "Clip",
-                originalTitle = null,
-                overview = "",
-                played = false,
-                favorite = false,
-                liked = false,
-                canPlay = true,
-                canDownload = true,
-                sources = sources,
-                runtimeTicks = 1000L,
-                playbackPositionTicks = pos,
-                unplayedItemCount = null,
-                images = AfinityImages(),
-                chapters = emptyList(),
-                providerIds = null,
-                externalUrls = null,
-                premiereDate = null,
-                people = emptyList(),
-                genres = emptyList(),
-                communityRating = null,
-                officialRating = null,
-                criticRating = null,
-                status = "Released",
-                productionYear = 2024,
-                endDate = null,
-                trailer = null,
-                tagline = null,
-                trickplayInfo = null,
-                extraType = null,
-            )
-        val baseVideo = makeVideo(emptyList(), 50_000L)
-        val detailedVideo = makeVideo(listOf(testSource(id = "src-detailed")), 120_000L)
-        coEvery { harness.mediaRepository.getItemById(videoId) } returns detailedVideo
-
-        var resolvedId: String? = null
-        var resolvedPos = -1L
-        harness.viewModel.resolveVideoPlayback(baseVideo) { id, posMs ->
-            resolvedId = id
-            resolvedPos = posMs
-        }
-        advanceUntilIdle()
-
-        assertEquals("src-detailed", resolvedId)
-        assertEquals(12L, resolvedPos)
     }
 }

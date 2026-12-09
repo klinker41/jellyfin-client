@@ -39,6 +39,7 @@ import com.makd.afinity.testutil.TestMediaFixtures.testSeason
 import com.makd.afinity.testutil.TestMediaFixtures.testShow
 import com.makd.afinity.testutil.TestMediaFixtures.testSource
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
+import com.makd.afinity.testutil.TestMediaFixtures.testVideo
 import com.makd.afinity.ui.item.components.shared.MediaSourceOption
 import com.makd.afinity.ui.item.delegates.ItemDownloadDelegate
 import com.makd.afinity.ui.item.delegates.ItemUserDataDelegate
@@ -501,5 +502,48 @@ class ItemDetailViewModelTest {
             viewModel.deleteItem(movieId) { deniedOutcome = it }
             advanceUntilIdle()
             assertEquals(DeleteOutcome.NOT_ALLOWED, deniedOutcome)
+        }
+
+    @Test
+    fun `offline video loads directly from video table and onDownloadClick starts download`() =
+        runTest {
+            val videoId = testUuid(80)
+            val video =
+                testVideo(
+                    id = videoId,
+                    name = "Home Clip",
+                    sources = listOf(testSource(id = "src-video-1")),
+                )
+            val harness = Harness(itemId = videoId, itemType = "Video", offline = true)
+            coEvery { harness.databaseRepository.getVideo(videoId, harness.userId) } returns video
+            coEvery {
+                harness.downloadRepository.startDownload(
+                    videoId,
+                    "src-video-1",
+                    any(),
+                    any(),
+                    any(),
+                )
+            } returns Result.success(testUuid(81))
+
+            val viewModel = harness.createViewModel()
+            advanceUntilIdle()
+
+            assertEquals(video, viewModel.uiState.value.item)
+            coVerify(exactly = 1) { harness.databaseRepository.getVideo(videoId, harness.userId) }
+            coVerify(exactly = 0) { harness.databaseRepository.getMovie(videoId, any()) }
+
+            viewModel.onDownloadClick()
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) {
+                harness.downloadRepository.startDownload(
+                    videoId,
+                    "src-video-1",
+                    any(),
+                    any(),
+                    any(),
+                )
+            }
         }
 }

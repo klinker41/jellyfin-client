@@ -13,6 +13,7 @@ import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinitySource
 import com.makd.afinity.data.models.media.AfinitySourceType
+import com.makd.afinity.data.models.media.AfinityVideo
 import com.makd.afinity.data.models.music.AfinityAlbum
 import com.makd.afinity.data.models.music.AfinityArtist
 import com.makd.afinity.data.models.music.AfinityTrack
@@ -141,6 +142,48 @@ object TestMediaFixtures {
             trickplayInfo = null,
             providerIds = null,
             externalUrls = externalUrls,
+        )
+
+    fun testVideo(
+        id: UUID = testUuid(400),
+        name: String = "Video ${id.leastSignificantBits}",
+        sources: List<AfinitySource> = emptyList(),
+        played: Boolean = false,
+        favorite: Boolean = false,
+        runtimeTicks: Long = 1_200_000_000L,
+        playbackPositionTicks: Long = 0L,
+    ): AfinityVideo =
+        AfinityVideo(
+            id = id,
+            name = name,
+            originalTitle = null,
+            overview = "",
+            played = played,
+            favorite = favorite,
+            liked = false,
+            canPlay = true,
+            canDownload = true,
+            sources = sources,
+            runtimeTicks = runtimeTicks,
+            playbackPositionTicks = playbackPositionTicks,
+            unplayedItemCount = null,
+            images = AfinityImages(),
+            chapters = emptyList(),
+            providerIds = null,
+            externalUrls = null,
+            premiereDate = null,
+            people = emptyList(),
+            genres = emptyList(),
+            communityRating = null,
+            officialRating = null,
+            criticRating = null,
+            status = "Ended",
+            productionYear = 2024,
+            endDate = null,
+            trailer = null,
+            tagline = null,
+            trickplayInfo = null,
+            extraType = null,
         )
 
     fun testShow(

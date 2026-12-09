@@ -67,10 +67,12 @@ import com.makd.afinity.data.models.media.AfinityBook
 import com.makd.afinity.data.models.media.AfinityBoxSet
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
+import com.makd.afinity.data.models.media.AfinityMusicVideo
 import com.makd.afinity.data.models.media.AfinityPhoto
 import com.makd.afinity.data.models.media.AfinityPhotoAlbum
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
+import com.makd.afinity.data.models.media.AfinityVideo
 import com.makd.afinity.data.models.media.AfinityVideoPlaylist
 import com.makd.afinity.data.models.media.BookFormat
 import com.makd.afinity.data.websocket.WebSocketState
@@ -1952,6 +1954,8 @@ private fun NavController.navigateToItem(item: AfinityItem) {
                     is AfinitySeason -> "Season"
                     is AfinityMovie -> "Movie"
                     is AfinityBoxSet -> "BoxSet"
+                    is AfinityVideo -> "Video"
+                    is AfinityMusicVideo -> "MusicVideo"
                     else -> null
                 },
             seriesId = (item as? AfinitySeason)?.seriesId?.toString(),

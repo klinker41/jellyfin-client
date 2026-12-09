@@ -29,7 +29,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -40,12 +39,8 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.makd.afinity.R
 import com.makd.afinity.data.models.common.CollectionType
 import com.makd.afinity.data.models.common.SortBy
-import com.makd.afinity.data.models.media.AfinityEpisode
-import com.makd.afinity.data.models.media.AfinityFolder
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityPhoto
-import com.makd.afinity.data.models.media.AfinityPhotoAlbum
-import com.makd.afinity.data.models.media.AfinityVideo
 import com.makd.afinity.data.models.media.BookLibraryComposition
 import com.makd.afinity.data.models.media.LibraryFilters
 import com.makd.afinity.data.models.media.LibraryFormatFilter
@@ -72,7 +67,6 @@ import com.makd.afinity.ui.components.bottomClearance
 import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
 import com.makd.afinity.ui.components.rememberGridCellWidth
 import com.makd.afinity.ui.components.rememberMediaGridState
-import com.makd.afinity.ui.player.PlayerLauncher
 import com.makd.afinity.ui.theme.CardDimensions
 
 @Composable
@@ -128,29 +122,15 @@ fun LibraryContentScreen(
     val canDownloadOnNetwork by viewModel.canDownloadOnNetwork.collectAsStateWithLifecycle()
     val bottomClearance = bottomClearance()
     val toolbarScroll = rememberFilterSortToolbarScrollBehavior()
-    val context = LocalContext.current
-    val playVideo: (AfinityVideo) -> Unit =
-        remember(viewModel, context) {
-            { video ->
-                viewModel.resolveVideoPlayback(video) { mediaSourceId, startPositionMs ->
-                    PlayerLauncher.launch(
-                        context = context,
-                        itemId = video.id,
-                        mediaSourceId = mediaSourceId,
-                        startPositionMs = startPositionMs,
-                    )
-                }
-            }
-        }
     val onGridItemClick: (AfinityItem) -> Unit =
-        remember(viewModel, onItemClick, onFolderClick, playVideo) {
+        remember(viewModel, onItemClick, onFolderClick) {
             { item ->
-                when (item) {
-                    is AfinityEpisode -> viewModel.selectEpisode(item)
-                    is AfinityVideo -> playVideo(item)
-                    is AfinityFolder -> onFolderClick(item, false)
-                    else -> onItemClick(item)
-                }
+                dispatchLibraryGridClick(
+                    item = item,
+                    onEpisodeClick = viewModel::selectEpisode,
+                    onFolderClick = onFolderClick,
+                    onItemClick = onItemClick,
+                )
             }
         }
 
@@ -287,18 +267,18 @@ fun LibraryContentScreen(
                                     bottom = FAB_CONTENT_BOTTOM_PADDING + bottomClearance,
                                 ),
                             onItemClick = { item ->
-                                when (item) {
-                                    is AfinityPhoto ->
+                                dispatchGalleryItemClick(
+                                    item = item,
+                                    onPhotoClick = { photo ->
                                         onPhotoClick(
-                                            item,
+                                            photo,
                                             uiState.currentSortBy,
                                             uiState.currentSortDescending,
                                         )
-                                    is AfinityVideo -> playVideo(item)
-                                    is AfinityPhotoAlbum,
-                                    is AfinityFolder -> onFolderClick(item, true)
-                                    else -> onItemClick(item)
-                                }
+                                    },
+                                    onFolderClick = onFolderClick,
+                                    onItemClick = onItemClick,
+                                )
                             },
                         )
                     }

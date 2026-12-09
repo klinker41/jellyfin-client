@@ -20,7 +20,6 @@ import com.makd.afinity.data.models.common.SortBy
 import com.makd.afinity.data.models.download.DownloadInfo
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
-import com.makd.afinity.data.models.media.AfinityVideo
 import com.makd.afinity.data.models.media.BookLibraryComposition
 import com.makd.afinity.data.models.media.LibraryFilterOptions
 import com.makd.afinity.data.models.media.LibraryFilters
@@ -520,26 +519,6 @@ constructor(
                     selectedLetter = letter,
                 )
             if (letter != null) scrollToLetterInternal(letter) else loadItems()
-        }
-    }
-
-    fun resolveVideoPlayback(video: AfinityVideo, onResolved: (String, Long) -> Unit) {
-        viewModelScope.launch {
-            val detailed =
-                try {
-                    mediaRepository.getItemById(video.id)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Timber.e(e, "Failed to load video ${video.id}")
-                    null
-                } ?: video
-            val mediaSourceId = detailed.sources.firstOrNull()?.id
-            if (mediaSourceId == null) {
-                Timber.w("Video has no playable source: ${video.name}")
-                return@launch
-            }
-            onResolved(mediaSourceId, detailed.playbackPositionTicks / 10000)
         }
     }
 
