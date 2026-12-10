@@ -49,6 +49,18 @@ interface MusicTrackDao {
     )
     suspend fun updateLocalImagePath(id: String, serverId: String, userId: String, path: String)
 
+    @Query(
+        "UPDATE music_tracks SET albumName = :albumName " +
+            "WHERE albumId = :albumId AND serverId = :serverId AND userId = :userId " +
+            "AND (albumName IS NULL OR albumName = '')",
+    )
+    suspend fun backfillAlbumName(
+        albumId: String,
+        serverId: String,
+        userId: String,
+        albumName: String,
+    )
+
     @Query("DELETE FROM music_tracks WHERE id = :id AND serverId = :serverId AND userId = :userId")
     suspend fun delete(id: String, serverId: String, userId: String)
 

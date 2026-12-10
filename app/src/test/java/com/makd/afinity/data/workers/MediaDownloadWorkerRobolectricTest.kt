@@ -13,6 +13,8 @@ import com.makd.afinity.data.manager.DownloadNotificationManager
 import com.makd.afinity.data.manager.DownloadSemaphoreManager
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.download.DownloadStatus
+import com.makd.afinity.data.models.music.AfinityAlbum
+import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.download.DownloadTranscodePlanner
@@ -25,6 +27,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.slot
 import java.io.File
 import java.util.UUID
 import kotlin.time.Duration.Companion.seconds
@@ -309,6 +312,119 @@ class MediaDownloadWorkerRobolectricTest {
             coVerify {
                 h.databaseRepository.insertDownload(
                     match { it.id == downloadId && it.status == DownloadStatus.FAILED },
+                )
+            }
+        }
+
+    @Test
+    fun `Audio download resolves missing album name from parent MusicAlbum and preserves it in music_tracks`() =
+        runTest(timeout = 30.seconds) {
+            val h = Harness()
+            val downloadId = testUuid(50)
+            val itemId = testUuid(51)
+            val albumId = testUuid(52)
+            val sourceId = testUuid(53).toString().replace("-", "")
+            val itemDir = tempFolder.newFolder("audio-$itemId")
+            val record =
+                downloadRecord(downloadId, itemId, sourceId, h.serverId, h.userId)
+                    .copy(itemName = "Podcast Ep", itemType = "Audio", sourceName = "ep.mp3")
+
+            coEvery { h.databaseRepository.getDownload(downloadId) } returns record
+            coEvery { h.downloadRepository.getItemDownloadDirectory(any<DownloadDto>()) } returns
+                itemDir
+            coEvery {
+                h.databaseRepository.getMusicAlbum(albumId, h.serverId, h.userId.toString())
+            } returns null
+
+            h.apiClient.onGet("/Items") { req ->
+                val ids = req.queryParameters["ids"]?.toString().orEmpty()
+                if (ids.contains(itemId.toString())) {
+                    FakeApiClient.rawJsonResponse(
+                        """{
+                            "Items":[{
+                                "Id":"$itemId",
+                                "Name":"Podcast Ep",
+                                "Type":"Audio",
+                                "AlbumId":"$albumId",
+                                "RunTimeTicks":36000000000,
+                                "MediaSources":[${
+                                    FakeApiClient.mediaSourceJson(
+                                        id = sourceId,
+                                        name = "ep.mp3",
+                                        container = "mp3",
+                                        size = 1024,
+                                        supportsDirectStream = true,
+                                    )
+                                }],
+                                "UserData":{"Key":"$itemId","ItemId":"$itemId","PlaybackPositionTicks":0,"PlayCount":0,"IsFavorite":false,"Played":false}
+                            }],
+                            "TotalRecordCount":1,
+                            "StartIndex":0
+                        }""",
+                    )
+                } else {
+                    FakeApiClient.rawJsonResponse("{}", status = 404)
+                }
+            }
+            h.apiClient.onGet("/Items/{itemId}") { req ->
+                if (req.pathParameters["itemId"] == albumId) {
+                    FakeApiClient.rawJsonResponse(
+                        """{
+                            "Id":"$albumId",
+                            "Name":"To the Cracks of Doom",
+                            "Type":"MusicAlbum",
+                            "IsFolder":true
+                        }""",
+                    )
+                } else {
+                    FakeApiClient.rawJsonResponse("{}", status = 404)
+                }
+            }
+            h.httpHandler = { req ->
+                FakeApiClient.okHttpResponse(
+                    req,
+                    code = 200,
+                    body = "audio-bytes".toByteArray(),
+                    contentType = "audio/mpeg",
+                )
+            }
+
+            val insertedAlbum = slot<AfinityAlbum>()
+            val insertedTrack = slot<AfinityTrack>()
+            coEvery {
+                h.databaseRepository.insertMusicAlbum(
+                    capture(insertedAlbum),
+                    h.serverId,
+                    h.userId.toString(),
+                )
+            } returns Unit
+            coEvery {
+                h.databaseRepository.insertMusicTrack(
+                    capture(insertedTrack),
+                    h.serverId,
+                    h.userId.toString(),
+                )
+            } returns Unit
+
+            val input =
+                workDataOf(
+                    MediaDownloadWorker.KEY_DOWNLOAD_ID to downloadId.toString(),
+                    MediaDownloadWorker.KEY_ITEM_ID to itemId.toString(),
+                    MediaDownloadWorker.KEY_SOURCE_ID to sourceId,
+                    MediaDownloadWorker.KEY_ITEM_NAME to "Podcast Ep",
+                    MediaDownloadWorker.KEY_ITEM_TYPE to "Audio",
+                )
+
+            val result = h.buildWorker(input).doWork()
+            assertTrue(result is ListenableWorker.Result.Success)
+            assertEquals("To the Cracks of Doom", insertedAlbum.captured.name)
+            assertEquals("To the Cracks of Doom", insertedTrack.captured.album)
+            coVerify {
+                h.databaseRepository.updateMusicTrackLocalFilePath(
+                    itemId,
+                    h.serverId,
+                    h.userId.toString(),
+                    any(),
                 )
             }
         }

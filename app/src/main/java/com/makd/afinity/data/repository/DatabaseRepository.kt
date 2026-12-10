@@ -377,6 +377,13 @@ interface DatabaseRepository {
         path: String,
     )
 
+    suspend fun backfillMusicTrackAlbumName(
+        albumId: UUID,
+        serverId: String,
+        userId: String,
+        albumName: String,
+    )
+
     suspend fun updateMusicAlbumLocalImagePath(
         id: UUID,
         serverId: String,

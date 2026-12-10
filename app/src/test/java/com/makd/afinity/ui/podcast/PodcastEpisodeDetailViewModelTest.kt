@@ -23,6 +23,7 @@ import com.makd.afinity.data.repository.music.MusicRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.store.ItemStore
 import com.makd.afinity.testutil.MainDispatcherRule
+import com.makd.afinity.testutil.TestMediaFixtures.testAlbum
 import com.makd.afinity.testutil.TestMediaFixtures.testTrack
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
 import io.mockk.coEvery
@@ -81,6 +82,7 @@ class PodcastEpisodeDetailViewModelTest {
         val databaseRepository: DatabaseRepository =
             mockk(relaxed = true) {
                 coEvery { getMusicTrack(any(), any(), any()) } returns null
+                coEvery { getMusicAlbum(any(), any(), any()) } returns null
                 coEvery { getDownloadByItemId(any()) } returns null
                 coEvery { getUserData(any(), any()) } returns null
             }
@@ -661,5 +663,55 @@ class PodcastEpisodeDetailViewModelTest {
             assertFalse(vm.uiState.value.isLoading)
             assertNull(vm.uiState.value.errorRes)
             assertEquals(1_500_000_000L, vm.uiState.value.episode?.playbackPositionTicks)
+        }
+
+    @Test
+    fun `downloaded episode fills blank album from music_albums and preserves it when online refresh omits Album`() =
+        runTest {
+            val epId = testUuid(260)
+            val albumId = testUuid(261)
+            val h = Harness(itemId = epId)
+            val cachedTrack =
+                testTrack(id = epId)
+                    .copy(
+                        name = "Downloaded Pod",
+                        albumId = albumId,
+                        album = null,
+                        artist = null,
+                        artists = emptyList(),
+                        localFilePath = "/tmp/ep.mp3",
+                    )
+            coEvery {
+                h.databaseRepository.getMusicTrack(epId, h.serverId, h.userId.toString())
+            } returns cachedTrack
+            coEvery {
+                h.databaseRepository.getMusicAlbum(albumId, h.serverId, h.userId.toString())
+            } returns testAlbum(id = albumId, name = "The Running Public")
+
+            val onlineDeferred = CompletableDeferred<Result<BaseItemDto?>>()
+            coEvery { h.mediaRepository.getItemResult(epId, any()) } coAnswers
+                {
+                    onlineDeferred.await()
+                }
+
+            val vm = h.createViewModel()
+            testScheduler.runCurrent()
+
+            assertEquals("The Running Public", vm.uiState.value.episode?.album)
+
+            val dtoWithoutAlbum =
+                BaseItemDto(
+                    id = epId,
+                    type = BaseItemKind.AUDIO,
+                    name = "Downloaded Pod",
+                    albumId = albumId,
+                    album = null,
+                    overview = "Updated notes",
+                )
+            onlineDeferred.complete(Result.success(dtoWithoutAlbum))
+            advanceUntilIdle()
+
+            assertEquals("The Running Public", vm.uiState.value.episode?.album)
+            assertEquals("Updated notes", vm.uiState.value.episode?.overview)
         }
 }

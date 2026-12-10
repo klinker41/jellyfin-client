@@ -87,6 +87,20 @@ class AudiobookshelfPlaybackManager @Inject constructor() {
         _playbackState.update { it.copy(playbackSpeed = speed) }
     }
 
+    fun updateDisplayAuthor(sessionId: String, author: String): Boolean {
+        var updated = false
+        _playbackState.update { current ->
+            if (current.sessionId == sessionId) {
+                updated = true
+                current.copy(displayAuthor = author)
+            } else {
+                updated = false
+                current
+            }
+        }
+        return updated
+    }
+
     fun setSleepTimer(endTimeMillis: Long?) {
         _playbackState.update {
             it.copy(

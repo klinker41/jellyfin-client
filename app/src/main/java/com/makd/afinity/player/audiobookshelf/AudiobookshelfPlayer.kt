@@ -31,6 +31,7 @@ import com.makd.afinity.player.audiobook.JellyfinAudiobookReporter
 import com.makd.afinity.player.music.MusicPlaybackManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.resume
@@ -105,6 +106,7 @@ constructor(
     private var fadeBaseVolume: Float? = null
     private var lastPause: PauseMark? = null
     private var rewoundPause: PauseMark? = null
+    private val pendingAuthorUpdate = AtomicReference<Pair<String, String>?>(null)
     private val shakeDetector = ShakeDetector(context) { onShake() }
     private val shakeWakeLock =
         context
@@ -173,6 +175,8 @@ constructor(
         }
     }
 
+    @VisibleForTesting internal fun activeController(): MediaController? = mediaController
+
     @UnstableApi
     fun loadJellyfinSession(session: JellyfinAudiobookSession, startPosition: Double) {
         scope.launch {
@@ -212,28 +216,55 @@ constructor(
         session: JellyfinAudiobookSession,
         startPosition: Double,
     ): PreparedSession {
-        val speedKey =
-            if (session.isPodcast) {
-                LibraryPlaybackSpeedStore.jellyfinPodcastKey(session.libraryId)
+        val pendingAuthor =
+            pendingAuthorUpdate
+                .getAndUpdate { pending ->
+                    if (pending?.first == session.sessionId) null else pending
+                }
+                ?.takeIf { it.first == session.sessionId }
+                ?.second
+        val resolvedSession =
+            if (session.author.isNullOrBlank() && !pendingAuthor.isNullOrBlank()) {
+                session.copy(author = pendingAuthor)
             } else {
-                LibraryPlaybackSpeedStore.jellyfinAudiobookKey(session.libraryId)
+                session
+            }
+        val speedKey =
+            if (resolvedSession.isPodcast) {
+                LibraryPlaybackSpeedStore.jellyfinPodcastKey(resolvedSession.libraryId)
+            } else {
+                LibraryPlaybackSpeedStore.jellyfinAudiobookKey(resolvedSession.libraryId)
             }
         val savedSpeed = libraryPlaybackSpeedStore.getSpeed(speedKey)
         playbackManager.setJellyfinSession(
-            session = session,
+            session = resolvedSession,
             librarySpeedKey = speedKey,
             playbackSpeed = savedSpeed,
         )
-        val artUri = session.coverUrl?.toUri()
+        val lateAuthor =
+            pendingAuthorUpdate
+                .getAndUpdate { pending ->
+                    if (pending?.first == resolvedSession.sessionId) null else pending
+                }
+                ?.takeIf { it.first == resolvedSession.sessionId }
+                ?.second
+        val effectiveAuthor =
+            if (resolvedSession.author.isNullOrBlank() && !lateAuthor.isNullOrBlank()) {
+                playbackManager.updateDisplayAuthor(resolvedSession.sessionId, lateAuthor)
+                lateAuthor
+            } else {
+                resolvedSession.author
+            }
+        val artUri = resolvedSession.coverUrl?.toUri()
         val mediaItems =
-            session.tracks.mapIndexed { index, track ->
+            resolvedSession.tracks.mapIndexed { index, track ->
                 MediaItem.Builder()
-                    .setUri(session.localUris.getOrNull(index) ?: track.contentUrl)
+                    .setUri(resolvedSession.localUris.getOrNull(index) ?: track.contentUrl)
                     .setMediaId(index.toString())
                     .setMediaMetadata(
                         MediaMetadata.Builder()
-                            .setTitle(session.title)
-                            .setArtist(session.author ?: "")
+                            .setTitle(resolvedSession.title)
+                            .setArtist(effectiveAuthor ?: "")
                             .setArtworkUri(artUri)
                             .build(),
                     )
@@ -242,12 +273,40 @@ constructor(
         val (startIndex, startOffsetMs) =
             if (startPosition > 0) {
                 playbackManager.updatePosition(startPosition)
-                locate(session.tracks, startPosition)
+                locate(resolvedSession.tracks, startPosition)
             } else {
                 0 to 0L
             }
-        jellyfinReporter.begin(session, startIndex)
+        jellyfinReporter.begin(resolvedSession, startIndex)
         return PreparedSession(mediaItems, startIndex, startOffsetMs, playbackSpeed = savedSpeed)
+    }
+
+    fun updateSessionAuthor(sessionId: String, author: String) {
+        val update = sessionId to author
+        pendingAuthorUpdate.set(update)
+        if (playbackManager.updateDisplayAuthor(sessionId, author)) {
+            pendingAuthorUpdate.compareAndSet(update, null)
+            scope.launch {
+                if (playbackManager.playbackState.value.sessionId == sessionId) {
+                    updateControllerArtistMetadata(author)
+                }
+            }
+        }
+    }
+
+    private fun updateControllerArtistMetadata(author: String) {
+        val controller = activeController() ?: return
+        if (!controller.isCommandAvailable(Player.COMMAND_CHANGE_MEDIA_ITEMS)) return
+        for (index in 0 until controller.mediaItemCount) {
+            val item = controller.getMediaItemAt(index)
+            if (item.mediaMetadata.artist?.toString() == author) continue
+            val updated =
+                item
+                    .buildUpon()
+                    .setMediaMetadata(item.mediaMetadata.buildUpon().setArtist(author).build())
+                    .build()
+            controller.replaceMediaItem(index, updated)
+        }
     }
 
     @UnstableApi suspend fun connectController(): Boolean = getConnectedController() != null
@@ -630,6 +689,9 @@ constructor(
         val state = playbackManager.playbackState.value
         val sessionId = state.sessionId
         if (sessionId != null) {
+            pendingAuthorUpdate.updateAndGet { pending ->
+                if (pending?.first == sessionId) null else pending
+            }
             jellyfinReporter.end(state.currentTime, isEnded = isEnded)
         }
 

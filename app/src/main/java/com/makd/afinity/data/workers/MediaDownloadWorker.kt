@@ -20,6 +20,7 @@ import com.makd.afinity.data.manager.DownloadNotificationManager
 import com.makd.afinity.data.manager.DownloadSemaphoreManager
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.download.DownloadStatus
+import com.makd.afinity.data.models.extensions.toAfinityAlbum
 import com.makd.afinity.data.models.extensions.toAfinityEpisode
 import com.makd.afinity.data.models.extensions.toAfinityMovie
 import com.makd.afinity.data.models.extensions.toAfinityMusicVideo
@@ -948,8 +949,45 @@ constructor(
                 }
 
                 BaseItemKind.AUDIO -> {
-                    val track = baseItemDto.toAfinityTrack(baseUrl)
-                    databaseRepository.insertMusicTrack(track, serverId, userId.toString())
+                    val rawTrack = baseItemDto.toAfinityTrack(baseUrl)
+                    val userIdText = userId.toString()
+                    val resolvedAlbum =
+                        rawTrack.albumId?.let { albumId ->
+                            databaseRepository.getMusicAlbum(albumId, serverId, userIdText)
+                                ?: try {
+                                    libraryApi
+                                        .getItem(itemId = albumId, userId = userId)
+                                        .content
+                                        .takeIf { it.type == BaseItemKind.MUSIC_ALBUM }
+                                        ?.toAfinityAlbum(baseUrl)
+                                        ?.takeIf { it.name.isNotBlank() }
+                                        ?.also {
+                                            databaseRepository.insertMusicAlbum(
+                                                it,
+                                                serverId,
+                                                userIdText,
+                                            )
+                                        }
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    Timber.w(
+                                        e,
+                                        "Failed to fetch parent album $albumId for download",
+                                    )
+                                    null
+                                }
+                        }
+                    val resolvedAlbumName =
+                        rawTrack.album?.trim()?.takeIf { it.isNotEmpty() }
+                            ?: resolvedAlbum?.name?.trim()?.takeIf { it.isNotEmpty() }
+                    val track =
+                        if (resolvedAlbumName != null && rawTrack.album.isNullOrBlank()) {
+                            rawTrack.copy(album = resolvedAlbumName)
+                        } else {
+                            rawTrack
+                        }
+                    databaseRepository.insertMusicTrack(track, serverId, userIdText)
                 }
 
                 BaseItemKind.VIDEO ->

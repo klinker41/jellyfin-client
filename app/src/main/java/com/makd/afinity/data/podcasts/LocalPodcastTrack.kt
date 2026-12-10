@@ -18,8 +18,20 @@ internal suspend fun loadLocalPodcastTrack(
     databaseRepository: DatabaseRepository,
 ): AfinityTrack? {
     val session = sessionManager.currentSession.value ?: return null
-    databaseRepository.getMusicTrack(itemId, session.serverId, session.userId.toString())?.let {
-        return it
+    val userIdText = session.userId.toString()
+    databaseRepository.getMusicTrack(itemId, session.serverId, userIdText)?.let { cached ->
+        val cachedAlbumId = cached.albumId
+        val resolvedAlbum =
+            if (cached.album.isNullOrBlank() && cachedAlbumId != null && cachedAlbumId != itemId) {
+                databaseRepository
+                    .getMusicAlbum(cachedAlbumId, session.serverId, userIdText)
+                    ?.name
+                    ?.trim()
+                    ?.takeIf { it.isNotEmpty() }
+            } else {
+                null
+            }
+        return if (resolvedAlbum != null) cached.copy(album = resolvedAlbum) else cached
     }
     val dl =
         databaseRepository.getDownloadByItemId(itemId)?.takeIf {
@@ -34,11 +46,22 @@ internal suspend fun loadLocalPodcastTrack(
                 null
             }
         }
+    val resolvedAlbum =
+        dl.seriesName?.trim()?.takeIf { it.isNotEmpty() }
+            ?: albumUuid
+                ?.takeIf { it != dl.itemId }
+                ?.let {
+                    databaseRepository
+                        .getMusicAlbum(it, session.serverId, userIdText)
+                        ?.name
+                        ?.trim()
+                        ?.takeIf { name -> name.isNotEmpty() }
+                }
     return AfinityTrack(
         id = dl.itemId,
         name = dl.itemName,
         albumId = albumUuid,
-        album = dl.seriesName,
+        album = resolvedAlbum,
         artistId = null,
         artist = null,
         artists = emptyList(),
@@ -101,6 +124,8 @@ internal fun mergeLocalPodcastTrackAssets(online: AfinityTrack, local: AfinityTr
     val mergedImages =
         if (localCover != null) online.images.copy(primary = localCover) else online.images
     return online.copy(
+        albumId = online.albumId ?: local.albumId,
+        album = online.album?.takeIf { it.isNotBlank() } ?: local.album,
         images = mergedImages,
         localFilePath = localFilePath,
         localImagePath = localImagePath,

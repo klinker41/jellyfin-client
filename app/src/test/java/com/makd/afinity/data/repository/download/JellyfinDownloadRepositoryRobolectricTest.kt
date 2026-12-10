@@ -11,6 +11,7 @@ import com.makd.afinity.data.manager.Session
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.download.DownloadQuality
 import com.makd.afinity.data.models.download.DownloadStatus
+import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.media.MediaRepository
@@ -19,6 +20,7 @@ import com.makd.afinity.data.storage.StorageLocationProvider
 import com.makd.afinity.data.storage.VolumeUnavailableException
 import com.makd.afinity.testutil.FakeApiClient
 import com.makd.afinity.testutil.MainDispatcherRule
+import com.makd.afinity.testutil.TestMediaFixtures.testAlbum
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -266,6 +268,124 @@ class JellyfinDownloadRepositoryRobolectricTest {
                 assertTrue(repo.cancelDownload(downloadId).isSuccess)
                 assertFalse(partialFile.exists())
                 coVerify { h.databaseRepository.deleteDownload(downloadId) }
+            } finally {
+                h.dispose()
+            }
+        }
+
+    private fun audioDto(
+        id: UUID,
+        sourceId: String,
+        albumId: UUID,
+        album: String? = null,
+    ): BaseItemDto =
+        FakeApiClient.decodeJson(
+            """{
+                "Id":"$id",
+                "Name":"Podcast Episode",
+                "Type":"Audio",
+                "IsFolder":false,
+                "AlbumId":"$albumId",
+                ${if (album != null) "\"Album\":\"$album\"," else ""}
+                "RunTimeTicks":36000000000,
+                "MediaSources":[${
+                    FakeApiClient.mediaSourceJson(
+                        id = sourceId,
+                        name = "ep.mp3",
+                        container = "mp3",
+                        size = 4096,
+                        supportsDirectStream = true,
+                    )
+                }],
+                "UserData":{"Key":"$id","ItemId":"$id","PlaybackPositionTicks":0,"PlayCount":0,"IsFavorite":false,"Played":false}
+            }""",
+        )
+
+    @Test
+    fun `startDownload for audio without Album tag fetches parent album and populates seriesName and music_tracks`() =
+        runTest(timeout = 30.seconds) {
+            val h = Harness()
+            try {
+                val repo = h.createRepository()
+                val trackId = testUuid(30)
+                val albumId = testUuid(31)
+                val parentAlbum = testAlbum(id = albumId, name = "Behind the Portrait")
+
+                coEvery {
+                    h.databaseRepository.getDownloadByItemIdScoped(trackId, h.serverId, h.userId)
+                } returns null
+                coEvery { h.mediaRepository.getItem(trackId, any()) } returns
+                    audioDto(trackId, "aud-1", albumId, album = null)
+                coEvery {
+                    h.databaseRepository.getMusicAlbum(albumId, h.serverId, h.userId.toString())
+                } returns null
+                coEvery { h.musicRepository.getAlbumById(albumId) } returns parentAlbum
+
+                val downloadSlot = slot<DownloadDto>()
+                val trackSlot = slot<AfinityTrack>()
+                coEvery { h.databaseRepository.insertDownload(capture(downloadSlot)) } returns Unit
+                coEvery {
+                    h.databaseRepository.insertMusicTrack(
+                        capture(trackSlot),
+                        h.serverId,
+                        h.userId.toString(),
+                    )
+                } returns Unit
+
+                val started = repo.startDownload(trackId, "")
+                assertTrue(started.isSuccess)
+                assertEquals("Behind the Portrait", downloadSlot.captured.seriesName)
+                assertEquals("Behind the Portrait", trackSlot.captured.album)
+                coVerify(exactly = 1) {
+                    h.databaseRepository.insertMusicAlbum(
+                        parentAlbum,
+                        h.serverId,
+                        h.userId.toString(),
+                    )
+                }
+            } finally {
+                h.dispose()
+            }
+        }
+
+    @Test
+    fun `startDownload for audio uses already-cached music_albums row without refetching or overwriting`() =
+        runTest(timeout = 30.seconds) {
+            val h = Harness()
+            try {
+                val repo = h.createRepository()
+                val trackId = testUuid(40)
+                val albumId = testUuid(41)
+                val cachedAlbum = testAlbum(id = albumId, name = "Cached Show")
+
+                coEvery {
+                    h.databaseRepository.getDownloadByItemIdScoped(trackId, h.serverId, h.userId)
+                } returns null
+                coEvery { h.mediaRepository.getItem(trackId, any()) } returns
+                    audioDto(trackId, "aud-2", albumId, album = null)
+                coEvery {
+                    h.databaseRepository.getMusicAlbum(albumId, h.serverId, h.userId.toString())
+                } returns cachedAlbum
+
+                val downloadSlot = slot<DownloadDto>()
+                val trackSlot = slot<AfinityTrack>()
+                coEvery { h.databaseRepository.insertDownload(capture(downloadSlot)) } returns Unit
+                coEvery {
+                    h.databaseRepository.insertMusicTrack(
+                        capture(trackSlot),
+                        h.serverId,
+                        h.userId.toString(),
+                    )
+                } returns Unit
+
+                val started = repo.startDownload(trackId, "")
+                assertTrue(started.isSuccess)
+                assertEquals("Cached Show", downloadSlot.captured.seriesName)
+                assertEquals("Cached Show", trackSlot.captured.album)
+                coVerify(exactly = 0) { h.musicRepository.getAlbumById(any()) }
+                coVerify(exactly = 0) {
+                    h.databaseRepository.insertMusicAlbum(any(), any(), any())
+                }
             } finally {
                 h.dispose()
             }

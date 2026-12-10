@@ -5,6 +5,9 @@ import android.content.Context
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.test.core.app.ApplicationProvider
@@ -20,6 +23,7 @@ import com.makd.afinity.data.models.user.AfinityUserDataDto
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.music.MusicRepository
+import com.makd.afinity.data.store.ItemStore
 import com.makd.afinity.player.ContinueListeningQueue
 import com.makd.afinity.player.LibraryPlaybackSpeedStore
 import com.makd.afinity.player.audiobook.JellyfinAudiobookReporter
@@ -50,6 +54,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -91,11 +97,10 @@ class JellyfinPodcastStarterTest {
             mockk(relaxed = true) {
                 every { castState } returns MutableStateFlow(CastSessionState())
             }
+        val sessionFlow =
+            MutableStateFlow<Session?>(Session(serverId, userId, "https://jf.example.com"))
         val sessionManager: SessionManager =
-            mockk(relaxed = true) {
-                every { currentSession } returns
-                    MutableStateFlow(Session(serverId, userId, "https://jf.example.com"))
-            }
+            mockk(relaxed = true) { every { currentSession } returns sessionFlow }
         val offlineModeManager: OfflineModeManager =
             mockk(relaxed = true) { coEvery { isCurrentlyOffline() } returns isOffline }
         val mediaRepository: MediaRepository =
@@ -149,6 +154,8 @@ class JellyfinPodcastStarterTest {
                 coEvery { getConnectedController() } returns null
             }
 
+        val itemStore = ItemStore()
+
         val starter =
             JellyfinPodcastStarter(
                 mediaRepository = mediaRepository,
@@ -158,6 +165,8 @@ class JellyfinPodcastStarterTest {
                 offlineModeManager = offlineModeManager,
                 podcastProgressTracker = podcastProgressTracker,
                 audiobookshelfPlayer = player,
+                itemStore = itemStore,
+                backgroundScope = scope.backgroundScope,
             )
     }
 
@@ -641,5 +650,295 @@ class JellyfinPodcastStarterTest {
                 h.podcastProgressTracker.resolvePodcastTrack(any(), allowNetwork = true)
             }
             coVerify(exactly = 0) { h.mediaRepository.getItemResult(any(), any()) }
+        }
+
+    @Test
+    fun `online start for downloaded podcast with null album resolves synchronously from ItemStore without network`() =
+        runTest {
+            val h = Harness(this, isOffline = false)
+            val episodeId = testUuid(620)
+            val albumId = testUuid(621)
+            val audioFile = tempFolder.newFile("ep620.mp3")
+            val sessionSlot = slot<JellyfinAudiobookSession>()
+            every { h.player.loadJellyfinSession(capture(sessionSlot), any()) } answers {}
+
+            h.itemStore.put(testAlbum(id = albumId, name = "In-Memory Show"))
+            val storedTrack =
+                testTrack(id = episodeId)
+                    .copy(
+                        name = "Ep From Store",
+                        albumId = albumId,
+                        album = null,
+                        artist = null,
+                        artists = emptyList(),
+                        localFilePath = audioFile.absolutePath,
+                    )
+            coEvery {
+                h.databaseRepository.getMusicTrack(episodeId, h.serverId, h.userId.toString())
+            } returns storedTrack
+
+            val result = h.starter.start(episodeId, startPosition = 0.0)
+            assertTrue(result.isSuccess)
+            assertEquals("In-Memory Show", sessionSlot.captured.author)
+            coVerify(exactly = 0) { h.musicRepository.getAlbumById(any()) }
+            coVerify(exactly = 0) { h.mediaRepository.getItemResult(any(), any()) }
+        }
+
+    @Test
+    fun `online start for downloaded podcast with uncached album starts immediately then backfills DB and updates player`() =
+        runTest {
+            val h = Harness(this, isOffline = false)
+            val episodeId = testUuid(630)
+            val albumId = testUuid(631)
+            val audioFile = tempFolder.newFile("ep630.mp3")
+            val controller =
+                mockk<MediaController>(relaxed = true) {
+                    every { isCommandAvailable(Player.COMMAND_CHANGE_MEDIA_ITEMS) } returns true
+                    every { mediaItemCount } returns 1
+                    every { getMediaItemAt(0) } returns
+                        MediaItem.Builder()
+                            .setUri(audioFile.toUri().toString())
+                            .setMediaId("0")
+                            .setMediaMetadata(
+                                MediaMetadata.Builder().setTitle("Ep 630").setArtist("").build(),
+                            )
+                            .build()
+                }
+            coEvery { h.player.getConnectedController() } returns controller
+            every { h.player.activeController() } returns controller
+
+            val storedTrack =
+                testTrack(id = episodeId)
+                    .copy(
+                        name = "Ep 630",
+                        albumId = albumId,
+                        album = null,
+                        artist = null,
+                        artists = emptyList(),
+                        localFilePath = audioFile.absolutePath,
+                    )
+            coEvery {
+                h.databaseRepository.getMusicTrack(episodeId, h.serverId, h.userId.toString())
+            } returns storedTrack
+
+            val albumDeferred =
+                CompletableDeferred<com.makd.afinity.data.models.music.AfinityAlbum?>()
+            coEvery { h.musicRepository.getAlbumById(albumId) } coAnswers { albumDeferred.await() }
+
+            // start() finishes immediately without waiting for albumDeferred
+            val result = h.starter.start(episodeId, startPosition = 0.0)
+            assertTrue(result.isSuccess)
+            // Let prepareJellyfinSession finish reading speedStore and start background backfill up
+            // to albumDeferred
+            runCurrent()
+            assertNotNull(h.playbackManager.playbackState.value.sessionId)
+            assertNull(h.playbackManager.playbackState.value.displayAuthor)
+            coVerify(exactly = 1) { h.musicRepository.getAlbumById(albumId) }
+
+            val fetchedAlbum = testAlbum(id = albumId, name = "Behind the Portrait")
+            albumDeferred.complete(fetchedAlbum)
+            runCurrent()
+            advanceUntilIdle()
+
+            assertEquals("Behind the Portrait", h.playbackManager.playbackState.value.displayAuthor)
+            assertEquals(
+                "Behind the Portrait",
+                h.itemStore.getAs<com.makd.afinity.data.models.music.AfinityAlbum>(albumId)?.name,
+            )
+            coVerify(exactly = 1) {
+                h.databaseRepository.insertMusicAlbum(fetchedAlbum, h.serverId, h.userId.toString())
+            }
+            coVerify(exactly = 1) {
+                h.databaseRepository.backfillMusicTrackAlbumName(
+                    albumId,
+                    h.serverId,
+                    h.userId.toString(),
+                    "Behind the Portrait",
+                )
+            }
+            verify {
+                controller.replaceMediaItem(
+                    0,
+                    match { it.mediaMetadata.artist?.toString() == "Behind the Portrait" },
+                )
+            }
+        }
+
+    @Test
+    fun `updateSessionAuthor firing before prepareJellyfinSession still populates displayAuthor and MediaMetadata`() =
+        runTest {
+            val h = Harness(this, isOffline = false)
+            val podcastId = testUuid(640)
+            val session =
+                JellyfinAudiobookSession(
+                    sessionId = "race-session",
+                    bookId = podcastId.toString(),
+                    title = "Race Episode",
+                    author = null,
+                    coverUrl = null,
+                    tracks =
+                        listOf(
+                            com.makd.afinity.data.models.audiobook.AudioTrack(
+                                index = 0,
+                                startOffset = 0.0,
+                                duration = 120.0,
+                                title = "Race Episode",
+                                contentUrl = "file:///race.mp3",
+                            ),
+                        ),
+                    chapters = emptyList(),
+                    partIds = listOf(podcastId),
+                    partRuntimeTicks = listOf(1_200_000_000L),
+                    libraryId = h.podcastLibId,
+                    isPodcast = true,
+                )
+
+            h.player.updateSessionAuthor("race-session", "Early Resolved Show")
+            val prepared = h.player.prepareJellyfinSession(session, startPosition = 0.0)
+
+            assertEquals("Early Resolved Show", h.playbackManager.playbackState.value.displayAuthor)
+            assertEquals(
+                "Early Resolved Show",
+                prepared.mediaItems.single().mediaMetadata.artist?.toString(),
+            )
+        }
+
+    @Test
+    fun `background show name backfill respects session switch, stale sessionId, offline, and self-albumId guards`() =
+        runTest {
+            // 1. Session switch during fetch skips Room and player updates
+            val h = Harness(this, isOffline = false)
+            val ep1 = testUuid(650)
+            val album1 = testUuid(651)
+            val file1 = tempFolder.newFile("ep650.mp3")
+            val controller = mockk<MediaController>(relaxed = true)
+            coEvery { h.player.getConnectedController() } returns controller
+            every { h.player.activeController() } returns controller
+            coEvery {
+                h.databaseRepository.getMusicTrack(ep1, h.serverId, h.userId.toString())
+            } returns
+                testTrack(id = ep1)
+                    .copy(
+                        albumId = album1,
+                        album = null,
+                        artist = null,
+                        artists = emptyList(),
+                        localFilePath = file1.absolutePath,
+                    )
+            val deferred = CompletableDeferred<com.makd.afinity.data.models.music.AfinityAlbum?>()
+            coEvery { h.musicRepository.getAlbumById(album1) } coAnswers { deferred.await() }
+
+            h.starter.start(ep1, 0.0)
+            runCurrent()
+            h.sessionFlow.value = Session("srv-2", testUuid(2), "https://other.example.com")
+            deferred.complete(testAlbum(id = album1, name = "Wrong Session Show"))
+            advanceUntilIdle()
+
+            coVerify(exactly = 0) { h.databaseRepository.insertMusicAlbum(any(), any(), any()) }
+            coVerify(exactly = 0) {
+                h.databaseRepository.backfillMusicTrackAlbumName(any(), any(), any(), any())
+            }
+
+            // 2. Stale sessionId does not overwrite a newer session's displayAuthor
+            val h2 = Harness(this, isOffline = false)
+            h2.playbackManager.setJellyfinSession(
+                JellyfinAudiobookSession(
+                    sessionId = "newer-session",
+                    bookId = testUuid(652).toString(),
+                    title = "New Ep",
+                    author = "Current Show",
+                    coverUrl = null,
+                    tracks = emptyList(),
+                    chapters = emptyList(),
+                    partIds = listOf(testUuid(652)),
+                    partRuntimeTicks = listOf(10_000_000_000L),
+                    isPodcast = true,
+                ),
+            )
+            h2.player.updateSessionAuthor("old-session", "Stale Show")
+            assertEquals("Current Show", h2.playbackManager.playbackState.value.displayAuthor)
+
+            // 3. albumId == track.id skips background fetch
+            val epSelf = testUuid(653)
+            val fileSelf = tempFolder.newFile("ep653.mp3")
+            every { h2.player.loadJellyfinSession(any(), any()) } answers {}
+            coEvery {
+                h2.databaseRepository.getMusicTrack(epSelf, h2.serverId, h2.userId.toString())
+            } returns
+                testTrack(id = epSelf)
+                    .copy(
+                        albumId = epSelf,
+                        album = null,
+                        artist = null,
+                        artists = emptyList(),
+                        localFilePath = fileSelf.absolutePath,
+                    )
+            h2.starter.start(epSelf, 0.0)
+            advanceUntilIdle()
+            coVerify(exactly = 0) { h2.musicRepository.getAlbumById(any()) }
+
+            // 4. Offline skips background fetch
+            val hOffline = Harness(this, isOffline = true)
+            val epOff = testUuid(654)
+            val albumOff = testUuid(655)
+            val fileOff = tempFolder.newFile("ep654.mp3")
+            every { hOffline.player.loadJellyfinSession(any(), any()) } answers {}
+            coEvery {
+                hOffline.databaseRepository.getMusicTrack(
+                    epOff,
+                    hOffline.serverId,
+                    hOffline.userId.toString(),
+                )
+            } returns
+                testTrack(id = epOff)
+                    .copy(
+                        albumId = albumOff,
+                        album = null,
+                        artist = null,
+                        artists = emptyList(),
+                        localFilePath = fileOff.absolutePath,
+                    )
+            hOffline.starter.start(epOff, 0.0)
+            advanceUntilIdle()
+            coVerify(exactly = 0) { hOffline.musicRepository.getAlbumById(any()) }
+        }
+
+    @Test
+    fun `prepareForResumption triggers background show-name backfill for downloaded episode with null album`() =
+        runTest {
+            val h = Harness(this, isOffline = false)
+            val episodeId = testUuid(660)
+            val albumId = testUuid(661)
+            val audioFile = tempFolder.newFile("ep660.mp3")
+            val storedTrack =
+                testTrack(id = episodeId)
+                    .copy(
+                        name = "Resumed Pod",
+                        albumId = albumId,
+                        album = null,
+                        artist = null,
+                        artists = emptyList(),
+                        localFilePath = audioFile.absolutePath,
+                    )
+            coEvery {
+                h.databaseRepository.getMusicTrack(episodeId, h.serverId, h.userId.toString())
+            } returns storedTrack
+            coEvery { h.musicRepository.getAlbumById(albumId) } returns
+                testAlbum(id = albumId, name = "Resumed Show")
+
+            val prepared = h.starter.prepareForResumption(episodeId.toString())
+            assertNotNull(prepared)
+            runCurrent()
+            advanceUntilIdle()
+
+            assertEquals("Resumed Show", h.playbackManager.playbackState.value.displayAuthor)
+            coVerify(exactly = 1) {
+                h.databaseRepository.backfillMusicTrackAlbumName(
+                    albumId,
+                    h.serverId,
+                    h.userId.toString(),
+                    "Resumed Show",
+                )
+            }
         }
 }

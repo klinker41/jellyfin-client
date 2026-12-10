@@ -1368,6 +1368,15 @@ constructor(
         musicTrackDao.updateLocalImagePath(id.toString(), serverId, userId, path)
     }
 
+    override suspend fun backfillMusicTrackAlbumName(
+        albumId: UUID,
+        serverId: String,
+        userId: String,
+        albumName: String,
+    ) {
+        musicTrackDao.backfillAlbumName(albumId.toString(), serverId, userId, albumName)
+    }
+
     override suspend fun updateMusicAlbumLocalImagePath(
         id: UUID,
         serverId: String,

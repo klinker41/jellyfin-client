@@ -409,4 +409,64 @@ class DatabaseRepositoryImplRobolectricTest {
                 repo.getAllMovies(otherUserId, otherServerId).map { it.id },
             )
         }
+
+    @Test
+    fun `backfillMusicTrackAlbumName fills blank albumName while preserving local paths and other records`() =
+        runTest(timeout = 30.seconds) {
+            val targetAlbumId = testUuid(650)
+            val otherAlbumId = testUuid(651)
+            val userIdText = userId.toString()
+
+            val blankTrack = testTrack(testUuid(660)).copy(albumId = targetAlbumId, album = null)
+            val emptyTrack = testTrack(testUuid(661)).copy(albumId = targetAlbumId, album = "")
+            val namedTrack =
+                testTrack(testUuid(662)).copy(albumId = targetAlbumId, album = "Already Named")
+            val otherAlbumTrack =
+                testTrack(testUuid(663)).copy(albumId = otherAlbumId, album = null)
+            val otherUserTrack =
+                testTrack(testUuid(664)).copy(albumId = targetAlbumId, album = null)
+
+            repo.insertMusicTrack(blankTrack, serverId, userIdText)
+            repo.updateMusicTrackLocalFilePath(
+                blankTrack.id,
+                serverId,
+                userIdText,
+                "file:///tmp/blank.mp3",
+            )
+            repo.updateMusicTrackLocalImagePath(
+                blankTrack.id,
+                serverId,
+                userIdText,
+                "file:///tmp/blank.jpg",
+            )
+            repo.insertMusicTrack(emptyTrack, serverId, userIdText)
+            repo.insertMusicTrack(namedTrack, serverId, userIdText)
+            repo.insertMusicTrack(otherAlbumTrack, serverId, userIdText)
+            repo.insertMusicTrack(otherUserTrack, serverId, otherUserId.toString())
+
+            repo.backfillMusicTrackAlbumName(
+                targetAlbumId,
+                serverId,
+                userIdText,
+                "Resolved Show",
+            )
+
+            val updatedBlank = repo.getMusicTrack(blankTrack.id, serverId, userIdText)!!
+            assertEquals("Resolved Show", updatedBlank.album)
+            assertEquals("file:///tmp/blank.mp3", updatedBlank.localFilePath)
+            assertEquals("file:///tmp/blank.jpg", updatedBlank.localImagePath)
+
+            val updatedEmpty = repo.getMusicTrack(emptyTrack.id, serverId, userIdText)!!
+            assertEquals("Resolved Show", updatedEmpty.album)
+
+            val preservedNamed = repo.getMusicTrack(namedTrack.id, serverId, userIdText)!!
+            assertEquals("Already Named", preservedNamed.album)
+
+            val untouchedAlbum = repo.getMusicTrack(otherAlbumTrack.id, serverId, userIdText)!!
+            assertNull(untouchedAlbum.album)
+
+            val untouchedUser =
+                repo.getMusicTrack(otherUserTrack.id, serverId, otherUserId.toString())!!
+            assertNull(untouchedUser.album)
+        }
 }

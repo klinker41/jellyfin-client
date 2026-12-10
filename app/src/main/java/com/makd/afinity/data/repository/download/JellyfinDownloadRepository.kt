@@ -29,6 +29,7 @@ import com.makd.afinity.data.models.media.AfinitySourceType
 import com.makd.afinity.data.models.media.AfinityVideo
 import com.makd.afinity.data.models.media.PlaylistEntry
 import com.makd.afinity.data.models.media.audiobookGroupId
+import com.makd.afinity.data.models.music.AfinityAlbum
 import com.makd.afinity.data.models.player.VideoQuality
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.FieldSets
@@ -110,6 +111,30 @@ constructor(
             Timber.e("Failed to create base download directory at ${dir.absolutePath}")
         }
         return dir
+    }
+
+    private suspend fun ensureCachedMusicAlbum(
+        albumId: UUID,
+        serverId: String,
+        userId: String,
+    ): AfinityAlbum? {
+        databaseRepository.getMusicAlbum(albumId, serverId, userId)?.let {
+            return it
+        }
+        val album =
+            try {
+                musicRepository.getAlbumById(albumId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Failed to fetch parent album $albumId for audio download")
+                null
+            }
+        if (album != null && album.name.isNotBlank()) {
+            databaseRepository.insertMusicAlbum(album, serverId, userId)
+            return album
+        }
+        return null
     }
 
     override suspend fun startDownload(
@@ -278,7 +303,7 @@ constructor(
                 }
 
                 if (baseItemDto.type == BaseItemKind.AUDIO) {
-                    val track = baseItemDto.toAfinityTrack(baseUrl)
+                    val rawTrack = baseItemDto.toAfinityTrack(baseUrl)
                     val mediaSource =
                         if (sourceId.isEmpty()) {
                             baseItemDto.mediaSources?.firstOrNull()
@@ -289,6 +314,19 @@ constructor(
                             ?: return@withContext Result.failure(
                                 Exception("No media source for audio item"),
                             )
+
+                    val userIdText = userId.toString()
+                    val parentAlbum =
+                        rawTrack.albumId?.let { ensureCachedMusicAlbum(it, serverId, userIdText) }
+                    val resolvedAlbumName =
+                        rawTrack.album?.trim()?.takeIf { it.isNotEmpty() }
+                            ?: parentAlbum?.name?.trim()?.takeIf { it.isNotEmpty() }
+                    val track =
+                        if (resolvedAlbumName != null && rawTrack.album.isNullOrBlank()) {
+                            rawTrack.copy(album = resolvedAlbumName)
+                        } else {
+                            rawTrack
+                        }
 
                     val resolvedSourceId = mediaSource.id ?: itemId.toString()
                     val albumId = track.albumId ?: itemId
@@ -330,7 +368,7 @@ constructor(
                         )
 
                     databaseRepository.insertDownload(download)
-                    databaseRepository.insertMusicTrack(track, serverId, userId.toString())
+                    databaseRepository.insertMusicTrack(track, serverId, userIdText)
                     queueDownloadWork(download)
                     return@withContext Result.success(downloadId)
                 }

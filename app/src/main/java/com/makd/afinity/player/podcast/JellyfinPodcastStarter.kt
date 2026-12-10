@@ -6,6 +6,7 @@ import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.audiobook.AudioTrack
 import com.makd.afinity.data.models.extensions.toAfinityTrack
+import com.makd.afinity.data.models.music.AfinityAlbum
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.podcasts.PODCAST_EPISODE_DETAIL_FIELDS
 import com.makd.afinity.data.podcasts.applyPendingLocalTrackProgress
@@ -15,6 +16,8 @@ import com.makd.afinity.data.podcasts.resolveLocalAudioUri
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.music.MusicRepository
+import com.makd.afinity.data.store.ItemStore
+import com.makd.afinity.di.ApplicationScope
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
 import com.makd.afinity.player.audiobookshelf.JellyfinAudiobookSession
 import com.makd.afinity.player.music.PodcastProgressTracker
@@ -23,7 +26,9 @@ import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import timber.log.Timber
 
 private const val TICKS_PER_SECOND = 10_000_000.0
@@ -42,6 +47,8 @@ constructor(
     private val offlineModeManager: OfflineModeManager,
     private val podcastProgressTracker: PodcastProgressTracker,
     private val audiobookshelfPlayer: AudiobookshelfPlayer,
+    private val itemStore: ItemStore,
+    @param:ApplicationScope private val backgroundScope: CoroutineScope,
 ) {
     private data class LoadedEpisode(
         val track: AfinityTrack,
@@ -61,6 +68,7 @@ constructor(
             session,
             startPosition ?: resumePosition(loaded.track),
         )
+        scheduleLocalShowNameBackfill(loaded, session)
         return Result.success(Unit)
     }
 
@@ -84,12 +92,14 @@ constructor(
                 Timber.w(e, "Podcast resumption: failed to load $itemId")
                 null
             } ?: return null
+        val session = sessionFor(loaded, id)
         val prepared =
             audiobookshelfPlayer.prepareJellyfinSession(
-                sessionFor(loaded, id),
+                session,
                 resumePosition(loaded.track),
             )
         audiobookshelfPlayer.connectController()
+        scheduleLocalShowNameBackfill(loaded, session)
         return prepared
     }
 
@@ -177,8 +187,26 @@ constructor(
                 return it
             }
 
+        itemStore
+            .getAs<AfinityTrack>(track.id)
+            ?.album
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let {
+                return it
+            }
+
         val albumOrParentId = track.albumId ?: parentId
         if (albumOrParentId != null) {
+            itemStore
+                .getAs<AfinityAlbum>(albumOrParentId)
+                ?.name
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+                ?.let {
+                    return it
+                }
+
             val session = sessionManager.currentSession.value
             if (session != null) {
                 databaseRepository
@@ -276,6 +304,47 @@ constructor(
             isPodcast = true,
             podcastTrack = track,
         )
+    }
+
+    private fun scheduleLocalShowNameBackfill(
+        loaded: LoadedEpisode,
+        session: JellyfinAudiobookSession,
+    ) {
+        if (!session.author.isNullOrBlank()) return
+        if (session.localUris.none { !it.isNullOrBlank() }) return
+        val albumId =
+            (loaded.track.albumId ?: loaded.parentId)?.takeIf { it != loaded.track.id } ?: return
+        val activeSession = sessionManager.currentSession.value ?: return
+        val serverId = activeSession.serverId
+        val userId = activeSession.userId
+        val userIdText = userId.toString()
+
+        backgroundScope.launch {
+            try {
+                if (offlineModeManager.isCurrentlyOffline()) return@launch
+                val album = musicRepository.getAlbumById(albumId) ?: return@launch
+                val showName = album.name.trim().takeIf { it.isNotEmpty() } ?: return@launch
+                val current = sessionManager.currentSession.value
+                if (current == null || current.serverId != serverId || current.userId != userId) {
+                    return@launch
+                }
+                if (databaseRepository.getMusicAlbum(albumId, serverId, userIdText) == null) {
+                    databaseRepository.insertMusicAlbum(album, serverId, userIdText)
+                }
+                databaseRepository.backfillMusicTrackAlbumName(
+                    albumId,
+                    serverId,
+                    userIdText,
+                    showName,
+                )
+                itemStore.put(album)
+                audiobookshelfPlayer.updateSessionAuthor(session.sessionId, showName)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.d(e, "Background show name backfill failed for album $albumId")
+            }
+        }
     }
 
     private fun mimeTypeFor(container: String?): String? {
