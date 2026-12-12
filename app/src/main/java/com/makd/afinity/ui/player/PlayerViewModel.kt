@@ -6,6 +6,7 @@ import android.content.pm.ActivityInfo
 import android.hardware.display.DisplayManager
 import android.media.MediaCodecList
 import android.net.Uri
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.Display
 import androidx.compose.ui.graphics.ImageBitmap
@@ -79,6 +80,7 @@ import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.admin.AdminRepository
 import com.makd.afinity.data.repository.download.JellyfinDownloadRepository
 import com.makd.afinity.data.repository.media.MediaRepository
+import com.makd.afinity.data.repository.playback.PlaybackCompletion
 import com.makd.afinity.data.repository.playback.PlaybackRepository
 import com.makd.afinity.data.repository.playback.TranscodingUrl
 import com.makd.afinity.data.repository.segments.SegmentsRepository
@@ -235,6 +237,7 @@ constructor(
     private var currentMediaSegments: List<AfinitySegment> = emptyList()
     private var segmentCheckingJob: Job? = null
     private var segmentMonitorWarm = false
+    private var segmentMonitorColdUntilMs = 0L
     private var skipButtonHideJob: Job? = null
     private var undoSkipHideJob: Job? = null
     private var lastShownSegmentKey: String? = null
@@ -284,6 +287,8 @@ constructor(
 
     private val SKIP_BUTTON_TIMEOUT_MS = 8000L
     private val SKIP_BUTTON_MIN_DURATION_MS = 3000L
+    private val SEGMENT_MONITOR_SETTLE_MS = 2000L
+    private val SEGMENT_POLL_INTERVAL_MS = 250L
     private val UNDO_SKIP_TIMEOUT_MS = 5000L
 
     init {
@@ -575,10 +580,11 @@ constructor(
         val item = currentItem ?: return
         if (_uiState.value.isPlayingIntro) return
         val sessionId = currentSessionId ?: return
+        val positionMs = localPositionMs()
         try {
-            val positionTicks = player.currentPosition * 10000
+            val positionTicks = positionMs * 10000
             val isPaused = !player.isPlaying
-            playbackStateManager.updatePlaybackPosition(player.currentPosition)
+            playbackStateManager.updatePlaybackPosition(positionMs)
             val sourceId =
                 _uiState.value.currentMediaSourceId ?: item.sources.firstOrNull()?.id ?: ""
             val jfAudioIndex = _uiState.value.audioStreamIndex
@@ -600,7 +606,7 @@ constructor(
                 mediaSourceId = livePlaybackInfo?.mediaSourceId ?: sourceId.ifEmpty { null },
             )
             Timber.d(
-                "Reported progress: ${player.currentPosition}ms, paused: $isPaused, audio: $jfAudioIndex, sub: $jfSubIndex",
+                "Reported progress: ${positionMs}ms, paused: $isPaused, audio: $jfAudioIndex, sub: $jfSubIndex",
             )
         } catch (e: CancellationException) {
             throw e
@@ -756,6 +762,10 @@ constructor(
             showPlaybackError(context.getString(R.string.error_unexpected))
             return
         }
+        showStreamFailure(isLive)
+    }
+
+    private fun showStreamFailure(isLive: Boolean) {
         val isLocal =
             _uiState.value.currentItem
                 ?.sources
@@ -947,15 +957,31 @@ constructor(
         if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
             progressReportingJob?.cancel()
             progressReportingJob = null
-            reportCurrentItemStopped(isEnded = true)
-            playlistManager.markCurrentItemAsPlayed()
-            advanceAfterItemEnd()
+            if (endedShortOfDuration()) {
+                Timber.w(
+                    "Item reported ended at ${player.currentPosition}ms of ${player.duration}ms, treating as a stream failure",
+                )
+                retryResumesCurrentItem = true
+                showStreamFailure(isLive = false)
+            } else {
+                reportCurrentItemStopped(isEnded = true)
+                playlistManager.markCurrentItemAsPlayed()
+                advanceAfterItemEnd()
+            }
         } else if (!playWhenReady) {
             onLocalPlaybackPaused()
         } else if (progressReportingEnabled) {
             startProgressLoop()
         }
         updatePlayerState()
+    }
+
+    private fun endedShortOfDuration(): Boolean {
+        if (_uiState.value.isLiveChannel || _uiState.value.isPlayingIntro) return false
+        val duration = player.duration
+        if (duration == C.TIME_UNSET || duration <= 0L) return false
+        val position = player.currentPosition.coerceAtLeast(0L)
+        return duration - position > PlaybackCompletion.END_OF_MEDIA_TOLERANCE_MS
     }
 
     private suspend fun awaitQueue(needed: Boolean) {
@@ -993,8 +1019,18 @@ constructor(
         }
     }
 
+    private var lastValidPositionMs = 0L
+
+    private fun localPositionMs(): Long {
+        val position = player.currentPosition
+        if (position >= 0L) lastValidPositionMs = position
+        return lastValidPositionMs
+    }
+
     private fun updatePlayerState() {
-        val position = player.currentPosition.coerceAtLeast(0)
+        val rawPosition = player.currentPosition
+        if (rawPosition >= 0L) lastValidPositionMs = rawPosition
+        val position = rawPosition.coerceAtLeast(0)
         val duration = player.duration.coerceAtLeast(0)
         val isPlaying = player.isPlaying
         val playbackState = player.playbackState
@@ -1113,7 +1149,10 @@ constructor(
                 is PlayerEvent.Play ->
                     if (_uiState.value.sleepTimerExpired) resumeFromSleepTimer() else player.play()
                 is PlayerEvent.Pause -> player.pause()
-                is PlayerEvent.Seek -> player.seekTo(event.positionMs)
+                is PlayerEvent.Seek -> {
+                    player.seekTo(event.positionMs)
+                    checkSegmentAfterPausedSeek(event.positionMs)
+                }
                 is PlayerEvent.SeekRelative -> {
                     showControls()
                     val duration = player.duration
@@ -1122,6 +1161,7 @@ constructor(
                         if (duration > 0) target.coerceIn(0, duration) else target.coerceAtLeast(0)
                     _playbackProgress.update { it.copy(currentPosition = newPos) }
                     player.seekTo(newPos)
+                    checkSegmentAfterPausedSeek(newPos)
                 }
 
                 is PlayerEvent.SetVolume -> {
@@ -1265,6 +1305,7 @@ constructor(
                     _playbackProgress.update {
                         it.copy(currentPosition = finalPos.coerceAtLeast(0))
                     }
+                    if (seekable) checkSegmentAfterPausedSeek(finalPos)
                     updateUiState {
                         it.copy(
                             isSeeking = false,
@@ -1793,7 +1834,7 @@ constructor(
         val state = _uiState.value
         val item = currentItem ?: return
         val sourceId = state.currentMediaSourceId ?: return
-        val resumePosition = player.currentPosition.coerceAtLeast(0L)
+        val resumePosition = localPositionMs()
         updateUiState { it.copy(isLoading = true) }
         reportCurrentItemStopped(isEnded = false)
         loadMedia(
@@ -1902,6 +1943,7 @@ constructor(
         stopAudiobookshelfIfPlaying()
         lastLoadAttempt =
             LoadAttempt(item, mediaSourceId, audioStreamIndex, subtitleStreamIndex, startPositionMs)
+        lastValidPositionMs = startPositionMs.coerceAtLeast(0L)
         lastLiveAttempt = null
         retryResumesCurrentItem = false
         clearPlaybackError()
@@ -2347,6 +2389,7 @@ constructor(
         lastLiveAttempt =
             PlayerEvent.LoadLiveChannel(channelId, channelName, streamUrl, playbackInfo)
         lastLoadAttempt = null
+        lastValidPositionMs = 0L
         retryResumesCurrentItem = false
         clearPlaybackError()
         if (_uiState.value.playbackSpeed != 1f) {
@@ -2859,6 +2902,7 @@ constructor(
     private suspend fun loadSegments(itemId: UUID, mediaSourceId: String, isLocalSource: Boolean) {
         segmentCheckingJob?.cancel()
         segmentMonitorWarm = false
+        segmentMonitorColdUntilMs = 0L
         currentMediaSegments = emptyList()
         lastShownSegmentKey = null
         clearUndoSkip()
@@ -2883,14 +2927,27 @@ constructor(
 
     private fun startSegmentMonitoring() {
         segmentCheckingJob?.cancel()
+        val now = SystemClock.elapsedRealtime()
+        if (segmentMonitorColdUntilMs == 0L) {
+            segmentMonitorColdUntilMs = now + SEGMENT_MONITOR_SETTLE_MS
+        }
+        val waitMs =
+            if (segmentMonitorWarm) SEGMENT_POLL_INTERVAL_MS
+            else (segmentMonitorColdUntilMs - now).coerceAtLeast(SEGMENT_POLL_INTERVAL_MS)
         segmentCheckingJob = viewModelScope.launch {
-            delay(if (segmentMonitorWarm) 250.milliseconds else 2.seconds)
+            delay(waitMs.milliseconds)
             segmentMonitorWarm = true
             do {
                 updateCurrentSegment()
-                delay(250.milliseconds)
+                delay(SEGMENT_POLL_INTERVAL_MS.milliseconds)
             } while (player.isPlaying)
         }
+    }
+
+    private fun checkSegmentAfterPausedSeek(positionMs: Long) {
+        if (player.isPlaying || !segmentMonitorWarm || currentMediaSegments.isEmpty()) return
+        _playbackProgress.update { it.copy(currentPosition = positionMs.coerceAtLeast(0)) }
+        viewModelScope.launch { updateCurrentSegment() }
     }
 
     private fun resumeSegmentMonitoring() {
@@ -3486,11 +3543,16 @@ constructor(
 
     fun onPause() {
         if (!_uiState.value.isCasting) {
-            playStatus = player.isPlaying
+            playStatus = player.isPlaying || isPausedForFocusLoss()
             player.pause()
         }
         onLongPressEnd()
     }
+
+    private fun isPausedForFocusLoss(): Boolean =
+        player.playWhenReady &&
+            player.playbackSuppressionReason ==
+                Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS
 
     fun stopPlayback() {
         if (hasStoppedPlayback) return
@@ -3576,7 +3638,7 @@ constructor(
         return if (_uiState.value.isCasting && castState.currentItemId != null) {
             castState.currentPosition
         } else {
-            player.currentPosition
+            localPositionMs()
         }
     }
 

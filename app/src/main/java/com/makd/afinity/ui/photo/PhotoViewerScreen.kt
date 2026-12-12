@@ -78,10 +78,7 @@ import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
-import coil3.imageLoader
 import coil3.request.ImageRequest
-import coil3.request.SuccessResult
-import coil3.size.Precision
 import com.makd.afinity.R
 import com.makd.afinity.data.models.extensions.primaryImageUrl
 import com.makd.afinity.data.models.media.AfinityItem
@@ -90,7 +87,6 @@ import com.makd.afinity.ui.components.AFinitySnackbar
 import com.makd.afinity.ui.components.AfinityBackButton
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
-import com.makd.afinity.ui.components.LocalOriginalImages
 import com.makd.afinity.ui.components.cachedImageKey
 import com.makd.afinity.ui.player.PlayerLauncher
 import com.makd.afinity.ui.player.utils.PlayerSystemBarsController
@@ -226,7 +222,6 @@ private fun PhotoPager(
     var slideshow by rememberSaveable { mutableStateOf(false) }
     var infoFor by remember { mutableStateOf<AfinityPhoto?>(null) }
     val screenPx = LocalWindowInfo.current.containerSize.width
-    val originalImages = LocalOriginalImages.current
 
     LaunchedEffect(slideshow, pagerState.settledPage) {
         if (!slideshow) return@LaunchedEffect
@@ -249,8 +244,8 @@ private fun PhotoPager(
                     page = page,
                     pagerState = pagerState,
                     sources =
-                        remember(item.id, screenPx, canDownload, originalImages) {
-                            item.photoSources(screenPx, canDownload, originalImages)
+                        remember(item.id, screenPx, canDownload) {
+                            item.photoSources(screenPx, canDownload)
                         },
                     onTap = onToggleChrome,
                     onZoomChanged = { zoomed ->
@@ -317,19 +312,13 @@ private data class PhotoSources(
     val primaryUrl: String?,
     val screenUrl: String?,
     val detailUrl: String?,
-    val detailFirst: Boolean,
 )
 
-private fun AfinityPhoto.photoSources(
-    screenPx: Int,
-    canDownload: Boolean,
-    originalImages: Boolean,
-): PhotoSources =
+private fun AfinityPhoto.photoSources(screenPx: Int, canDownload: Boolean): PhotoSources =
     PhotoSources(
         primaryUrl = images.primaryImageUrl,
         screenUrl = screenUrl(screenPx),
         detailUrl = detailUrl(canDownload),
-        detailFirst = originalImages && canDownload,
     )
 
 @Composable
@@ -348,8 +337,6 @@ private fun ZoomablePhoto(
     val zoomed by remember {
         computedStateOf { (zoomableState.zoomFraction ?: 0f) > ZOOMED_FRACTION }
     }
-    val settled = pagerState.settledPage == page
-    var detailReady by remember(sources.detailUrl) { mutableStateOf(false) }
     var viewport by remember { mutableStateOf(IntSize.Zero) }
     var dismissDrag by remember { mutableFloatStateOf(0f) }
 
@@ -357,51 +344,16 @@ private fun ZoomablePhoto(
     LaunchedEffect(pagerState.settledPage) {
         if (pagerState.settledPage != page) zoomableState.resetZoom(animationSpec = SnapSpec())
     }
-    LaunchedEffect(sources.detailUrl, settled, viewport) {
-        val url = sources.detailUrl
-        if (
-            url == null ||
-                sources.detailFirst ||
-                detailReady ||
-                !settled ||
-                viewport == IntSize.Zero
-        ) {
-            return@LaunchedEffect
-        }
-        val result =
-            context.imageLoader.execute(
-                ImageRequest.Builder(context)
-                    .data(url)
-                    .size(viewport.width, viewport.height)
-                    .precision(Precision.INEXACT)
-                    .build(),
-            )
-        if (result is SuccessResult) detailReady = true
-    }
     LaunchedEffect(zoomableState) { zoomableState.keepCenterAcrossImageSwaps() }
 
     val thumbnailKey = remember(sources.primaryUrl) { cachedImageKey(context, sources.primaryUrl) }
-    val screenRequest =
-        remember(sources.screenUrl, thumbnailKey) {
+    val request =
+        remember(sources.detailUrl, sources.screenUrl, thumbnailKey) {
             ImageRequest.Builder(context)
-                .data(sources.screenUrl)
+                .data(sources.detailUrl ?: sources.screenUrl)
                 .placeholderMemoryCacheKey(thumbnailKey)
                 .build()
         }
-    val detailRequest =
-        remember(sources.detailUrl, sources.detailFirst, thumbnailKey) {
-            sources.detailUrl?.let { url ->
-                ImageRequest.Builder(context)
-                    .data(url)
-                    .placeholderMemoryCacheKey(
-                        if (sources.detailFirst) thumbnailKey else sources.screenUrl,
-                    )
-                    .build()
-            }
-        }
-    val request =
-        if ((sources.detailFirst || detailReady) && detailRequest != null) detailRequest
-        else screenRequest
 
     Box(
         modifier =

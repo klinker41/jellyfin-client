@@ -45,6 +45,7 @@ class DetailMenuAction(
     val dividerBefore: Boolean = false,
     val iconTint: Color? = null,
     val trailingText: String? = null,
+    val supportingText: String? = null,
 )
 
 @Composable
@@ -185,6 +186,7 @@ fun AfinityActionMenu(
                 iconTint = action.iconTint,
                 enabled = action.enabled,
                 trailingText = action.trailingText,
+                supportingText = action.supportingText,
                 onClick = {
                     onDismissRequest()
                     action.onClick()
