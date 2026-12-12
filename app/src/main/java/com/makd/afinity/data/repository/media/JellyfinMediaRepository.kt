@@ -534,9 +534,11 @@ constructor(
                 }
                 if (!mergeWithContinueWatching) {
                     playedEpisodesCursor = null
+                    seriesPlayedAtLoaded = false
                     _continueWatchingOrder.update { it.copy(seriesPlayedAt = emptyMap()) }
                 } else if (playedEpisodes != null) {
                     playedEpisodesCursor = playedEpisodes.cursor
+                    seriesPlayedAtLoaded = true
                     _continueWatchingOrder.update {
                         it.copy(seriesPlayedAt = playedEpisodes.seriesPlayedAt)
                     }
@@ -704,7 +706,26 @@ constructor(
         _continueListening.value = emptyList()
         _nextUp.value = emptyList()
         playedEpisodesCursor = null
+        seriesPlayedAtLoaded = false
+        fallbackSeriesPlayedAt = null
         _continueWatchingOrder.value = ContinueWatchingOrder()
+    }
+
+    override suspend fun getSeriesPlayedAt(refresh: Boolean): Map<UUID, LocalDateTime> {
+        if (seriesPlayedAtLoaded) return _continueWatchingOrder.value.seriesPlayedAt
+        if (!refresh)
+            fallbackSeriesPlayedAt?.let {
+                return it
+            }
+        val sessionKeyAtStart = currentSessionKey() ?: return emptyMap()
+        val apiClient = sessionManager.getCurrentApiClient() ?: return emptyMap()
+        val userId = getCurrentUserId() ?: return emptyMap()
+        val page =
+            withContext(Dispatchers.IO) { fetchPlayedEpisodesPage(apiClient, userId, 0) }
+                ?: return fallbackSeriesPlayedAt.orEmpty()
+        if (currentSessionKey() != sessionKeyAtStart) return emptyMap()
+        fallbackSeriesPlayedAt = page.seriesPlayedAt
+        return page.seriesPlayedAt
     }
 
     override fun removeItemFromCache(itemId: String) {
@@ -739,6 +760,9 @@ constructor(
 
     private val _nextUp = MutableStateFlow<List<AfinityEpisode>>(emptyList())
     override val nextUp: Flow<List<AfinityEpisode>> = _nextUp.asStateFlow()
+
+    @Volatile private var seriesPlayedAtLoaded = false
+    @Volatile private var fallbackSeriesPlayedAt: Map<UUID, LocalDateTime>? = null
 
     private val _continueWatchingOrder = MutableStateFlow(ContinueWatchingOrder())
     override val continueWatchingOrder: Flow<ContinueWatchingOrder> =

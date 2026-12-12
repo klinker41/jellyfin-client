@@ -33,16 +33,17 @@ fun deriveWatchPath(
     matches: Map<String, UUID>,
     items: List<AfinityItem>,
     seasons: List<AfinitySeason>,
+    marks: Set<String> = emptySet(),
 ): WatchPathView {
     val nodes = WatchPathRules.routeNodes(pack, routeId)
-    val stops = buildWatchPathStops(nodes, matches, items, seasons)
+    val stops = buildWatchPathStops(nodes, matches, items, seasons, marks)
     val characters = stops.flatMapIndexed { index, stop ->
         stop.node.introduces.map { character ->
             WatchPathCharacterState(
                 character = character,
                 stopIndex = index,
                 met = stop.status == WatchPathStatus.WATCHED,
-                missing = stop.status == WatchPathStatus.MISSING,
+                missing = !stop.inLibrary && !stop.markedElsewhere,
             )
         }
     }

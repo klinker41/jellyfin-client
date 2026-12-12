@@ -1,6 +1,7 @@
 package com.makd.afinity.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.padding
@@ -43,6 +44,7 @@ private const val COUNT_CORNER_FRACTION = 4f / 24f
 private const val COUNT_DOT_FRACTION = 2f / 3f
 private const val COUNT_CONTAINER_ALPHA = 0.9f
 private const val STATUS_LETTER_SPACING = 0.5f
+private const val OUTLINED_ALPHA = 0.7f
 
 private val BadgeMinSize = 12.dp
 private val BadgeMaxSize = 24.dp
@@ -74,9 +76,16 @@ private fun CardIconBadge(
     containerColor: Color,
     contentColor: Color,
     metrics: CardBadgeMetrics,
+    borderColor: Color? = null,
 ) {
     Box(
-        modifier = Modifier.size(metrics.size).background(containerColor, CircleShape),
+        modifier =
+            Modifier.size(metrics.size)
+                .background(containerColor, CircleShape)
+                .then(
+                    if (borderColor != null) Modifier.border(2.dp, borderColor, CircleShape)
+                    else Modifier,
+                ),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -92,14 +101,20 @@ private fun CardIconBadge(
 fun PlayedBadge(
     modifier: Modifier = Modifier,
     contentDescription: String = stringResource(R.string.cd_watched),
+    color: Color = MaterialTheme.colorScheme.primary,
+    onColor: Color = MaterialTheme.colorScheme.onPrimary,
+    outlined: Boolean = false,
 ) {
     CardBadgeSlot(modifier = modifier) { metrics ->
         CardIconBadge(
             painter = painterResource(id = R.drawable.ic_check),
             contentDescription = contentDescription,
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
+            containerColor =
+                if (outlined) MaterialTheme.colorScheme.background.copy(alpha = OUTLINED_ALPHA)
+                else color,
+            contentColor = if (outlined) color else onColor,
             metrics = metrics,
+            borderColor = color.takeIf { outlined },
         )
     }
 }

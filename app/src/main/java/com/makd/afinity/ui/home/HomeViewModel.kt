@@ -1162,6 +1162,12 @@ fun ItemProjection.projectHome(state: HomeUiState): HomeUiState {
         liveNested(state.combinedSections, { it.sectionItems() }, { s, l -> s.withSectionItems(l) })
     val pinned =
         liveNested(state.pinnedSections, { it.sectionItems() }, { s, l -> s.withSectionItems(l) })
+    val paths =
+        liveNested(
+            state.watchPaths,
+            { listOfNotNull(it.backdropItem) },
+            { card, items -> card.copy(backdropItem = items.firstOrNull() ?: card.backdropItem) },
+        )
 
     val unchanged =
         hero === state.heroCarouselItems &&
@@ -1184,7 +1190,8 @@ fun ItemProjection.projectHome(state: HomeUiState): HomeUiState {
             showSections === state.separateTvLibrarySections &&
             mixedSections === state.separateMixedLibrarySections &&
             combined === state.combinedSections &&
-            pinned === state.pinnedSections
+            pinned === state.pinnedSections &&
+            paths === state.watchPaths
     if (unchanged) return state
 
     return state.copy(
@@ -1209,6 +1216,7 @@ fun ItemProjection.projectHome(state: HomeUiState): HomeUiState {
         separateMixedLibrarySections = mixedSections,
         combinedSections = combined,
         pinnedSections = pinned,
+        watchPaths = paths,
     )
 }
 

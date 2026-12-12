@@ -35,6 +35,7 @@ data class WatchPathCharactersUiState(
     val matches: Map<String, UUID> = emptyMap(),
     val items: List<AfinityItem> = emptyList(),
     val seasons: List<AfinitySeason> = emptyList(),
+    val marks: Set<String> = emptySet(),
     val view: WatchPathView? = null,
     val groups: List<WatchPathCharacterGroup> = emptyList(),
     val cast: Map<UUID, List<AfinityPerson>> = emptyMap(),
@@ -103,6 +104,7 @@ constructor(
                         matches = snapshot.matches,
                         items = snapshot.items,
                         seasons = snapshot.seasons,
+                        marks = watchPathRepository.marks(),
                         isLoading = false,
                     )
                     .derived()
@@ -121,7 +123,7 @@ constructor(
 
 private fun WatchPathCharactersUiState.derived(): WatchPathCharactersUiState {
     val pack = pack ?: return this
-    val view = deriveWatchPath(pack, routeId, matches, items, seasons)
+    val view = deriveWatchPath(pack, routeId, matches, items, seasons, marks)
     val groupOf = { stopIndex: Int -> view.stops.getOrNull(stopIndex)?.node?.group }
     val groups =
         view.characters

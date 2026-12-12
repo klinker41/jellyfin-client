@@ -207,6 +207,24 @@
     <string name="watch_path_no_new_characters">No new characters here</string>
     <string name="watch_path_more_options">More options</string>
     <string name="watch_path_choose_route">Choose watch order</string>
+    <string name="watch_path_all_intro">Pick the franchises that show in the Watch Paths row on Home.</string>
+    <string name="watch_path_all_footer">Counts are titles on this server. A franchise with nothing on the server never shows on Home.</string>
+    <string name="watch_path_shelf_superheroes">Superheroes</string>
+    <string name="watch_path_shelf_scifi">Sci-fi &amp; space</string>
+    <string name="watch_path_shelf_fantasy">Fantasy &amp; adventure</string>
+    <string name="watch_path_shelf_horror">Horror</string>
+    <string name="watch_path_shelf_other">More franchises</string>
+    <string name="watch_path_show_all">Show all</string>
+    <string name="watch_path_hide_all">Hide all</string>
+    <string name="watch_path_in_library_of">%1$d of %2$d in your library</string>
+    <string name="watch_path_settings_cd">Choose franchises</string>
+    <string name="watch_path_legend_in_library">In your library</string>
+    <string name="watch_path_mark_watched">Mark as watched</string>
+    <string name="watch_path_unmark_watched">Not watched yet</string>
+    <string name="watch_path_watched_elsewhere">Watched elsewhere</string>
+    <string name="watch_path_mark_hint">Seen it somewhere else? Mark it watched without adding it to your library.</string>
+    <string name="watch_path_marked_note">You marked this watched. It counts on every watch order and franchise it\'s in.</string>
+    <string name="watch_path_mark_failed">Couldn\'t save that. Try again.</string>
     <string name="home_row_watch_again">Watch Again</string>
     <string name="home_row_upcoming">Upcoming</string>
     <string name="home_row_latest_movies">Latest Movies</string>
@@ -1790,6 +1808,7 @@
     <string name="licenses_footer_built_with">Built with open source software</string>
     <string name="licenses_footer_terms">Licensed under their respective terms</string>
     <string name="licenses_watch_paths_credit">Watch Paths orders and character debuts from jellyfin-doomsday by tjklint (GPL-3.0)</string>
+    <string name="licenses_watch_path_emblems_credit">Franchise emblems from game-icons.net by Lorc and Delapouite (CC BY 3.0)</string>
 
     <string name="session_switcher_title">Switch Session</string>
     <string name="action_login_server">Login to this server</string>

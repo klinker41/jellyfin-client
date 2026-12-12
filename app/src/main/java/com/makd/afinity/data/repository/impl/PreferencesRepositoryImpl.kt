@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.makd.afinity.data.models.HeroContentSource
 import com.makd.afinity.data.models.common.CardSize
 import com.makd.afinity.data.models.common.DetailLayout
@@ -1555,6 +1556,20 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
         userId: String,
         packId: String,
     ): String? = dataStore.data.first()[watchPathRouteKey(serverId, userId, packId)]
+
+    private fun hiddenWatchPathsKey(serverId: String, userId: String) =
+        stringSetPreferencesKey("watch_path_hidden_${serverId}_$userId")
+
+    override suspend fun setHiddenWatchPaths(
+        serverId: String,
+        userId: String,
+        packIds: Set<String>,
+    ) {
+        dataStore.edit { it[hiddenWatchPathsKey(serverId, userId)] = packIds }
+    }
+
+    override suspend fun getHiddenWatchPaths(serverId: String, userId: String): Set<String> =
+        dataStore.data.first()[hiddenWatchPathsKey(serverId, userId)].orEmpty()
 
     private fun subtitleDbEnabledKey(serverId: String, userId: String) =
         booleanPreferencesKey("subtitledb_enabled_${serverId}_$userId")

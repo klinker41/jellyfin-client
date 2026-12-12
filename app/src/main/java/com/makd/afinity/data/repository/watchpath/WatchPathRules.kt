@@ -77,9 +77,27 @@ object WatchPathRules {
         return WatchPathProgress(status, owned, watched)
     }
 
+    fun markKey(node: WatchPathNode): String {
+        val id = (if (node.type == WatchPathNodeType.TV) "tv:" else "movie:") + node.tmdb
+        val seasons = node.seasons?.takeIf { it.isNotEmpty() } ?: return id
+        return id + ":" + seasons.sorted().joinToString(",")
+    }
+
+    val SHELVES = listOf("superheroes", "sci-fi", "fantasy", "horror", "other")
+
+    fun shelfOf(category: String?): String = category?.takeIf { it in SHELVES } ?: SHELVES.last()
+
+    fun shelfRank(category: String?): Int = SHELVES.indexOf(shelfOf(category))
+
+    fun isMarkKey(key: String): Boolean = key.startsWith("movie:") || key.startsWith("tv:")
+
+    fun isMarkedElsewhere(status: WatchPathStatus, marked: Boolean): Boolean =
+        marked && status != WatchPathStatus.WATCHED
+
     fun nextUp(statuses: List<WatchPathStatus>): Int? =
-        statuses.indexOf(WatchPathStatus.IN_PROGRESS).takeIf { it >= 0 }
-            ?: statuses.indexOf(WatchPathStatus.OWNED).takeIf { it >= 0 }
+        statuses
+            .indexOfFirst { it == WatchPathStatus.IN_PROGRESS || it == WatchPathStatus.OWNED }
+            .takeIf { it >= 0 }
 
     fun routeNodes(pack: WatchPathPack, routeId: String): List<WatchPathNode> {
         val byKey = pack.nodes.associateBy { it.key }

@@ -1,6 +1,7 @@
 package com.makd.afinity.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DropdownMenuItem
@@ -26,10 +27,27 @@ fun AfinityMenuItem(
     iconTint: Color? = null,
     enabled: Boolean = true,
     trailingText: String? = null,
+    supportingText: String? = null,
 ) {
     val errorColor = MaterialTheme.colorScheme.error
     DropdownMenuItem(
-        text = { Text(text = text, color = if (destructive) errorColor else Color.Unspecified) },
+        text = {
+            val label: @Composable () -> Unit = {
+                Text(text = text, color = if (destructive) errorColor else Color.Unspecified)
+            }
+            if (supportingText == null) {
+                label()
+            } else {
+                Column {
+                    label()
+                    Text(
+                        text = supportingText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        },
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,

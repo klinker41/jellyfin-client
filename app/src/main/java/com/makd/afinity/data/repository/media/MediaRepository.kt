@@ -31,6 +31,7 @@ import com.makd.afinity.data.models.music.AfinityPlaylistContents
 import com.makd.afinity.data.models.omdb.OmdbApiResult
 import com.makd.afinity.data.repository.FieldSets
 import java.io.File
+import java.time.LocalDateTime
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import org.jellyfin.sdk.model.api.BaseItemDto
@@ -51,6 +52,8 @@ interface MediaRepository {
     val continueReading: Flow<List<AfinityBook>>
     val nextUp: Flow<List<AfinityEpisode>>
     val continueWatchingOrder: Flow<ContinueWatchingOrder>
+
+    suspend fun getSeriesPlayedAt(refresh: Boolean): Map<UUID, LocalDateTime>
 
     suspend fun seedHasLiveTvLibrary()
 

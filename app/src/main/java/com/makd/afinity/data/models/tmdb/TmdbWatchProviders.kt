@@ -8,6 +8,17 @@ data class TmdbDetailsResponse(
     val id: Int? = null,
     val reviews: TmdbReviewResponse? = null,
     @SerialName("watch/providers") val watchProviders: TmdbWatchProvidersResponse? = null,
+    @SerialName("poster_path") val posterPath: String? = null,
+    @SerialName("backdrop_path") val backdropPath: String? = null,
+    val overview: String? = null,
+    val seasons: List<TmdbSeasonSummary> = emptyList(),
+)
+
+@Serializable
+data class TmdbSeasonSummary(
+    @SerialName("season_number") val seasonNumber: Int? = null,
+    @SerialName("poster_path") val posterPath: String? = null,
+    val overview: String? = null,
 )
 
 @Serializable

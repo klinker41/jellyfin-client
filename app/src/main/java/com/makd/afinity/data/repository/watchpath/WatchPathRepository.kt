@@ -17,6 +17,7 @@ import com.makd.afinity.data.repository.media.LibraryIndexRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.music.MusicRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.LocalDateTime
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -26,9 +27,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
@@ -50,6 +56,8 @@ constructor(
     private val libraryIndexRepository: LibraryIndexRepository,
     private val sessionManager: SessionManager,
     private val preferencesRepository: PreferencesRepository,
+    private val marksRepository: WatchPathMarksRepository,
+    private val artworkRepository: WatchPathArtworkRepository,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
     private val castCache = ConcurrentHashMap<UUID, List<AfinityPerson>>()
@@ -67,7 +75,88 @@ constructor(
     fun clear() {
         snapshots.clear()
         castCache.clear()
+        marksRepository.clear()
+        artworkRepository.clear()
     }
+
+    private val _hiddenChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 8)
+    val hiddenChanges: SharedFlow<Unit> = _hiddenChanges.asSharedFlow()
+
+    suspend fun hiddenPacks(): Set<String> {
+        val session = sessionManager.currentSession.value ?: return emptySet()
+        if (session.serverId.isBlank()) return emptySet()
+        return preferencesRepository.getHiddenWatchPaths(
+            session.serverId,
+            session.userId.toString(),
+        )
+    }
+
+    suspend fun setHidden(packIds: Set<String>, hidden: Boolean) {
+        val session = sessionManager.currentSession.value ?: return
+        if (session.serverId.isBlank()) return
+        val current = hiddenPacks()
+        val next = if (hidden) current + packIds else current - packIds
+        if (next == current) return
+        preferencesRepository.setHiddenWatchPaths(
+            session.serverId,
+            session.userId.toString(),
+            next,
+        )
+        _hiddenChanges.emit(Unit)
+    }
+
+    suspend fun franchises(): List<WatchPathFranchise> {
+        val hidden = hiddenPacks()
+        val marks = marksRepository.marks()
+        val index =
+            if (packs.all { cachedSnapshot(it) != null }) {
+                null
+            } else {
+                val movies = libraryIndexRepository.index(BaseItemKind.MOVIE).getOrNull()
+                val series = libraryIndexRepository.index(BaseItemKind.SERIES).getOrNull()
+                if (movies == null || series == null) null else movies + series
+            }
+        return packs
+            .mapNotNull { pack ->
+                val snapshot = cachedSnapshot(pack)
+                val owned =
+                    if (snapshot != null) {
+                        buildWatchPathStops(
+                                pack.nodes,
+                                snapshot.matches,
+                                snapshot.items,
+                                snapshot.seasons,
+                                marks,
+                            )
+                            .count { it.inLibrary }
+                    } else {
+                        val entries = index ?: return@mapNotNull null
+                        WatchPathRules.match(pack.nodes, entries).size
+                    }
+                WatchPathFranchise(
+                    pack = pack,
+                    owned = owned,
+                    total = pack.nodes.size,
+                    hidden = pack.id in hidden,
+                )
+            }
+            .sortedWith(
+                compareBy<WatchPathFranchise> { WatchPathRules.shelfRank(it.pack.category) }
+                    .thenByDescending { it.pack.popularity }
+                    .thenBy { it.pack.name },
+            )
+    }
+
+    suspend fun marks(refresh: Boolean = false): Set<String> = marksRepository.marks(refresh)
+
+    val markChanges: SharedFlow<Unit>
+        get() = marksRepository.changes
+
+    suspend fun setMarked(node: WatchPathNode, marked: Boolean): Result<Set<String>> =
+        marksRepository.setMarked(node, marked)
+
+    suspend fun artworkFor(nodes: List<WatchPathNode>): Map<String, WatchPathArt> =
+        artworkRepository.artworkFor(nodes)
 
     suspend fun routeFor(pack: WatchPathPack): String {
         val session = sessionManager.currentSession.value
@@ -144,7 +233,7 @@ constructor(
             return Result.success(WatchPathSnapshot(pack, matches, emptyList(), emptyList()))
         }
         val baseUrl = mediaRepository.getBaseUrl()
-        val items =
+        val dtos =
             mediaRepository
                 .getItemsByIdsResult(
                     ids,
@@ -154,13 +243,17 @@ constructor(
                 .getOrElse {
                     return Result.failure(it)
                 }
-                .mapNotNull { it.toAfinityItem(baseUrl) }
+        val items = dtos.mapNotNull { it.toAfinityItem(baseUrl) }
+        val lastPlayed =
+            dtos.mapNotNull { dto -> dto.userData?.lastPlayedDate?.let { dto.id to it } }.toMap()
         val seriesIds =
             pack.nodes
                 .filter { it.type == WatchPathNodeType.TV }
                 .mapNotNull { matches[it.key] }
                 .distinct()
-        return Result.success(WatchPathSnapshot(pack, matches, items, seasons(seriesIds)))
+        return Result.success(
+            WatchPathSnapshot(pack, matches, items, seasons(seriesIds), lastPlayed),
+        )
     }
 
     fun packIdsAffectedBy(itemIds: Set<UUID>): Set<String> =
@@ -171,27 +264,62 @@ constructor(
             .map { it.id }
             .toSet()
 
-    suspend fun cards(refresh: (WatchPathPack) -> Boolean = { true }): List<WatchPathCard> =
-        packs
-            .mapNotNull { pack ->
-                val cached = cachedSnapshot(pack)
-                val snapshot =
-                    cached?.takeUnless { refresh(pack) }
-                        ?: snapshot(pack).getOrElse { e ->
-                            if (e is CancellationException) throw e
-                            Timber.w(e, "Failed to load watch path ${pack.id} for Home")
-                            cached ?: return@mapNotNull null
+    suspend fun cards(refresh: (WatchPathPack) -> Boolean = { true }): List<WatchPathCard> {
+        val hidden = hiddenPacks()
+        val marks = marksRepository.marks()
+        var fetched = false
+        val built =
+            packs
+                .filterNot { it.id in hidden }
+                .mapNotNull { pack ->
+                    val cached = cachedSnapshot(pack)
+                    val snapshot =
+                        cached?.takeUnless { refresh(pack) }
+                            ?: snapshot(pack)
+                                .also { fetched = true }
+                                .getOrElse { e ->
+                                    if (e is CancellationException) throw e
+                                    Timber.w(e, "Failed to load watch path ${pack.id} for Home")
+                                    cached ?: return@mapNotNull null
+                                }
+                    if (snapshot.matches.isEmpty() || pack.routes.isEmpty()) {
+                        return@mapNotNull null
+                    }
+                    val stops =
+                        buildWatchPathStops(
+                            WatchPathRules.routeNodes(pack, routeFor(pack)),
+                            snapshot.matches,
+                            snapshot.items,
+                            snapshot.seasons,
+                            marks,
+                        )
+                    if (stops.none { it.isOwned() }) return@mapNotNull null
+                    Triple(pack, snapshot, stops)
+                }
+        val ownsSeries = built.any { (pack, snapshot) ->
+            pack.nodes.any { it.type == WatchPathNodeType.TV && it.key in snapshot.matches }
+        }
+        val seriesPlayed = if (ownsSeries) seriesLastPlayed(refresh = fetched) else emptyMap()
+        return built
+            .map { (pack, snapshot, stops) ->
+                val lastWatched =
+                    pack.nodes
+                        .mapNotNull { node ->
+                            val id = snapshot.matches[node.key] ?: return@mapNotNull null
+                            if (node.type == WatchPathNodeType.TV) seriesPlayed[id]
+                            else snapshot.lastPlayed[id]
                         }
-                if (snapshot.matches.isEmpty() || pack.routes.isEmpty()) return@mapNotNull null
-                val routeId = routeFor(pack)
-                val stops =
-                    buildWatchPathStops(
-                        WatchPathRules.routeNodes(pack, routeId),
-                        snapshot.matches,
-                        snapshot.items,
-                        snapshot.seasons,
-                    )
-                if (stops.none { it.isOwned() }) return@mapNotNull null
+                        .maxOrNull()
+                Triple(pack, stops, lastWatched)
+            }
+            .sortedWith(
+                compareByDescending<Triple<WatchPathPack, List<WatchPathStop>, LocalDateTime?>> {
+                        it.third
+                    }
+                    .thenByDescending { it.first.popularity }
+                    .thenBy { it.first.name },
+            )
+            .map { (pack, stops) ->
                 val next = WatchPathRules.nextUp(stops.map { it.status })?.let { stops[it] }
                 WatchPathCard(
                     packId = pack.id,
@@ -203,12 +331,25 @@ constructor(
                     backdropItem =
                         (next ?: stops.lastOrNull { it.status == WatchPathStatus.WATCHED })?.item
                             ?: stops.firstNotNullOfOrNull { it.item },
+                    accent = pack.theme?.accent,
+                    emblem = pack.theme?.emblem,
                 )
             }
-            .sortedWith(
-                compareByDescending<WatchPathCard> { it.inProgress }
-                    .thenByDescending { it.watched.toFloat() / it.total.coerceAtLeast(1) },
-            )
+    }
+
+    val playedOrderChanges: Flow<Unit>
+        get() = mediaRepository.continueWatchingOrder.distinctUntilChanged().drop(1).map {}
+
+    private suspend fun seriesLastPlayed(refresh: Boolean): Map<UUID, LocalDateTime> {
+        val result = mediaRepository.getSeriesPlayedAt(refresh).toMutableMap()
+        val resumedAt = mediaRepository.continueWatchingOrder.first().resumedAt
+        mediaRepository.continueWatching.first().filterIsInstance<AfinityEpisode>().forEach {
+            episode ->
+            val at = resumedAt[episode.id] ?: return@forEach
+            result.merge(episode.seriesId, at) { a, b -> maxOf(a, b) }
+        }
+        return result
+    }
 
     suspend fun seasons(seriesIds: List<UUID>): List<AfinitySeason> = coroutineScope {
         val permits = Semaphore(SEASON_CONCURRENCY)
@@ -356,4 +497,11 @@ constructor(
     }
 }
 
-fun WatchPathStop.isOwned(): Boolean = status != WatchPathStatus.MISSING
+data class WatchPathFranchise(
+    val pack: WatchPathPack,
+    val owned: Int,
+    val total: Int,
+    val hidden: Boolean,
+)
+
+fun WatchPathStop.isOwned(): Boolean = inLibrary

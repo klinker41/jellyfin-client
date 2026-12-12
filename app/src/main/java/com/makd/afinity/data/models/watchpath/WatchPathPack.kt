@@ -8,9 +8,14 @@ data class WatchPathPack(
     val id: String,
     val name: String,
     val shortName: String? = null,
+    val category: String? = null,
+    val popularity: Int = 0,
+    val theme: WatchPathTheme? = null,
     val nodes: List<WatchPathNode>,
     val routes: Map<String, WatchPathRoute>,
 )
+
+@Serializable data class WatchPathTheme(val accent: String, val emblem: String = "mask")
 
 @Serializable
 data class WatchPathNode(
@@ -36,6 +41,7 @@ enum class WatchPathNodeType {
 data class WatchPathRoute(
     val name: String,
     val description: String? = null,
+    val tagline: String? = null,
     val keys: List<String>,
 )
 

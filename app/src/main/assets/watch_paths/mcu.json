@@ -4,6 +4,8 @@
   "name": "Marvel Cinematic Universe",
   "shortName": "MCU",
   "version": 1,
+  "category": "superheroes",
+  "popularity": 100,
   "theme": { "accent": "#e62429", "emblem": "mask" },
   "finale": {
     "title": "Avengers: Doomsday",
@@ -170,6 +172,7 @@
     },
     "essentials": {
       "name": "Road to Doomsday",
+      "tagline": "The essentials",
       "description": "The short list: the core saga plus the multiverse threads that lead into Doomsday.",
       "keys": [
         "iron-man", "captain-america-first-avenger", "avengers", "winter-soldier", "guardians", "civil-war",

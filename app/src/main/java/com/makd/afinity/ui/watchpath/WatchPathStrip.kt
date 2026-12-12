@@ -37,9 +37,16 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -59,12 +66,43 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.extensions.primaryBlurHash
 import com.makd.afinity.data.models.extensions.primaryImageUrl
 import com.makd.afinity.data.models.watchpath.WatchPathStatus
+import com.makd.afinity.data.repository.watchpath.WatchPathArt
 import com.makd.afinity.data.repository.watchpath.WatchPathStop
 import com.makd.afinity.ui.components.AfinityBadge
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.PlayedBadge
 
 internal data class StripMetrics(val posterWidth: Dp, val posterHeight: Dp, val slotWidth: Dp)
+
+private val LockedPosterFilter =
+    ColorFilter.colorMatrix(
+        ColorMatrix().apply {
+            setToSaturation(0f)
+            timesAssign(ColorMatrix().apply { setToScale(0.7f, 0.7f, 0.7f, 1f) })
+        },
+    )
+
+private val HalftoneSpacing = 4.dp
+private val HalftoneRadius = 0.9.dp
+
+private fun Modifier.halftone(): Modifier = drawWithCache {
+    val spacing = HalftoneSpacing.toPx()
+    val radius = HalftoneRadius.toPx()
+    val dots = Path()
+    var y = spacing / 2
+    while (y < size.height) {
+        var x = spacing / 2
+        while (x < size.width) {
+            dots.addOval(Rect(center = Offset(x, y), radius = radius))
+            x += spacing
+        }
+        y += spacing
+    }
+    onDrawWithContent {
+        drawContent()
+        drawPath(dots, Color.Black.copy(alpha = 0.35f))
+    }
+}
 
 internal val PhoneStrip = StripMetrics(100.dp, 150.dp, 112.dp)
 internal val WideStrip = StripMetrics(112.dp, 168.dp, 126.dp)
@@ -115,7 +153,7 @@ internal fun WatchPathStrip(
                     .padding(top = 2.dp)
                     .width(2.dp)
                     .height(metrics.posterHeight * SELECTED_SCALE + 18.dp)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
+                    .background(watchPathAccent().copy(alpha = 0.5f)),
         )
         LazyRow(
             state = listState,
@@ -130,6 +168,7 @@ internal fun WatchPathStrip(
                         state.stops.getOrNull(entry.index)?.let { stop ->
                             StripStop(
                                 stop = stop,
+                                art = state.missingArt[stop.node.key],
                                 selected = selected,
                                 isNext = entry.index == state.nextIndex,
                                 lit = state.nextIndex?.let { entry.index <= it } ?: true,
@@ -162,6 +201,7 @@ internal fun WatchPathStrip(
 @Composable
 private fun StripStop(
     stop: WatchPathStop,
+    art: WatchPathArt?,
     selected: Boolean,
     isNext: Boolean,
     lit: Boolean,
@@ -169,8 +209,13 @@ private fun StripStop(
     onClick: () -> Unit,
 ) {
     val item = stop.item
-    val missing = stop.status == WatchPathStatus.MISSING
-    val primary = MaterialTheme.colorScheme.primary
+    val locked = !stop.inLibrary && !stop.markedElsewhere
+    val posterUrl =
+        if (stop.inLibrary) item?.images?.primaryImageUrl
+        else art?.posterUrl ?: item?.images?.primaryImageUrl
+    val blurHash =
+        if (stop.inLibrary || art?.posterUrl == null) item?.images?.primaryBlurHash else null
+    val primary = watchPathAccent()
     val select = onClick
     val description =
         listOfNotNull(
@@ -220,15 +265,17 @@ private fun StripStop(
                         .clickable(onClick = onClick),
             ) {
                 AsyncImage(
-                    imageUrl = item?.images?.primaryImageUrl,
+                    imageUrl = posterUrl,
                     contentDescription = null,
-                    blurHash = item?.images?.primaryBlurHash,
+                    blurHash = blurHash,
                     targetWidth = metrics.posterWidth,
                     targetHeight = metrics.posterHeight,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
+                    colorFilter = if (locked) LockedPosterFilter else null,
+                    modifier =
+                        Modifier.fillMaxSize().then(if (locked) Modifier.halftone() else Modifier),
                 )
-                if (missing) {
+                if (posterUrl == null) {
                     Text(
                         text = stop.node.title,
                         style = MaterialTheme.typography.labelSmall,
@@ -238,6 +285,8 @@ private fun StripStop(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.align(Alignment.Center).padding(8.dp),
                     )
+                }
+                if (locked) {
                     Box(
                         modifier =
                             Modifier.align(Alignment.TopStart)
@@ -256,7 +305,12 @@ private fun StripStop(
                     }
                 }
                 if (stop.status == WatchPathStatus.WATCHED) {
-                    PlayedBadge(modifier = Modifier.align(Alignment.TopEnd))
+                    PlayedBadge(
+                        modifier = Modifier.align(Alignment.TopEnd),
+                        color = primary,
+                        onColor = if (primary.luminance() > 0.4f) Color.Black else Color.White,
+                        outlined = stop.markedElsewhere,
+                    )
                 }
                 if (stop.status == WatchPathStatus.IN_PROGRESS) {
                     val fraction =
@@ -303,7 +357,7 @@ private fun StripStop(
 
 @Composable
 private fun RulerStop(status: WatchPathStatus?, isNext: Boolean, lit: Boolean) {
-    val primary = MaterialTheme.colorScheme.primary
+    val primary = watchPathAccent()
     val track = MaterialTheme.colorScheme.surfaceContainerHighest
     Box(modifier = Modifier.fillMaxWidth().height(16.dp), contentAlignment = Alignment.Center) {
         Box(

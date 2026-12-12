@@ -6,15 +6,23 @@ import com.makd.afinity.data.models.watchpath.WatchPathNode
 import com.makd.afinity.data.models.watchpath.WatchPathNodeType
 import com.makd.afinity.data.models.watchpath.WatchPathPack
 import com.makd.afinity.data.models.watchpath.WatchPathStatus
+import java.time.LocalDateTime
 import java.util.UUID
 
 data class WatchPathStop(
     val node: WatchPathNode,
     val item: AfinityItem?,
     val progress: WatchPathProgress,
+    val markedElsewhere: Boolean = false,
 ) {
     val status: WatchPathStatus
-        get() = progress.status
+        get() = if (markedElsewhere) WatchPathStatus.WATCHED else progress.status
+
+    val inLibrary: Boolean
+        get() = progress.status != WatchPathStatus.MISSING
+
+    val playableItem: AfinityItem?
+        get() = item?.takeIf { inLibrary }
 }
 
 data class WatchPathCard(
@@ -25,6 +33,8 @@ data class WatchPathCard(
     val nextTitle: String?,
     val inProgress: Boolean,
     val backdropItem: AfinityItem?,
+    val accent: String?,
+    val emblem: String?,
 )
 
 data class WatchPathSnapshot(
@@ -32,6 +42,7 @@ data class WatchPathSnapshot(
     val matches: Map<String, UUID>,
     val items: List<AfinityItem>,
     val seasons: List<AfinitySeason>,
+    val lastPlayed: Map<UUID, LocalDateTime> = emptyMap(),
 )
 
 fun buildWatchPathStops(
@@ -39,6 +50,7 @@ fun buildWatchPathStops(
     matches: Map<String, UUID>,
     items: List<AfinityItem>,
     seasons: List<AfinitySeason>,
+    marks: Set<String> = emptySet(),
 ): List<WatchPathStop> {
     val itemsById = items.associateBy { it.id }
     val seasonsBySeries = seasons.groupBy { it.seriesId }
@@ -63,6 +75,15 @@ fun buildWatchPathStops(
                         },
                     )
             }
-        WatchPathStop(node, item, progress)
+        WatchPathStop(
+            node = node,
+            item = item,
+            progress = progress,
+            markedElsewhere =
+                WatchPathRules.isMarkedElsewhere(
+                    progress.status,
+                    marks.isNotEmpty() && WatchPathRules.markKey(node) in marks,
+                ),
+        )
     }
 }

@@ -11,9 +11,11 @@ import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.watchpath.WatchPathPack
 import com.makd.afinity.data.models.watchpath.WatchPathStatus
 import com.makd.afinity.data.repository.JellyseerrRepository
+import com.makd.afinity.data.repository.watchpath.WatchPathArt
 import com.makd.afinity.data.repository.watchpath.WatchPathNothingOwnedException
 import com.makd.afinity.data.repository.watchpath.WatchPathPhase
 import com.makd.afinity.data.repository.watchpath.WatchPathRepository
+import com.makd.afinity.data.repository.watchpath.WatchPathRules
 import com.makd.afinity.data.repository.watchpath.WatchPathStop
 import com.makd.afinity.data.store.ItemStore
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -54,6 +56,8 @@ data class WatchPathUiState(
     val matches: Map<String, UUID> = emptyMap(),
     val items: List<AfinityItem> = emptyList(),
     val seasons: List<AfinitySeason> = emptyList(),
+    val marks: Set<String> = emptySet(),
+    val missingArt: Map<String, WatchPathArt> = emptyMap(),
     val stops: List<WatchPathStop> = emptyList(),
     val phases: List<WatchPathPhase> = emptyList(),
     val entries: List<WatchPathEntry> = emptyList(),
@@ -65,12 +69,13 @@ data class WatchPathUiState(
     val hasError: Boolean = false,
     val isSavingPlaylist: Boolean = false,
     val isStartingPlayback: Boolean = false,
+    val isMarking: Boolean = false,
 ) {
     val watchedCount: Int
         get() = stops.count { it.status == WatchPathStatus.WATCHED }
 
     val ownedCount: Int
-        get() = stops.count { it.status != WatchPathStatus.MISSING }
+        get() = stops.count { it.inLibrary }
 
     val selected: WatchPathEntry?
         get() = entries.getOrNull(selectedEntry)
@@ -113,9 +118,18 @@ constructor(
 
     private var loadJob: Job? = null
     private var castJob: Job? = null
+    private var artJob: Job? = null
 
     init {
         load()
+        viewModelScope.launch {
+            watchPathRepository.markChanges.collect {
+                val marks = watchPathRepository.marks()
+                if (marks != _uiState.value.marks) {
+                    _uiState.update { it.copy(marks = marks).derived() }
+                }
+            }
+        }
     }
 
     fun load() {
@@ -141,12 +155,14 @@ constructor(
                                 matches = snapshot.matches,
                                 items = snapshot.items,
                                 seasons = snapshot.seasons,
+                                marks = watchPathRepository.marks(refresh = true),
                                 isLoading = false,
                                 hasError = false,
                             )
                             .derived()
                     _uiState.value = next.copy(selectedEntry = next.initialEntry())
                     loadCast()
+                    loadArtwork()
                 }
                 .onFailure { e ->
                     if (e is CancellationException) throw e
@@ -162,7 +178,33 @@ constructor(
         val next = _uiState.value.copy(routeId = routeId).derived()
         _uiState.value = next.copy(selectedEntry = next.initialEntry())
         loadCast()
+        loadArtwork()
         viewModelScope.launch { watchPathRepository.saveRoute(current.pack, routeId) }
+    }
+
+    fun setMarked(stopIndex: Int, marked: Boolean) {
+        val state = uiState.value
+        val stop = state.stops.getOrNull(stopIndex) ?: return
+        if (state.isMarking || stop.inLibrary) return
+        val key = WatchPathRules.markKey(stop.node)
+        val previous = _uiState.value.marks
+        _uiState.update {
+            it.copy(
+                    marks = if (marked) it.marks + key else it.marks - key,
+                    isMarking = true,
+                )
+                .derived()
+        }
+        viewModelScope.launch {
+            watchPathRepository
+                .setMarked(stop.node, marked)
+                .onSuccess { marks -> _uiState.update { it.copy(marks = marks).derived() } }
+                .onFailure {
+                    _uiState.update { it.copy(marks = previous).derived() }
+                    _messages.emit(R.string.watch_path_mark_failed)
+                }
+            _uiState.update { it.copy(isMarking = false) }
+        }
     }
 
     fun select(entryIndex: Int) {
@@ -179,7 +221,7 @@ constructor(
     fun play(stopIndex: Int) {
         val state = uiState.value
         val stop = state.stops.getOrNull(stopIndex) ?: return
-        if (state.isStartingPlayback || stop.item == null) return
+        if (state.isStartingPlayback || stop.playableItem == null) return
         viewModelScope.launch {
             _uiState.update { it.copy(isStartingPlayback = true) }
             try {
@@ -242,11 +284,26 @@ constructor(
             _uiState.update { it.copy(cast = it.cast + cast) }
         }
     }
+
+    private fun loadArtwork() {
+        val state = _uiState.value
+        val wanted =
+            state.stops
+                .filterNot { it.inLibrary }
+                .map { it.node }
+                .filterNot { it.key in state.missingArt }
+        if (wanted.isEmpty()) return
+        artJob?.cancel()
+        artJob = viewModelScope.launch {
+            val art = watchPathRepository.artworkFor(wanted)
+            if (art.isNotEmpty()) _uiState.update { it.copy(missingArt = it.missingArt + art) }
+        }
+    }
 }
 
 private fun WatchPathUiState.derived(): WatchPathUiState {
     val pack = pack ?: return this
-    val view = deriveWatchPath(pack, routeId, matches, items, seasons)
+    val view = deriveWatchPath(pack, routeId, matches, items, seasons, marks)
     val entries = buildList {
         view.phases.forEachIndexed { phaseIndex, phase ->
             if (phase.name != null) add(WatchPathEntry.Divider(phaseIndex))

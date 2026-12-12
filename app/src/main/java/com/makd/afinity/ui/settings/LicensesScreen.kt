@@ -234,6 +234,17 @@ fun LicensesScreen(onBackClick: () -> Unit, modifier: Modifier = Modifier) {
                                 },
                         )
                         Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = stringResource(R.string.licenses_watch_path_emblems_credit),
+                            style = MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier =
+                                Modifier.clickable {
+                                    uriHandler.openUri("https://game-icons.net")
+                                },
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
             },

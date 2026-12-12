@@ -245,16 +245,26 @@ constructor(
         }
 
         scope.launch {
-            watchPathRepository.routeChanges.collect {
-                if (_watchPaths.value.isEmpty()) return@collect
-                try {
-                    _watchPaths.value = watchPathRepository.cards { false }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Timber.w(e, "Failed to recompute watch paths after a route change")
+            merge(
+                    watchPathRepository.routeChanges.map {},
+                    watchPathRepository.hiddenChanges,
+                    watchPathRepository.markChanges,
+                    watchPathRepository.playedOrderChanges,
+                )
+                .collect {
+                    if (!_watchPathsLoaded.value || isRowHidden(HomeRow.WATCH_PATHS)) {
+                        return@collect
+                    }
+                    try {
+                        val cards = watchPathRepository.cards { false }
+                        _watchPaths.value = cards
+                        recordRowFilled(HomeRow.WATCH_PATHS, cards.isNotEmpty())
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Timber.w(e, "Failed to recompute watch paths")
+                    }
                 }
-            }
         }
 
         scope.launch {

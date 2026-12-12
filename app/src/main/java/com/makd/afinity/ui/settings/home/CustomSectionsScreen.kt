@@ -113,6 +113,7 @@ import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.windowHeightDp
 import com.makd.afinity.ui.library.LibraryFilterBottomSheet
 import com.makd.afinity.ui.library.LibraryFilterCapabilities
+import com.makd.afinity.ui.watchpath.WatchPathFranchiseEditor
 import com.makd.afinity.util.DateSkeleton
 import com.makd.afinity.util.localizedDateFormatter
 import java.time.LocalDate
@@ -139,6 +140,7 @@ fun CustomSectionsScreen(
     var editingIsNew by remember { mutableStateOf(false) }
     var choosingTemplate by remember { mutableStateOf(false) }
     var editingHero by remember { mutableStateOf(false) }
+    var editingWatchPaths by remember { mutableStateOf(false) }
 
     val lazyListState = rememberLazyListState()
     val reorderState =
@@ -224,6 +226,16 @@ fun CustomSectionsScreen(
                                     checked = row !in uiState.hiddenRows,
                                     onCheckedChange = { viewModel.setRowVisible(row, it) },
                                     onSettingsClick = { editingHero = true },
+                                )
+                            } else if (row == HomeRow.WATCH_PATHS) {
+                                HeroCarouselRowItem(
+                                    title = stringResource(row.labelRes),
+                                    subtitle = row.summaryRes?.let { stringResource(it) }.orEmpty(),
+                                    checked = row !in uiState.hiddenRows,
+                                    onCheckedChange = { viewModel.setRowVisible(row, it) },
+                                    onSettingsClick = { editingWatchPaths = true },
+                                    settingsContentDescription =
+                                        stringResource(R.string.watch_path_settings_cd),
                                 )
                             } else {
                                 SettingsSwitchItem(
@@ -370,6 +382,16 @@ fun CustomSectionsScreen(
                     editingHero = false
                 },
             )
+        }
+    }
+
+    if (editingWatchPaths) {
+        ListPickerDialog(
+            title = stringResource(R.string.watch_paths_title),
+            onDismiss = { editingWatchPaths = false },
+            height = dialogHeight,
+        ) {
+            WatchPathFranchiseEditor()
         }
     }
 
@@ -827,6 +849,7 @@ private fun HeroCarouselRowItem(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     onSettingsClick: () -> Unit,
+    settingsContentDescription: String = stringResource(R.string.hero_content_settings_cd),
 ) {
     SettingsItem(
         title = title,
@@ -841,7 +864,7 @@ private fun HeroCarouselRowItem(
                 IconButton(onClick = onSettingsClick) {
                     Icon(
                         painter = painterResource(R.drawable.ic_edit),
-                        contentDescription = stringResource(R.string.hero_content_settings_cd),
+                        contentDescription = settingsContentDescription,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

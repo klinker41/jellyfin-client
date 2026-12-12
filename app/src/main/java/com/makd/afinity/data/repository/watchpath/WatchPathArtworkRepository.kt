@@ -1,0 +1,152 @@
+package com.makd.afinity.data.repository.watchpath
+
+import com.makd.afinity.data.manager.SessionManager
+import com.makd.afinity.data.models.watchpath.WatchPathNode
+import com.makd.afinity.data.models.watchpath.WatchPathNodeType
+import com.makd.afinity.data.network.TmdbApiService
+import com.makd.afinity.data.repository.JellyseerrRepository
+import com.makd.afinity.data.repository.SecurePreferencesRepository
+import java.util.concurrent.ConcurrentHashMap
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import timber.log.Timber
+
+data class WatchPathArt(val posterUrl: String?, val backdropUrl: String?, val overview: String?)
+
+@Singleton
+class WatchPathArtworkRepository
+@Inject
+constructor(
+    private val jellyseerrRepository: JellyseerrRepository,
+    private val tmdbApiService: TmdbApiService,
+    private val securePreferencesRepository: SecurePreferencesRepository,
+    private val sessionManager: SessionManager,
+) {
+    private val details = ConcurrentHashMap<String, TitleArt>()
+
+    fun clear() {
+        details.clear()
+    }
+
+    suspend fun artworkFor(nodes: List<WatchPathNode>): Map<String, WatchPathArt> {
+        val titles = nodes.distinctBy { titleKey(it) }
+        val wanted = titles.filterNot { details.containsKey(titleKey(it)) }
+        if (wanted.isNotEmpty()) {
+            val apiKey = if (jellyseerrRepository.isAuthenticated.value) null else tmdbApiKey()
+            if (jellyseerrRepository.isAuthenticated.value || apiKey != null) {
+                coroutineScope {
+                    val permits = Semaphore(CONCURRENCY)
+                    wanted
+                        .map { node ->
+                            async {
+                                permits.withPermit {
+                                    fetch(node, apiKey)?.let { details[titleKey(node)] = it }
+                                }
+                            }
+                        }
+                        .awaitAll()
+                }
+            }
+        }
+        return nodes
+            .mapNotNull { node ->
+                val title = details[titleKey(node)] ?: return@mapNotNull null
+                val season = node.seasons?.singleOrNull()?.let { title.seasons[it] }
+                node.key to
+                    WatchPathArt(
+                        posterUrl = (season?.posterPath ?: title.posterPath)?.let { POSTER + it },
+                        backdropUrl = title.backdropPath?.let { BACKDROP + it },
+                        overview =
+                            season?.overview?.takeIf { it.isNotBlank() }
+                                ?: title.overview?.takeIf { it.isNotBlank() },
+                    )
+            }
+            .toMap()
+    }
+
+    private suspend fun fetch(node: WatchPathNode, tmdbApiKey: String?): TitleArt? =
+        try {
+            if (tmdbApiKey == null) fromSeerr(node) else fromTmdb(node, tmdbApiKey)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Failed to load watch path artwork for ${titleKey(node)}")
+            null
+        }
+
+    private suspend fun fromSeerr(node: WatchPathNode): TitleArt? {
+        val result =
+            if (node.type == WatchPathNodeType.TV) jellyseerrRepository.getTvDetails(node.tmdb)
+            else jellyseerrRepository.getMovieDetails(node.tmdb)
+        val media = result.getOrNull() ?: return null
+        return TitleArt(
+            posterPath = media.posterPath,
+            backdropPath = media.backdropPath,
+            overview = media.overview,
+            seasons =
+                media.seasons
+                    .orEmpty()
+                    .mapNotNull { season ->
+                        season.seasonNumber?.let {
+                            it to SeasonArt(season.posterPath, season.overview)
+                        }
+                    }
+                    .toMap(),
+        )
+    }
+
+    private suspend fun fromTmdb(node: WatchPathNode, apiKey: String): TitleArt {
+        val media =
+            if (node.type == WatchPathNodeType.TV)
+                tmdbApiService.getSeriesDetails(
+                    node.tmdb.toString(),
+                    apiKey,
+                    appendToResponse = "",
+                )
+            else tmdbApiService.getMovieDetails(node.tmdb.toString(), apiKey, appendToResponse = "")
+        return TitleArt(
+            posterPath = media.posterPath,
+            backdropPath = media.backdropPath,
+            overview = media.overview,
+            seasons =
+                media.seasons
+                    .mapNotNull { season ->
+                        season.seasonNumber?.let {
+                            it to SeasonArt(season.posterPath, season.overview)
+                        }
+                    }
+                    .toMap(),
+        )
+    }
+
+    private suspend fun tmdbApiKey(): String? {
+        val session = sessionManager.currentSession.value ?: return null
+        return securePreferencesRepository
+            .getTmdbApiKey(session.serverId, session.userId.toString())
+            ?.takeIf { it.isNotBlank() }
+    }
+
+    private fun titleKey(node: WatchPathNode): String =
+        (if (node.type == WatchPathNodeType.TV) "tv:" else "movie:") + node.tmdb
+
+    private data class SeasonArt(val posterPath: String?, val overview: String?)
+
+    private data class TitleArt(
+        val posterPath: String?,
+        val backdropPath: String?,
+        val overview: String?,
+        val seasons: Map<Int, SeasonArt>,
+    )
+
+    private companion object {
+        const val CONCURRENCY = 4
+        const val POSTER = "https://image.tmdb.org/t/p/w342"
+        const val BACKDROP = "https://image.tmdb.org/t/p/w1280"
+    }
+}

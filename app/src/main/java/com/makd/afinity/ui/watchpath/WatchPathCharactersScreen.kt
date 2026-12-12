@@ -148,9 +148,9 @@ fun WatchPathCharactersScreen(
                             key = { "${groupIndex}_${it.stopIndex}_${it.character.name}" },
                         ) { character ->
                             val stop = stops.getOrNull(character.stopIndex)
-                            val item = stop?.item
+                            val item = stop?.playableItem
                             val portrait =
-                                uiState.cast.portraitFor(item?.id, character.character.actor)
+                                uiState.cast.portraitFor(stop?.item?.id, character.character.actor)
                             val canOpen = item != null || (stop != null && seerrAvailable)
                             CharacterBubble(
                                 name = character.character.name,

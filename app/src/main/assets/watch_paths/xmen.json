@@ -4,7 +4,9 @@
   "name": "X-Men",
   "shortName": "X-Men",
   "version": 1,
-  "theme": { "accent": "#8b6cff", "emblem": "helix" },
+  "category": "superheroes",
+  "popularity": 70,
+  "theme": { "accent": "#8b6cff", "emblem": "dna1" },
   "nodes": [
     { "key": "x-men", "tmdb": 36657, "imdb": "tt0120903", "type": "movie", "title": "X-Men", "year": 2000, "group": "The original trilogy",
       "introduces": [{ "name": "Professor X", "actor": "Patrick Stewart" }, { "name": "Wolverine", "actor": "Hugh Jackman" }, { "name": "Magneto", "actor": "Ian McKellen" }, { "name": "Jean Grey", "actor": "Famke Janssen" }, { "name": "Mystique", "actor": "Rebecca Romijn" }, { "name": "Rogue", "actor": "Anna Paquin" }] },

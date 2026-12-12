@@ -23,6 +23,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -32,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -105,60 +107,68 @@ fun WatchPathScreen(
     val openCharacters: () -> Unit = {
         if (pack != null) onCharactersClick(pack.id, uiState.routeId)
     }
+    val background = MaterialTheme.colorScheme.background
+    val accent =
+        remember(pack?.theme?.accent, background) {
+            watchPathAccentColor(pack?.theme?.accent, background) ?: Color.Unspecified
+        }
 
-    AfinityScreen(
-        topBar = { backgroundOpacity ->
-            AfinityTopAppBar(
-                title = {
-                    if (!wide && pack != null) {
-                        PortraitTitle(
-                            state = uiState,
-                            onRouteSelected = viewModel::selectRoute,
-                        )
-                    }
-                },
-                onBackClick = onBackClick,
-                onHomeClick = onHomeClick,
-                backgroundOpacity = backgroundOpacity,
-                actions = {
-                    if (!wide && pack != null) {
-                        PortraitOverflow(
-                            state = uiState,
-                            onSavePlaylist = viewModel::savePlaylist,
-                            onCharactersClick = openCharacters,
-                        )
-                    }
-                },
-            )
-        },
-        mode = AfinityScreenMode.Hero,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        modifier = modifier.fillMaxSize(),
-    ) { innerPadding ->
-        when {
-            uiState.isLoading -> FullScreenLoading(modifier = Modifier.padding(innerPadding))
-            uiState.hasError || uiState.pack == null ->
-                FullScreenError(
-                    message = stringResource(R.string.watch_path_load_failed),
-                    actionText = stringResource(R.string.action_retry),
-                    onActionClick = viewModel::load,
-                    modifier = Modifier.padding(innerPadding),
+    CompositionLocalProvider(LocalWatchPathAccent provides accent) {
+        AfinityScreen(
+            topBar = { backgroundOpacity ->
+                AfinityTopAppBar(
+                    title = {
+                        if (!wide && pack != null) {
+                            PortraitTitle(
+                                state = uiState,
+                                onRouteSelected = viewModel::selectRoute,
+                            )
+                        }
+                    },
+                    onBackClick = onBackClick,
+                    onHomeClick = onHomeClick,
+                    backgroundOpacity = backgroundOpacity,
+                    actions = {
+                        if (!wide && pack != null) {
+                            PortraitOverflow(
+                                state = uiState,
+                                onSavePlaylist = viewModel::savePlaylist,
+                                onCharactersClick = openCharacters,
+                            )
+                        }
+                    },
                 )
-            else ->
-                WatchPathContent(
-                    state = uiState,
-                    wide = wide,
-                    seerrAvailable = seerrAvailable,
-                    bottomPadding = innerPadding.calculateBottomPadding() + playerClearance(),
-                    onSelect = viewModel::select,
-                    onSelectStop = viewModel::selectStop,
-                    onPlay = viewModel::play,
-                    onItemClick = onItemClick,
-                    onRequestClick = onRequestClick,
-                    onSavePlaylist = viewModel::savePlaylist,
-                    onRouteSelected = viewModel::selectRoute,
-                    onCharactersClick = openCharacters,
-                )
+            },
+            mode = AfinityScreenMode.Hero,
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+            modifier = modifier.fillMaxSize(),
+        ) { innerPadding ->
+            when {
+                uiState.isLoading -> FullScreenLoading(modifier = Modifier.padding(innerPadding))
+                uiState.hasError || uiState.pack == null ->
+                    FullScreenError(
+                        message = stringResource(R.string.watch_path_load_failed),
+                        actionText = stringResource(R.string.action_retry),
+                        onActionClick = viewModel::load,
+                        modifier = Modifier.padding(innerPadding),
+                    )
+                else ->
+                    WatchPathContent(
+                        state = uiState,
+                        wide = wide,
+                        seerrAvailable = seerrAvailable,
+                        bottomPadding = innerPadding.calculateBottomPadding() + playerClearance(),
+                        onSelect = viewModel::select,
+                        onSelectStop = viewModel::selectStop,
+                        onPlay = viewModel::play,
+                        onItemClick = onItemClick,
+                        onRequestClick = onRequestClick,
+                        onMarkWatched = viewModel::setMarked,
+                        onSavePlaylist = viewModel::savePlaylist,
+                        onRouteSelected = viewModel::selectRoute,
+                        onCharactersClick = openCharacters,
+                    )
+            }
         }
     }
 }
@@ -174,6 +184,7 @@ private fun WatchPathContent(
     onPlay: (Int) -> Unit,
     onItemClick: (AfinityItem) -> Unit,
     onRequestClick: (WatchPathNode) -> Unit,
+    onMarkWatched: (Int, Boolean) -> Unit,
     onSavePlaylist: () -> Unit,
     onRouteSelected: (String) -> Unit,
     onCharactersClick: () -> Unit,
@@ -199,6 +210,7 @@ private fun WatchPathContent(
             onPlay = onPlay,
             onItemClick = onItemClick,
             onRequestClick = onRequestClick,
+            onMarkWatched = onMarkWatched,
             onCharactersClick = onCharactersClick,
         )
         return
@@ -216,6 +228,7 @@ private fun WatchPathContent(
             onPlay = onPlay,
             onItemClick = onItemClick,
             onRequestClick = onRequestClick,
+            onMarkWatched = onMarkWatched,
             modifier = Modifier.height(WIDE_HERO_HEIGHT),
             extraButtons = {
                 SavePlaylistButton(state = state, onClick = onSavePlaylist)
@@ -249,6 +262,7 @@ private fun PortraitContent(
     onPlay: (Int) -> Unit,
     onItemClick: (AfinityItem) -> Unit,
     onRequestClick: (WatchPathNode) -> Unit,
+    onMarkWatched: (Int, Boolean) -> Unit,
     onCharactersClick: () -> Unit,
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -266,6 +280,7 @@ private fun PortraitContent(
                 onPlay = onPlay,
                 onItemClick = onItemClick,
                 onRequestClick = onRequestClick,
+                onMarkWatched = onMarkWatched,
                 modifier = if (fill) Modifier.weight(1f) else Modifier.height(PORTRAIT_HERO_HEIGHT),
             )
             WatchPathCharacterChips(
@@ -286,6 +301,25 @@ private fun PortraitContent(
 
 @Composable
 private fun PortraitTitle(state: WatchPathUiState, onRouteSelected: (String) -> Unit) {
+    val pack = state.pack ?: return
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        watchPathEmblemRes(pack.theme?.emblem)?.let { emblem ->
+            Icon(
+                painter = painterResource(emblem),
+                contentDescription = null,
+                tint = watchPathAccent(),
+                modifier = Modifier.size(24.dp),
+            )
+        }
+        PortraitTitleText(state = state, onRouteSelected = onRouteSelected)
+    }
+}
+
+@Composable
+private fun PortraitTitleText(state: WatchPathUiState, onRouteSelected: (String) -> Unit) {
     val pack = state.pack ?: return
     var menuOpen by remember { mutableStateOf(false) }
     Column {
@@ -491,6 +525,7 @@ private fun RouteMenu(
                         else R.drawable.ic_list_details,
                     onClick = { onRouteSelected(id) },
                     trailingText = route.keys.size.toString(),
+                    supportingText = route.tagline,
                 )
             },
     )

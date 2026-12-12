@@ -4,7 +4,9 @@
   "name": "Star Wars",
   "shortName": "Star Wars",
   "version": 1,
-  "theme": { "accent": "#ffd23f", "emblem": "suns" },
+  "category": "sci-fi",
+  "popularity": 95,
+  "theme": { "accent": "#ffd23f", "emblem": "starfighter" },
   "nodes": [
     { "key": "acolyte", "tmdb": 114479, "imdb": "tt12262202", "tvdb": 393197, "type": "tv", "seasons": [1], "title": "The Acolyte", "year": 2024, "group": "The High Republic",
       "introduces": [{ "name": "Osha", "actor": "Amandla Stenberg" }, { "name": "Mae", "actor": "Amandla Stenberg" }, { "name": "Master Sol", "actor": "Lee Jung-jae" }, { "name": "Qimir", "actor": "Manny Jacinto" }, { "name": "Jecki Lon", "actor": "Dafne Keen" }, { "name": "Vernestra Rwoh", "actor": "Rebecca Henderson" }] },
@@ -95,6 +97,7 @@
     },
     "machete": {
       "name": "Machete order",
+      "tagline": "IV, V, II, III, VI",
       "description": "Rod Hilton's famous film order: IV, V, then the prequels as a flashback before VI, keeping Vader's reveal intact. Skips Episode I, then the sequels.",
       "keys": [
         "a-new-hope", "empire-strikes-back", "attack-of-the-clones", "revenge-of-the-sith", "return-of-the-jedi",

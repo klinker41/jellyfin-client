@@ -61,6 +61,7 @@ internal fun WatchPathHero(
     onPlay: (Int) -> Unit,
     onItemClick: (AfinityItem) -> Unit,
     onRequestClick: (WatchPathNode) -> Unit,
+    onMarkWatched: (Int, Boolean) -> Unit,
     modifier: Modifier = Modifier,
     extraButtons: @Composable () -> Unit = {},
     sidePanel: (@Composable () -> Unit)? = null,
@@ -71,15 +72,26 @@ internal fun WatchPathHero(
     val phase =
         (entry as? WatchPathEntry.Divider)?.let { state.phases.getOrNull(it.phaseIndex) }
             ?: stopIndex?.let { state.phases.getOrNull(state.phaseOfStop(it)) }
+    val missingBackdrop =
+        stop?.takeIf { it.item == null }?.let { state.missingArt[it.node.key]?.backdropUrl }
     val backdropItem =
-        stop?.item
-            ?: phase?.let { p ->
-                state.stops.subList(p.start, p.end + 1).firstNotNullOfOrNull { it.item }
-            }
-    val imageUrl = backdropItem?.images?.backdropImageUrl ?: backdropItem?.images?.primaryImageUrl
+        if (missingBackdrop != null) null
+        else
+            stop?.item
+                ?: phase?.let { p ->
+                    state.stops.subList(p.start, p.end + 1).firstNotNullOfOrNull { it.item }
+                }
+    val imageUrl =
+        missingBackdrop
+            ?: backdropItem?.images?.backdropImageUrl
+            ?: backdropItem?.images?.primaryImageUrl
     val blurHash =
-        if (backdropItem?.images?.backdropImageUrl != null) backdropItem.images.backdropBlurHash
-        else backdropItem?.images?.primaryBlurHash
+        when {
+            backdropItem == null -> null
+            backdropItem.images.backdropImageUrl != null -> backdropItem.images.backdropBlurHash
+            else -> backdropItem.images.primaryBlurHash
+        }
+    val dimmed = stop != null && !stop.inLibrary && !stop.markedElsewhere
     val background = MaterialTheme.colorScheme.background
 
     Box(modifier = modifier.fillMaxWidth()) {
@@ -89,9 +101,7 @@ internal fun WatchPathHero(
                 contentDescription = null,
                 blurHash = blurHash,
                 contentScale = ContentScale.Crop,
-                modifier =
-                    Modifier.fillMaxSize()
-                        .alpha(if (stop?.status == WatchPathStatus.MISSING) 0.4f else 1f),
+                modifier = Modifier.fillMaxSize().alpha(if (dimmed) 0.4f else 1f),
             )
         } else {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh))
@@ -147,7 +157,7 @@ internal fun WatchPathHero(
             ) {
                 if (stop != null) {
                     StopHeroText(state = state, stop = stop, stopIndex = stopIndex)
-                    val item = stop.item
+                    val item = stop.playableItem
                     val actions: @Composable RowScope.(Modifier) -> Unit = { buttonModifier ->
                         if (item != null) {
                             Button(
@@ -175,12 +185,36 @@ internal fun WatchPathHero(
                             ) {
                                 Text(stringResource(R.string.watch_path_details))
                             }
-                        } else if (seerrAvailable) {
-                            Button(
-                                onClick = { onRequestClick(stop.node) },
+                        } else {
+                            if (seerrAvailable) {
+                                Button(
+                                    onClick = { onRequestClick(stop.node) },
+                                    modifier = buttonModifier,
+                                ) {
+                                    Text(stringResource(R.string.watch_path_request))
+                                }
+                            }
+                            FilledTonalButton(
+                                onClick = { onMarkWatched(stopIndex, !stop.markedElsewhere) },
+                                enabled = !state.isMarking,
                                 modifier = buttonModifier,
                             ) {
-                                Text(stringResource(R.string.watch_path_request))
+                                if (!stop.markedElsewhere) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_check),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                }
+                                Text(
+                                    stringResource(
+                                        if (stop.markedElsewhere) R.string.watch_path_unmark_watched
+                                        else R.string.watch_path_mark_watched,
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
                         }
                     }
@@ -304,6 +338,7 @@ private fun StopHeroText(state: WatchPathUiState, stop: WatchPathStop, stopIndex
             LinearProgressIndicator(
                 progress = { fraction.coerceIn(0f, 1f) },
                 modifier = Modifier.width(48.dp),
+                color = watchPathAccent(),
                 drawStopIndicator = {},
             )
             Text(
@@ -314,25 +349,41 @@ private fun StopHeroText(state: WatchPathUiState, stop: WatchPathStop, stopIndex
             )
         }
     }
-    item
-        ?.overview
-        ?.takeIf { it.isNotBlank() }
-        ?.let { overview ->
-            Text(
-                text = overview,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
+    val overview =
+        if (stop.inLibrary) item?.overview?.takeIf { it.isNotBlank() }
+        else state.missingArt[stop.node.key]?.overview ?: item?.overview?.takeIf { it.isNotBlank() }
+    val note =
+        when {
+            stop.markedElsewhere -> stringResource(R.string.watch_path_marked_note)
+            !stop.inLibrary -> stringResource(R.string.watch_path_mark_hint)
+            else -> null
         }
+    overview?.let {
+        Text(
+            text = it,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = if (note == null) 3 else 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+    note?.let {
+        Text(
+            text = it,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 @Composable
 internal fun watchPathStatusText(stop: WatchPathStop): String {
     val item = stop.item
     return when {
-        stop.status == WatchPathStatus.MISSING -> stringResource(R.string.watch_path_status_missing)
+        stop.markedElsewhere -> stringResource(R.string.watch_path_watched_elsewhere)
+        !stop.inLibrary -> stringResource(R.string.watch_path_status_missing)
         stop.node.type == WatchPathNodeType.TV && stop.progress.ownedEpisodes > 0 ->
             stringResource(
                 R.string.watch_path_episodes,

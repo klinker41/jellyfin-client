@@ -572,6 +572,10 @@ interface PreferencesRepository {
 
     suspend fun getWatchPathRoute(serverId: String, userId: String, packId: String): String?
 
+    suspend fun setHiddenWatchPaths(serverId: String, userId: String, packIds: Set<String>)
+
+    suspend fun getHiddenWatchPaths(serverId: String, userId: String): Set<String>
+
     suspend fun setSeerrWatchlistSync(serverId: String, userId: String, enabled: Boolean)
 
     suspend fun getSeerrWatchlistSync(serverId: String, userId: String): Boolean

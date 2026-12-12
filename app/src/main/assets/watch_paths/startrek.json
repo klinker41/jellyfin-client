@@ -4,7 +4,9 @@
   "name": "Star Trek",
   "shortName": "Star Trek",
   "version": 1,
-  "theme": { "accent": "#4aa8ff", "emblem": "planet" },
+  "category": "sci-fi",
+  "popularity": 75,
+  "theme": { "accent": "#4aa8ff", "emblem": "ringed-planet" },
   "nodes": [
     { "key": "enterprise", "tmdb": 314, "imdb": "tt0244365", "tvdb": 73893, "type": "tv", "seasons": [1, 2, 3, 4], "title": "Star Trek: Enterprise", "year": 2001, "group": "22nd century",
       "introduces": [{ "name": "Jonathan Archer", "actor": "Scott Bakula" }, { "name": "T'Pol", "actor": "Jolene Blalock" }, { "name": "Trip Tucker", "actor": "Connor Trinneer" }, { "name": "Malcolm Reed", "actor": "Dominic Keating" }, { "name": "Hoshi Sato", "actor": "Linda Park" }, { "name": "Phlox", "actor": "John Billingsley" }] },
@@ -73,6 +75,7 @@
     },
     "chronological": {
       "name": "In-universe",
+      "tagline": "By stardate",
       "description": "The prime timeline in story order from the 22nd century to the 32nd, with the alternate Kelvin timeline films before Picard, as startrekviewingguide.com places them. That site also has an episode-by-episode version of this order.",
       "keys": [
         "enterprise",
