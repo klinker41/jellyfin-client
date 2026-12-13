@@ -36,6 +36,7 @@ import com.makd.afinity.data.models.media.groupedIntoBooks
 import com.makd.afinity.data.models.music.AfinityAlbum
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.podcasts.ContinueListeningEntry
+import com.makd.afinity.data.podcasts.syncStorePodcastTracks
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.PlaybackRow
@@ -167,9 +168,9 @@ constructor(
 
         viewModelScope.launch {
             mediaRepository.continueListeningPodcasts.collect { tracks ->
-                _uiState.update {
-                    it.copy(continueListeningPodcasts = tracks.distinctBy { t -> t.id })
-                }
+                val distinct = tracks.distinctBy { t -> t.id }
+                syncStorePodcastTracks(itemStore, distinct.filter { it.localFilePath == null })
+                _uiState.update { it.copy(continueListeningPodcasts = distinct) }
             }
         }
 

@@ -104,9 +104,16 @@ constructor(
     private var sleepRemainingMs = 0L
     private var shakeWindowJob: Job? = null
     private var fadeBaseVolume: Float? = null
+
+    private data class PendingMetadataUpdate(
+        val sessionId: String,
+        val title: String? = null,
+        val author: String? = null,
+    )
+
     private var lastPause: PauseMark? = null
     private var rewoundPause: PauseMark? = null
-    private val pendingAuthorUpdate = AtomicReference<Pair<String, String>?>(null)
+    private val pendingMetadataUpdate = AtomicReference<PendingMetadataUpdate?>(null)
     private val shakeDetector = ShakeDetector(context) { onShake() }
     private val shakeWakeLock =
         context
@@ -216,16 +223,28 @@ constructor(
         session: JellyfinAudiobookSession,
         startPosition: Double,
     ): PreparedSession {
-        val pendingAuthor =
-            pendingAuthorUpdate
-                .getAndUpdate { pending ->
-                    if (pending?.first == session.sessionId) null else pending
+        val pending =
+            pendingMetadataUpdate
+                .getAndUpdate { existing ->
+                    if (existing?.sessionId == session.sessionId) null else existing
                 }
-                ?.takeIf { it.first == session.sessionId }
-                ?.second
+                ?.takeIf { it.sessionId == session.sessionId }
+        val resolvedTitle = pending?.title ?: session.title
+        val resolvedAuthor = pending?.author ?: session.author
+        val resolvedPodcastTrack =
+            session.podcastTrack?.let { track ->
+                track.copy(
+                    name = pending?.title ?: track.name,
+                    album = pending?.author ?: track.album,
+                )
+            }
         val resolvedSession =
-            if (session.author.isNullOrBlank() && !pendingAuthor.isNullOrBlank()) {
-                session.copy(author = pendingAuthor)
+            if (resolvedTitle != session.title || resolvedAuthor != session.author) {
+                session.copy(
+                    title = resolvedTitle,
+                    author = resolvedAuthor,
+                    podcastTrack = resolvedPodcastTrack,
+                )
             } else {
                 session
             }
@@ -241,29 +260,52 @@ constructor(
             librarySpeedKey = speedKey,
             playbackSpeed = savedSpeed,
         )
-        val lateAuthor =
-            pendingAuthorUpdate
-                .getAndUpdate { pending ->
-                    if (pending?.first == resolvedSession.sessionId) null else pending
+        val latePending =
+            pendingMetadataUpdate
+                .getAndUpdate { existing ->
+                    if (existing?.sessionId == resolvedSession.sessionId) null else existing
                 }
-                ?.takeIf { it.first == resolvedSession.sessionId }
-                ?.second
-        val effectiveAuthor =
-            if (resolvedSession.author.isNullOrBlank() && !lateAuthor.isNullOrBlank()) {
-                playbackManager.updateDisplayAuthor(resolvedSession.sessionId, lateAuthor)
-                lateAuthor
-            } else {
-                resolvedSession.author
+                ?.takeIf { it.sessionId == resolvedSession.sessionId }
+        if (latePending != null) {
+            playbackManager.updateDisplayMetadata(
+                sessionId = resolvedSession.sessionId,
+                title = latePending.title,
+                author = latePending.author,
+            )
+        }
+        val liveState =
+            playbackManager.playbackState.value.takeIf { it.sessionId == resolvedSession.sessionId }
+        val effectiveTitle =
+            liveState?.displayTitle?.takeIf { it.isNotBlank() } ?: resolvedSession.title
+        val effectiveAuthor = liveState?.displayAuthor ?: resolvedSession.author
+        val effectivePodcastTrack =
+            resolvedSession.podcastTrack?.let { track ->
+                track.copy(
+                    name = effectiveTitle,
+                    album = effectiveAuthor ?: track.album,
+                )
             }
-        val artUri = resolvedSession.coverUrl?.toUri()
+        val effectiveSession =
+            if (
+                effectiveTitle != resolvedSession.title || effectiveAuthor != resolvedSession.author
+            ) {
+                resolvedSession.copy(
+                    title = effectiveTitle,
+                    author = effectiveAuthor,
+                    podcastTrack = effectivePodcastTrack,
+                )
+            } else {
+                resolvedSession
+            }
+        val artUri = effectiveSession.coverUrl?.toUri()
         val mediaItems =
-            resolvedSession.tracks.mapIndexed { index, track ->
+            effectiveSession.tracks.mapIndexed { index, track ->
                 MediaItem.Builder()
-                    .setUri(resolvedSession.localUris.getOrNull(index) ?: track.contentUrl)
+                    .setUri(effectiveSession.localUris.getOrNull(index) ?: track.contentUrl)
                     .setMediaId(index.toString())
                     .setMediaMetadata(
                         MediaMetadata.Builder()
-                            .setTitle(resolvedSession.title)
+                            .setTitle(effectiveTitle)
                             .setArtist(effectiveAuthor ?: "")
                             .setArtworkUri(artUri)
                             .build(),
@@ -273,38 +315,65 @@ constructor(
         val (startIndex, startOffsetMs) =
             if (startPosition > 0) {
                 playbackManager.updatePosition(startPosition)
-                locate(resolvedSession.tracks, startPosition)
+                locate(effectiveSession.tracks, startPosition)
             } else {
                 0 to 0L
             }
-        jellyfinReporter.begin(resolvedSession, startIndex)
+        jellyfinReporter.begin(effectiveSession, startIndex)
         return PreparedSession(mediaItems, startIndex, startOffsetMs, playbackSpeed = savedSpeed)
     }
 
     fun updateSessionAuthor(sessionId: String, author: String) {
-        val update = sessionId to author
-        pendingAuthorUpdate.set(update)
-        if (playbackManager.updateDisplayAuthor(sessionId, author)) {
-            pendingAuthorUpdate.compareAndSet(update, null)
+        updateSessionMetadata(sessionId = sessionId, author = author)
+    }
+
+    fun updateSessionMetadata(
+        sessionId: String,
+        title: String? = null,
+        author: String? = null,
+    ) {
+        val cleanTitle = title?.trim()?.takeIf { it.isNotEmpty() }
+        val cleanAuthor = author?.trim()?.takeIf { it.isNotEmpty() }
+        if (cleanTitle == null && cleanAuthor == null) return
+        val update = pendingMetadataUpdate.updateAndGet { existing ->
+            if (existing?.sessionId == sessionId) {
+                PendingMetadataUpdate(
+                    sessionId = sessionId,
+                    title = cleanTitle ?: existing.title,
+                    author = cleanAuthor ?: existing.author,
+                )
+            } else {
+                PendingMetadataUpdate(
+                    sessionId = sessionId,
+                    title = cleanTitle,
+                    author = cleanAuthor,
+                )
+            }
+        }
+        if (playbackManager.updateDisplayMetadata(sessionId, cleanTitle, cleanAuthor)) {
+            pendingMetadataUpdate.compareAndSet(update, null)
             scope.launch {
                 if (playbackManager.playbackState.value.sessionId == sessionId) {
-                    updateControllerArtistMetadata(author)
+                    jellyfinReporter.updatePodcastTrackMetadata(sessionId, cleanTitle, cleanAuthor)
+                    updateControllerMetadata(cleanTitle, cleanAuthor)
                 }
             }
         }
     }
 
-    private fun updateControllerArtistMetadata(author: String) {
+    private fun updateControllerMetadata(title: String?, author: String?) {
         val controller = activeController() ?: return
         if (!controller.isCommandAvailable(Player.COMMAND_CHANGE_MEDIA_ITEMS)) return
         for (index in 0 until controller.mediaItemCount) {
             val item = controller.getMediaItemAt(index)
-            if (item.mediaMetadata.artist?.toString() == author) continue
-            val updated =
-                item
-                    .buildUpon()
-                    .setMediaMetadata(item.mediaMetadata.buildUpon().setArtist(author).build())
-                    .build()
+            val meta = item.mediaMetadata
+            val titleChanged = title != null && meta.title?.toString() != title
+            val authorChanged = author != null && meta.artist?.toString() != author
+            if (!titleChanged && !authorChanged) continue
+            val builder = meta.buildUpon()
+            if (titleChanged) builder.setTitle(title)
+            if (authorChanged) builder.setArtist(author)
+            val updated = item.buildUpon().setMediaMetadata(builder.build()).build()
             controller.replaceMediaItem(index, updated)
         }
     }
@@ -689,8 +758,8 @@ constructor(
         val state = playbackManager.playbackState.value
         val sessionId = state.sessionId
         if (sessionId != null) {
-            pendingAuthorUpdate.updateAndGet { pending ->
-                if (pending?.first == sessionId) null else pending
+            pendingMetadataUpdate.updateAndGet { pending ->
+                if (pending?.sessionId == sessionId) null else pending
             }
             jellyfinReporter.end(state.currentTime, isEnded = isEnded)
         }

@@ -61,6 +61,41 @@ interface MusicTrackDao {
         albumName: String,
     )
 
+    @Query(
+        """
+        UPDATE music_tracks
+        SET name = :name,
+            albumName = COALESCE(:albumName, albumName),
+            artist = COALESCE(:artist, artist),
+            indexNumber = COALESCE(:indexNumber, indexNumber),
+            discNumber = COALESCE(:discNumber, discNumber),
+            productionYear = COALESCE(:productionYear, productionYear),
+            runtimeTicks = CASE WHEN :runtimeTicks > 0 THEN :runtimeTicks ELSE runtimeTicks END
+        WHERE id = :id AND serverId = :serverId AND userId = :userId
+          AND (
+            name != :name
+            OR (:albumName IS NOT NULL AND albumName IS NOT :albumName)
+            OR (:artist IS NOT NULL AND artist IS NOT :artist)
+            OR (:indexNumber IS NOT NULL AND indexNumber IS NOT :indexNumber)
+            OR (:discNumber IS NOT NULL AND discNumber IS NOT :discNumber)
+            OR (:productionYear IS NOT NULL AND productionYear IS NOT :productionYear)
+            OR (:runtimeTicks > 0 AND runtimeTicks != :runtimeTicks)
+          )
+    """,
+    )
+    suspend fun updateMetadata(
+        id: String,
+        serverId: String,
+        userId: String,
+        name: String,
+        albumName: String?,
+        artist: String?,
+        indexNumber: Int?,
+        discNumber: Int?,
+        productionYear: Int?,
+        runtimeTicks: Long,
+    )
+
     @Query("DELETE FROM music_tracks WHERE id = :id AND serverId = :serverId AND userId = :userId")
     suspend fun delete(id: String, serverId: String, userId: String)
 

@@ -27,6 +27,7 @@ import com.makd.afinity.data.models.music.MusicSearchResults
 import com.makd.afinity.data.models.music.decodeLyricsJson
 import com.makd.afinity.data.models.music.encodeLyricsJson
 import com.makd.afinity.data.models.music.toAfinityLyricLines
+import com.makd.afinity.data.podcasts.syncLocalPodcastTracksMetadata
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.FieldSets
 import com.makd.afinity.data.repository.JellyfinApiInvoker
@@ -527,7 +528,13 @@ constructor(
                         .mapNotNull { dto ->
                             runCatching { dto.toAfinityTrack(baseUrl) }.getOrNull()
                         }
-                patchLocalPaths(tracks)
+                val patched = patchLocalPaths(tracks)
+                syncLocalPodcastTracksMetadata(
+                    patched.filter { it.localFilePath != null },
+                    sessionManager,
+                    databaseRepository,
+                )
+                patched
             }
             .getOrElse { e ->
                 if (e !is NoActiveSessionException) {

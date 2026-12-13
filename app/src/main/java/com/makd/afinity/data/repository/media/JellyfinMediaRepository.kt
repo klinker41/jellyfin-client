@@ -55,6 +55,7 @@ import com.makd.afinity.data.paging.JellyfinItemsPagingSource
 import com.makd.afinity.data.paging.RandomOrder
 import com.makd.afinity.data.podcasts.CONTINUE_LISTENING_LIMIT
 import com.makd.afinity.data.podcasts.PODCAST_EPISODE_FIELDS
+import com.makd.afinity.data.podcasts.syncLocalPodcastTracksMetadata
 import com.makd.afinity.data.podcasts.withPendingUserData
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.FieldSets
@@ -364,6 +365,7 @@ constructor(
                         .sortedByDescending { it.lastPlayedDate }
                         .take(CONTINUE_LISTENING_LIMIT)
                 if (currentSessionKey() != sessionKeyAtStart) return@withContext
+                syncLocalPodcastTracksMetadata(fetchedPodcasts, sessionManager, databaseRepository)
                 _continueListening.value = books
                 _continueListeningPodcasts.value = podcasts
             } catch (e: CancellationException) {

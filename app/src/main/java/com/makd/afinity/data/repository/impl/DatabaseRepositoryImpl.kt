@@ -1216,6 +1216,16 @@ constructor(
         )
     }
 
+    override suspend fun updateDownloadMetadata(
+        itemId: UUID,
+        serverId: String,
+        userId: UUID,
+        itemName: String,
+        seriesName: String?,
+    ) {
+        serverDatabaseDao.updateDownloadMetadata(itemId, serverId, userId, itemName, seriesName)
+    }
+
     override suspend fun getDownloadByItemId(itemId: UUID): DownloadDto? {
         return serverDatabaseDao.getDownloadByItemId(itemId)
     }
@@ -1375,6 +1385,32 @@ constructor(
         albumName: String,
     ) {
         musicTrackDao.backfillAlbumName(albumId.toString(), serverId, userId, albumName)
+    }
+
+    override suspend fun updateMusicTrackMetadata(
+        id: UUID,
+        serverId: String,
+        userId: String,
+        name: String,
+        albumName: String?,
+        artist: String?,
+        indexNumber: Int?,
+        discNumber: Int?,
+        productionYear: Int?,
+        runtimeTicks: Long,
+    ) {
+        musicTrackDao.updateMetadata(
+            id = id.toString(),
+            serverId = serverId,
+            userId = userId,
+            name = name,
+            albumName = albumName,
+            artist = artist,
+            indexNumber = indexNumber,
+            discNumber = discNumber,
+            productionYear = productionYear,
+            runtimeTicks = runtimeTicks,
+        )
     }
 
     override suspend fun updateMusicAlbumLocalImagePath(

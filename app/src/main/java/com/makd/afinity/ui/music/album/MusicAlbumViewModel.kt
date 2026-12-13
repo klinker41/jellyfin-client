@@ -16,6 +16,7 @@ import com.makd.afinity.data.models.music.AfinityAlbum
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.models.player.MusicQuality
 import com.makd.afinity.data.podcasts.mergeLocalPodcastTrackAssets
+import com.makd.afinity.data.podcasts.syncStorePodcastTracks
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
@@ -210,6 +211,7 @@ constructor(
             val hasLocal = cachedTracks.isNotEmpty()
 
             if (hasLocal) {
+                itemStore.putCached(cachedTracks)
                 _uiState.update {
                     it.copy(
                         album = initialAlbum,
@@ -251,6 +253,7 @@ constructor(
                         mergeLocalTracksAssets(tracks, cachedTracks.associateBy { it.id })
                     val resolvedAlbum = mergedAlbum ?: initialAlbum
                     val resolvedTracks = mergedTracks.ifEmpty { cachedTracks }
+                    syncStorePodcastTracks(itemStore, mergedTracks)
                     _uiState.update {
                         it.copy(
                             album = resolvedAlbum,

@@ -7,10 +7,13 @@ import com.makd.afinity.data.models.media.AfinityImages
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.models.user.AfinityUserDataDto
 import com.makd.afinity.data.repository.DatabaseRepository
+import com.makd.afinity.data.store.ItemStore
 import java.io.File
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 internal suspend fun loadLocalPodcastTrack(
     itemId: UUID,
@@ -163,4 +166,103 @@ internal suspend fun syncLocalTrackUserDataIfSynced(
             lastPlayedAt = existing?.lastPlayedAt,
         ),
     )
+}
+
+internal fun overlayFreshPodcastTrackMetadata(
+    local: AfinityTrack,
+    fresh: AfinityTrack,
+): AfinityTrack =
+    local.copy(
+        name = fresh.name.trim().takeIf { it.isNotEmpty() } ?: local.name,
+        albumId = fresh.albumId ?: local.albumId,
+        album = fresh.album?.trim()?.takeIf { it.isNotEmpty() } ?: local.album,
+        artistId = fresh.artistId ?: local.artistId,
+        artist = fresh.artist?.trim()?.takeIf { it.isNotEmpty() } ?: local.artist,
+        artists = fresh.artists.ifEmpty { local.artists },
+        indexNumber = fresh.indexNumber ?: local.indexNumber,
+        discNumber = fresh.discNumber ?: local.discNumber,
+        productionYear = fresh.productionYear ?: local.productionYear,
+        runtimeTicks = if (fresh.runtimeTicks > 0L) fresh.runtimeTicks else local.runtimeTicks,
+        overview = fresh.overview ?: local.overview,
+        premiereDate = fresh.premiereDate ?: local.premiereDate,
+        dateCreated = fresh.dateCreated ?: local.dateCreated,
+    )
+
+internal fun syncStorePodcastTrack(
+    itemStore: ItemStore,
+    fresh: AfinityTrack,
+    publishContent: Boolean = false,
+) {
+    val existing = itemStore.getAs<AfinityTrack>(fresh.id)
+    val merged =
+        if (existing != null) {
+            val overlaid = overlayFreshPodcastTrackMetadata(existing, fresh)
+            if (fresh.localFilePath != null || fresh.localImagePath != null) {
+                mergeLocalPodcastTrackAssets(overlaid, fresh)
+            } else {
+                overlaid
+            }
+        } else {
+            fresh
+        }
+    if (publishContent) {
+        if (existing == null || merged != existing || itemStore.isContentStale(fresh.id)) {
+            itemStore.putContent(listOf(merged))
+        }
+    } else if (existing != null && (merged != existing || itemStore.isContentStale(fresh.id))) {
+        itemStore.put(merged)
+    }
+}
+
+internal fun syncStorePodcastTracks(itemStore: ItemStore, tracks: Collection<AfinityTrack>) {
+    tracks.forEach { syncStorePodcastTrack(itemStore, it, publishContent = false) }
+}
+
+internal suspend fun syncLocalPodcastTrackMetadata(
+    track: AfinityTrack,
+    sessionManager: SessionManager,
+    databaseRepository: DatabaseRepository,
+) {
+    val cleanName = track.name.trim()
+    if (cleanName.isEmpty()) return
+    val session = sessionManager.currentSession.value ?: return
+    val albumName = track.album?.trim()?.takeIf { it.isNotEmpty() }
+    val artistName = track.artist?.trim()?.takeIf { it.isNotEmpty() }
+    val userIdText = session.userId.toString()
+    databaseRepository.updateMusicTrackMetadata(
+        id = track.id,
+        serverId = session.serverId,
+        userId = userIdText,
+        name = cleanName,
+        albumName = albumName,
+        artist = artistName,
+        indexNumber = track.indexNumber,
+        discNumber = track.discNumber,
+        productionYear = track.productionYear,
+        runtimeTicks = track.runtimeTicks,
+    )
+    databaseRepository.updateDownloadMetadata(
+        itemId = track.id,
+        serverId = session.serverId,
+        userId = session.userId,
+        itemName = cleanName,
+        seriesName = albumName,
+    )
+}
+
+internal suspend fun syncLocalPodcastTracksMetadata(
+    tracks: Collection<AfinityTrack>,
+    sessionManager: SessionManager,
+    databaseRepository: DatabaseRepository,
+) {
+    if (tracks.isEmpty() || sessionManager.currentSession.value == null) return
+    for (track in tracks) {
+        try {
+            syncLocalPodcastTrackMetadata(track, sessionManager, databaseRepository)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.d(e, "Failed to sync local podcast metadata for ${track.id}")
+        }
+    }
 }

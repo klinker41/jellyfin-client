@@ -99,6 +99,21 @@ internal constructor(
         inOrder { latestPodcastTrack = initialPodcastTrack }
     }
 
+    fun updatePodcastTrackMetadata(sessionId: String, title: String?, author: String?) {
+        val cleanTitle = title?.trim()?.takeIf { it.isNotEmpty() }
+        val cleanAuthor = author?.trim()?.takeIf { it.isNotEmpty() }
+        if (cleanTitle == null && cleanAuthor == null) return
+        inOrder {
+            if (session?.sessionId != sessionId) return@inOrder
+            val active = latestPodcastTrack ?: return@inOrder
+            latestPodcastTrack =
+                active.copy(
+                    name = cleanTitle ?: active.name,
+                    album = cleanAuthor ?: active.album,
+                )
+        }
+    }
+
     fun onLocalPlayingChanged(isPlaying: Boolean) {
         castPlaying = false
         lastCastSeconds = playbackManager.playbackState.value.currentTime

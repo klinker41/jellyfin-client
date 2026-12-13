@@ -48,6 +48,8 @@ import com.makd.afinity.data.podcasts.PODCAST_EPISODE_FIELDS
 import com.makd.afinity.data.podcasts.isPodcastLibrary
 import com.makd.afinity.data.podcasts.podcastLibraries
 import com.makd.afinity.data.podcasts.sortedByRecency
+import com.makd.afinity.data.podcasts.syncLocalPodcastTracksMetadata
+import com.makd.afinity.data.podcasts.syncStorePodcastTracks
 import com.makd.afinity.data.repository.home.HomeCacheRepository
 import com.makd.afinity.data.repository.livetv.LiveTvRepository
 import com.makd.afinity.data.repository.media.MediaRepository
@@ -656,7 +658,8 @@ constructor(
                 .takeIf { it.isNotEmpty() }
                 ?.let { shelf.library(CollectionType.Music) to it }
         }
-        if (cached) itemStore.putCached(sections.flatMap { it.second })
+        val tracks = sections.flatMap { it.second }
+        if (cached) itemStore.putCached(tracks) else syncStorePodcastTracks(itemStore, tracks)
         _latestPodcastSections.value = sections
     }
 
@@ -667,6 +670,13 @@ constructor(
         try {
             val podcasts = loadPodcastShelves(libraries)
             applyPodcastShelves(podcasts)
+            if (podcasts != null) {
+                syncLocalPodcastTracksMetadata(
+                    _latestPodcastSections.value.flatMap { it.second },
+                    sessionManager,
+                    databaseRepository,
+                )
+            }
             if (cacheKey == null || podcasts == null) return
             val serializer = ListSerializer(CachedBookShelf.serializer())
             homeCacheRepository.putRaw(

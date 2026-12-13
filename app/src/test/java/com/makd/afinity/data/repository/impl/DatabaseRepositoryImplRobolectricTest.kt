@@ -469,4 +469,178 @@ class DatabaseRepositoryImplRobolectricTest {
                 repo.getMusicTrack(otherUserTrack.id, serverId, otherUserId.toString())!!
             assertNull(untouchedUser.album)
         }
+
+    @Test
+    fun `updateMusicTrackMetadata updates track fields while preserving local assets and server-user isolation`() =
+        runTest(timeout = 30.seconds) {
+            val userIdText = userId.toString()
+            val track =
+                testTrack(testUuid(700))
+                    .copy(
+                        name = "20261213_raw_filename.mp3",
+                        albumId = testUuid(701),
+                        album = "Original Show",
+                        artist = "Original Host",
+                        indexNumber = 1,
+                        discNumber = 1,
+                        productionYear = 2025,
+                        runtimeTicks = 12_000_000_000L,
+                    )
+            val otherServerTrack = track.copy()
+            val otherUserTrack = track.copy()
+
+            repo.insertMusicTrack(track, serverId, userIdText)
+            repo.updateMusicTrackLocalFilePath(
+                track.id,
+                serverId,
+                userIdText,
+                "/storage/pod/ep700.mp3",
+            )
+            repo.updateMusicTrackLocalImagePath(
+                track.id,
+                serverId,
+                userIdText,
+                "file:///storage/pod/ep700.jpg",
+            )
+            repo.insertMusicTrack(otherServerTrack, otherServerId, userIdText)
+            repo.insertMusicTrack(otherUserTrack, serverId, otherUserId.toString())
+
+            repo.updateMusicTrackMetadata(
+                id = track.id,
+                serverId = serverId,
+                userId = userIdText,
+                name = "Actual Podcast Title",
+                albumName = "Renamed Show",
+                artist = "New Host",
+                indexNumber = 42,
+                discNumber = 2,
+                productionYear = 2026,
+                runtimeTicks = 36_000_000_000L,
+            )
+
+            val updated = repo.getMusicTrack(track.id, serverId, userIdText)!!
+            assertEquals("Actual Podcast Title", updated.name)
+            assertEquals("Renamed Show", updated.album)
+            assertEquals("New Host", updated.artist)
+            assertEquals(42, updated.indexNumber)
+            assertEquals(2, updated.discNumber)
+            assertEquals(2026, updated.productionYear)
+            assertEquals(36_000_000_000L, updated.runtimeTicks)
+            assertEquals("/storage/pod/ep700.mp3", updated.localFilePath)
+            assertEquals("file:///storage/pod/ep700.jpg", updated.localImagePath)
+
+            // Null/zero incoming fields preserve existing stored metadata
+            repo.updateMusicTrackMetadata(
+                id = track.id,
+                serverId = serverId,
+                userId = userIdText,
+                name = "Updated Title Only",
+                albumName = null,
+                artist = null,
+                indexNumber = null,
+                discNumber = null,
+                productionYear = null,
+                runtimeTicks = 0L,
+            )
+            val preserved = repo.getMusicTrack(track.id, serverId, userIdText)!!
+            assertEquals("Updated Title Only", preserved.name)
+            assertEquals("Renamed Show", preserved.album)
+            assertEquals("New Host", preserved.artist)
+            assertEquals(42, preserved.indexNumber)
+            assertEquals(2, preserved.discNumber)
+            assertEquals(2026, preserved.productionYear)
+            assertEquals(36_000_000_000L, preserved.runtimeTicks)
+
+            // Scoped strictly to serverId + userId
+            assertEquals(
+                "20261213_raw_filename.mp3",
+                repo.getMusicTrack(track.id, otherServerId, userIdText)!!.name,
+            )
+            assertEquals(
+                "20261213_raw_filename.mp3",
+                repo.getMusicTrack(track.id, serverId, otherUserId.toString())!!.name,
+            )
+        }
+
+    @Test
+    fun `updateDownloadMetadata updates itemName and seriesName with null preservation and scoping`() =
+        runTest(timeout = 30.seconds) {
+            seedServersAndUsers()
+            val epId = testUuid(710)
+            val now = System.currentTimeMillis()
+            val baseDl =
+                DownloadDto(
+                    id = testUuid(711),
+                    itemId = epId,
+                    itemName = "20261213_raw_filename.mp3",
+                    itemType = "Audio",
+                    sourceId = "s1",
+                    sourceName = "s1",
+                    status = DownloadStatus.COMPLETED,
+                    progress = 1f,
+                    bytesDownloaded = 100L,
+                    totalBytes = 100L,
+                    filePath = "/storage/pod/ep710.mp3",
+                    error = null,
+                    createdAt = now,
+                    updatedAt = now,
+                    serverId = serverId,
+                    userId = userId,
+                    imageUrl = null,
+                    seriesImageUrl = null,
+                    seriesName = "Old Show",
+                    seasonNumber = null,
+                    episodeNumber = null,
+                    releaseYear = null,
+                    runtimeTicks = 12_000_000_000L,
+                )
+            repo.insertDownload(baseDl)
+            repo.insertDownload(
+                baseDl.copy(
+                    id = testUuid(712),
+                    serverId = otherServerId,
+                    userId = userId,
+                ),
+            )
+            repo.insertDownload(
+                baseDl.copy(
+                    id = testUuid(713),
+                    serverId = serverId,
+                    userId = otherUserId,
+                ),
+            )
+
+            repo.updateDownloadMetadata(
+                itemId = epId,
+                serverId = serverId,
+                userId = userId,
+                itemName = "Actual Episode Title",
+                seriesName = "Renamed Show",
+            )
+
+            val updated = repo.getDownloadByItemIdScoped(epId, serverId, userId)!!
+            assertEquals("Actual Episode Title", updated.itemName)
+            assertEquals("Renamed Show", updated.seriesName)
+
+            // Null seriesName preserves existing seriesName
+            repo.updateDownloadMetadata(
+                itemId = epId,
+                serverId = serverId,
+                userId = userId,
+                itemName = "Episode Title V2",
+                seriesName = null,
+            )
+            val preserved = repo.getDownloadByItemIdScoped(epId, serverId, userId)!!
+            assertEquals("Episode Title V2", preserved.itemName)
+            assertEquals("Renamed Show", preserved.seriesName)
+
+            assertEquals(
+                "20261213_raw_filename.mp3",
+                repo.getDownloadByItemIdScoped(epId, otherServerId, userId)!!.itemName,
+            )
+            assertEquals(
+                "20261213_raw_filename.mp3",
+                repo.getDownloadByItemIdScoped(epId, serverId, otherUserId)!!.itemName,
+            )
+        }
 }

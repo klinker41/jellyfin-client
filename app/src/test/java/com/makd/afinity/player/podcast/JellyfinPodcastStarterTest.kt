@@ -106,6 +106,7 @@ class JellyfinPodcastStarterTest {
         val mediaRepository: MediaRepository =
             mockk(relaxed = true) {
                 every { getBaseUrl() } returns "https://jf.example.com"
+                coEvery { getItemResult(any(), any()) } returns Result.success(null)
                 every { libraries } returns
                     MutableStateFlow(
                         listOf(
@@ -137,6 +138,7 @@ class JellyfinPodcastStarterTest {
                     PodcastTrackInfo.Podcast(podcastLibId)
             }
         val continueListeningQueue = ContinueListeningQueue()
+        val jellyfinReporter = mockk<JellyfinAudiobookReporter>(relaxed = true)
         val player =
             spyk(
                 AudiobookshelfPlayer(
@@ -145,7 +147,7 @@ class JellyfinPodcastStarterTest {
                     sessionManager = sessionManager,
                     musicPlaybackManager = musicPlaybackManager,
                     castManager = dagger.Lazy { castManager },
-                    jellyfinReporter = mockk<JellyfinAudiobookReporter>(relaxed = true),
+                    jellyfinReporter = jellyfinReporter,
                     libraryPlaybackSpeedStore = speedStore,
                     continueListeningQueue = continueListeningQueue,
                     settings = AudiobookPlayerSettings(context),
@@ -940,5 +942,502 @@ class JellyfinPodcastStarterTest {
                     "Resumed Show",
                 )
             }
+        }
+
+    @Test
+    fun `downloaded podcast with non-stale ItemStore title starts immediately with renamed title`() =
+        runTest {
+            val h = Harness(this, isOffline = false)
+            val episodeId = testUuid(670)
+            val albumId = testUuid(671)
+            val audioFile = tempFolder.newFile("ep670.mp3")
+            val sessionSlot = slot<JellyfinAudiobookSession>()
+            val startPosSlot = slot<Double>()
+            every {
+                h.player.loadJellyfinSession(capture(sessionSlot), capture(startPosSlot))
+            } answers {}
+
+            val staleRoomTrack =
+                testTrack(id = episodeId)
+                    .copy(
+                        name = "20261213_raw_filename.mp3",
+                        albumId = albumId,
+                        album = "Local Show",
+                        playbackPositionTicks = 300_000_000L,
+                        localFilePath = audioFile.absolutePath,
+                    )
+            coEvery {
+                h.databaseRepository.getMusicTrack(episodeId, h.serverId, h.userId.toString())
+            } returns staleRoomTrack
+            coEvery { h.databaseRepository.getUserData(h.userId, episodeId) } returns
+                AfinityUserDataDto(
+                    userId = h.userId,
+                    itemId = episodeId,
+                    serverId = h.serverId,
+                    played = false,
+                    favorite = false,
+                    likes = false,
+                    playbackPositionTicks = 900_000_000L,
+                    toBeSynced = true,
+                )
+            h.itemStore.put(
+                testTrack(id = episodeId)
+                    .copy(
+                        name = "Renamed Episode From Home",
+                        albumId = albumId,
+                        album = "Renamed Show",
+                    ),
+            )
+            // Keep online refresh suspended to prove start() does not wait for network
+            coEvery { h.mediaRepository.getItemResult(episodeId, any()) } coAnswers
+                {
+                    CompletableDeferred<Result<BaseItemDto?>>().await()
+                }
+
+            val result = h.starter.start(episodeId, startPosition = null)
+            assertTrue(result.isSuccess)
+            val session = sessionSlot.captured
+            assertEquals("Renamed Episode From Home", session.title)
+            assertEquals("Renamed Episode From Home", session.podcastTrack?.name)
+            assertEquals("Renamed Show", session.author)
+            assertEquals(listOf(audioFile.toUri().toString()), session.localUris)
+            assertEquals(90.0, startPosSlot.captured, 0.001)
+        }
+
+    @Test
+    fun `downloaded podcast with disk-cached ItemStore entry keeps Room title until online refresh completes`() =
+        runTest {
+            val h = Harness(this, isOffline = false)
+            val episodeId = testUuid(680)
+            val albumId = testUuid(681)
+            val audioFile = tempFolder.newFile("ep680.mp3")
+            val sessionSlot = slot<JellyfinAudiobookSession>()
+            every { h.player.loadJellyfinSession(capture(sessionSlot), any()) } answers {}
+
+            coEvery {
+                h.databaseRepository.getMusicTrack(episodeId, h.serverId, h.userId.toString())
+            } returns
+                testTrack(id = episodeId)
+                    .copy(
+                        name = "Room Title",
+                        albumId = albumId,
+                        album = "Room Show",
+                        localFilePath = audioFile.absolutePath,
+                    )
+            h.itemStore.putCached(
+                listOf(
+                    testTrack(id = episodeId)
+                        .copy(
+                            name = "Stale Disk Cached Title",
+                            albumId = albumId,
+                            album = "Stale Cached Show",
+                        ),
+                ),
+            )
+
+            val result = h.starter.start(episodeId, startPosition = 0.0)
+            assertTrue(result.isSuccess)
+            assertEquals("Room Title", sessionSlot.captured.title)
+            assertEquals("Room Show", sessionSlot.captured.author)
+        }
+
+    @Test
+    fun `prepareForResumption overlays renamed fallbackTrack immediately`() = runTest {
+        val h = Harness(this, isOffline = true)
+        val episodeId = testUuid(690)
+        val albumId = testUuid(691)
+        val audioFile = tempFolder.newFile("ep690.mp3")
+
+        coEvery {
+            h.databaseRepository.getMusicTrack(episodeId, h.serverId, h.userId.toString())
+        } returns
+            testTrack(id = episodeId)
+                .copy(
+                    name = "20261213_raw_filename.mp3",
+                    albumId = albumId,
+                    album = "Old Show",
+                    localFilePath = audioFile.absolutePath,
+                )
+
+        val fallback =
+            testTrack(id = episodeId)
+                .copy(
+                    name = "Actual Queue Title",
+                    albumId = albumId,
+                    album = "Actual Queue Show",
+                )
+        val prepared =
+            h.starter.prepareForResumption(episodeId.toString(), fallbackTrack = fallback)
+        assertNotNull(prepared)
+        assertEquals("Actual Queue Title", h.playbackManager.playbackState.value.displayTitle)
+        assertEquals("Actual Queue Show", h.playbackManager.playbackState.value.displayAuthor)
+        assertEquals(
+            "Actual Queue Title",
+            prepared!!.mediaItems.single().mediaMetadata.title?.toString(),
+        )
+    }
+
+    @Test
+    fun `prepareForResumption prefers non-stale ItemStore metadata over stale fallbackTrack`() =
+        runTest {
+            val h = Harness(this, isOffline = true)
+            val episodeId = testUuid(695)
+            val albumId = testUuid(696)
+            val audioFile = tempFolder.newFile("ep695.mp3")
+
+            coEvery {
+                h.databaseRepository.getMusicTrack(episodeId, h.serverId, h.userId.toString())
+            } returns
+                testTrack(id = episodeId)
+                    .copy(
+                        name = "20261213_raw_filename.mp3",
+                        albumId = albumId,
+                        album = "Room Show",
+                        localFilePath = audioFile.absolutePath,
+                    )
+            h.itemStore.put(
+                testTrack(id = episodeId)
+                    .copy(
+                        name = "Refreshed Store Title",
+                        albumId = albumId,
+                        album = "Refreshed Store Show",
+                    ),
+            )
+
+            val staleFallback =
+                testTrack(id = episodeId)
+                    .copy(
+                        name = "Stale Queue Snapshot",
+                        albumId = albumId,
+                        album = "Stale Queue Show",
+                        overview = "Queue Overview",
+                    )
+            val prepared =
+                h.starter.prepareForResumption(episodeId.toString(), fallbackTrack = staleFallback)
+            assertNotNull(prepared)
+            assertEquals(
+                "Refreshed Store Title",
+                h.playbackManager.playbackState.value.displayTitle,
+            )
+            assertEquals(
+                "Refreshed Store Show",
+                h.playbackManager.playbackState.value.displayAuthor,
+            )
+            assertEquals(
+                "Refreshed Store Title",
+                prepared!!.mediaItems.single().mediaMetadata.title?.toString(),
+            )
+        }
+
+    @Test
+    fun `online start for downloaded podcast with stale Room title starts immediately then refreshes Room, ItemStore, player, and reporter`() =
+        runTest {
+            val h = Harness(this, isOffline = false)
+            val episodeId = testUuid(700)
+            val albumId = testUuid(701)
+            val audioFile = tempFolder.newFile("ep700.mp3")
+            val controller =
+                mockk<MediaController>(relaxed = true) {
+                    every { isCommandAvailable(Player.COMMAND_CHANGE_MEDIA_ITEMS) } returns true
+                    every { mediaItemCount } returns 1
+                    every { getMediaItemAt(0) } returns
+                        MediaItem.Builder()
+                            .setUri(audioFile.toUri().toString())
+                            .setMediaId("0")
+                            .setMediaMetadata(
+                                MediaMetadata.Builder()
+                                    .setTitle("20261213_raw_filename.mp3")
+                                    .setArtist("Old Show")
+                                    .build(),
+                            )
+                            .build()
+                }
+            coEvery { h.player.getConnectedController() } returns controller
+            every { h.player.activeController() } returns controller
+
+            val storedTrack =
+                testTrack(id = episodeId)
+                    .copy(
+                        name = "20261213_raw_filename.mp3",
+                        albumId = albumId,
+                        album = "Old Show",
+                        playbackPositionTicks = 100_000_000L,
+                        localFilePath = audioFile.absolutePath,
+                    )
+            coEvery {
+                h.databaseRepository.getMusicTrack(episodeId, h.serverId, h.userId.toString())
+            } returns storedTrack
+
+            val itemDeferred = CompletableDeferred<Result<BaseItemDto?>>()
+            coEvery { h.mediaRepository.getItemResult(episodeId, any()) } coAnswers
+                {
+                    itemDeferred.await()
+                }
+
+            // start() finishes immediately without waiting for network
+            val result = h.starter.start(episodeId, startPosition = null)
+            assertTrue(result.isSuccess)
+            runCurrent()
+            assertEquals(
+                "20261213_raw_filename.mp3",
+                h.playbackManager.playbackState.value.displayTitle,
+            )
+            assertEquals("Old Show", h.playbackManager.playbackState.value.displayAuthor)
+
+            // Simulate playback progressing locally before online metadata returns
+            h.itemStore.put(
+                storedTrack.copy(playbackPositionTicks = 450_000_000L),
+            )
+
+            val renamedDto =
+                BaseItemDto(
+                    id = episodeId,
+                    type = BaseItemKind.AUDIO,
+                    name = "Actual Renamed Episode",
+                    albumId = albumId,
+                    album = "Actual Renamed Show",
+                    albumArtist = "Host Name",
+                    indexNumber = 12,
+                    parentIndexNumber = 1,
+                    productionYear = 2026,
+                    runTimeTicks = 36_000_000_000L,
+                )
+            itemDeferred.complete(Result.success(renamedDto))
+            runCurrent()
+            advanceUntilIdle()
+
+            assertEquals(
+                "Actual Renamed Episode",
+                h.playbackManager.playbackState.value.displayTitle,
+            )
+            assertEquals(
+                "Actual Renamed Show",
+                h.playbackManager.playbackState.value.displayAuthor,
+            )
+            val storeTrack =
+                h.itemStore.getAs<com.makd.afinity.data.models.music.AfinityTrack>(episodeId)!!
+            assertEquals("Actual Renamed Episode", storeTrack.name)
+            assertEquals("Actual Renamed Show", storeTrack.album)
+            assertEquals(450_000_000L, storeTrack.playbackPositionTicks)
+            assertEquals(audioFile.absolutePath, storeTrack.localFilePath)
+
+            coVerify(exactly = 1) {
+                h.databaseRepository.updateMusicTrackMetadata(
+                    id = episodeId,
+                    serverId = h.serverId,
+                    userId = h.userId.toString(),
+                    name = "Actual Renamed Episode",
+                    albumName = "Actual Renamed Show",
+                    artist = "Host Name",
+                    indexNumber = 12,
+                    discNumber = 1,
+                    productionYear = 2026,
+                    runtimeTicks = 36_000_000_000L,
+                )
+            }
+            coVerify(exactly = 1) {
+                h.databaseRepository.updateDownloadMetadata(
+                    itemId = episodeId,
+                    serverId = h.serverId,
+                    userId = h.userId,
+                    itemName = "Actual Renamed Episode",
+                    seriesName = "Actual Renamed Show",
+                )
+            }
+            verify {
+                controller.replaceMediaItem(
+                    0,
+                    match {
+                        it.mediaMetadata.title?.toString() == "Actual Renamed Episode" &&
+                            it.mediaMetadata.artist?.toString() == "Actual Renamed Show"
+                    },
+                )
+            }
+            val sessionId = h.playbackManager.playbackState.value.sessionId!!
+            verify {
+                h.jellyfinReporter.updatePodcastTrackMetadata(
+                    sessionId,
+                    "Actual Renamed Episode",
+                    "Actual Renamed Show",
+                )
+            }
+        }
+
+    @Test
+    fun `updateSessionMetadata firing before prepareJellyfinSession updates display, MediaMetadata, and reporter track`() =
+        runTest {
+            val h = Harness(this, isOffline = false)
+            val podcastId = testUuid(710)
+            val initialTrack =
+                testTrack(id = podcastId)
+                    .copy(
+                        name = "raw_file.mp3",
+                        album = "Old Show",
+                    )
+            val session =
+                JellyfinAudiobookSession(
+                    sessionId = "race-meta-session",
+                    bookId = podcastId.toString(),
+                    title = "raw_file.mp3",
+                    author = "Old Show",
+                    coverUrl = null,
+                    tracks =
+                        listOf(
+                            com.makd.afinity.data.models.audiobook.AudioTrack(
+                                index = 0,
+                                startOffset = 0.0,
+                                duration = 120.0,
+                                title = "raw_file.mp3",
+                                contentUrl = "file:///race_meta.mp3",
+                            ),
+                        ),
+                    chapters = emptyList(),
+                    partIds = listOf(podcastId),
+                    partRuntimeTicks = listOf(1_200_000_000L),
+                    libraryId = h.podcastLibId,
+                    isPodcast = true,
+                    podcastTrack = initialTrack,
+                )
+
+            h.player.updateSessionMetadata(
+                "race-meta-session",
+                title = "Early Renamed Episode",
+                author = "Early Renamed Show",
+            )
+            val prepared = h.player.prepareJellyfinSession(session, startPosition = 0.0)
+
+            assertEquals(
+                "Early Renamed Episode",
+                h.playbackManager.playbackState.value.displayTitle,
+            )
+            assertEquals("Early Renamed Show", h.playbackManager.playbackState.value.displayAuthor)
+            assertEquals(
+                "Early Renamed Episode",
+                prepared.mediaItems.single().mediaMetadata.title?.toString(),
+            )
+            assertEquals(
+                "Early Renamed Show",
+                prepared.mediaItems.single().mediaMetadata.artist?.toString(),
+            )
+            verify {
+                h.jellyfinReporter.begin(
+                    match {
+                        val track = it.podcastTrack
+                        it.sessionId == "race-meta-session" &&
+                            it.title == "Early Renamed Episode" &&
+                            it.author == "Early Renamed Show" &&
+                            track != null &&
+                            track.name == "Early Renamed Episode" &&
+                            track.album == "Early Renamed Show"
+                    },
+                    0,
+                )
+            }
+        }
+
+    @Test
+    fun `background full metadata refresh respects session switch, stale sessionId, and offline guards`() =
+        runTest {
+            // 1. Session switch during getItemResult skips Room, ItemStore, and player updates
+            val h = Harness(this, isOffline = false)
+            val ep1 = testUuid(720)
+            val album1 = testUuid(721)
+            val file1 = tempFolder.newFile("ep720.mp3")
+            val controller = mockk<MediaController>(relaxed = true)
+            coEvery { h.player.getConnectedController() } returns controller
+            every { h.player.activeController() } returns controller
+            coEvery {
+                h.databaseRepository.getMusicTrack(ep1, h.serverId, h.userId.toString())
+            } returns
+                testTrack(id = ep1)
+                    .copy(
+                        name = "raw_720.mp3",
+                        albumId = album1,
+                        album = "Old Show",
+                        localFilePath = file1.absolutePath,
+                    )
+            val deferred = CompletableDeferred<Result<BaseItemDto?>>()
+            coEvery { h.mediaRepository.getItemResult(ep1, any()) } coAnswers { deferred.await() }
+
+            h.starter.start(ep1, 0.0)
+            runCurrent()
+            h.sessionFlow.value = Session("srv-2", testUuid(2), "https://other.example.com")
+            deferred.complete(
+                Result.success(
+                    BaseItemDto(
+                        id = ep1,
+                        type = BaseItemKind.AUDIO,
+                        name = "Wrong Session Title",
+                        albumId = album1,
+                        album = "Wrong Session Show",
+                    ),
+                ),
+            )
+            advanceUntilIdle()
+
+            coVerify(exactly = 0) {
+                h.databaseRepository.updateMusicTrackMetadata(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
+            }
+            coVerify(exactly = 0) {
+                h.databaseRepository.updateDownloadMetadata(any(), any(), any(), any(), any())
+            }
+            assertNull(h.itemStore.get(ep1))
+
+            // 2. Stale sessionId does not overwrite newer session displayTitle or displayAuthor
+            val h2 = Harness(this, isOffline = false)
+            h2.playbackManager.setJellyfinSession(
+                JellyfinAudiobookSession(
+                    sessionId = "current-session",
+                    bookId = testUuid(722).toString(),
+                    title = "Current Title",
+                    author = "Current Show",
+                    coverUrl = null,
+                    tracks = emptyList(),
+                    chapters = emptyList(),
+                    partIds = listOf(testUuid(722)),
+                    partRuntimeTicks = listOf(10_000_000_000L),
+                    isPodcast = true,
+                ),
+            )
+            h2.player.updateSessionMetadata(
+                "old-session",
+                title = "Stale Title",
+                author = "Stale Show",
+            )
+            assertEquals("Current Title", h2.playbackManager.playbackState.value.displayTitle)
+            assertEquals("Current Show", h2.playbackManager.playbackState.value.displayAuthor)
+
+            // 3. Offline skips background getItemResult fetch
+            val hOffline = Harness(this, isOffline = true)
+            val epOff = testUuid(723)
+            val fileOff = tempFolder.newFile("ep723.mp3")
+            every { hOffline.player.loadJellyfinSession(any(), any()) } answers {}
+            coEvery {
+                hOffline.databaseRepository.getMusicTrack(
+                    epOff,
+                    hOffline.serverId,
+                    hOffline.userId.toString(),
+                )
+            } returns
+                testTrack(id = epOff)
+                    .copy(
+                        name = "raw_offline.mp3",
+                        album = "Offline Show",
+                        localFilePath = fileOff.absolutePath,
+                    )
+            hOffline.starter.start(epOff, 0.0)
+            advanceUntilIdle()
+            coVerify(exactly = 0) { hOffline.mediaRepository.getItemResult(any(), any()) }
         }
 }

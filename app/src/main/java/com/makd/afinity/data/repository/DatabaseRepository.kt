@@ -333,6 +333,14 @@ interface DatabaseRepository {
         updatedAt: Long,
     )
 
+    suspend fun updateDownloadMetadata(
+        itemId: UUID,
+        serverId: String,
+        userId: UUID,
+        itemName: String,
+        seriesName: String?,
+    )
+
     suspend fun getSources(itemId: UUID): List<AfinitySourceDto>
 
     suspend fun insertMusicTrack(track: AfinityTrack, serverId: String, userId: String)
@@ -382,6 +390,19 @@ interface DatabaseRepository {
         serverId: String,
         userId: String,
         albumName: String,
+    )
+
+    suspend fun updateMusicTrackMetadata(
+        id: UUID,
+        serverId: String,
+        userId: String,
+        name: String,
+        albumName: String?,
+        artist: String?,
+        indexNumber: Int?,
+        discNumber: Int?,
+        productionYear: Int?,
+        runtimeTicks: Long,
     )
 
     suspend fun updateMusicAlbumLocalImagePath(

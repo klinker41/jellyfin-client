@@ -21,6 +21,8 @@ import com.makd.afinity.data.podcasts.PODCAST_EPISODE_DETAIL_FIELDS
 import com.makd.afinity.data.podcasts.applyPendingLocalTrackProgress
 import com.makd.afinity.data.podcasts.loadLocalPodcastTrack
 import com.makd.afinity.data.podcasts.mergeLocalPodcastTrackAssets
+import com.makd.afinity.data.podcasts.overlayFreshPodcastTrackMetadata
+import com.makd.afinity.data.podcasts.syncLocalPodcastTrackMetadata
 import com.makd.afinity.data.podcasts.syncLocalTrackUserDataIfSynced
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.DatabaseRepository
@@ -107,6 +109,9 @@ constructor(
 
     private fun mergeCachedWithStoreMetadata(cached: AfinityTrack): AfinityTrack {
         val stored = itemStore.getAs<AfinityTrack>(itemId) ?: return cached
+        if (!itemStore.isContentStale(itemId)) {
+            return overlayFreshPodcastTrackMetadata(cached, stored)
+        }
         return cached.copy(
             overview = cached.overview ?: stored.overview,
             premiereDate = cached.premiereDate ?: stored.premiereDate,
@@ -159,6 +164,11 @@ constructor(
                             )
                         if (cached != null) {
                             syncLocalTrackUserDataIfSynced(
+                                resolved,
+                                sessionManager,
+                                databaseRepository,
+                            )
+                            syncLocalPodcastTrackMetadata(
                                 resolved,
                                 sessionManager,
                                 databaseRepository,

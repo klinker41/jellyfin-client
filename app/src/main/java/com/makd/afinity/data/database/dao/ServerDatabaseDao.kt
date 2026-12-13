@@ -153,6 +153,26 @@ abstract class ServerDatabaseDao {
         updatedAt: Long,
     )
 
+    @Query(
+        """
+        UPDATE downloads
+        SET itemName = :itemName,
+            seriesName = COALESCE(:seriesName, seriesName)
+        WHERE itemId = :itemId AND serverId = :serverId AND userId = :userId
+          AND (
+            itemName != :itemName
+            OR (:seriesName IS NOT NULL AND seriesName IS NOT :seriesName)
+          )
+    """,
+    )
+    abstract suspend fun updateDownloadMetadata(
+        itemId: UUID,
+        serverId: String,
+        userId: UUID,
+        itemName: String,
+        seriesName: String?,
+    )
+
     @Query("DELETE FROM downloads WHERE status = :status")
     abstract suspend fun deleteDownloadsByStatus(status: DownloadStatus)
 

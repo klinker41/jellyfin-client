@@ -744,4 +744,87 @@ class JellyfinAudiobookReporterTest {
                 )
             }
         }
+
+    @Test
+    fun `updatePodcastTrackMetadata updates active track for subsequent syncs and ignores mismatched sessionId`() =
+        runTest {
+            val episodeId = testUuid(50)
+            val episode = testTrack(id = episodeId, name = "raw_file.mp3").copy(album = "Old Show")
+            val stateFlow =
+                MutableStateFlow(
+                    AudiobookshelfPlaybackState(
+                        isPlaying = true,
+                        currentTime = 45.0,
+                        isPodcast = true,
+                    ),
+                )
+            val playbackManager: AudiobookshelfPlaybackManager =
+                mockk(relaxed = true) { every { playbackState } returns stateFlow }
+            val podcastProgressTracker: PodcastProgressTracker = mockk(relaxed = true)
+            coEvery {
+                podcastProgressTracker.syncProgress(
+                    track = any(),
+                    positionMs = any(),
+                    isEnded = any(),
+                    allowCompletion = any(),
+                    trustedPodcast = any(),
+                )
+            } answers { firstArg<AfinityTrack>() }
+
+            val reporter =
+                JellyfinAudiobookReporter(
+                    playbackRepository = mockk(relaxed = true),
+                    playbackManager = playbackManager,
+                    itemStore = ItemStore(),
+                    playedItemEventBus = PlayedItemEventBus(),
+                    userDataSyncScheduler = mockk(relaxed = true),
+                    podcastProgressTracker = podcastProgressTracker,
+                    dispatcher = StandardTestDispatcher(testScheduler),
+                )
+
+            val session =
+                JellyfinAudiobookSession(
+                    sessionId = "active-pod-session",
+                    bookId = episodeId.toString(),
+                    title = episode.name,
+                    author = episode.album,
+                    coverUrl = null,
+                    tracks = listOf(AudioTrack(0, 0.0, 600.0, episode.name, "file:///ep.mp3")),
+                    chapters = emptyList(),
+                    partIds = listOf(episodeId),
+                    partRuntimeTicks = listOf(6_000_000_000L),
+                    isPodcast = true,
+                    podcastTrack = episode,
+                )
+
+            reporter.begin(session, 0)
+            reporter.onLocalPlayingChanged(true)
+            reporter.updatePodcastTrackMetadata(
+                sessionId = "other-session",
+                title = "Wrong Title",
+                author = "Wrong Show",
+            )
+            reporter.updatePodcastTrackMetadata(
+                sessionId = "active-pod-session",
+                title = "Actual Episode Title",
+                author = "Actual Show",
+            )
+            reporter.onLocalPlayingChanged(false)
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) {
+                podcastProgressTracker.syncProgress(
+                    track =
+                        match {
+                            it.id == episodeId &&
+                                it.name == "Actual Episode Title" &&
+                                it.album == "Actual Show"
+                        },
+                    positionMs = 45_000L,
+                    isEnded = false,
+                    allowCompletion = false,
+                    trustedPodcast = true,
+                )
+            }
+        }
 }

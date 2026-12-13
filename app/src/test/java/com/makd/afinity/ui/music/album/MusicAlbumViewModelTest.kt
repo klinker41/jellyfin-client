@@ -387,4 +387,95 @@ class MusicAlbumViewModelTest {
             assertFalse(vm.uiState.value.isLoading)
             assertEquals("Network timeout", vm.uiState.value.error)
         }
+
+    @Test
+    fun `online album tracks refresh stale ItemStore track title while preserving local assets`() =
+        runTest {
+            val albumId = testUuid(650)
+            val epId = testUuid(651)
+            val cachedTracks =
+                listOf(
+                    testTrack(id = epId)
+                        .copy(
+                            name = "raw_filename.mp3",
+                            albumId = albumId,
+                            album = "Podcast Show",
+                            localFilePath = "/tmp/ep651.mp3",
+                        ),
+                )
+            val onlineTracksDeferred =
+                CompletableDeferred<List<com.makd.afinity.data.models.music.AfinityTrack>>()
+            val musicRepository: MusicRepository =
+                mockk(relaxed = true) {
+                    coEvery { getCachedAlbumById(albumId) } returns
+                        testAlbum(id = albumId, name = "Podcast Show")
+                    coEvery { getCachedAlbumTracks(albumId) } returns cachedTracks
+                    coEvery { getCachedArtistImageUrl(any()) } returns null
+                    coEvery { getAlbumById(albumId) } returns
+                        testAlbum(id = albumId, name = "Podcast Show")
+                    coEvery { getAlbumTracks(albumId) } coAnswers { onlineTracksDeferred.await() }
+                }
+            val offlineModeManager: OfflineModeManager =
+                mockk(relaxed = true) {
+                    every { isOffline } returns MutableStateFlow(false)
+                    coEvery { isCurrentlyOffline() } returns false
+                }
+            val itemStore = ItemStore()
+
+            val vm =
+                MusicAlbumViewModel(
+                    musicRepository = musicRepository,
+                    downloadRepository =
+                        mockk(relaxed = true) {
+                            every { getAllDownloadsFlow() } returns flowOf(emptyList())
+                        },
+                    adminChangeBroadcaster =
+                        mockk(relaxed = true) { every { changes } returns MutableSharedFlow() },
+                    appDataRepository = mockk<AppDataRepository>(relaxed = true),
+                    downloadPermissions =
+                        mockk(relaxed = true) {
+                            every { isAllowedByServer } returns MutableStateFlow(true)
+                            every { isAllowedOnNetwork } returns MutableStateFlow(true)
+                        },
+                    itemStore = itemStore,
+                    offlineModeManager = offlineModeManager,
+                    networkMonitor =
+                        mockk(relaxed = true) {
+                            every { isNetworkAvailable } returns MutableStateFlow(true)
+                        },
+                    mediaRepository = mockk<MediaRepository>(relaxed = true),
+                    podcastProgressTracker =
+                        mockk(relaxed = true) {
+                            coEvery { isPodcastAlbumCached(albumId) } returns true
+                            coEvery { isPodcastAlbum(albumId) } returns true
+                        },
+                    preferencesRepository =
+                        mockk(relaxed = true) {
+                            every { getMusicDownloadQualityFlow() } returns
+                                flowOf(MusicQuality.ORIGINAL_BITRATE)
+                        },
+                    savedStateHandle = SavedStateHandle(mapOf("albumId" to albumId.toString())),
+                )
+
+            testScheduler.runCurrent()
+            assertEquals("raw_filename.mp3", vm.uiState.value.tracks.single().name)
+
+            onlineTracksDeferred.complete(
+                listOf(
+                    testTrack(id = epId)
+                        .copy(
+                            name = "Actual Album Track Title",
+                            albumId = albumId,
+                            album = "Podcast Show",
+                        ),
+                ),
+            )
+            advanceUntilIdle()
+
+            assertEquals("Actual Album Track Title", vm.uiState.value.tracks.single().name)
+            assertEquals("/tmp/ep651.mp3", vm.uiState.value.tracks.single().localFilePath)
+            val stored = itemStore.getAs<com.makd.afinity.data.models.music.AfinityTrack>(epId)!!
+            assertEquals("Actual Album Track Title", stored.name)
+            assertEquals("/tmp/ep651.mp3", stored.localFilePath)
+        }
 }

@@ -11,8 +11,12 @@ import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.podcasts.PODCAST_EPISODE_DETAIL_FIELDS
 import com.makd.afinity.data.podcasts.applyPendingLocalTrackProgress
 import com.makd.afinity.data.podcasts.loadLocalPodcastTrack
+import com.makd.afinity.data.podcasts.mergeLocalPodcastTrackAssets
+import com.makd.afinity.data.podcasts.overlayFreshPodcastTrackMetadata
 import com.makd.afinity.data.podcasts.podcastLibraries
 import com.makd.afinity.data.podcasts.resolveLocalAudioUri
+import com.makd.afinity.data.podcasts.syncLocalPodcastTrackMetadata
+import com.makd.afinity.data.podcasts.syncStorePodcastTrack
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.music.MusicRepository
@@ -68,7 +72,7 @@ constructor(
             session,
             startPosition ?: resumePosition(loaded.track),
         )
-        scheduleLocalShowNameBackfill(loaded, session)
+        scheduleLocalMetadataRefresh(loaded, session)
         return Result.success(Unit)
     }
 
@@ -99,7 +103,7 @@ constructor(
                 resumePosition(loaded.track),
             )
         audiobookshelfPlayer.connectController()
-        scheduleLocalShowNameBackfill(loaded, session)
+        scheduleLocalMetadataRefresh(loaded, session)
         return prepared
     }
 
@@ -110,13 +114,21 @@ constructor(
         val cached =
             loadLocalPodcastTrack(itemId, sessionManager, databaseRepository) ?: return null
         val localUri = resolveLocalAudioUri(cached, databaseRepository) ?: return null
-        val withAlbum =
-            if (cached.album.isNullOrBlank() && !fallbackTrack?.album.isNullOrBlank()) {
-                cached.copy(album = fallbackTrack.album)
+        val withFallback =
+            if (fallbackTrack != null) {
+                overlayFreshPodcastTrackMetadata(cached, fallbackTrack)
             } else {
                 cached
             }
-        val resolved = applyPendingLocalTrackProgress(withAlbum, sessionManager, databaseRepository)
+        val stored =
+            itemStore.getAs<AfinityTrack>(itemId)?.takeIf { !itemStore.isContentStale(itemId) }
+        val withStore =
+            if (stored != null) {
+                overlayFreshPodcastTrackMetadata(withFallback, stored)
+            } else {
+                withFallback
+            }
+        val resolved = applyPendingLocalTrackProgress(withStore, sessionManager, databaseRepository)
         val container =
             localUri.substringAfterLast('/', "").substringAfterLast('.', "").lowercase().takeIf {
                 it.isNotEmpty()
@@ -306,14 +318,11 @@ constructor(
         )
     }
 
-    private fun scheduleLocalShowNameBackfill(
+    private fun scheduleLocalMetadataRefresh(
         loaded: LoadedEpisode,
         session: JellyfinAudiobookSession,
     ) {
-        if (!session.author.isNullOrBlank()) return
         if (session.localUris.none { !it.isNullOrBlank() }) return
-        val albumId =
-            (loaded.track.albumId ?: loaded.parentId)?.takeIf { it != loaded.track.id } ?: return
         val activeSession = sessionManager.currentSession.value ?: return
         val serverId = activeSession.serverId
         val userId = activeSession.userId
@@ -322,27 +331,115 @@ constructor(
         backgroundScope.launch {
             try {
                 if (offlineModeManager.isCurrentlyOffline()) return@launch
-                val album = musicRepository.getAlbumById(albumId) ?: return@launch
-                val showName = album.name.trim().takeIf { it.isNotEmpty() } ?: return@launch
-                val current = sessionManager.currentSession.value
-                if (current == null || current.serverId != serverId || current.userId != userId) {
+                val dto =
+                    mediaRepository
+                        .getItemResult(loaded.track.id, fields = PODCAST_EPISODE_DETAIL_FIELDS)
+                        .getOrNull()
+                val afterItem = sessionManager.currentSession.value
+                if (
+                    afterItem == null ||
+                        afterItem.serverId != serverId ||
+                        afterItem.userId != userId
+                ) {
                     return@launch
                 }
-                if (databaseRepository.getMusicAlbum(albumId, serverId, userIdText) == null) {
-                    databaseRepository.insertMusicAlbum(album, serverId, userIdText)
+                val onlineTrack = dto?.toAfinityTrack(mediaRepository.getBaseUrl())
+                val onlineAlbumName = onlineTrack?.album?.trim()?.takeIf { it.isNotEmpty() }
+                val albumId =
+                    (onlineTrack?.albumId
+                            ?: loaded.track.albumId
+                            ?: dto?.parentId
+                            ?: loaded.parentId)
+                        ?.takeIf { it != loaded.track.id }
+
+                var fetchedAlbumName: String? = null
+                if (onlineAlbumName == null && session.author.isNullOrBlank() && albumId != null) {
+                    val album = musicRepository.getAlbumById(albumId)
+                    val afterAlbum = sessionManager.currentSession.value
+                    if (
+                        afterAlbum == null ||
+                            afterAlbum.serverId != serverId ||
+                            afterAlbum.userId != userId
+                    ) {
+                        return@launch
+                    }
+                    val showName = album?.name?.trim()?.takeIf { it.isNotEmpty() }
+                    if (album != null && showName != null) {
+                        fetchedAlbumName = showName
+                        if (
+                            databaseRepository.getMusicAlbum(albumId, serverId, userIdText) == null
+                        ) {
+                            databaseRepository.insertMusicAlbum(album, serverId, userIdText)
+                        }
+                        databaseRepository.backfillMusicTrackAlbumName(
+                            albumId,
+                            serverId,
+                            userIdText,
+                            showName,
+                        )
+                        itemStore.put(album)
+                    }
                 }
-                databaseRepository.backfillMusicTrackAlbumName(
-                    albumId,
-                    serverId,
-                    userIdText,
-                    showName,
-                )
-                itemStore.put(album)
-                audiobookshelfPlayer.updateSessionAuthor(session.sessionId, showName)
+
+                val resolvedShowName =
+                    onlineAlbumName
+                        ?: fetchedAlbumName
+                        ?: session.author?.trim()?.takeIf { it.isNotEmpty() }
+
+                if (onlineTrack != null) {
+                    val merged = mergeLocalPodcastTrackAssets(onlineTrack, loaded.track)
+                    val withShow =
+                        if (merged.album.isNullOrBlank() && resolvedShowName != null) {
+                            merged.copy(album = resolvedShowName)
+                        } else {
+                            merged
+                        }
+                    val refreshed =
+                        applyPendingLocalTrackProgress(withShow, sessionManager, databaseRepository)
+                    syncLocalPodcastTrackMetadata(refreshed, sessionManager, databaseRepository)
+                    if (
+                        albumId != null &&
+                            onlineAlbumName != null &&
+                            loaded.track.album.isNullOrBlank()
+                    ) {
+                        databaseRepository.backfillMusicTrackAlbumName(
+                            albumId,
+                            serverId,
+                            userIdText,
+                            onlineAlbumName,
+                        )
+                    }
+                    syncStorePodcastTrack(itemStore, refreshed, publishContent = true)
+                    val titleUpdate =
+                        refreshed.name.trim().takeIf { it.isNotEmpty() && it != session.title }
+                    val authorUpdate = resolvedShowName?.takeIf { it != session.author }
+                    if (titleUpdate != null || authorUpdate != null) {
+                        audiobookshelfPlayer.updateSessionMetadata(
+                            session.sessionId,
+                            title = titleUpdate,
+                            author = authorUpdate,
+                        )
+                    }
+                } else if (fetchedAlbumName != null) {
+                    val cleanName = loaded.track.name.trim()
+                    if (cleanName.isNotEmpty()) {
+                        databaseRepository.updateDownloadMetadata(
+                            loaded.track.id,
+                            serverId,
+                            userId,
+                            cleanName,
+                            fetchedAlbumName,
+                        )
+                    }
+                    audiobookshelfPlayer.updateSessionMetadata(
+                        session.sessionId,
+                        author = fetchedAlbumName,
+                    )
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Timber.d(e, "Background show name backfill failed for album $albumId")
+                Timber.d(e, "Background podcast metadata refresh failed for ${loaded.track.id}")
             }
         }
     }

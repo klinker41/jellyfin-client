@@ -714,4 +714,88 @@ class PodcastEpisodeDetailViewModelTest {
             assertEquals("The Running Public", vm.uiState.value.episode?.album)
             assertEquals("Updated notes", vm.uiState.value.episode?.overview)
         }
+
+    @Test
+    fun `downloaded episode immediately overlays non-stale ItemStore title and persists refreshed metadata to Room`() =
+        runTest {
+            val epId = testUuid(270)
+            val albumId = testUuid(271)
+            val h = Harness(itemId = epId)
+            val cachedTrack =
+                testTrack(id = epId)
+                    .copy(
+                        name = "20261213_raw_filename.mp3",
+                        albumId = albumId,
+                        album = "Old Show",
+                        playbackPositionTicks = 300_000_000L,
+                        localFilePath = "/tmp/ep270.mp3",
+                    )
+            coEvery {
+                h.databaseRepository.getMusicTrack(epId, h.serverId, h.userId.toString())
+            } returns cachedTrack
+            h.itemStore.put(
+                testTrack(id = epId)
+                    .copy(
+                        name = "Renamed On Home",
+                        albumId = albumId,
+                        album = "Renamed Show",
+                    ),
+            )
+
+            val onlineDeferred = CompletableDeferred<Result<BaseItemDto?>>()
+            coEvery { h.mediaRepository.getItemResult(epId, any()) } coAnswers
+                {
+                    onlineDeferred.await()
+                }
+
+            val vm = h.createViewModel()
+            testScheduler.runCurrent()
+
+            assertEquals("Renamed On Home", vm.uiState.value.episode?.name)
+            assertEquals("Renamed Show", vm.uiState.value.episode?.album)
+            assertEquals(300_000_000L, vm.uiState.value.episode?.playbackPositionTicks)
+            assertEquals("Renamed On Home", h.itemStore.getAs<AfinityTrack>(epId)?.name)
+
+            val dto =
+                BaseItemDto(
+                    id = epId,
+                    type = BaseItemKind.AUDIO,
+                    name = "Final Server Title",
+                    albumId = albumId,
+                    album = "Final Show",
+                    albumArtist = "Host",
+                    indexNumber = 7,
+                    parentIndexNumber = 1,
+                    productionYear = 2026,
+                    runTimeTicks = 24_000_000_000L,
+                )
+            onlineDeferred.complete(Result.success(dto))
+            advanceUntilIdle()
+
+            assertEquals("Final Server Title", vm.uiState.value.episode?.name)
+            assertEquals("Final Show", vm.uiState.value.episode?.album)
+            coVerify(exactly = 1) {
+                h.databaseRepository.updateMusicTrackMetadata(
+                    id = epId,
+                    serverId = h.serverId,
+                    userId = h.userId.toString(),
+                    name = "Final Server Title",
+                    albumName = "Final Show",
+                    artist = "Host",
+                    indexNumber = 7,
+                    discNumber = 1,
+                    productionYear = 2026,
+                    runtimeTicks = 24_000_000_000L,
+                )
+            }
+            coVerify(exactly = 1) {
+                h.databaseRepository.updateDownloadMetadata(
+                    itemId = epId,
+                    serverId = h.serverId,
+                    userId = h.userId,
+                    itemName = "Final Server Title",
+                    seriesName = "Final Show",
+                )
+            }
+        }
 }

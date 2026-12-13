@@ -87,12 +87,25 @@ class AudiobookshelfPlaybackManager @Inject constructor() {
         _playbackState.update { it.copy(playbackSpeed = speed) }
     }
 
-    fun updateDisplayAuthor(sessionId: String, author: String): Boolean {
+    fun updateDisplayAuthor(sessionId: String, author: String): Boolean =
+        updateDisplayMetadata(sessionId = sessionId, author = author)
+
+    fun updateDisplayMetadata(
+        sessionId: String,
+        title: String? = null,
+        author: String? = null,
+    ): Boolean {
+        val cleanTitle = title?.trim()?.takeIf { it.isNotEmpty() }
+        val cleanAuthor = author?.trim()?.takeIf { it.isNotEmpty() }
+        if (cleanTitle == null && cleanAuthor == null) return false
         var updated = false
         _playbackState.update { current ->
             if (current.sessionId == sessionId) {
                 updated = true
-                current.copy(displayAuthor = author)
+                current.copy(
+                    displayTitle = cleanTitle ?: current.displayTitle,
+                    displayAuthor = cleanAuthor ?: current.displayAuthor,
+                )
             } else {
                 updated = false
                 current
