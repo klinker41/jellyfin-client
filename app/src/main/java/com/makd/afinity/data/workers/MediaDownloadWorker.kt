@@ -47,6 +47,7 @@ import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.download.DownloadTranscodePlan
 import com.makd.afinity.data.repository.download.DownloadTranscodePlanner
 import com.makd.afinity.data.repository.download.JellyfinDownloadRepository
+import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.segments.SegmentsRepository
 import com.makd.afinity.di.DownloadClient
 import com.makd.afinity.util.LocalNetworkPermission
@@ -99,6 +100,7 @@ constructor(
     private val downloadNotificationManager: DownloadNotificationManager,
     @param:DownloadClient private val okHttpClient: OkHttpClient,
     private val localNetworkPermission: LocalNetworkPermission,
+    private val mediaRepository: MediaRepository,
 ) : CoroutineWorker(appContext, workerParams) {
 
     private var allowPause = true
@@ -868,8 +870,10 @@ constructor(
                 }
 
                 BaseItemKind.EPISODE -> {
-                    val episode = baseItemDto.toAfinityEpisode(baseUrl) ?: return
-                    val seriesId = episode.seriesId
+                    val serverEpisode = baseItemDto.toAfinityEpisode(baseUrl) ?: return
+                    val seriesId =
+                        mediaRepository.getShowKey(serverEpisode.seriesId) ?: serverEpisode.seriesId
+                    val episode = serverEpisode.copy(seriesId = seriesId)
                     val seasonId = episode.seasonId
 
                     coroutineScope {
@@ -939,7 +943,8 @@ constructor(
                             )
                         }
 
-                        seasonDeferred?.await()?.toAfinitySeason(baseUrl)?.let { season ->
+                        seasonDeferred?.await()?.toAfinitySeason(baseUrl)?.let { serverSeason ->
+                            val season = serverSeason.copy(seriesId = seriesId)
                             databaseRepository.insertSeason(season, serverId)
                             downloadSeasonImages(apiClient, serverId, seasonId, userId, volumeId)
                         }

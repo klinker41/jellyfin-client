@@ -13,6 +13,7 @@ import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityMusicVideo
 import com.makd.afinity.data.models.media.AfinityPersonDetail
+import com.makd.afinity.data.models.media.AfinityPersonImage
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinityStudio
@@ -27,6 +28,7 @@ import com.makd.afinity.data.models.music.AfinityPlaylistContents
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.repository.FieldSets
 import java.io.File
+import java.time.LocalDateTime
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -47,6 +49,12 @@ interface MediaRepository {
     val continueWatching: Flow<List<AfinityItem>>
     val continueReading: Flow<List<AfinityBook>>
     val nextUp: Flow<List<AfinityEpisode>>
+
+    suspend fun getShowKey(seriesId: UUID): UUID?
+
+    suspend fun getShowLastPlayed(seriesId: UUID): LocalDateTime?
+
+    suspend fun findPersonImage(name: String): AfinityPersonImage?
 
     suspend fun seedHasLiveTvLibrary()
 
@@ -218,6 +226,7 @@ interface MediaRepository {
         personId: UUID? = null,
         genre: String? = null,
         limit: Int = 12,
+        excludeProviderIds: Map<String, String>? = null,
     ): List<AfinityItem>
 
     suspend fun getMovies(

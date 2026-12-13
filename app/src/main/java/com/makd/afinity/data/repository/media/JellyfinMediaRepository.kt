@@ -31,6 +31,7 @@ import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityMusicVideo
 import com.makd.afinity.data.models.media.AfinityPersonDetail
+import com.makd.afinity.data.models.media.AfinityPersonImage
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinityStudio
@@ -66,6 +67,7 @@ import com.makd.afinity.di.ApplicationScope
 import java.io.File
 import java.time.LocalDateTime
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -132,6 +134,9 @@ private val CARD_IMAGE_TYPES = listOf(ImageType.PRIMARY, ImageType.BACKDROP, Ima
 private const val CONTINUE_READING_LIMIT = 12
 
 private const val AUDIOBOOK_PAGE_SIZE = 500
+
+private val TITLE_PROVIDERS = listOf("Tmdb", "Imdb", "Tvdb")
+private const val PERSON_SEARCH_LIMIT = 5
 
 @Singleton
 class JellyfinMediaRepository
@@ -630,6 +635,50 @@ constructor(
         _continueListeningPodcasts.value = emptyList()
         _nextUp.value = emptyList()
     }
+
+    override suspend fun getShowKey(seriesId: UUID): UUID? {
+        val sessionKey = currentSessionKey() ?: return null
+        showKeys["${sessionKey}_$seriesId"]?.let {
+            return it
+        }
+        val copyIds =
+            apiCall(null, "Failed to resolve show key for $seriesId") { apiClient, userId ->
+                ShowApi(apiClient)
+                    .getEpisodes(
+                        seriesId = seriesId,
+                        userId = userId,
+                        fields = emptyList(),
+                        enableImages = false,
+                        enableUserData = false,
+                    )
+                    .content
+                    .items
+                    .mapNotNullTo(HashSet()) { it.seriesId }
+                    .plus(seriesId)
+            } ?: return null
+        val key = copyIds.minBy { it.toString() }
+        copyIds.forEach { showKeys["${sessionKey}_$it"] = key }
+        return key
+    }
+
+    override suspend fun getShowLastPlayed(seriesId: UUID): LocalDateTime? =
+        apiCall(null, "Failed to get last played for show $seriesId") { apiClient, userId ->
+            ShowApi(apiClient)
+                .getEpisodes(
+                    seriesId = seriesId,
+                    userId = userId,
+                    isMissing = false,
+                    fields = emptyList(),
+                    enableImages = false,
+                    enableUserData = true,
+                )
+                .content
+                .items
+                .mapNotNull { it.userData?.lastPlayedDate }
+                .maxOrNull()
+        }
+
+    private val showKeys = ConcurrentHashMap<String, UUID>()
 
     override fun removeItemFromCache(itemId: String) {
         val uuid =
@@ -1211,6 +1260,7 @@ constructor(
                 studios = criteria.studios.ifEmpty { null },
                 officialRatings = criteria.officialRatings.ifEmpty { null },
                 maxOfficialRating = criteria.maxOfficialRating,
+                minCommunityRating = criteria.minCommunityRating,
                 ids = criteria.ids.ifEmpty { null },
                 minDateLastSaved = criteria.minDateLastSaved,
                 tags = criteria.tags.ifEmpty { null },
@@ -1561,11 +1611,13 @@ constructor(
         personId: UUID?,
         genre: String?,
         limit: Int,
+        excludeProviderIds: Map<String, String>?,
     ): List<AfinityItem> =
         apiCall(
             emptyList(),
             "Failed to get related items for $excludeItemId",
         ) { apiClient, userId ->
+            val dropCopies = !excludeProviderIds.isNullOrEmpty()
             LibraryApi(apiClient)
                 .getItems(
                     userId = userId,
@@ -1574,12 +1626,14 @@ constructor(
                     genres = genre?.let { listOf(it) },
                     includeItemTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES),
                     recursive = true,
-                    limit = limit,
+                    limit = if (dropCopies) limit + 1 else limit,
                     sortBy =
                         if (personId != null) listOf(ItemSortBy.PREMIERE_DATE)
                         else listOf(ItemSortBy.RANDOM),
                     sortOrder = if (personId != null) listOf(SortOrder.DESCENDING) else null,
-                    fields = FieldSets.SIMILAR_ITEMS,
+                    fields =
+                        if (dropCopies) FieldSets.SIMILAR_ITEMS + ItemFields.PROVIDER_IDS
+                        else FieldSets.SIMILAR_ITEMS,
                     enableImages = true,
                     imageTypeLimit = 1,
                     enableUserData = true,
@@ -1587,8 +1641,19 @@ constructor(
                 )
                 .content
                 .items
+                .filterNot { dropCopies && sharesTitleId(it.providerIds, excludeProviderIds) }
+                .take(limit)
                 .mapNotNull { baseItem -> baseItem.toAfinityItem(getBaseUrl()) }
         }
+
+    private fun sharesTitleId(ids: Map<String, String?>?, other: Map<String, String>?): Boolean {
+        if (ids.isNullOrEmpty() || other.isNullOrEmpty()) return false
+        return TITLE_PROVIDERS.any { provider ->
+            val mine = other.entries.firstOrNull { it.key.equals(provider, true) }?.value
+            val theirs = ids.entries.firstOrNull { it.key.equals(provider, true) }?.value
+            !mine.isNullOrBlank() && mine == theirs
+        }
+    }
 
     override suspend fun getMovies(
         parentId: UUID?,
@@ -1997,6 +2062,37 @@ constructor(
                     .items
                     .size
             items + artists + people
+        }
+
+    override suspend fun findPersonImage(name: String): AfinityPersonImage? =
+        apiCall(null, "Failed to find person $name") { apiClient, userId ->
+            val person =
+                PersonApi(apiClient)
+                    .getPersons(
+                        userId = userId,
+                        searchTerm = name,
+                        limit = PERSON_SEARCH_LIMIT,
+                        enableImages = true,
+                        enableUserData = false,
+                        imageTypeLimit = 1,
+                    )
+                    .content
+                    .items
+                    .firstOrNull {
+                        it.name.equals(name, ignoreCase = true) &&
+                            it.imageTags?.get(ImageType.PRIMARY) != null
+                    } ?: return@apiCall null
+            val tag = person.imageTags?.get(ImageType.PRIMARY) ?: return@apiCall null
+            AfinityPersonImage(
+                uri =
+                    getBaseUrl()
+                        .toUri()
+                        .buildUpon()
+                        .appendEncodedPath("Items/${person.id}/Images/Primary")
+                        .appendQueryParameter("tag", tag)
+                        .build(),
+                blurHash = person.imageBlurHashes?.get(ImageType.PRIMARY)?.get(tag),
+            )
         }
 
     override suspend fun getFavoritePeople(fields: List<ItemFields>?): List<AfinityPersonDetail> =

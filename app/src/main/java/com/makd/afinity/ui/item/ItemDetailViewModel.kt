@@ -269,6 +269,7 @@ constructor(
     val collectionPlaybackEvents: SharedFlow<CollectionPlaybackEvent> =
         _collectionPlaybackEvents.asSharedFlow()
     private var collectionPlaybackJob: Job? = null
+    private val showKeys = MutableStateFlow<Map<UUID, UUID>>(emptyMap())
 
     fun selectMediaSource(source: MediaSourceOption) {
         _selectedMediaSource.value = source
@@ -491,7 +492,9 @@ constructor(
                     isInBoxSet ||
                         batch.affects(currentItem.id) ||
                         (currentItem is AfinityShow &&
-                            batch.affectsAny(state.seasons.map { it.id }))
+                            batch.affectsAny(state.seasons.map { it.id })) ||
+                        ((currentItem is AfinityShow || currentItem is AfinitySeason) &&
+                            batch.changes.any { it.isUserDataChange && it.seriesId != null })
                 if (!concernsPage) return@collect
 
                 try {
@@ -546,6 +549,40 @@ constructor(
         }
     }
 
+    private fun showKeyOf(seriesId: UUID): String =
+        (showKeys.value[seriesId] ?: seriesId).toString()
+
+    private fun seriesNeedingKey(
+        item: AfinityItem?,
+        boxSetItems: List<AfinityItem>,
+        downloads: List<DownloadInfo>,
+    ): Set<UUID> {
+        val shows = buildList {
+            when (item) {
+                is AfinityShow -> add(item.id to item.name)
+                is AfinitySeason -> add(item.seriesId to item.seriesName)
+                is AfinityBoxSet ->
+                    boxSetItems.forEach { child ->
+                        when (child) {
+                            is AfinityShow -> add(child.id to child.name)
+                            is AfinitySeason -> add(child.seriesId to child.seriesName)
+                            else -> Unit
+                        }
+                    }
+                else -> Unit
+            }
+        }
+        if (shows.isEmpty()) return emptySet()
+        val episodeDownloads = downloads.filter { it.itemType == "Episode" }
+        return shows
+            .filter { (id, name) ->
+                val idString = id.toString()
+                episodeDownloads.none { it.seriesId == idString } &&
+                    episodeDownloads.any { it.seriesName == name }
+            }
+            .mapTo(HashSet()) { it.first }
+    }
+
     private fun observeDownloadStatus() {
         viewModelScope.launch {
             try {
@@ -559,6 +596,36 @@ constructor(
                             .distinctUntilChanged(),
                         downloadRepository.getAllDownloadsFlow(),
                     ) { (item, boxSetItems), downloads ->
+                        seriesNeedingKey(item, boxSetItems, downloads)
+                    }
+                    .distinctUntilChanged()
+                    .collect { pending ->
+                        pending
+                            .filterNot { it in showKeys.value }
+                            .forEach { id ->
+                                val key = mediaRepository.getShowKey(id) ?: id
+                                showKeys.update { it + (id to key) }
+                            }
+                    }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to resolve show keys for download status")
+            }
+        }
+        viewModelScope.launch {
+            try {
+                combine(
+                        _uiState
+                            .map { state ->
+                                state.item to
+                                    (if (state.item is AfinityBoxSet) state.boxSetItems
+                                    else emptyList())
+                            }
+                            .distinctUntilChanged(),
+                        downloadRepository.getAllDownloadsFlow(),
+                        showKeys,
+                    ) { (item, boxSetItems), downloads, _ ->
                         computeDownloadInfo(item, downloads, boxSetItems) to
                             computeDownloadUnavailable(item, downloads, boxSetItems)
                     }
@@ -592,10 +659,10 @@ constructor(
         if (item == null) return false
         val relevant =
             when (item) {
-                is AfinityShow -> downloads.filter { it.seriesId == item.id.toString() }
+                is AfinityShow -> downloads.filter { it.seriesId == showKeyOf(item.id) }
                 is AfinitySeason ->
                     downloads.filter {
-                        it.seriesId == item.seriesId.toString() &&
+                        it.seriesId == showKeyOf(item.seriesId) &&
                             it.seasonNumber == item.indexNumber
                     }
                 is AfinityBoxSet -> collectionDownloads(boxSetItems, downloads)
@@ -617,8 +684,8 @@ constructor(
         val seasons = HashSet<Pair<String, Int?>>()
         boxSetItems.forEach { child ->
             when (child) {
-                is AfinityShow -> seriesIds += child.id.toString()
-                is AfinitySeason -> seasons += child.seriesId.toString() to child.indexNumber
+                is AfinityShow -> seriesIds += showKeyOf(child.id)
+                is AfinitySeason -> seasons += showKeyOf(child.seriesId) to child.indexNumber
                 is AfinityMovie,
                 is AfinityEpisode -> itemIds += child.id
                 else -> Unit
@@ -640,12 +707,12 @@ constructor(
             is AfinityBoxSet ->
                 aggregateDownloadInfo(collectionDownloads(boxSetItems, downloads), item.id)
             is AfinityShow -> {
-                val seriesDownloads = downloads.filter { it.seriesId == item.id.toString() }
+                val seriesDownloads = downloads.filter { it.seriesId == showKeyOf(item.id) }
                 aggregateDownloadInfo(seriesDownloads, item.id)
             }
             is AfinitySeason -> {
                 val seriesDownloads = downloads.filter {
-                    it.seriesId == item.seriesId.toString() && it.seasonNumber == item.indexNumber
+                    it.seriesId == showKeyOf(item.seriesId) && it.seasonNumber == item.indexNumber
                 }
                 aggregateDownloadInfo(seriesDownloads, item.id)
             }
@@ -1200,7 +1267,12 @@ constructor(
                     RelatedRow(
                         kind = RelatedRow.Kind.STARRING,
                         subject = person.name,
-                        items = mediaRepository.getRelatedItems(item.id, personId = person.id),
+                        items =
+                            mediaRepository.getRelatedItems(
+                                item.id,
+                                personId = person.id,
+                                excludeProviderIds = item.providerIds,
+                            ),
                     )
                 }
             }
@@ -1209,7 +1281,12 @@ constructor(
                     RelatedRow(
                         kind = RelatedRow.Kind.GENRE,
                         subject = name,
-                        items = mediaRepository.getRelatedItems(item.id, genre = name),
+                        items =
+                            mediaRepository.getRelatedItems(
+                                item.id,
+                                genre = name,
+                                excludeProviderIds = item.providerIds,
+                            ),
                     )
                 }
             }
@@ -1762,9 +1839,9 @@ constructor(
             val paused = candidates.filter { download ->
                 download.status == DownloadStatus.PAUSED &&
                     when (currentItem) {
-                        is AfinityShow -> download.seriesId == currentItem.id.toString()
+                        is AfinityShow -> download.seriesId == showKeyOf(currentItem.id)
                         is AfinitySeason ->
-                            download.seriesId == currentItem.seriesId.toString() &&
+                            download.seriesId == showKeyOf(currentItem.seriesId) &&
                                 download.seasonNumber == currentItem.indexNumber
                         is AfinityBoxSet -> true
                         else -> false
@@ -1790,10 +1867,10 @@ constructor(
         downloads: List<DownloadInfo>,
     ): List<DownloadInfo> =
         when (item) {
-            is AfinityShow -> downloads.filter { it.seriesId == item.id.toString() }
+            is AfinityShow -> downloads.filter { it.seriesId == showKeyOf(item.id) }
             is AfinitySeason ->
                 downloads.filter {
-                    it.seriesId == item.seriesId.toString() && it.seasonNumber == item.indexNumber
+                    it.seriesId == showKeyOf(item.seriesId) && it.seasonNumber == item.indexNumber
                 }
             is AfinityBoxSet -> collectionDownloads(_uiState.value.boxSetItems, downloads)
             else -> emptyList()

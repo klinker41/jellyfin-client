@@ -65,6 +65,7 @@ import com.makd.afinity.data.models.common.SortBy
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.AfinityBook
 import com.makd.afinity.data.models.media.AfinityBoxSet
+import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityMusicVideo
@@ -394,6 +395,30 @@ fun MainNavigation(
                                                     return@launch
                                                 }
 
+                                                if (
+                                                    playableItem !is AfinityMovie &&
+                                                        playableItem !is AfinityEpisode &&
+                                                        playableItem !is AfinityVideo &&
+                                                        playableItem !is AfinityMusicVideo
+                                                ) {
+                                                    navController.navigateToItem(item)
+                                                    return@launch
+                                                }
+
+                                                val position = playableItem.playbackPositionTicks
+                                                val resumeMs =
+                                                    if (
+                                                        !playableItem.played &&
+                                                            position > 0 &&
+                                                            (playableItem.runtimeTicks <= 0 ||
+                                                                position <
+                                                                    playableItem.runtimeTicks)
+                                                    ) {
+                                                        position / 10_000L
+                                                    } else {
+                                                        0L
+                                                    }
+
                                                 PlayerLauncher.launch(
                                                     context = navController.context,
                                                     itemId = playableItem.id,
@@ -402,8 +427,8 @@ fun MainNavigation(
                                                             ?: "",
                                                     audioStreamIndex = null,
                                                     subtitleStreamIndex = null,
-                                                    startPositionMs = 0L,
-                                                    explicitStart = true,
+                                                    startPositionMs = resumeMs,
+                                                    explicitStart = false,
                                                 )
                                             } catch (e: CancellationException) {
                                                 throw e

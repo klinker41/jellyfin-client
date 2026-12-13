@@ -19,6 +19,7 @@ import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.download.DownloadTranscodePlanner
 import com.makd.afinity.data.repository.download.JellyfinDownloadRepository
+import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.segments.SegmentsRepository
 import com.makd.afinity.testutil.FakeApiClient
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
@@ -74,6 +75,7 @@ class MediaDownloadWorkerRobolectricTest {
         val notificationManager: DownloadNotificationManager = mockk(relaxed = true)
         val localNetworkPermission: LocalNetworkPermission =
             mockk(relaxed = true) { every { blocks(any()) } returns false }
+        val mediaRepository: MediaRepository = mockk(relaxed = true)
 
         var httpHandler: (okhttp3.Request) -> Response = { req ->
             FakeApiClient.okHttpResponse(req, code = 500, message = "Unhandled")
@@ -108,6 +110,7 @@ class MediaDownloadWorkerRobolectricTest {
                             downloadNotificationManager = notificationManager,
                             okHttpClient = okHttpClient,
                             localNetworkPermission = localNetworkPermission,
+                            mediaRepository = mediaRepository,
                         )
                 }
             return TestListenableWorkerBuilder<MediaDownloadWorker>(context, input)

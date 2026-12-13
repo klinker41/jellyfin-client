@@ -24,8 +24,10 @@ import com.makd.afinity.data.history.PlayedItemResolver
 import com.makd.afinity.data.history.YearEstimateCapturer
 import com.makd.afinity.data.history.sync.PlayHistorySync
 import com.makd.afinity.data.manager.SessionManager
+import com.makd.afinity.data.manager.ShownSeriesRefresher
 import com.makd.afinity.data.repository.CacheMaintenance
 import com.makd.afinity.data.repository.PreferencesRepository
+import com.makd.afinity.data.repository.download.DownloadShowKeyBackfill
 import com.makd.afinity.data.repository.server.ServerRepository
 import com.makd.afinity.data.sync.PendingJellyfinSync
 import com.makd.afinity.di.ImageClient
@@ -79,6 +81,10 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
 
     @Inject lateinit var playHistorySync: dagger.Lazy<PlayHistorySync>
 
+    @Inject lateinit var shownSeriesRefresher: dagger.Lazy<ShownSeriesRefresher>
+
+    @Inject lateinit var downloadShowKeyBackfill: dagger.Lazy<DownloadShowKeyBackfill>
+
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private lateinit var imageCachePrefsDeferred: Deferred<Pair<Boolean, Int>>
@@ -114,6 +120,13 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
             applicationScope.launch(Dispatchers.IO) {
                 runCatching { pendingJellyfinSync.get().initMonitoring() }
                     .onFailure { Timber.w(it, "Failed to start pending user data sync observer") }
+            }
+
+            applicationScope.launch(Dispatchers.IO) {
+                runCatching { shownSeriesRefresher.get().start() }
+                    .onFailure { Timber.w(it, "Failed to start shown series refresher") }
+                runCatching { downloadShowKeyBackfill.get().start() }
+                    .onFailure { Timber.w(it, "Failed to start download show key backfill") }
             }
 
             applicationScope.launch(Dispatchers.IO) {
