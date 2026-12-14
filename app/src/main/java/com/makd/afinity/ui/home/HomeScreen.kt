@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +56,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -130,7 +130,6 @@ import com.makd.afinity.ui.utils.topBarScrollKey
 import com.makd.afinity.util.ReportHomeDrawn
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     mainUiState: MainUiState,
@@ -161,6 +160,7 @@ fun HomeScreen(
     val yearBanner by yearEntryViewModel.banner.collectAsStateWithLifecycle()
     val isFetchingRandom by viewModel.isFetchingRandomItem.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val playerOffset = LocalPlayerOffset.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val randomNoneMessage = stringResource(R.string.random_item_none)
@@ -218,15 +218,15 @@ fun HomeScreen(
                 uiState.continueListeningPodcasts,
             )
         }
-    LaunchedEffect(continueWatchingItems.firstOrNull()?.id) {
-        if (continueWatchingItems.isNotEmpty()) {
-            if (
+    DisposableEffect(continueWatchingItems.firstOrNull()?.id) {
+        if (
+            continueWatchingItems.isNotEmpty() &&
                 continueWatchingScrollState.firstVisibleItemIndex == 0 &&
-                    !continueWatchingScrollState.isScrollInProgress
-            ) {
-                continueWatchingScrollState.scrollToItem(0)
-            }
+                !continueWatchingScrollState.isScrollInProgress
+        ) {
+            continueWatchingScrollState.requestScrollToItem(0)
         }
+        onDispose {}
     }
 
     val heroEnabled = !uiState.isOffline
@@ -545,7 +545,7 @@ fun HomeScreen(
                                         viewModel.onPlayTrailerClick(context, item) { messageRes ->
                                             scrollToTopScope.launch {
                                                 snackbarHostState.showSnackbar(
-                                                    context.getString(messageRes),
+                                                    resources.getString(messageRes),
                                                 )
                                             }
                                         }

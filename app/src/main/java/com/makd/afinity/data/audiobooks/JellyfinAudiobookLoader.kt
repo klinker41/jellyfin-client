@@ -134,7 +134,15 @@ constructor(
     ): List<AfinityAudiobook> {
         val userId = sessionManager.currentSession.value?.userId ?: return parts
         return parts.map { part ->
-            val local = databaseRepository.getUserData(userId, part.id)
+            val local =
+                try {
+                    databaseRepository.getUserData(userId, part.id)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.w(e, "Could not read local progress for ${part.id}")
+                    null
+                }
             if (local != null && local.toBeSynced) {
                 part.copy(
                     played = local.played,

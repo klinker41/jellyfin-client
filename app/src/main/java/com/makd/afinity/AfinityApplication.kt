@@ -1,6 +1,7 @@
 package com.makd.afinity
 
 import android.app.Application
+import android.os.SystemClock
 import androidx.core.content.edit
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -179,15 +180,28 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
             .lifecycle
             .addObserver(
                 object : DefaultLifecycleObserver {
+                    private var backgroundedAt: Long? = null
+
                     override fun onStart(owner: LifecycleOwner) {
+                        val awayMs = backgroundedAt?.let { SystemClock.elapsedRealtime() - it }
+                        backgroundedAt = null
                         val sm = sessionManager.get()
                         if (sm.currentSession.value == null) return
-                        if (sm.isServerReachable.value) return
-                        applicationScope.launch(Dispatchers.IO) {
-                            Timber.d("App foregrounded while server unreachable, re-resolving")
-                            runCatching { serverRepository.get().forceReconnect() }
-                                .onFailure { Timber.w(it, "Foreground re-resolution failed") }
+                        if (
+                            sm.isServerReachable.value &&
+                                (awayMs == null || awayMs < FOREGROUND_VERIFY_MIN_AWAY_MS)
+                        ) {
+                            return
                         }
+                        applicationScope.launch(Dispatchers.IO) {
+                            Timber.d("App foregrounded, verifying server reachability")
+                            runCatching { serverRepository.get().verifyReachability() }
+                                .onFailure { Timber.w(it, "Foreground reachability check failed") }
+                        }
+                    }
+
+                    override fun onStop(owner: LifecycleOwner) {
+                        backgroundedAt = SystemClock.elapsedRealtime()
                     }
                 },
             )
@@ -243,5 +257,6 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
     private companion object {
         const val PRUNE_INTERVAL_MS = 24L * 60 * 60 * 1000
         const val PRUNE_START_DELAY_MS = 30_000L
+        const val FOREGROUND_VERIFY_MIN_AWAY_MS = 30_000L
     }
 }

@@ -1033,7 +1033,6 @@
     <string name="login_method_jellyfin">Jellyfin Account</string>
     <string name="login_method_local">Local Account</string>
 
-
     <string name="session_switcher_title">Switch Session</string>
     <string name="action_login_server">Login to this server</string>
     <string name="action_add_account">Add another account</string>

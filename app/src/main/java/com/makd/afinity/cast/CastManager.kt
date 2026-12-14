@@ -1,7 +1,6 @@
 package com.makd.afinity.cast
 
 import android.content.Context
-import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import com.google.android.gms.cast.MediaInfo
 import com.google.android.gms.cast.MediaLoadRequestData
@@ -36,23 +35,23 @@ import com.makd.afinity.ui.components.formatRuntimeTicks
 import com.makd.afinity.ui.player.PlaylistManager
 import com.makd.afinity.ui.utils.formatEpisodeDesignator
 import com.makd.afinity.ui.utils.formatEpisodeDesignatorWithTitle
-import com.makd.afinity.util.perfTraceAsync
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.util.Calendar
 import java.util.GregorianCalendar
 import java.util.UUID
+import java.util.concurrent.Executors
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -107,6 +106,10 @@ constructor(
     var videoRemoteAttached: Boolean = false
 
     private var castContext: CastContext? = null
+    private val castReady = CompletableDeferred<Boolean>()
+    private val castInitExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "cast-init").apply { isDaemon = true }
+    }
     private var castSession: CastSession? = null
     private var remoteMediaClient: RemoteMediaClient? = null
 
@@ -130,33 +133,40 @@ constructor(
     private var musicCastProgressJob: Job? = null
     private val musicCastReportMutex = Mutex()
 
-    suspend fun initialize(context: Context) {
-        perfTraceAsync("Cast.initialize") {
+    suspend fun awaitCastReady(): Boolean = castReady.await()
+
+    fun initialize(context: Context) {
+        scope.launch {
             try {
-                val hasPlayServices =
-                    withContext(Dispatchers.IO) { context.hasGooglePlayServices() }
-                if (hasPlayServices) {
-                    withContext(Dispatchers.Main.immediate) {
-                        CastContext.getSharedInstance(context, Dispatchers.IO.asExecutor())
-                            .addOnSuccessListener(ContextCompat.getMainExecutor(context)) { ctx ->
-                                castContext = ctx
-                                ctx.sessionManager.addSessionManagerListener(
-                                    castSessionManagerListener,
-                                    CastSession::class.java,
-                                )
-                                Timber.d("CastManager initialized")
-                            }
-                            .addOnFailureListener { e ->
-                                Timber.e(e, "Failed to initialize CastManager")
-                            }
-                    }
-                } else {
+                val available = withContext(Dispatchers.IO) { context.hasGooglePlayServices() }
+                if (!available) {
                     Timber.w("Google Play services unavailable, Chromecast disabled")
+                    castReady.complete(false)
+                    return@launch
                 }
+                CastContext.getSharedInstance(context, castInitExecutor)
+                    .addOnSuccessListener { sharedContext ->
+                        castContext = sharedContext
+                        val sessionManager = sharedContext.sessionManager
+                        sessionManager.addSessionManagerListener(
+                            castSessionManagerListener,
+                            CastSession::class.java,
+                        )
+                        sessionManager.currentCastSession
+                            ?.takeIf { it.isConnected && castSession == null }
+                            ?.let { castSessionManagerListener.onSessionResumed(it, false) }
+                        castReady.complete(true)
+                        Timber.d("CastContext ready")
+                    }
+                    .addOnFailureListener { e ->
+                        Timber.e(e, "Failed to initialize CastContext")
+                        castReady.complete(false)
+                    }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to initialize CastManager")
+                castReady.complete(false)
             }
         }
     }
