@@ -48,6 +48,8 @@ paths (via `git rm -f`) rather than reviving them:
   (locked to System + Dynamic + `Google Sans Flex`), `Playback -> Controls`
   settings & `PauseScreen`, subtitle appearance customizer, `CircleFlag.kt`,
   `assets/flags/`, and all non-English `res/values-*` locales.
+- **GitHub Actions:** `.github/workflows/` (CI and publishing run on Jenkins
+  instead of GitHub Actions).
 - **Room DB Migrations:** Version numbers stay contiguous (`AFINITY_DB_VERSION`
   starting from `93 -> 94`). Discard upstream migrations that only touch
   deleted tables; port migrations touching retained tables to `current + 1`.
