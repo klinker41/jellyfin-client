@@ -50,6 +50,7 @@ import com.makd.afinity.ui.components.RemoteMessagePill
 import com.makd.afinity.ui.components.StatusBarIconsEffect
 import com.makd.afinity.ui.components.StatusBarIconsState
 import com.makd.afinity.ui.components.afinityDialogProperties
+import com.makd.afinity.ui.settings.SettingsPaneDestination
 import com.makd.afinity.ui.theme.AFinityTheme
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.isTelevision
@@ -223,7 +224,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleNavigationExtras(intent: Intent) {
         if (intent.getBooleanExtra(PendingNavigationManager.EXTRA_OPEN_DOWNLOADS, false)) {
-            pendingNavigationManager.navigateTo(Destination.createDownloadSettingsRoute())
+            pendingNavigationManager.navigateTo(
+                Destination.createSettingsRoute(SettingsPaneDestination.PAGE_DOWNLOADS),
+            )
         }
     }
 }

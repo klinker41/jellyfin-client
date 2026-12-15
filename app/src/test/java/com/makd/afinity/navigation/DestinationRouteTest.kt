@@ -4,12 +4,14 @@ import android.net.Uri
 import com.makd.afinity.data.models.common.CollectionType
 import com.makd.afinity.testutil.TestMediaFixtures.testCollection
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
+import com.makd.afinity.ui.settings.SettingsPaneDestination
 import io.mockk.every
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import java.net.URLEncoder
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 
@@ -153,8 +155,8 @@ class DestinationRouteTest {
             "genre_results/Action%2FComedy",
             Destination.createGenreResultsRoute("Action/Comedy"),
         )
-        assertEquals("add_edit_server", Destination.createAddEditServerRoute())
-        assertEquals("add_edit_server?serverId=srv1", Destination.createAddEditServerRoute("srv1"))
+        assertEquals("settings", Destination.createSettingsRoute())
+        assertEquals("settings?page=downloads", Destination.createSettingsRoute("downloads"))
         assertEquals("login", Destination.createLoginRoute())
         assertEquals(
             "login?serverUrl=https://jf.local",
@@ -189,10 +191,20 @@ class DestinationRouteTest {
             "downloaded_category/Shows",
             Destination.createDownloadedCategoryRoute("Shows"),
         )
-        assertEquals(Destination.SETTINGS_ROUTE, Destination.createSettingsRoute())
-        assertEquals(Destination.DOWNLOAD_SETTINGS_ROUTE, Destination.createDownloadSettingsRoute())
-        assertEquals(Destination.PLAYER_OPTIONS_ROUTE, Destination.createPlayerOptionsRoute())
-        assertEquals(Destination.SERVER_MANAGEMENT_ROUTE, Destination.createServerManagementRoute())
         assertEquals(Destination.SEARCH_ROUTE, Destination.createSearchRoute())
+    }
+
+    @Test
+    fun settingsPaneFromPageKeyParsesKnownAndUnknownKeys() {
+        assertEquals(
+            SettingsPaneDestination.Downloads,
+            SettingsPaneDestination.fromPageKey(SettingsPaneDestination.PAGE_DOWNLOADS),
+        )
+        assertEquals(
+            SettingsPaneDestination.ServerManagement,
+            SettingsPaneDestination.fromPageKey(SettingsPaneDestination.PAGE_SERVER_MANAGEMENT),
+        )
+        assertNull(SettingsPaneDestination.fromPageKey("unknown"))
+        assertNull(SettingsPaneDestination.fromPageKey(null))
     }
 }

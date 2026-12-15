@@ -1,6 +1,11 @@
 package com.makd.afinity.ui.settings
 
 import android.os.Bundle
+import android.os.Parcelable
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,15 +32,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -44,12 +46,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.AnimatedPane
+import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffold
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
+import androidx.compose.material3.adaptive.layout.MutableThreePaneScaffoldState
 import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldDestinationItem
 import androidx.compose.material3.adaptive.navigation.BackNavigationBehavior
-import androidx.compose.material3.adaptive.navigation.NavigableListDetailPaneScaffold
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -94,6 +98,7 @@ import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.ConnectionIndicatorBadge
+import com.makd.afinity.ui.components.PaneSubPage
 import com.makd.afinity.ui.components.PaneSubPageHost
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
@@ -103,7 +108,6 @@ import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.connectionIndicatorColor
 import com.makd.afinity.ui.components.connectionLabel
 import com.makd.afinity.ui.components.listDetailPaneDirective
-import com.makd.afinity.ui.components.rememberAfinitySheetState
 import com.makd.afinity.ui.rewind.year.YourYearEntryViewModel
 import com.makd.afinity.ui.settings.downloads.DownloadSettingsScreen
 import com.makd.afinity.ui.settings.downloads.StorageSettingsScreen
@@ -111,25 +115,32 @@ import com.makd.afinity.ui.settings.player.PlayerOptionsScreen
 import com.makd.afinity.ui.settings.servers.AddEditServerScreen
 import com.makd.afinity.ui.settings.servers.AddEditServerViewModel
 import com.makd.afinity.ui.settings.servers.ServerManagementScreen
+import com.makd.afinity.ui.settings.servers.ServerManagementViewModel
 import com.makd.afinity.ui.utils.LocalIsTelevision
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.parcelize.Parcelize
 import timber.log.Timber
 
 internal val SettingsPaneContentMaxWidth = 560.dp
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class)
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+private val SettingsBackBehavior = BackNavigationBehavior.PopUntilScaffoldValueChange
+private const val SETTINGS_PANE_FADE_MILLIS = 700
+private val SettingsPaneEnter = fadeIn(animationSpec = tween(SETTINGS_PANE_FADE_MILLIS))
+private val SettingsPaneExit = fadeOut(animationSpec = tween(SETTINGS_PANE_FADE_MILLIS))
+
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun SettingsScreen(
     onBackClick: () -> Unit,
     onAddAccountClick: (serverUrl: String) -> Unit,
-    onAddServerClick: () -> Unit,
-    onEditServerClick: (serverId: String) -> Unit,
     modifier: Modifier = Modifier,
-    onPlayerOptionsClick: () -> Unit = {},
-    onStorageClick: () -> Unit = {},
-    onDownloadSettingsClick: () -> Unit = {},
-    onServerManagementClick: () -> Unit = {},
+    initialPane: SettingsPaneDestination? = null,
+    onServerManagementShownChange: (Boolean) -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
     onOpenYourYear: (Int) -> Unit = {},
     yearEntryViewModel: YourYearEntryViewModel = hiltViewModel(),
@@ -147,15 +158,12 @@ fun SettingsScreen(
     val isTelevision = LocalIsTelevision.current
 
     var showLogoutDialog by remember { mutableStateOf(false) }
-    var showQuickConnectDialog by remember { mutableStateOf(false) }
-    var showSessionSwitcherSheet by remember { mutableStateOf(false) }
-    val sessionSwitcherSheetState = rememberAfinitySheetState()
     val playerOffset = LocalPlayerOffset.current
     val customDirective = listDetailPaneDirective()
     val isDualPane = customDirective.maxHorizontalPartitions >= 2
 
     var activeRole by rememberSaveable { mutableStateOf(ListDetailPaneScaffoldRole.List) }
-    var activePane by rememberSaveable { mutableStateOf<SettingsPaneDestination?>(null) }
+    var activePane by rememberSaveable { mutableStateOf(initialPane) }
 
     val navigator =
         key(isDualPane) {
@@ -168,11 +176,14 @@ fun SettingsScreen(
                         ),
                     )
                 } else {
-                    listOf(
+                    listOfNotNull(
                         ThreePaneScaffoldDestinationItem<SettingsPaneDestination>(
                             ListDetailPaneScaffoldRole.List,
                             null,
                         ),
+                        activePane?.let {
+                            ThreePaneScaffoldDestinationItem(ListDetailPaneScaffoldRole.Detail, it)
+                        },
                     )
                 }
 
@@ -189,14 +200,17 @@ fun SettingsScreen(
         }
     }
 
+    val showingServerManagement =
+        navigator.currentDestination?.contentKey == SettingsPaneDestination.ServerManagement
+    LaunchedEffect(showingServerManagement) {
+        onServerManagementShownChange(showingServerManagement)
+    }
+    DisposableEffect(Unit) { onDispose { onServerManagementShownChange(false) } }
+
     val scope = rememberCoroutineScope()
 
-    fun openSection(section: SettingsPaneDestination, otherwise: () -> Unit) {
-        if (isDualPane) {
-            scope.launch { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, section) }
-        } else {
-            otherwise()
-        }
+    fun openSection(section: SettingsPaneDestination) {
+        scope.launch { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, section) }
     }
 
     val listEndPadding = if (isDualPane) 0.dp else 16.dp
@@ -209,30 +223,6 @@ fun SettingsScreen(
                 viewModel.logout()
             },
             onDismiss = { showLogoutDialog = false },
-        )
-    }
-
-    if (showQuickConnectDialog) {
-        AuthorizeQuickConnectDialog(
-            isAuthorizing = uiState.isAuthorizingQuickConnect,
-            isSuccess = uiState.quickConnectAuthSuccess,
-            errorMessage = uiState.quickConnectAuthError,
-            onAuthorize = { code -> viewModel.authorizeQuickConnect(code) },
-            onDismiss = {
-                showQuickConnectDialog = false
-                viewModel.clearQuickConnectAuthState()
-            },
-        )
-    }
-
-    if (showSessionSwitcherSheet) {
-        SessionSwitcherBottomSheet(
-            onDismiss = { showSessionSwitcherSheet = false },
-            onAddAccountClick = { server ->
-                showSessionSwitcherSheet = false
-                onAddAccountClick(server.address)
-            },
-            sheetState = sessionSwitcherSheetState,
         )
     }
 
@@ -251,13 +241,31 @@ fun SettingsScreen(
         )
     }
 
-    NavigableListDetailPaneScaffold(
-        navigator = navigator,
-        defaultBackBehavior = BackNavigationBehavior.PopUntilContentChange,
+    val scaffoldState =
+        remember(navigator) { MutableThreePaneScaffoldState(navigator.scaffoldValue) }
+    LaunchedEffect(scaffoldState, navigator.scaffoldValue) {
+        scaffoldState.animateTo(navigator.scaffoldValue)
+    }
+
+    PredictiveBackHandler(enabled = navigator.canNavigateBack(SettingsBackBehavior)) { events ->
+        val previousValue = navigator.peekPreviousScaffoldValue(SettingsBackBehavior)
+        try {
+            events.collect { event -> scaffoldState.seekTo(event.progress, previousValue, false) }
+            navigator.navigateBack(SettingsBackBehavior)
+        } catch (_: CancellationException) {
+            withContext(NonCancellable) { scaffoldState.animateTo(navigator.scaffoldValue) }
+        }
+    }
+
+    ListDetailPaneScaffold(
+        directive = navigator.scaffoldDirective,
+        scaffoldState = scaffoldState,
         modifier = modifier,
         listPane = {
             AnimatedPane(
                 modifier = Modifier.preferredWidth(customDirective.defaultPanePreferredWidth),
+                enterTransition = SettingsPaneEnter,
+                exitTransition = SettingsPaneExit,
             ) {
                 AfinityScreen(
                     topBar = { backgroundOpacity ->
@@ -378,12 +386,7 @@ fun SettingsScreen(
                                             painterResource(id = R.drawable.ic_playback_settings),
                                         title = stringResource(R.string.pref_playback),
                                         subtitle = stringResource(R.string.pref_playback_summary),
-                                        onClick = {
-                                            openSection(
-                                                SettingsPaneDestination.Player,
-                                                onPlayerOptionsClick,
-                                            )
-                                        },
+                                        onClick = { openSection(SettingsPaneDestination.Player) },
                                     )
                                     SettingsDivider()
                                     SettingsItem(
@@ -394,10 +397,7 @@ fun SettingsScreen(
                                                 R.string.pref_downloads_and_storage_summary,
                                             ),
                                         onClick = {
-                                            openSection(
-                                                SettingsPaneDestination.StorageSettings,
-                                                onStorageClick,
-                                            )
+                                            openSection(SettingsPaneDestination.StorageSettings)
                                         },
                                     )
                                     if (hasOfflineMedia) {
@@ -408,10 +408,7 @@ fun SettingsScreen(
                                             subtitle =
                                                 stringResource(R.string.pref_offline_media_summary),
                                             onClick = {
-                                                openSection(
-                                                    SettingsPaneDestination.Downloads,
-                                                    onDownloadSettingsClick,
-                                                )
+                                                openSection(SettingsPaneDestination.Downloads)
                                             },
                                         )
                                     }
@@ -433,9 +430,7 @@ fun SettingsScreen(
                                                 {
                                                     openSection(
                                                         SettingsPaneDestination.SessionSwitcher,
-                                                    ) {
-                                                        showSessionSwitcherSheet = true
-                                                    }
+                                                    )
                                                 }
                                             } else null,
                                     )
@@ -446,10 +441,7 @@ fun SettingsScreen(
                                         subtitle =
                                             stringResource(R.string.pref_manage_servers_summary),
                                         onClick = {
-                                            openSection(
-                                                SettingsPaneDestination.ServerManagement,
-                                                onServerManagementClick,
-                                            )
+                                            openSection(SettingsPaneDestination.ServerManagement)
                                         },
                                     )
                                     SettingsDivider()
@@ -466,9 +458,7 @@ fun SettingsScreen(
                                                 {
                                                     openSection(
                                                         SettingsPaneDestination.QuickConnect,
-                                                    ) {
-                                                        showQuickConnectDialog = true
-                                                    }
+                                                    )
                                                 }
                                             } else null,
                                     )
@@ -560,17 +550,17 @@ fun SettingsScreen(
                             .union(WindowInsets.displayCutout)
                             .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                     ),
+                enterTransition = SettingsPaneEnter,
+                exitTransition = SettingsPaneExit,
             ) {
                 PaneSubPageHost {
-                    when (val destination = navigator.currentDestination?.contentKey) {
+                    when (navigator.currentDestination?.contentKey) {
                         is SettingsPaneDestination.Player ->
                             PlayerOptionsScreen(
                                 showBackButton = !isDualPane,
                                 onBackClick = {
                                     scope.launch {
-                                        navigator.navigateBack(
-                                            BackNavigationBehavior.PopUntilContentChange,
-                                        )
+                                        navigator.navigateBack(SettingsBackBehavior)
                                     }
                                 },
                             )
@@ -579,9 +569,7 @@ fun SettingsScreen(
                                 showBackButton = !isDualPane,
                                 onBackClick = {
                                     scope.launch {
-                                        navigator.navigateBack(
-                                            BackNavigationBehavior.PopUntilContentChange,
-                                        )
+                                        navigator.navigateBack(SettingsBackBehavior)
                                     }
                                 },
                             )
@@ -590,54 +578,50 @@ fun SettingsScreen(
                                 showBackButton = !isDualPane,
                                 onBackClick = {
                                     scope.launch {
-                                        navigator.navigateBack(
-                                            BackNavigationBehavior.PopUntilContentChange,
-                                        )
+                                        navigator.navigateBack(SettingsBackBehavior)
                                     }
                                 },
                             )
-                        is SettingsPaneDestination.ServerManagement ->
+                        is SettingsPaneDestination.ServerManagement -> {
+                            val serverManagementViewModel: ServerManagementViewModel =
+                                hiltViewModel()
+                            var addEditRequest by rememberSaveable {
+                                mutableStateOf<AddEditServerRequest?>(null)
+                            }
                             ServerManagementScreen(
                                 onBackClick = {
                                     scope.launch {
-                                        navigator.navigateBack(
-                                            BackNavigationBehavior.PopUntilContentChange,
-                                        )
+                                        navigator.navigateBack(SettingsBackBehavior)
                                     }
                                 },
                                 onAddServerClick = {
-                                    if (isDualPane) {
-                                        scope.launch {
-                                            navigator.navigateTo(
-                                                ListDetailPaneScaffoldRole.Detail,
-                                                SettingsPaneDestination.AddEditServer(
-                                                    serverId = null,
-                                                    openedAt = System.currentTimeMillis(),
-                                                ),
-                                            )
-                                        }
-                                    } else {
-                                        onAddServerClick()
-                                    }
+                                    addEditRequest =
+                                        AddEditServerRequest(
+                                            serverId = null,
+                                            openedAt = System.currentTimeMillis(),
+                                        )
                                 },
                                 onEditServerClick = { serverId ->
-                                    if (isDualPane) {
-                                        scope.launch {
-                                            navigator.navigateTo(
-                                                ListDetailPaneScaffoldRole.Detail,
-                                                SettingsPaneDestination.AddEditServer(
-                                                    serverId = serverId,
-                                                    openedAt = System.currentTimeMillis(),
-                                                ),
-                                            )
-                                        }
-                                    } else {
-                                        onEditServerClick(serverId)
-                                    }
+                                    addEditRequest =
+                                        AddEditServerRequest(
+                                            serverId = serverId,
+                                            openedAt = System.currentTimeMillis(),
+                                        )
                                 },
                                 isDualPane = isDualPane,
                                 onLoginToServer = onAddAccountClick,
+                                viewModel = serverManagementViewModel,
                             )
+                            addEditRequest?.let { request ->
+                                val close = {
+                                    addEditRequest = null
+                                    serverManagementViewModel.loadServers()
+                                }
+                                PaneSubPage(title = "", onDismiss = close, framed = false) {
+                                    AddEditServerPane(request = request, onBackClick = close)
+                                }
+                            }
+                        }
                         is SettingsPaneDestination.SessionSwitcher ->
                             Box(
                                 modifier = Modifier.fillMaxSize(),
@@ -649,23 +633,17 @@ fun SettingsScreen(
                                             .fillMaxHeight(),
                                     onClose = {
                                         scope.launch {
-                                            navigator.navigateBack(
-                                                BackNavigationBehavior.PopUntilContentChange,
-                                            )
+                                            navigator.navigateBack(SettingsBackBehavior)
                                         }
                                     },
                                     onDismiss = {
                                         scope.launch {
-                                            navigator.navigateBack(
-                                                BackNavigationBehavior.PopUntilContentChange,
-                                            )
+                                            navigator.navigateBack(SettingsBackBehavior)
                                         }
                                     },
                                     onAddAccountClick = { server ->
                                         scope.launch {
-                                            navigator.navigateBack(
-                                                BackNavigationBehavior.PopUntilContentChange,
-                                            )
+                                            navigator.navigateBack(SettingsBackBehavior)
                                         }
                                         onAddAccountClick(server.address)
                                     },
@@ -680,22 +658,9 @@ fun SettingsScreen(
                                 showBackButton = !isDualPane,
                                 onBackClick = {
                                     scope.launch {
-                                        navigator.navigateBack(
-                                            BackNavigationBehavior.PopUntilContentChange,
-                                        )
+                                        navigator.navigateBack(SettingsBackBehavior)
                                     }
                                     viewModel.clearQuickConnectAuthState()
-                                },
-                            )
-                        is SettingsPaneDestination.AddEditServer ->
-                            AddEditServerPane(
-                                destination = destination,
-                                onBackClick = {
-                                    scope.launch {
-                                        navigator.navigateBack(
-                                            BackNavigationBehavior.PopUntilContentChange,
-                                        )
-                                    }
                                 },
                             )
                         null -> Box(modifier = Modifier.fillMaxSize())
@@ -925,89 +890,29 @@ private fun QuickConnectPane(
     }
 }
 
-@Composable
-private fun AuthorizeQuickConnectDialog(
-    isAuthorizing: Boolean,
-    isSuccess: Boolean,
-    errorMessage: String?,
-    onAuthorize: (String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val codeState = rememberQuickConnectCode()
-    val code = codeState.text.toString()
-
-    LaunchedEffect(isSuccess) {
-        if (isSuccess) kotlinx.coroutines.delay(1200.milliseconds)
-        if (isSuccess) onDismiss()
-    }
-
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        icon = {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_security),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-            )
-        },
-        title = { AfinityDialogTitle(text = stringResource(R.string.dialog_quickconnect_title)) },
-        text = {
-            QuickConnectDigitEntry(
-                codeState = codeState,
-                isAuthorizing = isAuthorizing,
-                isSuccess = isSuccess,
-                errorMessage = errorMessage,
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-            )
-        },
-        confirmButton = {
-            Button(
-                onClick = { onAuthorize(code) },
-                enabled = code.length == QuickConnectCodeLength && !isAuthorizing && !isSuccess,
-            ) {
-                if (isAuthorizing) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                    )
-                } else {
-                    Text(stringResource(R.string.action_authorize))
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-        shape = MaterialTheme.shapes.extraLarge,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    )
-}
+@Parcelize
+private data class AddEditServerRequest(val serverId: String?, val openedAt: Long) : Parcelable
 
 @Composable
-private fun AddEditServerPane(
-    destination: SettingsPaneDestination.AddEditServer,
-    onBackClick: () -> Unit,
-) {
+private fun AddEditServerPane(request: AddEditServerRequest, onBackClick: () -> Unit) {
     val owner = checkNotNull(LocalViewModelStoreOwner.current)
     val factory = rememberHiltViewModelFactory()
     val baseExtras =
         (owner as? HasDefaultViewModelProviderFactory)?.defaultViewModelCreationExtras
             ?: CreationExtras.Empty
     val extras =
-        remember(baseExtras, destination) {
+        remember(baseExtras, request) {
             MutableCreationExtras(baseExtras).apply {
                 set(
                     DEFAULT_ARGS_KEY,
-                    Bundle().apply { putString("serverId", destination.serverId) },
+                    Bundle().apply { putString("serverId", request.serverId) },
                 )
             }
         }
     val viewModel: AddEditServerViewModel =
         viewModel(
             viewModelStoreOwner = owner,
-            key = "add_edit_server_${destination.openedAt}",
+            key = "add_edit_server_${request.openedAt}",
             factory = factory,
             extras = extras,
         )

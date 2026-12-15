@@ -492,7 +492,7 @@
         errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="1011"
+            line="1010"
             column="33"/>
     </issue>
 
@@ -509,12 +509,23 @@
 
     <issue
         id="ComposeViewModelInjection"
+        message="Implicit dependencies of composables should be made explicit.&#xA;Usages of hiltViewModel to acquire a ViewModel should be done in composable default parameters, so that it is more testable and flexible.&#xA;See https://slackhq.github.io/compose-lints/rules/#viewmodels for more information."
+        errorLine1="                            val serverManagementViewModel: ServerManagementViewModel ="
+        errorLine2="                            ^">
+        <location
+            file="src/main/java/com/makd/afinity/ui/settings/SettingsScreen.kt"
+            line="586"
+            column="29"/>
+    </issue>
+
+    <issue
+        id="ComposeViewModelInjection"
         message="Implicit dependencies of composables should be made explicit.&#xA;Usages of viewModel to acquire a ViewModel should be done in composable default parameters, so that it is more testable and flexible.&#xA;See https://slackhq.github.io/compose-lints/rules/#viewmodels for more information."
         errorLine1="    val viewModel: AddEditServerViewModel ="
         errorLine2="    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/SettingsScreen.kt"
-            line="1007"
+            line="912"
             column="5"/>
     </issue>
 
@@ -1303,6 +1314,17 @@
         <location
             file="src/main/res/values/strings.xml"
             line="1000"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.dialog_quickconnect_title` appears to be unused"
+        errorLine1="    &lt;string name=&quot;dialog_quickconnect_title&quot;>Authorize QuickConnect&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="1045"
             column="13"/>
     </issue>
 
@@ -2321,7 +2343,7 @@
         errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="143"
+            line="139"
             column="1"/>
     </issue>
 
@@ -2332,7 +2354,7 @@
         errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="144"
+            line="140"
             column="1"/>
     </issue>
 
@@ -2343,7 +2365,7 @@
         errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="145"
+            line="141"
             column="1"/>
     </issue>
 
@@ -2354,7 +2376,7 @@
         errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/PaneSubPage.kt"
-            line="45"
+            line="54"
             column="1"/>
     </issue>
 
@@ -3102,7 +3124,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/PaneSubPage.kt"
-            line="48"
+            line="57"
             column="5"/>
     </issue>
 
@@ -3817,7 +3839,7 @@
         errorLine2="                 ^">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/SettingsScreen.kt"
-            line="710"
+            line="675"
             column="18"/>
     </issue>
 
@@ -4158,7 +4180,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/player/PlayerOptionsScreen.kt"
-            line="88"
+            line="99"
             column="1"/>
     </issue>
 
@@ -4169,7 +4191,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/player/PlayerOptionsScreen.kt"
-            line="611"
+            line="656"
             column="1"/>
     </issue>
 
@@ -4180,7 +4202,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/player/PlayerOptionsScreen.kt"
-            line="622"
+            line="667"
             column="1"/>
     </issue>
 

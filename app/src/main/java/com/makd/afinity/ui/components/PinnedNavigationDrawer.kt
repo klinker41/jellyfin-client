@@ -30,6 +30,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
+import androidx.navigation.NamedNavArgument
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -112,9 +113,10 @@ fun PinnedDrawerContentContainer(
 internal fun NavGraphBuilder.pinnedDrawerComposable(
     route: String,
     backgroundColor: @Composable () -> Color,
+    arguments: List<NamedNavArgument> = emptyList(),
     content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit,
 ) {
-    composable(route) { backStackEntry ->
+    composable(route = route, arguments = arguments) { backStackEntry ->
         PinnedDrawerContentContainer(backgroundColor = backgroundColor()) {
             content(backStackEntry)
         }

@@ -1,6 +1,13 @@
 package com.makd.afinity.ui.settings.player
 
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.rememberTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -36,6 +43,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,7 +83,10 @@ import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.player.components.musicQualityLabel
 import com.makd.afinity.ui.player.components.settingsQualityLabel
 import com.makd.afinity.ui.settings.SettingsViewModel
+import kotlin.coroutines.cancellation.CancellationException
 import org.jellyfin.sdk.model.api.SubtitlePlaybackMode
+
+private const val SECTION_FADE_MILLIS = 700
 
 private enum class PlaybackSection {
     VideoQuality,
@@ -105,9 +116,22 @@ fun PlayerOptionsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var section by rememberSaveable { mutableStateOf<PlaybackSection?>(null) }
+    var openSection by rememberSaveable { mutableStateOf<PlaybackSection?>(null) }
+    val sectionTransitionState = remember { SeekableTransitionState(openSection) }
+    val sectionTransition = rememberTransition(sectionTransitionState, label = "PlaybackSection")
 
-    BackHandler(enabled = section != null) { section = null }
+    LaunchedEffect(openSection) { sectionTransitionState.animateTo(openSection) }
+
+    PredictiveBackHandler(enabled = openSection != null) { events ->
+        try {
+            events.collect { event ->
+                sectionTransitionState.seekTo(event.progress, targetState = null)
+            }
+            openSection = null
+        } catch (_: CancellationException) {
+            sectionTransitionState.animateTo(openSection)
+        }
+    }
 
     val playerOffset = LocalPlayerOffset.current
 
@@ -124,11 +148,13 @@ fun PlayerOptionsScreen(
     AfinityScreen(
         topBar = { backgroundOpacity ->
             AfinityTopBar(
-                title = { AfinityTopAppBarTitle(playbackSectionTitle(section)) },
+                title = { AfinityTopAppBarTitle(playbackSectionTitle(openSection)) },
                 navigationIcon = {
-                    if (showBackButton || section != null) {
+                    if (showBackButton || openSection != null) {
                         AfinityBackButton(
-                            onClick = { if (section != null) section = null else onBackClick() },
+                            onClick = {
+                                if (openSection != null) openSection = null else onBackClick()
+                            },
                         )
                     }
                 },
@@ -146,313 +172,332 @@ fun PlayerOptionsScreen(
                 end = innerPadding.calculateEndPadding(layoutDirection),
                 bottom = max(innerPadding.calculateBottomPadding(), playerOffset),
             )
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding =
-                PaddingValues(
-                    top = customPadding.calculateTopPadding() + 16.dp,
-                    start = customPadding.calculateStartPadding(layoutDirection),
-                    end = customPadding.calculateEndPadding(layoutDirection),
-                    bottom = customPadding.calculateBottomPadding() + 16.dp,
-                ),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
-        ) {
-            if (section == null)
-                item {
-                    SettingsGroup {
-                        SettingsItem(
-                            icon = painterResource(id = R.drawable.ic_video_settings),
-                            title = stringResource(R.string.playback_section_video_quality),
-                            subtitle =
-                                stringResource(R.string.playback_section_video_quality_summary),
-                            onClick = { section = PlaybackSection.VideoQuality },
-                        )
-                        SettingsDivider()
-                        SettingsItem(
-                            icon = painterResource(id = R.drawable.ic_audio),
-                            title = stringResource(R.string.playback_section_music_quality),
-                            subtitle =
-                                stringResource(R.string.playback_section_music_quality_summary),
-                            onClick = { section = PlaybackSection.MusicQuality },
-                        )
-                        SettingsDivider()
-                        SettingsItem(
-                            icon = painterResource(id = R.drawable.ic_subtitles),
-                            title = stringResource(R.string.playback_section_tracks),
-                            subtitle = stringResource(R.string.playback_section_tracks_summary),
-                            onClick = { section = PlaybackSection.Tracks },
-                        )
-                        SettingsDivider()
-                        SettingsItem(
-                            icon = painterResource(id = R.drawable.ic_cast),
-                            title = stringResource(R.string.pref_group_chromecast),
-                            subtitle = stringResource(R.string.playback_section_cast_summary),
-                            onClick = { section = PlaybackSection.Chromecast },
-                        )
-                        SettingsDivider()
-                        SettingsItem(
-                            icon = painterResource(id = R.drawable.ic_cpu),
-                            title = stringResource(R.string.playback_section_advanced),
-                            subtitle = stringResource(R.string.playback_section_advanced_summary),
-                            onClick = { section = PlaybackSection.Advanced },
-                        )
-                    }
-                }
-
-            if (section == null)
-                item {
-                    SettingsGroup(title = stringResource(R.string.pref_group_play_history)) {
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_tabler_history),
-                            title = stringResource(R.string.pref_remember_plays_title),
-                            subtitle = stringResource(R.string.pref_remember_plays_summary),
-                            checked = uiState.rememberPlayHistory,
-                            onCheckedChange = viewModel::setRememberPlayHistory,
-                        )
-                        SettingsDivider()
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_refresh),
-                            title = stringResource(R.string.pref_sync_plays_title),
-                            subtitle = stringResource(R.string.pref_sync_plays_summary),
-                            checked = uiState.syncPlayHistory,
-                            enabled = uiState.rememberPlayHistory,
-                            onCheckedChange = viewModel::setSyncPlayHistory,
-                        )
-                        SettingsDivider()
-                        SettingsItem(
-                            icon = painterResource(id = R.drawable.ic_delete),
-                            iconTint = MaterialTheme.colorScheme.error,
-                            title = stringResource(R.string.pref_clear_play_history_title),
-                            subtitle = stringResource(R.string.pref_clear_play_history_summary),
-                            onClick = { confirmClearPlayHistory = true },
-                        )
-                    }
-                }
-
-            if (section == PlaybackSection.Advanced)
-                item {
-                    SettingsGroup(title = stringResource(R.string.pref_group_engine)) {
-                        BufferSizeSelectorItem(
-                            selectedSizeMb = uiState.bufferSizeMb,
-                            onSizeSelected = viewModel::setBufferSizeMb,
-                        )
-                    }
-                }
-
-            if (section == PlaybackSection.Tracks)
-                item {
-                    SettingsGroup(title = stringResource(R.string.pref_group_language)) {
-                        LanguageSelectorItem(
-                            title = stringResource(R.string.pref_preferred_audio_language_title),
-                            subtitle =
-                                stringResource(R.string.pref_preferred_audio_language_summary),
-                            selectedCode = uiState.preferredAudioLanguage,
-                            onLanguageSelected = viewModel::setPreferredAudioLanguage,
-                            icon = painterResource(id = R.drawable.ic_language),
-                        )
-
-                        SettingsDivider()
-
-                        LanguageSelectorItem(
-                            title = stringResource(R.string.pref_preferred_subtitle_language_title),
-                            subtitle =
-                                stringResource(R.string.pref_preferred_subtitle_language_summary),
-                            selectedCode = uiState.preferredSubtitleLanguage,
-                            onLanguageSelected = viewModel::setPreferredSubtitleLanguage,
-                            icon = painterResource(id = R.drawable.ic_subtitles),
-                        )
-
-                        SettingsDivider()
-
-                        SubtitleModeSelectorItem(
-                            icon = painterResource(id = R.drawable.ic_subtitles_settings),
-                            title = stringResource(R.string.pref_subtitle_mode_title),
-                            selectedMode = uiState.subtitleModeOverride,
-                            onModeSelected = viewModel::setSubtitleModeOverride,
-                        )
-
-                        SettingsDivider()
-
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_subtitles),
-                            title = stringResource(R.string.pref_prefer_sdh_title),
-                            subtitle =
-                                if (uiState.sdhPreferenceApplies) {
-                                    stringResource(R.string.pref_prefer_sdh_summary)
-                                } else {
-                                    stringResource(R.string.pref_prefer_sdh_unavailable)
-                                },
-                            checked = uiState.preferSdhSubtitles,
-                            onCheckedChange = viewModel::togglePreferSdhSubtitles,
-                            enabled = uiState.sdhPreferenceApplies,
-                        )
-                    }
-                }
-
-            if (section == PlaybackSection.VideoQuality)
-                item {
-                    SettingsGroup(title = stringResource(R.string.pref_group_streaming_quality)) {
-                        val qualityOptions = VideoQuality.settingsLadder()
-                        val transcodingAllowed = !uiState.neverTranscode
-
-                        VideoQualitySelectorItem(
-                            icon = painterResource(id = R.drawable.ic_wifi),
-                            title = stringResource(R.string.pref_quality_wifi_title),
-                            selectedBitrate = uiState.videoQualityWifi,
-                            options = qualityOptions,
-                            enabled = transcodingAllowed,
-                            onQualitySelected = viewModel::setVideoQualityWifi,
-                            hint =
-                                if (transcodingAllowed) null
-                                else stringResource(R.string.pref_requires_transcoding),
-                        )
-
-                        SettingsDivider()
-
-                        VideoQualitySelectorItem(
-                            icon = painterResource(id = R.drawable.ic_cellular_data),
-                            title = stringResource(R.string.pref_quality_cellular_title),
-                            selectedBitrate = uiState.videoQualityCellular,
-                            options = qualityOptions,
-                            enabled = transcodingAllowed,
-                            onQualitySelected = viewModel::setVideoQualityCellular,
-                            hint =
-                                if (transcodingAllowed) null
-                                else stringResource(R.string.pref_requires_transcoding),
-                        )
-
-                        SettingsDivider()
-
-                        val channelOptions =
-                            listOf(
-                                8 to stringResource(R.string.pref_transcode_channels_8),
-                                6 to stringResource(R.string.pref_transcode_channels_6),
-                                2 to stringResource(R.string.pref_transcode_channels_2),
+        sectionTransition.AnimatedContent(
+            transitionSpec = {
+                fadeIn(animationSpec = tween(SECTION_FADE_MILLIS)) togetherWith
+                    fadeOut(animationSpec = tween(SECTION_FADE_MILLIS))
+            },
+        ) { section ->
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding =
+                    PaddingValues(
+                        top = customPadding.calculateTopPadding() + 16.dp,
+                        start = customPadding.calculateStartPadding(layoutDirection),
+                        end = customPadding.calculateEndPadding(layoutDirection),
+                        bottom = customPadding.calculateBottomPadding() + 16.dp,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                if (section == null)
+                    item {
+                        SettingsGroup {
+                            SettingsItem(
+                                icon = painterResource(id = R.drawable.ic_video_settings),
+                                title = stringResource(R.string.playback_section_video_quality),
+                                subtitle =
+                                    stringResource(R.string.playback_section_video_quality_summary),
+                                onClick = { openSection = PlaybackSection.VideoQuality },
                             )
-
-                        SubtitleDropdownItem(
-                            title = stringResource(R.string.pref_transcode_channels_title),
-                            selectedOption = uiState.transcodeMaxAudioChannels,
-                            options = channelOptions.map { it.first },
-                            onValueChange = viewModel::setTranscodeMaxAudioChannels,
-                            labelProvider = { channels ->
-                                channelOptions.find { it.first == channels }?.second.orEmpty()
-                            },
-                            icon = painterResource(id = R.drawable.ic_speaker),
-                            enabled = transcodingAllowed,
-                            hint =
-                                if (transcodingAllowed) null
-                                else stringResource(R.string.pref_requires_transcoding),
-                        )
-
-                        SettingsDivider()
-
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_hdr),
-                            title = stringResource(R.string.pref_hdr_passthrough_title),
-                            subtitle = stringResource(R.string.pref_hdr_passthrough_description),
-                            checked = uiState.allowHdrPassthrough,
-                            onCheckedChange = { viewModel.setAllowHdrPassthrough(it) },
-                        )
-
-                        SettingsDivider()
-
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_video_off),
-                            title = stringResource(R.string.pref_never_transcode_title),
-                            subtitle = stringResource(R.string.pref_never_transcode_description),
-                            checked = uiState.neverTranscode,
-                            onCheckedChange = { viewModel.setNeverTranscode(it) },
-                        )
-                    }
-                }
-
-            if (section == PlaybackSection.MusicQuality)
-                item {
-                    SettingsGroup(title = stringResource(R.string.pref_group_streaming_quality)) {
-                        val musicOptions = MusicQuality.options()
-                        val musicLabels = musicOptions.associate {
-                            it.maxBitrate to musicQualityLabel(it)
+                            SettingsDivider()
+                            SettingsItem(
+                                icon = painterResource(id = R.drawable.ic_audio),
+                                title = stringResource(R.string.playback_section_music_quality),
+                                subtitle =
+                                    stringResource(R.string.playback_section_music_quality_summary),
+                                onClick = { openSection = PlaybackSection.MusicQuality },
+                            )
+                            SettingsDivider()
+                            SettingsItem(
+                                icon = painterResource(id = R.drawable.ic_subtitles),
+                                title = stringResource(R.string.playback_section_tracks),
+                                subtitle = stringResource(R.string.playback_section_tracks_summary),
+                                onClick = { openSection = PlaybackSection.Tracks },
+                            )
+                            SettingsDivider()
+                            SettingsItem(
+                                icon = painterResource(id = R.drawable.ic_cast),
+                                title = stringResource(R.string.pref_group_chromecast),
+                                subtitle = stringResource(R.string.playback_section_cast_summary),
+                                onClick = { openSection = PlaybackSection.Chromecast },
+                            )
+                            SettingsDivider()
+                            SettingsItem(
+                                icon = painterResource(id = R.drawable.ic_cpu),
+                                title = stringResource(R.string.playback_section_advanced),
+                                subtitle =
+                                    stringResource(R.string.playback_section_advanced_summary),
+                                onClick = { openSection = PlaybackSection.Advanced },
+                            )
                         }
-
-                        SubtitleDropdownItem(
-                            title = stringResource(R.string.pref_music_quality_wifi_title),
-                            selectedOption = uiState.musicQualityWifi,
-                            options = musicOptions.map { it.maxBitrate },
-                            onValueChange = viewModel::setMusicQualityWifi,
-                            labelProvider = { bitrate -> musicLabels[bitrate].orEmpty() },
-                            icon = painterResource(id = R.drawable.ic_wifi),
-                            enabled = !uiState.musicNeverTranscode,
-                            hint =
-                                if (uiState.musicNeverTranscode)
-                                    stringResource(R.string.pref_requires_transcoding)
-                                else null,
-                        )
-
-                        SettingsDivider()
-
-                        SubtitleDropdownItem(
-                            title = stringResource(R.string.pref_music_quality_cellular_title),
-                            selectedOption = uiState.musicQualityCellular,
-                            options = musicOptions.map { it.maxBitrate },
-                            onValueChange = viewModel::setMusicQualityCellular,
-                            labelProvider = { bitrate -> musicLabels[bitrate].orEmpty() },
-                            icon = painterResource(id = R.drawable.ic_cellular_data),
-                            enabled = !uiState.musicNeverTranscode,
-                            hint =
-                                if (uiState.musicNeverTranscode)
-                                    stringResource(R.string.pref_requires_transcoding)
-                                else null,
-                        )
-
-                        SettingsDivider()
-
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_file_music),
-                            title = stringResource(R.string.pref_never_transcode_title),
-                            subtitle = stringResource(R.string.pref_never_transcode_description),
-                            checked = uiState.musicNeverTranscode,
-                            onCheckedChange = { viewModel.setMusicNeverTranscode(it) },
-                        )
                     }
-                }
 
-            if (section == PlaybackSection.Chromecast)
-                item {
-                    SettingsGroup(title = stringResource(R.string.pref_group_chromecast)) {
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_cast),
-                            title = stringResource(R.string.pref_cast_hevc_title),
-                            subtitle = stringResource(R.string.pref_cast_hevc_description),
-                            checked = uiState.castHevcEnabled,
-                            onCheckedChange = { viewModel.setCastHevcEnabled(it) },
-                        )
+                if (section == null)
+                    item {
+                        SettingsGroup(title = stringResource(R.string.pref_group_play_history)) {
+                            SettingsSwitchItem(
+                                icon = painterResource(id = R.drawable.ic_tabler_history),
+                                title = stringResource(R.string.pref_remember_plays_title),
+                                subtitle = stringResource(R.string.pref_remember_plays_summary),
+                                checked = uiState.rememberPlayHistory,
+                                onCheckedChange = viewModel::setRememberPlayHistory,
+                            )
+                            SettingsDivider()
+                            SettingsSwitchItem(
+                                icon = painterResource(id = R.drawable.ic_refresh),
+                                title = stringResource(R.string.pref_sync_plays_title),
+                                subtitle = stringResource(R.string.pref_sync_plays_summary),
+                                checked = uiState.syncPlayHistory,
+                                enabled = uiState.rememberPlayHistory,
+                                onCheckedChange = viewModel::setSyncPlayHistory,
+                            )
+                            SettingsDivider()
+                            SettingsItem(
+                                icon = painterResource(id = R.drawable.ic_delete),
+                                iconTint = MaterialTheme.colorScheme.error,
+                                title = stringResource(R.string.pref_clear_play_history_title),
+                                subtitle = stringResource(R.string.pref_clear_play_history_summary),
+                                onClick = { confirmClearPlayHistory = true },
+                            )
+                        }
+                    }
 
-                        SettingsDivider()
+                if (section == PlaybackSection.Advanced)
+                    item {
+                        SettingsGroup(title = stringResource(R.string.pref_group_engine)) {
+                            BufferSizeSelectorItem(
+                                selectedSizeMb = uiState.bufferSizeMb,
+                                onSizeSelected = viewModel::setBufferSizeMb,
+                            )
+                        }
+                    }
 
-                        val bitrateOptions =
-                            listOf(
-                                0 to stringResource(R.string.pref_cast_max_bitrate_auto),
-                                16_000_000 to stringResource(R.string.unit_mbps_fmt, 16),
-                                8_000_000 to stringResource(R.string.unit_mbps_fmt, 8),
-                                4_000_000 to stringResource(R.string.unit_mbps_fmt, 4),
-                                2_000_000 to stringResource(R.string.unit_mbps_fmt, 2),
-                                1_000_000 to stringResource(R.string.unit_mbps_fmt, 1),
+                if (section == PlaybackSection.Tracks)
+                    item {
+                        SettingsGroup(title = stringResource(R.string.pref_group_language)) {
+                            LanguageSelectorItem(
+                                title =
+                                    stringResource(R.string.pref_preferred_audio_language_title),
+                                subtitle =
+                                    stringResource(R.string.pref_preferred_audio_language_summary),
+                                selectedCode = uiState.preferredAudioLanguage,
+                                onLanguageSelected = viewModel::setPreferredAudioLanguage,
+                                icon = painterResource(id = R.drawable.ic_language),
                             )
 
-                        SubtitleDropdownItem(
-                            title = stringResource(R.string.pref_cast_max_bitrate_title),
-                            selectedOption = uiState.castMaxBitrate,
-                            options = bitrateOptions.map { it.first },
-                            onValueChange = viewModel::setCastMaxBitrate,
-                            labelProvider = { bitrate ->
-                                bitrateOptions.find { it.first == bitrate }?.second
-                                    ?: stringResource(R.string.unit_mbps_fmt, 16)
-                            },
-                            icon = painterResource(id = R.drawable.ic_broadcast),
-                        )
+                            SettingsDivider()
+
+                            LanguageSelectorItem(
+                                title =
+                                    stringResource(R.string.pref_preferred_subtitle_language_title),
+                                subtitle =
+                                    stringResource(
+                                        R.string.pref_preferred_subtitle_language_summary,
+                                    ),
+                                selectedCode = uiState.preferredSubtitleLanguage,
+                                onLanguageSelected = viewModel::setPreferredSubtitleLanguage,
+                                icon = painterResource(id = R.drawable.ic_subtitles),
+                            )
+
+                            SettingsDivider()
+
+                            SubtitleModeSelectorItem(
+                                icon = painterResource(id = R.drawable.ic_subtitles_settings),
+                                title = stringResource(R.string.pref_subtitle_mode_title),
+                                selectedMode = uiState.subtitleModeOverride,
+                                onModeSelected = viewModel::setSubtitleModeOverride,
+                            )
+
+                            SettingsDivider()
+
+                            SettingsSwitchItem(
+                                icon = painterResource(id = R.drawable.ic_subtitles),
+                                title = stringResource(R.string.pref_prefer_sdh_title),
+                                subtitle =
+                                    if (uiState.sdhPreferenceApplies) {
+                                        stringResource(R.string.pref_prefer_sdh_summary)
+                                    } else {
+                                        stringResource(R.string.pref_prefer_sdh_unavailable)
+                                    },
+                                checked = uiState.preferSdhSubtitles,
+                                onCheckedChange = viewModel::togglePreferSdhSubtitles,
+                                enabled = uiState.sdhPreferenceApplies,
+                            )
+                        }
                     }
-                }
+
+                if (section == PlaybackSection.VideoQuality)
+                    item {
+                        SettingsGroup(
+                            title = stringResource(R.string.pref_group_streaming_quality),
+                        ) {
+                            val qualityOptions = VideoQuality.settingsLadder()
+                            val transcodingAllowed = !uiState.neverTranscode
+
+                            VideoQualitySelectorItem(
+                                icon = painterResource(id = R.drawable.ic_wifi),
+                                title = stringResource(R.string.pref_quality_wifi_title),
+                                selectedBitrate = uiState.videoQualityWifi,
+                                options = qualityOptions,
+                                enabled = transcodingAllowed,
+                                onQualitySelected = viewModel::setVideoQualityWifi,
+                                hint =
+                                    if (transcodingAllowed) null
+                                    else stringResource(R.string.pref_requires_transcoding),
+                            )
+
+                            SettingsDivider()
+
+                            VideoQualitySelectorItem(
+                                icon = painterResource(id = R.drawable.ic_cellular_data),
+                                title = stringResource(R.string.pref_quality_cellular_title),
+                                selectedBitrate = uiState.videoQualityCellular,
+                                options = qualityOptions,
+                                enabled = transcodingAllowed,
+                                onQualitySelected = viewModel::setVideoQualityCellular,
+                                hint =
+                                    if (transcodingAllowed) null
+                                    else stringResource(R.string.pref_requires_transcoding),
+                            )
+
+                            SettingsDivider()
+
+                            val channelOptions =
+                                listOf(
+                                    8 to stringResource(R.string.pref_transcode_channels_8),
+                                    6 to stringResource(R.string.pref_transcode_channels_6),
+                                    2 to stringResource(R.string.pref_transcode_channels_2),
+                                )
+
+                            SubtitleDropdownItem(
+                                title = stringResource(R.string.pref_transcode_channels_title),
+                                selectedOption = uiState.transcodeMaxAudioChannels,
+                                options = channelOptions.map { it.first },
+                                onValueChange = viewModel::setTranscodeMaxAudioChannels,
+                                labelProvider = { channels ->
+                                    channelOptions.find { it.first == channels }?.second.orEmpty()
+                                },
+                                icon = painterResource(id = R.drawable.ic_speaker),
+                                enabled = transcodingAllowed,
+                                hint =
+                                    if (transcodingAllowed) null
+                                    else stringResource(R.string.pref_requires_transcoding),
+                            )
+
+                            SettingsDivider()
+
+                            SettingsSwitchItem(
+                                icon = painterResource(id = R.drawable.ic_hdr),
+                                title = stringResource(R.string.pref_hdr_passthrough_title),
+                                subtitle =
+                                    stringResource(R.string.pref_hdr_passthrough_description),
+                                checked = uiState.allowHdrPassthrough,
+                                onCheckedChange = { viewModel.setAllowHdrPassthrough(it) },
+                            )
+
+                            SettingsDivider()
+
+                            SettingsSwitchItem(
+                                icon = painterResource(id = R.drawable.ic_video_off),
+                                title = stringResource(R.string.pref_never_transcode_title),
+                                subtitle =
+                                    stringResource(R.string.pref_never_transcode_description),
+                                checked = uiState.neverTranscode,
+                                onCheckedChange = { viewModel.setNeverTranscode(it) },
+                            )
+                        }
+                    }
+
+                if (section == PlaybackSection.MusicQuality)
+                    item {
+                        SettingsGroup(
+                            title = stringResource(R.string.pref_group_streaming_quality),
+                        ) {
+                            val musicOptions = MusicQuality.options()
+                            val musicLabels = musicOptions.associate {
+                                it.maxBitrate to musicQualityLabel(it)
+                            }
+
+                            SubtitleDropdownItem(
+                                title = stringResource(R.string.pref_music_quality_wifi_title),
+                                selectedOption = uiState.musicQualityWifi,
+                                options = musicOptions.map { it.maxBitrate },
+                                onValueChange = viewModel::setMusicQualityWifi,
+                                labelProvider = { bitrate -> musicLabels[bitrate].orEmpty() },
+                                icon = painterResource(id = R.drawable.ic_wifi),
+                                enabled = !uiState.musicNeverTranscode,
+                                hint =
+                                    if (uiState.musicNeverTranscode)
+                                        stringResource(R.string.pref_requires_transcoding)
+                                    else null,
+                            )
+
+                            SettingsDivider()
+
+                            SubtitleDropdownItem(
+                                title = stringResource(R.string.pref_music_quality_cellular_title),
+                                selectedOption = uiState.musicQualityCellular,
+                                options = musicOptions.map { it.maxBitrate },
+                                onValueChange = viewModel::setMusicQualityCellular,
+                                labelProvider = { bitrate -> musicLabels[bitrate].orEmpty() },
+                                icon = painterResource(id = R.drawable.ic_cellular_data),
+                                enabled = !uiState.musicNeverTranscode,
+                                hint =
+                                    if (uiState.musicNeverTranscode)
+                                        stringResource(R.string.pref_requires_transcoding)
+                                    else null,
+                            )
+
+                            SettingsDivider()
+
+                            SettingsSwitchItem(
+                                icon = painterResource(id = R.drawable.ic_file_music),
+                                title = stringResource(R.string.pref_never_transcode_title),
+                                subtitle =
+                                    stringResource(R.string.pref_never_transcode_description),
+                                checked = uiState.musicNeverTranscode,
+                                onCheckedChange = { viewModel.setMusicNeverTranscode(it) },
+                            )
+                        }
+                    }
+
+                if (section == PlaybackSection.Chromecast)
+                    item {
+                        SettingsGroup(title = stringResource(R.string.pref_group_chromecast)) {
+                            SettingsSwitchItem(
+                                icon = painterResource(id = R.drawable.ic_cast),
+                                title = stringResource(R.string.pref_cast_hevc_title),
+                                subtitle = stringResource(R.string.pref_cast_hevc_description),
+                                checked = uiState.castHevcEnabled,
+                                onCheckedChange = { viewModel.setCastHevcEnabled(it) },
+                            )
+
+                            SettingsDivider()
+
+                            val bitrateOptions =
+                                listOf(
+                                    0 to stringResource(R.string.pref_cast_max_bitrate_auto),
+                                    16_000_000 to stringResource(R.string.unit_mbps_fmt, 16),
+                                    8_000_000 to stringResource(R.string.unit_mbps_fmt, 8),
+                                    4_000_000 to stringResource(R.string.unit_mbps_fmt, 4),
+                                    2_000_000 to stringResource(R.string.unit_mbps_fmt, 2),
+                                    1_000_000 to stringResource(R.string.unit_mbps_fmt, 1),
+                                )
+
+                            SubtitleDropdownItem(
+                                title = stringResource(R.string.pref_cast_max_bitrate_title),
+                                selectedOption = uiState.castMaxBitrate,
+                                options = bitrateOptions.map { it.first },
+                                onValueChange = viewModel::setCastMaxBitrate,
+                                labelProvider = { bitrate ->
+                                    bitrateOptions.find { it.first == bitrate }?.second
+                                        ?: stringResource(R.string.unit_mbps_fmt, 16)
+                                },
+                                icon = painterResource(id = R.drawable.ic_broadcast),
+                            )
+                        }
+                    }
+            }
         }
     }
 }

@@ -40,10 +40,7 @@ enum class Destination(
         const val PERSON_ROUTE = "person/{personId}"
         const val SEARCH_ROUTE = "search"
         const val GENRE_RESULTS_ROUTE = "genre_results/{genre}"
-        const val SETTINGS_ROUTE = "settings"
-        const val DOWNLOAD_SETTINGS_ROUTE = "download_settings"
-        const val STORAGE_SETTINGS_ROUTE = "storage_settings"
-        const val PLAYER_OPTIONS_ROUTE = "player_options"
+        const val SETTINGS_ROUTE = "settings?page={page}"
 
         const val LIVE_TV_GUIDE_ROUTE = "live_tv/guide"
         const val LIVE_TV_CHANNELS_ROUTE = "live_tv/channels"
@@ -62,8 +59,6 @@ enum class Destination(
 
         const val FAVORITES_CATEGORY_ROUTE = "favorites_category/{category}"
         const val DOWNLOADED_CATEGORY_ROUTE = "downloaded_category/{category}"
-        const val SERVER_MANAGEMENT_ROUTE = "server_management"
-        const val ADD_EDIT_SERVER_ROUTE = "add_edit_server?serverId={serverId}"
 
         const val SPLASH_ROUTE = "splash"
         const val LOGIN_ROUTE = "login?serverUrl={serverUrl}"
@@ -246,16 +241,8 @@ enum class Destination(
             return "genre_results/${genre.replace("/", "%2F")}"
         }
 
-        fun createSettingsRoute(): String {
-            return SETTINGS_ROUTE
-        }
-
-        fun createDownloadSettingsRoute(): String {
-            return DOWNLOAD_SETTINGS_ROUTE
-        }
-
-        fun createPlayerOptionsRoute(): String {
-            return PLAYER_OPTIONS_ROUTE
+        fun createSettingsRoute(page: String? = null): String {
+            return if (page != null) "settings?page=$page" else "settings"
         }
 
         fun createFavoritesCategoryRoute(category: String): String {
@@ -264,18 +251,6 @@ enum class Destination(
 
         fun createDownloadedCategoryRoute(category: String): String {
             return "downloaded_category/$category"
-        }
-
-        fun createServerManagementRoute(): String {
-            return SERVER_MANAGEMENT_ROUTE
-        }
-
-        fun createAddEditServerRoute(serverId: String? = null): String {
-            return if (serverId != null) {
-                "add_edit_server?serverId=$serverId"
-            } else {
-                "add_edit_server"
-            }
         }
 
         fun createLoginRoute(serverUrl: String? = null): String {

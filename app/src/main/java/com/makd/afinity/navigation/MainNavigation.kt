@@ -128,12 +128,8 @@ import com.makd.afinity.ui.rewind.year.YourYearScreen
 import com.makd.afinity.ui.search.GenreResultsScreen
 import com.makd.afinity.ui.search.SearchScreen
 import com.makd.afinity.ui.settings.SessionSwitcherBottomSheet
+import com.makd.afinity.ui.settings.SettingsPaneDestination
 import com.makd.afinity.ui.settings.SettingsScreen
-import com.makd.afinity.ui.settings.downloads.DownloadSettingsScreen
-import com.makd.afinity.ui.settings.downloads.StorageSettingsScreen
-import com.makd.afinity.ui.settings.player.PlayerOptionsScreen
-import com.makd.afinity.ui.settings.servers.AddEditServerScreen
-import com.makd.afinity.ui.settings.servers.ServerManagementScreen
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.util.ReportAppStartupReady
 import kotlinx.coroutines.CancellationException
@@ -169,6 +165,7 @@ fun MainNavigation(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     val currentRoute = currentDestination?.route
+    var settingsShowsServerManagement by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
     val pendingNavigationRoute by viewModel.pendingNavigationRoute.collectAsStateWithLifecycle()
 
@@ -444,7 +441,9 @@ fun MainNavigation(
                                     onSearchClick = { navController.navigateToSearch() },
                                     onServerManagementClick = {
                                         navController.navigate(
-                                            Destination.createServerManagementRoute(),
+                                            Destination.createSettingsRoute(
+                                                SettingsPaneDestination.PAGE_SERVER_MANAGEMENT,
+                                            ),
                                         )
                                     },
                                     onDownloadedCategoryClick = { category ->
@@ -1084,9 +1083,17 @@ fun MainNavigation(
                             }
 
                             pinnedDrawerComposable(
-                                Destination.SETTINGS_ROUTE,
-                                { MaterialTheme.colorScheme.surface },
-                            ) {
+                                route = Destination.SETTINGS_ROUTE,
+                                backgroundColor = { MaterialTheme.colorScheme.surface },
+                                arguments =
+                                    listOf(
+                                        navArgument("page") {
+                                            type = NavType.StringType
+                                            nullable = true
+                                            defaultValue = null
+                                        },
+                                    ),
+                            ) { backStackEntry ->
                                 SettingsScreen(
                                     onBackClick =
                                         dropUnlessResumed { navController.popBackStack() },
@@ -1095,110 +1102,18 @@ fun MainNavigation(
                                             Destination.createLoginRoute(serverUrl = serverUrl),
                                         )
                                     },
-                                    onPlayerOptionsClick = {
-                                        navController.navigate(Destination.PLAYER_OPTIONS_ROUTE)
-                                    },
-                                    onStorageClick = {
-                                        navController.navigate(
-                                            Destination.STORAGE_SETTINGS_ROUTE,
-                                        )
-                                    },
-                                    onDownloadSettingsClick = {
-                                        navController.navigate(
-                                            Destination.DOWNLOAD_SETTINGS_ROUTE,
-                                        )
-                                    },
-                                    onServerManagementClick = {
-                                        navController.navigate(
-                                            Destination.SERVER_MANAGEMENT_ROUTE,
-                                        )
-                                    },
-                                    onAddServerClick = {
-                                        navController.navigate(
-                                            Destination.createAddEditServerRoute(
-                                                serverId = null,
-                                            ),
-                                        )
-                                    },
-                                    onEditServerClick = { serverId ->
-                                        navController.navigate(
-                                            Destination.createAddEditServerRoute(
-                                                serverId = serverId,
-                                            ),
-                                        )
+                                    initialPane =
+                                        SettingsPaneDestination.fromPageKey(
+                                            backStackEntry.arguments?.getString("page"),
+                                        ),
+                                    onServerManagementShownChange = { shown ->
+                                        settingsShowsServerManagement = shown
                                     },
                                     onOpenYourYear = { year ->
                                         navController.navigate(
                                             Destination.createYourYearRoute(year),
                                         )
                                     },
-                                )
-                            }
-
-                            composable(Destination.DOWNLOAD_SETTINGS_ROUTE) {
-                                DownloadSettingsScreen(
-                                    onBackClick =
-                                        dropUnlessResumed { navController.popBackStack() },
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                            }
-
-                            composable(Destination.STORAGE_SETTINGS_ROUTE) {
-                                StorageSettingsScreen(
-                                    onBackClick =
-                                        dropUnlessResumed { navController.popBackStack() },
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                            }
-
-                            composable(Destination.PLAYER_OPTIONS_ROUTE) {
-                                PlayerOptionsScreen(
-                                    onBackClick =
-                                        dropUnlessResumed { navController.popBackStack() },
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                            }
-
-                            composable(Destination.SERVER_MANAGEMENT_ROUTE) {
-                                ServerManagementScreen(
-                                    onBackClick =
-                                        dropUnlessResumed { navController.popBackStack() },
-                                    onAddServerClick = {
-                                        val route =
-                                            Destination.createAddEditServerRoute(
-                                                serverId = null,
-                                            )
-                                        navController.navigate(route)
-                                    },
-                                    onEditServerClick = { serverId ->
-                                        val route =
-                                            Destination.createAddEditServerRoute(
-                                                serverId = serverId,
-                                            )
-                                        navController.navigate(route)
-                                    },
-                                    onLoginToServer = { serverUrl ->
-                                        navController.navigate(
-                                            Destination.createLoginRoute(serverUrl = serverUrl),
-                                        )
-                                    },
-                                )
-                            }
-
-                            composable(
-                                route = Destination.ADD_EDIT_SERVER_ROUTE,
-                                arguments =
-                                    listOf(
-                                        navArgument("serverId") {
-                                            type = NavType.StringType
-                                            nullable = true
-                                            defaultValue = null
-                                        },
-                                    ),
-                            ) {
-                                AddEditServerScreen(
-                                    onBackClick =
-                                        dropUnlessResumed { navController.popBackStack() },
                                 )
                             }
 
@@ -1799,8 +1714,7 @@ fun MainNavigation(
             viewModel.unsupportedServerVersion.collectAsStateWithLifecycle()
 
         val onEscapeRoute =
-            currentRoute == Destination.SERVER_MANAGEMENT_ROUTE ||
-                currentRoute == Destination.ADD_EDIT_SERVER_ROUTE
+            currentRoute == Destination.SETTINGS_ROUTE && settingsShowsServerManagement
 
         if (unsupportedServerVersion != null && !onEscapeRoute) {
             var showSessionSwitcher by rememberSaveable { mutableStateOf(false) }
@@ -1810,7 +1724,11 @@ fun MainNavigation(
                 version = unsupportedServerVersion,
                 onSwitchAccount = { showSessionSwitcher = true },
                 onServerSettings = {
-                    navController.navigate(Destination.createServerManagementRoute())
+                    navController.navigate(
+                        Destination.createSettingsRoute(
+                            SettingsPaneDestination.PAGE_SERVER_MANAGEMENT,
+                        ),
+                    )
                 },
             )
 
