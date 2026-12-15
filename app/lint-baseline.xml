@@ -228,7 +228,7 @@
         errorLine2="    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/music/album/MusicAlbumScreen.kt"
-            line="145"
+            line="148"
             column="5"/>
     </issue>
 
@@ -239,7 +239,7 @@
         errorLine2="        ^">
         <location
             file="src/main/java/com/makd/afinity/ui/music/album/MusicAlbumScreen.kt"
-            line="561"
+            line="582"
             column="9"/>
     </issue>
 
@@ -250,7 +250,7 @@
         errorLine2="    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/music/artist/MusicArtistScreen.kt"
-            line="152"
+            line="153"
             column="5"/>
     </issue>
 
@@ -261,7 +261,7 @@
         errorLine2="        ^">
         <location
             file="src/main/java/com/makd/afinity/ui/music/artist/MusicArtistScreen.kt"
-            line="655"
+            line="674"
             column="9"/>
     </issue>
 
@@ -305,7 +305,7 @@
         errorLine2="    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/music/genre/MusicGenreScreen.kt"
-            line="125"
+            line="127"
             column="5"/>
     </issue>
 
@@ -316,7 +316,7 @@
         errorLine2="                    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/music/genre/MusicGenreScreen.kt"
-            line="336"
+            line="361"
             column="21"/>
     </issue>
 
@@ -327,7 +327,7 @@
         errorLine2="                        ^">
         <location
             file="src/main/java/com/makd/afinity/ui/music/genre/MusicGenreScreen.kt"
-            line="383"
+            line="408"
             column="25"/>
     </issue>
 
@@ -382,7 +382,7 @@
         errorLine2="                ^">
         <location
             file="src/main/java/com/makd/afinity/ui/photo/PhotoViewerScreen.kt"
-            line="157"
+            line="153"
             column="17"/>
     </issue>
 
@@ -470,7 +470,7 @@
         errorLine2="            ^">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/servers/ServerManagementScreen.kt"
-            line="141"
+            line="159"
             column="13"/>
     </issue>
 
@@ -481,7 +481,7 @@
         errorLine2="        ^">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/SessionSwitcherBottomSheet.kt"
-            line="177"
+            line="180"
             column="9"/>
     </issue>
 
@@ -492,7 +492,7 @@
         errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="984"
+            line="1011"
             column="33"/>
     </issue>
 
@@ -504,6 +504,17 @@
         <location
             file="src/main/java/com/makd/afinity/ui/player/PlayerScreenWrapper.kt"
             line="62"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ComposeViewModelInjection"
+        message="Implicit dependencies of composables should be made explicit.&#xA;Usages of viewModel to acquire a ViewModel should be done in composable default parameters, so that it is more testable and flexible.&#xA;See https://slackhq.github.io/compose-lints/rules/#viewmodels for more information."
+        errorLine1="    val viewModel: AddEditServerViewModel ="
+        errorLine2="    ^">
+        <location
+            file="src/main/java/com/makd/afinity/ui/settings/SettingsScreen.kt"
+            line="1007"
             column="5"/>
     </issue>
 
@@ -569,7 +580,7 @@
         errorLine2="                                                       ~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/home/HomeViewModel.kt"
-            line="658"
+            line="659"
             column="56"/>
     </issue>
 
@@ -646,7 +657,7 @@
         errorLine2="                           ~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/photo/PhotoViewerScreen.kt"
-            line="205"
+            line="201"
             column="28"/>
     </issue>
 
@@ -681,17 +692,6 @@
             file="src/main/java/com/makd/afinity/ui/reader/epub/EpubReaderScreen.kt"
             line="207"
             column="42"/>
-    </issue>
-
-    <issue
-        id="LocalContextGetResourceValueCall"
-        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="                                                    context.getString(messageRes),"
-        errorLine2="                                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/makd/afinity/ui/home/HomeScreen.kt"
-            line="548"
-            column="53"/>
     </issue>
 
     <issue
@@ -778,7 +778,7 @@
         errorLine2="                                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/photo/PhotoViewerScreen.kt"
-            line="140"
+            line="136"
             column="57"/>
     </issue>
 
@@ -866,7 +866,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="326"
+            line="320"
             column="5"/>
     </issue>
 
@@ -877,7 +877,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="845"
+            line="828"
             column="5"/>
     </issue>
 
@@ -888,7 +888,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="848"
+            line="830"
             column="5"/>
     </issue>
 
@@ -899,7 +899,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="959"
+            line="926"
             column="5"/>
     </issue>
 
@@ -910,7 +910,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="960"
+            line="927"
             column="5"/>
     </issue>
 
@@ -921,7 +921,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="961"
+            line="928"
             column="5"/>
     </issue>
 
@@ -932,7 +932,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1198"
+            line="1162"
             column="5"/>
     </issue>
 
@@ -943,7 +943,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1199"
+            line="1163"
             column="5"/>
     </issue>
 
@@ -954,7 +954,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1345"
+            line="1308"
             column="5"/>
     </issue>
 
@@ -965,7 +965,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1354"
+            line="1317"
             column="5"/>
     </issue>
 
@@ -976,7 +976,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1356"
+            line="1319"
             column="5"/>
     </issue>
 
@@ -1264,320 +1264,12 @@
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.people_facepile_overflow_fmt` appears to be unused"
-        errorLine1="    &lt;string name=&quot;people_facepile_overflow_fmt&quot;>+%1$d&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="120"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.episode_season_episode_fmt` appears to be unused"
-        errorLine1="    &lt;string name=&quot;episode_season_episode_fmt&quot;>S%1$d:E%2$s • %3$s&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="174"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.episode_play` appears to be unused"
-        errorLine1="    &lt;string name=&quot;episode_play&quot;>Play&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="175"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.action_resume_playback` appears to be unused"
-        errorLine1="    &lt;string name=&quot;action_resume_playback&quot;>Resume Playback&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="240"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.action_show_more` appears to be unused"
-        errorLine1="    &lt;string name=&quot;action_show_more&quot;>Show more&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="506"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.action_show_less` appears to be unused"
-        errorLine1="    &lt;string name=&quot;action_show_less&quot;>Show less&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="507"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.player_season_episode_fmt` appears to be unused"
-        errorLine1="    &lt;string name=&quot;player_season_episode_fmt&quot;>Season %1$d : Episode %2$s&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="517"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.cd_music_quality` appears to be unused"
-        errorLine1="    &lt;string name=&quot;cd_music_quality&quot;>Streaming quality&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="608"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.player_episode_header_fmt` appears to be unused"
-        errorLine1="    &lt;string name=&quot;player_episode_header_fmt&quot;>S%1$s:E%2$s: %3$s&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="675"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.cd_subtitles` appears to be unused"
-        errorLine1="    &lt;string name=&quot;cd_subtitles&quot;>Subtitles&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="689"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.cd_rewind_30` appears to be unused"
-        errorLine1="    &lt;string name=&quot;cd_rewind_30&quot;>Rewind 30 seconds&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="707"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.cd_fast_forward` appears to be unused"
-        errorLine1="    &lt;string name=&quot;cd_fast_forward&quot;>Fast Forward&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="735"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.cd_rewind` appears to be unused"
-        errorLine1="    &lt;string name=&quot;cd_rewind&quot;>Rewind&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="736"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.seek_forward_text` appears to be unused"
-        errorLine1="    &lt;string name=&quot;seek_forward_text&quot;>+10s&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="737"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.seek_rewind_text` appears to be unused"
-        errorLine1="    &lt;string name=&quot;seek_rewind_text&quot;>-10s&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="738"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.error_title` appears to be unused"
-        errorLine1="    &lt;string name=&quot;error_title&quot;>Error&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="774"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
         message="The resource `R.string.error_network_failure` appears to be unused"
         errorLine1="    &lt;string name=&quot;error_network_failure&quot;>Network failure. Please try again.&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="790"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.error_search_no_results_fmt` appears to be unused"
-        errorLine1="    &lt;string name=&quot;error_search_no_results_fmt&quot;>No results found for \&apos;%1$s\&apos;&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="804"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.completed_downloads_header_fmt` appears to be unused"
-        errorLine1="    &lt;string name=&quot;completed_downloads_header_fmt&quot;>On this device (%1$d)&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="834"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.downloads_delete_frees_fmt` appears to be unused"
-        errorLine1="    &lt;string name=&quot;downloads_delete_frees_fmt&quot;>Frees up %1$s&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="846"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.downloads_sort_recent` appears to be unused"
-        errorLine1="    &lt;string name=&quot;downloads_sort_recent&quot;>Recently added&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="871"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.downloads_sort_largest` appears to be unused"
-        errorLine1="    &lt;string name=&quot;downloads_sort_largest&quot;>Largest first&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="872"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.downloads_sort_title` appears to be unused"
-        errorLine1="    &lt;string name=&quot;downloads_sort_title&quot;>A to Z&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="873"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.cd_downloads_sort` appears to be unused"
-        errorLine1="    &lt;string name=&quot;cd_downloads_sort&quot;>Sort downloads&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="874"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.plurals.download_group_episodes_fmt` appears to be unused"
-        errorLine1="    &lt;plurals name=&quot;download_group_episodes_fmt&quot;>"
-        errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="875"
-            column="14"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.plurals.download_group_tracks_fmt` appears to be unused"
-        errorLine1="    &lt;plurals name=&quot;download_group_tracks_fmt&quot;>"
-        errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="879"
-            column="14"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.storage_free_on_device_fmt` appears to be unused"
-        errorLine1="    &lt;string name=&quot;storage_free_on_device_fmt&quot;>%1$s free on device&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="888"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.storage_this_server` appears to be unused"
-        errorLine1="    &lt;string name=&quot;storage_this_server&quot;>This server&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="889"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.storage_all_servers_fmt` appears to be unused"
-        errorLine1="    &lt;string name=&quot;storage_all_servers_fmt&quot;>%1$s total across all servers&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="890"
+            line="775"
             column="13"/>
     </issue>
 
@@ -1588,7 +1280,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1031"
+            line="998"
             column="13"/>
     </issue>
 
@@ -1599,7 +1291,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1032"
+            line="999"
             column="13"/>
     </issue>
 
@@ -1610,18 +1302,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1033"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.pref_group_connections` appears to be unused"
-        errorLine1="    &lt;string name=&quot;pref_group_connections&quot;>Connections&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="1085"
+            line="1000"
             column="13"/>
     </issue>
 
@@ -1632,18 +1313,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1089"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.pref_version` appears to be unused"
-        errorLine1="    &lt;string name=&quot;pref_version&quot;>Version&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="1095"
+            line="1057"
             column="13"/>
     </issue>
 
@@ -1654,7 +1324,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1142"
+            line="1109"
             column="13"/>
     </issue>
 
@@ -1665,7 +1335,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1145"
+            line="1112"
             column="13"/>
     </issue>
 
@@ -1676,40 +1346,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1152"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.media_route_menu_title` appears to be unused"
-        errorLine1="    &lt;string name=&quot;media_route_menu_title&quot;>Cast&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="1165"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.cast_info` appears to be unused"
-        errorLine1="    &lt;string name=&quot;cast_info&quot;>Info&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="1168"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.abs_now_in` appears to be unused"
-        errorLine1="    &lt;string name=&quot;abs_now_in&quot;>Now in&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="1225"
+            line="1119"
             column="13"/>
     </issue>
 
@@ -1720,7 +1357,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1226"
+            line="1189"
             column="13"/>
     </issue>
 
@@ -1731,7 +1368,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1227"
+            line="1190"
             column="13"/>
     </issue>
 
@@ -1742,7 +1379,7 @@
         errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1228"
+            line="1191"
             column="14"/>
     </issue>
 
@@ -1753,7 +1390,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1232"
+            line="1195"
             column="13"/>
     </issue>
 
@@ -1764,7 +1401,7 @@
         errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1233"
+            line="1196"
             column="14"/>
     </issue>
 
@@ -1775,7 +1412,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1237"
+            line="1200"
             column="13"/>
     </issue>
 
@@ -1786,7 +1423,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1238"
+            line="1201"
             column="13"/>
     </issue>
 
@@ -1797,7 +1434,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1239"
+            line="1202"
             column="13"/>
     </issue>
 
@@ -1808,7 +1445,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1240"
+            line="1203"
             column="13"/>
     </issue>
 
@@ -1819,7 +1456,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1241"
+            line="1204"
             column="13"/>
     </issue>
 
@@ -1830,7 +1467,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1242"
+            line="1205"
             column="13"/>
     </issue>
 
@@ -1841,7 +1478,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1243"
+            line="1206"
             column="13"/>
     </issue>
 
@@ -1852,7 +1489,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1244"
+            line="1207"
             column="13"/>
     </issue>
 
@@ -1863,7 +1500,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1255"
+            line="1218"
             column="13"/>
     </issue>
 
@@ -1874,7 +1511,7 @@
         errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1258"
+            line="1221"
             column="14"/>
     </issue>
 
@@ -1885,7 +1522,7 @@
         errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1262"
+            line="1225"
             column="14"/>
     </issue>
 
@@ -1896,7 +1533,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1266"
+            line="1229"
             column="13"/>
     </issue>
 
@@ -1907,7 +1544,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1268"
+            line="1231"
             column="13"/>
     </issue>
 
@@ -1918,7 +1555,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1269"
+            line="1232"
             column="13"/>
     </issue>
 
@@ -1929,7 +1566,7 @@
         errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1282"
+            line="1245"
             column="14"/>
     </issue>
 
@@ -1940,7 +1577,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1289"
+            line="1252"
             column="13"/>
     </issue>
 
@@ -1951,7 +1588,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1290"
+            line="1253"
             column="13"/>
     </issue>
 
@@ -1962,7 +1599,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1291"
+            line="1254"
             column="13"/>
     </issue>
 
@@ -1973,7 +1610,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1292"
+            line="1255"
             column="13"/>
     </issue>
 
@@ -1984,7 +1621,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1293"
+            line="1256"
             column="13"/>
     </issue>
 
@@ -1995,7 +1632,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1294"
+            line="1257"
             column="13"/>
     </issue>
 
@@ -2006,7 +1643,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1295"
+            line="1258"
             column="13"/>
     </issue>
 
@@ -2017,7 +1654,7 @@
         errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1296"
+            line="1259"
             column="14"/>
     </issue>
 
@@ -2028,7 +1665,7 @@
         errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1303"
+            line="1266"
             column="14"/>
     </issue>
 
@@ -2039,7 +1676,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1307"
+            line="1270"
             column="13"/>
     </issue>
 
@@ -2050,7 +1687,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1308"
+            line="1271"
             column="13"/>
     </issue>
 
@@ -2061,7 +1698,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1309"
+            line="1272"
             column="13"/>
     </issue>
 
@@ -2072,7 +1709,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1310"
+            line="1273"
             column="13"/>
     </issue>
 
@@ -2083,7 +1720,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1311"
+            line="1274"
             column="13"/>
     </issue>
 
@@ -2094,7 +1731,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1312"
+            line="1275"
             column="13"/>
     </issue>
 
@@ -2105,7 +1742,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1313"
+            line="1276"
             column="13"/>
     </issue>
 
@@ -2116,7 +1753,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1314"
+            line="1277"
             column="13"/>
     </issue>
 
@@ -2127,7 +1764,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1318"
+            line="1281"
             column="13"/>
     </issue>
 
@@ -2138,7 +1775,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1319"
+            line="1282"
             column="13"/>
     </issue>
 
@@ -2149,7 +1786,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1320"
+            line="1283"
             column="13"/>
     </issue>
 
@@ -2160,7 +1797,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1321"
+            line="1284"
             column="13"/>
     </issue>
 
@@ -2171,7 +1808,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1322"
+            line="1285"
             column="13"/>
     </issue>
 
@@ -2182,7 +1819,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1324"
+            line="1287"
             column="13"/>
     </issue>
 
@@ -2193,7 +1830,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1325"
+            line="1288"
             column="13"/>
     </issue>
 
@@ -2204,7 +1841,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1326"
+            line="1289"
             column="13"/>
     </issue>
 
@@ -2215,7 +1852,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1327"
+            line="1290"
             column="13"/>
     </issue>
 
@@ -2226,7 +1863,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1328"
+            line="1291"
             column="13"/>
     </issue>
 
@@ -2237,7 +1874,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1329"
+            line="1292"
             column="13"/>
     </issue>
 
@@ -2248,7 +1885,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1330"
+            line="1293"
             column="13"/>
     </issue>
 
@@ -2259,7 +1896,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1331"
+            line="1294"
             column="13"/>
     </issue>
 
@@ -2270,7 +1907,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1333"
+            line="1296"
             column="13"/>
     </issue>
 
@@ -2281,7 +1918,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1334"
+            line="1297"
             column="13"/>
     </issue>
 
@@ -2292,7 +1929,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1335"
+            line="1298"
             column="13"/>
     </issue>
 
@@ -2303,7 +1940,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1336"
+            line="1299"
             column="13"/>
     </issue>
 
@@ -2314,7 +1951,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1339"
+            line="1302"
             column="13"/>
     </issue>
 
@@ -2325,7 +1962,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1340"
+            line="1303"
             column="13"/>
     </issue>
 
@@ -2336,7 +1973,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1341"
+            line="1304"
             column="13"/>
     </issue>
 
@@ -2347,7 +1984,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1343"
+            line="1306"
             column="13"/>
     </issue>
 
@@ -2358,7 +1995,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1344"
+            line="1307"
             column="13"/>
     </issue>
 
@@ -2369,7 +2006,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1346"
+            line="1309"
             column="13"/>
     </issue>
 
@@ -2380,7 +2017,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1354"
+            line="1317"
             column="13"/>
     </issue>
 
@@ -2391,7 +2028,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1456"
+            line="1419"
             column="13"/>
     </issue>
 
@@ -2402,7 +2039,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1468"
+            line="1431"
             column="13"/>
     </issue>
 
@@ -2413,7 +2050,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1469"
+            line="1432"
             column="13"/>
     </issue>
 
@@ -2424,7 +2061,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1470"
+            line="1433"
             column="13"/>
     </issue>
 
@@ -2435,7 +2072,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1471"
+            line="1434"
             column="13"/>
     </issue>
 
@@ -2446,7 +2083,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1472"
+            line="1435"
             column="13"/>
     </issue>
 
@@ -2457,7 +2094,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1473"
+            line="1436"
             column="13"/>
     </issue>
 
@@ -2468,7 +2105,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1474"
+            line="1437"
             column="13"/>
     </issue>
 
@@ -2479,29 +2116,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1475"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.cd_episode_list` appears to be unused"
-        errorLine1="    &lt;string name=&quot;cd_episode_list&quot;>Episode List&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="1587"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.cd_audio_track` appears to be unused"
-        errorLine1="    &lt;string name=&quot;cd_audio_track&quot;>Audio Track&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="1589"
+            line="1438"
             column="13"/>
     </issue>
 
@@ -2512,62 +2127,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1618"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.error_failed_load_channels` appears to be unused"
-        errorLine1="    &lt;string name=&quot;error_failed_load_channels&quot;>Failed to load channels&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="1622"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.music_action_shuffle` appears to be unused"
-        errorLine1="    &lt;string name=&quot;music_action_shuffle&quot;>Shuffle&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="1699"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.music_action_play_all` appears to be unused"
-        errorLine1="    &lt;string name=&quot;music_action_play_all&quot;>Play All&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="1700"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.music_player_now_playing` appears to be unused"
-        errorLine1="    &lt;string name=&quot;music_player_now_playing&quot;>NOW PLAYING&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="1762"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.playlist_entry_episode_fmt` appears to be unused"
-        errorLine1="    &lt;string name=&quot;playlist_entry_episode_fmt&quot;>S%1$dE%2$d&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="1779"
+            line="1579"
             column="13"/>
     </issue>
 
@@ -2578,29 +2138,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1898"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.media_info_lossless` appears to be unused"
-        errorLine1="    &lt;string name=&quot;media_info_lossless&quot;>lossless&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="1951"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.reader_direction_ltr` appears to be unused"
-        errorLine1="    &lt;string name=&quot;reader_direction_ltr&quot;>Left to right&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="1997"
+            line="1854"
             column="13"/>
     </issue>
 
@@ -2783,7 +2321,7 @@
         errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="140"
+            line="143"
             column="1"/>
     </issue>
 
@@ -2794,7 +2332,7 @@
         errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="141"
+            line="144"
             column="1"/>
     </issue>
 
@@ -2805,7 +2343,18 @@
         errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="142"
+            line="145"
+            column="1"/>
+    </issue>
+
+    <issue
+        id="ComposeCompositionLocalUsage"
+        message="`CompositionLocal`s are implicit dependencies and creating new ones should be avoided.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#compositionlocals for more information."
+        errorLine1="val LocalPaneSubPageHost = staticCompositionLocalOf&lt;PaneSubPageHostState?> { null }"
+        errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/makd/afinity/ui/components/PaneSubPage.kt"
+            line="45"
             column="1"/>
     </issue>
 
@@ -2856,11 +2405,11 @@
     <issue
         id="ComposeContentEmitterReturningValues"
         message="Composable functions should either emit content into the composition or return a value, but not both. If a composable should offer additional control surfaces to its caller, those control surfaces or callbacks should be provided as parameters to the composable function by the caller.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#do-not-emit-content-and-return-a-result for more information."
-        errorLine1="fun rememberCastChooserLauncher(): () -> Unit {"
+        errorLine1="fun rememberCastChooserLauncher(castManager: CastManager): () -> Unit {"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/CastChooser.kt"
-            line="17"
+            line="19"
             column="5"/>
     </issue>
 
@@ -3025,7 +2574,7 @@
         errorLine2="    ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/DetailActionRow.kt"
-            line="141"
+            line="142"
             column="5"/>
     </issue>
 
@@ -3036,7 +2585,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/DetailActionRow.kt"
-            line="169"
+            line="170"
             column="5"/>
     </issue>
 
@@ -3058,7 +2607,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/downloads/DownloadSettingsScreen.kt"
-            line="893"
+            line="940"
             column="5"/>
     </issue>
 
@@ -3069,7 +2618,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/downloads/DownloadSettingsScreen.kt"
-            line="1183"
+            line="1230"
             column="5"/>
     </issue>
 
@@ -3080,7 +2629,7 @@
         errorLine2="    ~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/downloads/DownloadSettingsScreen.kt"
-            line="1308"
+            line="1355"
             column="5"/>
     </issue>
 
@@ -3113,7 +2662,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/player/components/EqualizerBottomSheet.kt"
-            line="61"
+            line="62"
             column="5"/>
     </issue>
 
@@ -3135,7 +2684,7 @@
         errorLine2="    ~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/filter/FilterDialog.kt"
-            line="38"
+            line="40"
             column="5"/>
     </issue>
 
@@ -3410,7 +2959,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/music/album/MusicAlbumScreen.kt"
-            line="99"
+            line="102"
             column="5"/>
     </issue>
 
@@ -3421,7 +2970,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/music/artist/MusicArtistScreen.kt"
-            line="107"
+            line="108"
             column="5"/>
     </issue>
 
@@ -3465,7 +3014,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/music/genre/MusicGenreScreen.kt"
-            line="85"
+            line="87"
             column="5"/>
     </issue>
 
@@ -3520,7 +3069,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/music/player/MusicSleepTimerSheet.kt"
-            line="50"
+            line="49"
             column="5"/>
     </issue>
 
@@ -3549,6 +3098,17 @@
     <issue
         id="ComposeModifierMissing"
         message="This @Composable function emits content but doesn&apos;t have a modifier parameter.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#when-should-i-expose-modifier-parameters for more information."
+        errorLine1="fun PaneSubPageHost(content: @Composable () -> Unit) {"
+        errorLine2="    ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/makd/afinity/ui/components/PaneSubPage.kt"
+            line="48"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ComposeModifierMissing"
+        message="This @Composable function emits content but doesn&apos;t have a modifier parameter.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#when-should-i-expose-modifier-parameters for more information."
         errorLine1="fun PeopleDialog("
         errorLine2="    ~~~~~~~~~~~~">
         <location
@@ -3564,7 +3124,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/photo/PhotoViewerScreen.kt"
-            line="126"
+            line="122"
             column="5"/>
     </issue>
 
@@ -3641,7 +3201,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/PortraitDetailLayout.kt"
-            line="216"
+            line="220"
             column="5"/>
     </issue>
 
@@ -3652,7 +3212,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/PortraitDetailLayout.kt"
-            line="247"
+            line="251"
             column="5"/>
     </issue>
 
@@ -3740,7 +3300,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/SortOptionsDialog.kt"
-            line="42"
+            line="45"
             column="9"/>
     </issue>
 
@@ -3817,7 +3377,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/AsyncImage.kt"
-            line="337"
+            line="334"
             column="5"/>
     </issue>
 
@@ -4004,7 +3564,7 @@
         errorLine2="^">
         <location
             file="src/main/java/com/makd/afinity/ui/components/PortraitDetailLayout.kt"
-            line="246"
+            line="250"
             column="1"/>
     </issue>
 
@@ -4092,7 +3652,7 @@
         errorLine2="                        ^">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/downloads/DownloadSettingsScreen.kt"
-            line="893"
+            line="940"
             column="25"/>
     </issue>
 
@@ -4169,7 +3729,7 @@
         errorLine2="                           ^">
         <location
             file="src/main/java/com/makd/afinity/ui/music/album/MusicAlbumScreen.kt"
-            line="582"
+            line="603"
             column="28"/>
     </issue>
 
@@ -4257,7 +3817,7 @@
         errorLine2="                 ^">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/SettingsScreen.kt"
-            line="654"
+            line="710"
             column="18"/>
     </issue>
 
@@ -4598,7 +4158,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/player/PlayerOptionsScreen.kt"
-            line="85"
+            line="88"
             column="1"/>
     </issue>
 
@@ -4609,7 +4169,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/player/PlayerOptionsScreen.kt"
-            line="605"
+            line="611"
             column="1"/>
     </issue>
 
@@ -4620,7 +4180,18 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/player/PlayerOptionsScreen.kt"
-            line="616"
+            line="622"
+            column="1"/>
+    </issue>
+
+    <issue
+        id="ComposeReadOnlyComposable"
+        message="All composable functions and properties used by this declaration are marked @ReadOnlyComposable, so this declaration can be marked @ReadOnlyComposable too.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#remove-unnecessary-composable-annotations for more information."
+        errorLine1="@Composable"
+        errorLine2="~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/makd/afinity/ui/components/PortraitDetailLayout.kt"
+            line="161"
             column="1"/>
     </issue>
 

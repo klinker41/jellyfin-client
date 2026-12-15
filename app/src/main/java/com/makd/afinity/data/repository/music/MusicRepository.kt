@@ -65,6 +65,8 @@ interface MusicRepository {
 
     suspend fun getAlbumById(albumId: UUID): AfinityAlbum?
 
+    suspend fun getAlbumByIdResult(albumId: UUID): Result<AfinityAlbum?>
+
     suspend fun getAlbumTracks(albumId: UUID): List<AfinityTrack>
 
     suspend fun getCachedAlbumById(albumId: UUID): AfinityAlbum? = null
@@ -74,6 +76,8 @@ interface MusicRepository {
     suspend fun getCachedArtistImageUrl(artistId: UUID): String? = null
 
     suspend fun getArtistById(artistId: UUID): AfinityArtist?
+
+    suspend fun getArtistByIdResult(artistId: UUID): Result<AfinityArtist?>
 
     suspend fun getArtistsByIds(
         artistIds: List<UUID>,
@@ -161,17 +165,35 @@ interface MusicRepository {
         parentId: UUID? = null,
     ): List<AfinityAlbum>
 
+    suspend fun getAlbumsByGenreResult(
+        genreName: String,
+        limit: Int = 15,
+        parentId: UUID? = null,
+    ): Result<List<AfinityAlbum>>
+
     suspend fun getArtistsByGenre(
         genreName: String,
         limit: Int = 30,
         parentId: UUID? = null,
     ): List<AfinityArtist>
 
+    suspend fun getArtistsByGenreResult(
+        genreName: String,
+        limit: Int = 30,
+        parentId: UUID? = null,
+    ): Result<List<AfinityArtist>>
+
     suspend fun getRecentlyAddedAlbumsByGenre(
         genreName: String,
         limit: Int = 12,
         parentId: UUID? = null,
     ): List<AfinityAlbum>
+
+    suspend fun getRecentlyAddedAlbumsByGenreResult(
+        genreName: String,
+        limit: Int = 12,
+        parentId: UUID? = null,
+    ): Result<List<AfinityAlbum>>
 
     suspend fun getFavoriteArtists(limit: Int = 10, parentId: UUID? = null): List<AfinityArtist>
 
@@ -192,6 +214,12 @@ interface MusicRepository {
         limit: Int = 15,
         parentId: UUID? = null,
     ): List<AfinityTrack>
+
+    suspend fun getTracksByGenreResult(
+        genreName: String,
+        limit: Int = 15,
+        parentId: UUID? = null,
+    ): Result<List<AfinityTrack>>
 
     suspend fun getRandomTracks(limit: Int = 15): List<AfinityTrack>
 

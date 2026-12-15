@@ -181,6 +181,14 @@ constructor(
     lateinit var player: Player
         private set
 
+    private val createdAtMs = SystemClock.elapsedRealtime()
+    private var firstFrameRendered = false
+
+    private fun logStartPhase(phase: String) {
+        if (!BuildConfig.DEBUG || firstFrameRendered) return
+        Timber.d("PlayerStart +%d ms: %s", SystemClock.elapsedRealtime() - createdAtMs, phase)
+    }
+
     private var videoMediaSession: androidx.media3.session.MediaSession? = null
 
     // Set by PlayerScreen while an in-window panel is open; keyboard shortcuts step aside then.
@@ -297,6 +305,7 @@ constructor(
             Timber.d("PlayerViewModel: starting async player init")
             initializePlayer()
             Timber.d("PlayerViewModel: player ready, starting observers and loops")
+            logStartPhase("player built")
             updateUiState { it.copy(isPlayerReady = true) }
             restoreSleepTimer()
             launch {
@@ -734,6 +743,11 @@ constructor(
                     },
                 )
             }
+    }
+
+    override fun onRenderedFirstFrame() {
+        logStartPhase("first frame rendered")
+        firstFrameRendered = true
     }
 
     override fun onPlaybackStateChanged(playbackState: Int) {
@@ -2016,6 +2030,7 @@ constructor(
                         enableDirectPlay = !forceTranscodeFallback,
                         allowTranscoding = allowTranscoding,
                     )
+            logStartPhase("PlaybackInfo fetched")
             val negotiatedSource =
                 playbackInfo?.mediaSources?.firstOrNull { it.id == actualMediaSourceId }
                     ?: playbackInfo?.mediaSources?.firstOrNull()
@@ -2319,6 +2334,7 @@ constructor(
 
                 withContext(Dispatchers.Main) {
                     startedItemId = fullItem.id
+                    logStartPhase("stream URL handed to the player")
                     player.setMediaItems(listOf(mediaItem), 0, startPositionMs)
                     player.prepare()
                     if (isAttachingToCast) {
@@ -3051,6 +3067,7 @@ constructor(
         attachToCast: Boolean = false,
         explicitStart: Boolean = false,
     ) {
+        logStartPhase("start requested")
         attachToCastItemId = if (attachToCast) item.id else null
         queueInitJob?.cancel()
         queueInitJob = null

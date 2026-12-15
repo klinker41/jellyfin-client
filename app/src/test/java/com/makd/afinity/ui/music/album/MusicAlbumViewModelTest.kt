@@ -58,7 +58,7 @@ class MusicAlbumViewModelTest {
                 coEvery { getCachedAlbumById(albumId) } returns null
                 coEvery { getCachedAlbumTracks(albumId) } returns emptyList()
                 coEvery { getCachedArtistImageUrl(any()) } returns null
-                coEvery { getAlbumById(albumId) } returns album
+                coEvery { getAlbumByIdResult(albumId) } returns Result.success(album)
                 coEvery { getAlbumTracks(albumId) } returns tracks
                 coEvery { getSimilarAlbums(any(), any(), any()) } returns emptyList()
             }
@@ -165,7 +165,10 @@ class MusicAlbumViewModelTest {
                     coEvery { getCachedAlbumById(albumId) } returns cachedAlbum
                     coEvery { getCachedAlbumTracks(albumId) } returns cachedTracks
                     coEvery { getCachedArtistImageUrl(any()) } returns null
-                    coEvery { getAlbumById(albumId) } coAnswers { onlineAlbumDeferred.await() }
+                    coEvery { getAlbumByIdResult(albumId) } coAnswers
+                        {
+                            Result.success(onlineAlbumDeferred.await())
+                        }
                     coEvery { getAlbumTracks(albumId) } coAnswers { onlineTracksDeferred.await() }
                     coEvery { getSimilarAlbums(any(), any(), any()) } returns emptyList()
                 }
@@ -316,7 +319,7 @@ class MusicAlbumViewModelTest {
             assertTrue(vm.uiState.value.isPodcast)
             assertEquals("AutoDownloaded Show", vm.uiState.value.album?.name)
             assertEquals(1, vm.uiState.value.tracks.size)
-            coVerify(exactly = 0) { musicRepository.getAlbumById(any()) }
+            coVerify(exactly = 0) { musicRepository.getAlbumByIdResult(any()) }
             coVerify(exactly = 0) { musicRepository.getAlbumTracks(any()) }
             coVerify(exactly = 0) { podcastProgressTracker.isPodcastAlbum(any()) }
         }
@@ -335,7 +338,10 @@ class MusicAlbumViewModelTest {
                     coEvery { getCachedAlbumById(albumId) } returns null
                     coEvery { getCachedAlbumTracks(albumId) } returns emptyList()
                     coEvery { getCachedArtistImageUrl(any()) } returns null
-                    coEvery { getAlbumById(albumId) } coAnswers { onlineAlbumDeferred.await() }
+                    coEvery { getAlbumByIdResult(albumId) } coAnswers
+                        {
+                            Result.success(onlineAlbumDeferred.await())
+                        }
                     coEvery { getAlbumTracks(albumId) } returns emptyList()
                 }
             val offlineModeManager: OfflineModeManager =
@@ -385,7 +391,7 @@ class MusicAlbumViewModelTest {
             advanceUntilIdle()
 
             assertFalse(vm.uiState.value.isLoading)
-            assertEquals("Network timeout", vm.uiState.value.error)
+            assertTrue(vm.uiState.value.loadFailed)
         }
 
     @Test
@@ -411,8 +417,8 @@ class MusicAlbumViewModelTest {
                         testAlbum(id = albumId, name = "Podcast Show")
                     coEvery { getCachedAlbumTracks(albumId) } returns cachedTracks
                     coEvery { getCachedArtistImageUrl(any()) } returns null
-                    coEvery { getAlbumById(albumId) } returns
-                        testAlbum(id = albumId, name = "Podcast Show")
+                    coEvery { getAlbumByIdResult(albumId) } returns
+                        Result.success(testAlbum(id = albumId, name = "Podcast Show"))
                     coEvery { getAlbumTracks(albumId) } coAnswers { onlineTracksDeferred.await() }
                 }
             val offlineModeManager: OfflineModeManager =

@@ -15,4 +15,7 @@ sealed interface SettingsPaneDestination : Parcelable {
     @Parcelize data object SessionSwitcher : SettingsPaneDestination
 
     @Parcelize data object QuickConnect : SettingsPaneDestination
+
+    @Parcelize
+    data class AddEditServer(val serverId: String?, val openedAt: Long) : SettingsPaneDestination
 }

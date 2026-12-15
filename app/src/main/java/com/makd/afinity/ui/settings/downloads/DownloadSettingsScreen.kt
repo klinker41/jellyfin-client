@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -95,6 +96,8 @@ import com.makd.afinity.ui.components.DownloadConfirmDialog
 import com.makd.afinity.ui.components.DownloadListItemRow
 import com.makd.afinity.ui.components.DownloadProgressBar
 import com.makd.afinity.ui.components.EmptyState
+import com.makd.afinity.ui.components.LocalPaneSubPageHost
+import com.makd.afinity.ui.components.PaneSubPage
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.singleDownloadConfirm
 import com.makd.afinity.ui.downloads.DownloadCatalogEntry
@@ -116,6 +119,7 @@ import kotlin.math.ceil
 fun DownloadSettingsScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
+    showBackButton: Boolean = true,
     viewModel: DownloadsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -306,7 +310,9 @@ fun DownloadSettingsScreen(
             } else {
                 AfinityTopBar(
                     title = { AfinityTopAppBarTitle(stringResource(R.string.pref_offline_media)) },
-                    navigationIcon = { AfinityBackButton(onClick = onBackClick) },
+                    navigationIcon = {
+                        if (showBackButton) AfinityBackButton(onClick = onBackClick)
+                    },
                     backgroundOpacity = backgroundOpacity,
                 )
             }
@@ -538,131 +544,172 @@ private fun DownloadGroupSheet(
 
     LaunchedEffect(entry.key, childCount) { if (entry.isGroup && childCount == 0) onDismiss() }
 
+    if (LocalPaneSubPageHost.current != null) {
+        PaneSubPage(title = "", onDismiss = onDismiss) {
+            Column(modifier = Modifier.fillMaxSize().padding(top = 8.dp)) {
+                DownloadGroupBody(
+                    entry = entry,
+                    jellyfinChildren = jellyfinChildren,
+                    volumeStats = volumeStats,
+                    formatSize = formatSize,
+                    onDeleteAll = onDeleteAll,
+                    onDeleteChild = onDeleteChild,
+                    fillHeight = true,
+                )
+            }
+        }
+        return
+    }
+
     AfinityModalBottomSheet(onDismissRequest = onDismiss) {
         Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                AsyncImage(
-                    imageUrl = entry.imageUrl,
-                    contentDescription = entry.title,
-                    contentScale = ContentScale.Crop,
-                    targetWidth = 84.dp,
-                    targetHeight = 126.dp,
-                    modifier =
-                        Modifier.width(84.dp)
-                            .aspectRatio(
-                                if (
-                                    entry.category == DownloadCategory.VIDEO ||
-                                        entry.category == DownloadCategory.BOOK
-                                )
-                                    2f / 3f
-                                else 1f,
-                            )
-                            .clip(RoundedCornerShape(12.dp)),
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = entry.title,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    entry.subtitle?.let { subtitle ->
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+            DownloadGroupBody(
+                entry = entry,
+                jellyfinChildren = jellyfinChildren,
+                volumeStats = volumeStats,
+                formatSize = formatSize,
+                onDeleteAll = onDeleteAll,
+                onDeleteChild = onDeleteChild,
+                fillHeight = false,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.DownloadGroupBody(
+    entry: DownloadCatalogEntry,
+    jellyfinChildren: List<DownloadInfo>,
+    volumeStats: List<DownloadsViewModel.VolumeStorageStats>,
+    formatSize: (Long) -> String,
+    onDeleteAll: () -> Unit,
+    onDeleteChild: (UUID) -> Unit,
+    fillHeight: Boolean,
+) {
+    val childCount = jellyfinChildren.size
+
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        AsyncImage(
+            imageUrl = entry.imageUrl,
+            contentDescription = entry.title,
+            contentScale = ContentScale.Crop,
+            targetWidth = 84.dp,
+            targetHeight = 126.dp,
+            modifier =
+                Modifier.width(84.dp)
+                    .aspectRatio(
+                        if (
+                            entry.category == DownloadCategory.VIDEO ||
+                                entry.category == DownloadCategory.BOOK
                         )
-                    }
-                    Text(
-                        text =
-                            if (entry.isGroup) {
-                                stringResource(
-                                    R.string.downloads_group_summary_fmt,
-                                    childCount,
-                                    formatSize(entry.sizeBytes),
-                                )
-                            } else {
-                                formatSize(entry.sizeBytes)
-                            },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            2f / 3f
+                        else 1f,
                     )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Button(
-                    onClick = onDeleteAll,
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer,
-                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                        ),
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_delete),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text =
-                            if (entry.isGroup) stringResource(R.string.downloads_delete_all)
-                            else stringResource(R.string.action_delete),
-                    )
-                }
-            }
-
-            if (entry.isGroup) {
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f),
-                    modifier = Modifier.padding(horizontal = 24.dp),
+                    .clip(RoundedCornerShape(12.dp)),
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = entry.title,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            entry.subtitle?.let { subtitle ->
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-
-                val unavailableVolumeIds =
-                    remember(volumeStats) {
-                        volumeStats.filter { !it.isAvailable }.map { it.volumeId }.toSet()
-                    }
-
-                LazyColumn(
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
-                    contentPadding = PaddingValues(vertical = 8.dp),
-                ) {
-                    if (entry.category == DownloadCategory.MUSIC) {
-                        items(jellyfinChildren, key = { "sheet_track_${it.id}" }) { download ->
-                            MusicTrackRow(
-                                download = download,
-                                onDelete = onDeleteChild,
-                                formatSize = formatSize,
-                            )
-                        }
+            }
+            Text(
+                text =
+                    if (entry.isGroup) {
+                        stringResource(
+                            R.string.downloads_group_summary_fmt,
+                            childCount,
+                            formatSize(entry.sizeBytes),
+                        )
                     } else {
-                        items(jellyfinChildren, key = { "sheet_ep_${it.id}" }) { download ->
-                            CompletedDownloadRow(
-                                download = download,
-                                volumeLabel =
-                                    if (volumeStats.size > 1)
-                                        volumeStats
-                                            .firstOrNull { it.volumeId == download.storageVolumeId }
-                                            ?.displayName
-                                    else null,
-                                isVolumeAvailable =
-                                    download.storageVolumeId !in unavailableVolumeIds,
-                                onDelete = onDeleteChild,
-                                formatSize = formatSize,
-                            )
-                        }
-                    }
+                        formatSize(entry.sizeBytes)
+                    },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Button(
+            onClick = onDeleteAll,
+            colors =
+                ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                ),
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_delete),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text =
+                    if (entry.isGroup) stringResource(R.string.downloads_delete_all)
+                    else stringResource(R.string.action_delete),
+            )
+        }
+    }
+
+    if (entry.isGroup) {
+        HorizontalDivider(
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f),
+            modifier = Modifier.padding(horizontal = 24.dp),
+        )
+
+        val unavailableVolumeIds =
+            remember(volumeStats) {
+                volumeStats.filter { !it.isAvailable }.map { it.volumeId }.toSet()
+            }
+
+        LazyColumn(
+            modifier =
+                if (fillHeight) Modifier.fillMaxWidth().weight(1f)
+                else Modifier.fillMaxWidth().heightIn(max = 420.dp),
+            contentPadding = PaddingValues(vertical = 8.dp),
+        ) {
+            if (entry.category == DownloadCategory.MUSIC) {
+                items(jellyfinChildren, key = { "sheet_track_${it.id}" }) { download ->
+                    MusicTrackRow(
+                        download = download,
+                        onDelete = onDeleteChild,
+                        formatSize = formatSize,
+                    )
+                }
+            } else {
+                items(jellyfinChildren, key = { "sheet_ep_${it.id}" }) { download ->
+                    CompletedDownloadRow(
+                        download = download,
+                        volumeLabel =
+                            if (volumeStats.size > 1)
+                                volumeStats
+                                    .firstOrNull { it.volumeId == download.storageVolumeId }
+                                    ?.displayName
+                            else null,
+                        isVolumeAvailable = download.storageVolumeId !in unavailableVolumeIds,
+                        onDelete = onDeleteChild,
+                        formatSize = formatSize,
+                    )
                 }
             }
         }

@@ -49,7 +49,7 @@ data class MusicAlbumUiState(
     val tracks: List<AfinityTrack> = emptyList(),
     val artistImageUrl: String? = null,
     val isLoading: Boolean = true,
-    val error: String? = null,
+    val loadFailed: Boolean = false,
     val albumDownloadInfo: DownloadInfo? = null,
     val trackDownloadInfos: Map<UUID, DownloadInfo> = emptyMap(),
     val moreFromArtist: List<AfinityAlbum> = emptyList(),
@@ -218,13 +218,13 @@ constructor(
                         tracks = cachedTracks,
                         artistImageUrl = cachedArtistImage ?: it.artistImageUrl,
                         isLoading = false,
-                        error = null,
+                        loadFailed = false,
                         isPodcast = cachedIsPodcast,
                     )
                 }
                 updateDownloadState(lastAllDownloads)
             } else if (showLoading) {
-                _uiState.update { it.copy(isLoading = true, error = null) }
+                _uiState.update { it.copy(isLoading = true, loadFailed = false) }
             }
 
             if (offlineModeManager.isCurrentlyOffline()) {
@@ -235,10 +235,14 @@ constructor(
 
             try {
                 coroutineScope {
-                    val albumDeferred = async { musicRepository.getAlbumById(albumId) }
+                    val albumDeferred = async { musicRepository.getAlbumByIdResult(albumId) }
                     val tracksDeferred = async { musicRepository.getAlbumTracks(albumId) }
                     val isPodcastDeferred = async { podcastProgressTracker.isPodcastAlbum(albumId) }
-                    val album = albumDeferred.await()
+                    val albumResult = albumDeferred.await()
+                    if (albumResult.isFailure && !showLoading && _uiState.value.album != null) {
+                        return@coroutineScope
+                    }
+                    val album = albumResult.getOrNull()
                     val artistDeferred = async {
                         album?.artistId?.let {
                             musicRepository.getArtistsByIds(listOf(it)).firstOrNull()
@@ -261,6 +265,7 @@ constructor(
                             artistImageUrl =
                                 artistImageUrl ?: cachedArtistImage ?: it.artistImageUrl,
                             isLoading = false,
+                            loadFailed = albumResult.isFailure && !hasLocal,
                             hasInternet = hasInternet,
                             isPodcast = isPodcast || cachedIsPodcast,
                         )
@@ -276,7 +281,7 @@ constructor(
                     return@launch
                 }
                 Timber.e(e, "Failed to load album $albumId")
-                _uiState.update { it.copy(isLoading = false, error = e.message) }
+                _uiState.update { it.copy(isLoading = false, loadFailed = true) }
             }
         }
     }

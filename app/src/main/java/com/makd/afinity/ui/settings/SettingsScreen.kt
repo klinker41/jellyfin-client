@@ -1,5 +1,6 @@
 package com.makd.afinity.ui.settings
 
+import android.os.Bundle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,7 +72,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.rememberHiltViewModelFactory
+import androidx.lifecycle.DEFAULT_ARGS_KEY
+import androidx.lifecycle.HasDefaultViewModelProviderFactory
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.MutableCreationExtras
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.makd.afinity.R
 import com.makd.afinity.core.AppConstants
 import com.makd.afinity.data.manager.Connectivity
@@ -86,6 +94,7 @@ import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.ConnectionIndicatorBadge
+import com.makd.afinity.ui.components.PaneSubPageHost
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsItem
@@ -99,6 +108,8 @@ import com.makd.afinity.ui.rewind.year.YourYearEntryViewModel
 import com.makd.afinity.ui.settings.downloads.DownloadSettingsScreen
 import com.makd.afinity.ui.settings.downloads.StorageSettingsScreen
 import com.makd.afinity.ui.settings.player.PlayerOptionsScreen
+import com.makd.afinity.ui.settings.servers.AddEditServerScreen
+import com.makd.afinity.ui.settings.servers.AddEditServerViewModel
 import com.makd.afinity.ui.settings.servers.ServerManagementScreen
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import kotlin.time.Duration.Companion.milliseconds
@@ -550,100 +561,145 @@ fun SettingsScreen(
                             .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                     ),
             ) {
-                when (navigator.currentDestination?.contentKey) {
-                    is SettingsPaneDestination.Player ->
-                        PlayerOptionsScreen(
-                            onBackClick = {
-                                scope.launch {
-                                    navigator.navigateBack(
-                                        BackNavigationBehavior.PopUntilContentChange,
-                                    )
-                                }
-                            },
-                        )
-                    is SettingsPaneDestination.Downloads ->
-                        DownloadSettingsScreen(
-                            onBackClick = {
-                                scope.launch {
-                                    navigator.navigateBack(
-                                        BackNavigationBehavior.PopUntilContentChange,
-                                    )
-                                }
-                            },
-                        )
-                    is SettingsPaneDestination.StorageSettings ->
-                        StorageSettingsScreen(
-                            onBackClick = {
-                                scope.launch {
-                                    navigator.navigateBack(
-                                        BackNavigationBehavior.PopUntilContentChange,
-                                    )
-                                }
-                            },
-                        )
-                    is SettingsPaneDestination.ServerManagement ->
-                        ServerManagementScreen(
-                            onBackClick = {
-                                scope.launch {
-                                    navigator.navigateBack(
-                                        BackNavigationBehavior.PopUntilContentChange,
-                                    )
-                                }
-                            },
-                            onAddServerClick = onAddServerClick,
-                            onEditServerClick = onEditServerClick,
-                            isDualPane = isDualPane,
-                            onLoginToServer = onAddAccountClick,
-                        )
-                    is SettingsPaneDestination.SessionSwitcher ->
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.TopCenter,
-                        ) {
-                            SessionSwitcherContent(
-                                modifier =
-                                    Modifier.widthIn(max = SettingsPaneContentMaxWidth)
-                                        .fillMaxHeight(),
-                                onClose = {
+                PaneSubPageHost {
+                    when (val destination = navigator.currentDestination?.contentKey) {
+                        is SettingsPaneDestination.Player ->
+                            PlayerOptionsScreen(
+                                showBackButton = !isDualPane,
+                                onBackClick = {
                                     scope.launch {
                                         navigator.navigateBack(
                                             BackNavigationBehavior.PopUntilContentChange,
                                         )
                                     }
-                                },
-                                onDismiss = {
-                                    scope.launch {
-                                        navigator.navigateBack(
-                                            BackNavigationBehavior.PopUntilContentChange,
-                                        )
-                                    }
-                                },
-                                onAddAccountClick = { server ->
-                                    scope.launch {
-                                        navigator.navigateBack(
-                                            BackNavigationBehavior.PopUntilContentChange,
-                                        )
-                                    }
-                                    onAddAccountClick(server.address)
                                 },
                             )
-                        }
-                    is SettingsPaneDestination.QuickConnect ->
-                        QuickConnectPane(
-                            isAuthorizing = uiState.isAuthorizingQuickConnect,
-                            isSuccess = uiState.quickConnectAuthSuccess,
-                            errorMessage = uiState.quickConnectAuthError,
-                            onAuthorize = { code -> viewModel.authorizeQuickConnect(code) },
-                            onBackClick = {
-                                scope.launch {
-                                    navigator.navigateBack(
-                                        BackNavigationBehavior.PopUntilContentChange,
-                                    )
-                                }
-                                viewModel.clearQuickConnectAuthState()
-                            },
-                        )
-                    null -> Box(modifier = Modifier.fillMaxSize())
+                        is SettingsPaneDestination.Downloads ->
+                            DownloadSettingsScreen(
+                                showBackButton = !isDualPane,
+                                onBackClick = {
+                                    scope.launch {
+                                        navigator.navigateBack(
+                                            BackNavigationBehavior.PopUntilContentChange,
+                                        )
+                                    }
+                                },
+                            )
+                        is SettingsPaneDestination.StorageSettings ->
+                            StorageSettingsScreen(
+                                showBackButton = !isDualPane,
+                                onBackClick = {
+                                    scope.launch {
+                                        navigator.navigateBack(
+                                            BackNavigationBehavior.PopUntilContentChange,
+                                        )
+                                    }
+                                },
+                            )
+                        is SettingsPaneDestination.ServerManagement ->
+                            ServerManagementScreen(
+                                onBackClick = {
+                                    scope.launch {
+                                        navigator.navigateBack(
+                                            BackNavigationBehavior.PopUntilContentChange,
+                                        )
+                                    }
+                                },
+                                onAddServerClick = {
+                                    if (isDualPane) {
+                                        scope.launch {
+                                            navigator.navigateTo(
+                                                ListDetailPaneScaffoldRole.Detail,
+                                                SettingsPaneDestination.AddEditServer(
+                                                    serverId = null,
+                                                    openedAt = System.currentTimeMillis(),
+                                                ),
+                                            )
+                                        }
+                                    } else {
+                                        onAddServerClick()
+                                    }
+                                },
+                                onEditServerClick = { serverId ->
+                                    if (isDualPane) {
+                                        scope.launch {
+                                            navigator.navigateTo(
+                                                ListDetailPaneScaffoldRole.Detail,
+                                                SettingsPaneDestination.AddEditServer(
+                                                    serverId = serverId,
+                                                    openedAt = System.currentTimeMillis(),
+                                                ),
+                                            )
+                                        }
+                                    } else {
+                                        onEditServerClick(serverId)
+                                    }
+                                },
+                                isDualPane = isDualPane,
+                                onLoginToServer = onAddAccountClick,
+                            )
+                        is SettingsPaneDestination.SessionSwitcher ->
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.TopCenter,
+                            ) {
+                                SessionSwitcherContent(
+                                    modifier =
+                                        Modifier.widthIn(max = SettingsPaneContentMaxWidth)
+                                            .fillMaxHeight(),
+                                    onClose = {
+                                        scope.launch {
+                                            navigator.navigateBack(
+                                                BackNavigationBehavior.PopUntilContentChange,
+                                            )
+                                        }
+                                    },
+                                    onDismiss = {
+                                        scope.launch {
+                                            navigator.navigateBack(
+                                                BackNavigationBehavior.PopUntilContentChange,
+                                            )
+                                        }
+                                    },
+                                    onAddAccountClick = { server ->
+                                        scope.launch {
+                                            navigator.navigateBack(
+                                                BackNavigationBehavior.PopUntilContentChange,
+                                            )
+                                        }
+                                        onAddAccountClick(server.address)
+                                    },
+                                )
+                            }
+                        is SettingsPaneDestination.QuickConnect ->
+                            QuickConnectPane(
+                                isAuthorizing = uiState.isAuthorizingQuickConnect,
+                                isSuccess = uiState.quickConnectAuthSuccess,
+                                errorMessage = uiState.quickConnectAuthError,
+                                onAuthorize = { code -> viewModel.authorizeQuickConnect(code) },
+                                showBackButton = !isDualPane,
+                                onBackClick = {
+                                    scope.launch {
+                                        navigator.navigateBack(
+                                            BackNavigationBehavior.PopUntilContentChange,
+                                        )
+                                    }
+                                    viewModel.clearQuickConnectAuthState()
+                                },
+                            )
+                        is SettingsPaneDestination.AddEditServer ->
+                            AddEditServerPane(
+                                destination = destination,
+                                onBackClick = {
+                                    scope.launch {
+                                        navigator.navigateBack(
+                                            BackNavigationBehavior.PopUntilContentChange,
+                                        )
+                                    }
+                                },
+                            )
+                        null -> Box(modifier = Modifier.fillMaxSize())
+                    }
                 }
             }
         },
@@ -799,13 +855,13 @@ private fun LogoutConfirmationDialog(onConfirm: () -> Unit, onDismiss: () -> Uni
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun QuickConnectPane(
     isAuthorizing: Boolean,
     isSuccess: Boolean,
     errorMessage: String?,
     onAuthorize: (String) -> Unit,
+    showBackButton: Boolean,
     onBackClick: () -> Unit,
 ) {
     val codeState = rememberQuickConnectCode()
@@ -822,7 +878,7 @@ private fun QuickConnectPane(
                 title = {
                     AfinityTopAppBarTitle(stringResource(R.string.pref_authorize_quickconnect))
                 },
-                navigationIcon = { AfinityBackButton(onClick = onBackClick) },
+                navigationIcon = { if (showBackButton) AfinityBackButton(onClick = onBackClick) },
                 backgroundOpacity = backgroundOpacity,
             )
         },
@@ -927,4 +983,33 @@ private fun AuthorizeQuickConnectDialog(
         shape = MaterialTheme.shapes.extraLarge,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     )
+}
+
+@Composable
+private fun AddEditServerPane(
+    destination: SettingsPaneDestination.AddEditServer,
+    onBackClick: () -> Unit,
+) {
+    val owner = checkNotNull(LocalViewModelStoreOwner.current)
+    val factory = rememberHiltViewModelFactory()
+    val baseExtras =
+        (owner as? HasDefaultViewModelProviderFactory)?.defaultViewModelCreationExtras
+            ?: CreationExtras.Empty
+    val extras =
+        remember(baseExtras, destination) {
+            MutableCreationExtras(baseExtras).apply {
+                set(
+                    DEFAULT_ARGS_KEY,
+                    Bundle().apply { putString("serverId", destination.serverId) },
+                )
+            }
+        }
+    val viewModel: AddEditServerViewModel =
+        viewModel(
+            viewModelStoreOwner = owner,
+            key = "add_edit_server_${destination.openedAt}",
+            factory = factory,
+            extras = extras,
+        )
+    AddEditServerScreen(onBackClick = onBackClick, viewModel = viewModel)
 }

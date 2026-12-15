@@ -1303,7 +1303,7 @@ private fun BottomControls(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             LabeledControl(
-                                painter = painterResource(id = R.drawable.ic_settings),
+                                painter = painterResource(id = R.drawable.ic_subtitles),
                                 label = stringResource(R.string.player_tracks_label),
                                 showLabel = false,
                                 onClick = onTrackPanelToggle,
@@ -1351,7 +1351,7 @@ private fun BottomControls(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             LabeledControl(
-                                painter = painterResource(id = R.drawable.ic_settings),
+                                painter = painterResource(id = R.drawable.ic_subtitles),
                                 label = stringResource(R.string.player_tracks_label),
                                 showLabel = false,
                                 onClick = onTrackPanelToggle,
@@ -1795,11 +1795,10 @@ private fun TrackPanel(
                     .heightIn(max = 440.dp),
         ) {
             Column(modifier = Modifier.padding(24.dp)) {
-                Text(
-                    text = stringResource(R.string.player_tracks_label),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(bottom = 16.dp),
+                PlayerPanelHeader(
+                    title = stringResource(R.string.player_tracks_label),
+                    onClose = onDismiss,
+                    modifier = Modifier.padding(bottom = 8.dp),
                 )
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(20.dp),
@@ -1958,10 +1957,9 @@ private fun QualityPanel(
                     .heightIn(max = 440.dp),
         ) {
             Column(modifier = Modifier.padding(24.dp)) {
-                Text(
-                    text = stringResource(R.string.player_quality_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
+                PlayerPanelHeader(
+                    title = stringResource(R.string.player_quality_title),
+                    onClose = onDismiss,
                 )
                 if (playingText != null) {
                     Text(

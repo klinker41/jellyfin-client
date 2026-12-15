@@ -1009,7 +1009,7 @@ class TvFocusNavigationRobolectricTest {
     @Config(qualifiers = "w960dp-h540dp")
     fun `episode side sheet moves TV focus from background list to play button`() {
         val context = ApplicationProvider.getApplicationContext<Application>()
-        val resumeLabel = context.getString(R.string.episode_resume)
+        val resumeLabel = context.getString(R.string.action_resume)
         val episode = PreviewData.episode(progress = 0.4f)
         var showSheet by mutableStateOf(false)
 

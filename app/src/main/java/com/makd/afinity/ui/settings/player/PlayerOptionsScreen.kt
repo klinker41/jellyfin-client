@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -63,6 +64,8 @@ import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
 import com.makd.afinity.ui.components.EndAlignedDropdownMenu
+import com.makd.afinity.ui.components.LocalPaneSubPageHost
+import com.makd.afinity.ui.components.PaneSubPage
 import com.makd.afinity.ui.components.SETTINGS_TEXT_START_PADDING
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
@@ -98,6 +101,7 @@ private fun playbackSectionTitle(section: PlaybackSection?): String =
 fun PlayerOptionsScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
+    showBackButton: Boolean = true,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -122,9 +126,11 @@ fun PlayerOptionsScreen(
             AfinityTopBar(
                 title = { AfinityTopAppBarTitle(playbackSectionTitle(section)) },
                 navigationIcon = {
-                    AfinityBackButton(
-                        onClick = { if (section != null) section = null else onBackClick() },
-                    )
+                    if (showBackButton || section != null) {
+                        AfinityBackButton(
+                            onClick = { if (section != null) section = null else onBackClick() },
+                        )
+                    }
                 },
                 backgroundOpacity = backgroundOpacity,
             )
@@ -797,52 +803,35 @@ private fun VideoQualityPickerDialog(
     onSelect: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    if (LocalPaneSubPageHost.current != null) {
+        PaneSubPage(title = title, onDismiss = onDismiss) {
+            Column(
+                modifier =
+                    Modifier.fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+            ) {
+                VideoQualityOptions(
+                    selectedBitrate = selectedBitrate,
+                    options = options,
+                    onSelect = onSelect,
+                )
+            }
+        }
+        return
+    }
+
     AlertDialog(
         properties = afinityDialogProperties(),
         onDismissRequest = onDismiss,
         title = { AfinityDialogTitle(text = title) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                options.forEach { quality ->
-                    val isSelected = quality.maxBitrate == selectedBitrate
-
-                    Row(
-                        modifier =
-                            Modifier.fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .then(
-                                    if (isSelected)
-                                        Modifier.background(
-                                            MaterialTheme.colorScheme.primaryContainer.copy(
-                                                alpha = 0.3f,
-                                            ),
-                                        )
-                                    else Modifier,
-                                )
-                                .clickable { onSelect(quality.maxBitrate) }
-                                .padding(horizontal = 12.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (isSelected) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_check),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        } else {
-                            Spacer(modifier = Modifier.size(20.dp))
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = settingsQualityLabel(quality),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color =
-                                if (isSelected) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                }
+                VideoQualityOptions(
+                    selectedBitrate = selectedBitrate,
+                    options = options,
+                    onSelect = onSelect,
+                )
             }
         },
         confirmButton = {},
@@ -852,6 +841,52 @@ private fun VideoQualityPickerDialog(
         shape = MaterialTheme.shapes.extraLarge,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     )
+}
+
+@Composable
+private fun VideoQualityOptions(
+    selectedBitrate: Int,
+    options: List<VideoQuality>,
+    onSelect: (Int) -> Unit,
+) {
+    options.forEach { quality ->
+        val isSelected = quality.maxBitrate == selectedBitrate
+
+        Row(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .then(
+                        if (isSelected)
+                            Modifier.background(
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
+                            )
+                        else Modifier,
+                    )
+                    .clickable { onSelect(quality.maxBitrate) }
+                    .padding(horizontal = 12.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (isSelected) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_check),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+            } else {
+                Spacer(modifier = Modifier.size(20.dp))
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = settingsQualityLabel(quality),
+                style = MaterialTheme.typography.bodyLarge,
+                color =
+                    if (isSelected) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurface,
+            )
+        }
+    }
 }
 
 @Composable
@@ -984,6 +1019,53 @@ private fun LanguagePickerDialog(
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    if (LocalPaneSubPageHost.current != null) {
+        PaneSubPage(title = stringResource(R.string.pref_group_language), onDismiss = onDismiss) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
+            ) {
+                LanguagePickerBody(
+                    languages = languages,
+                    languageCodes = languageCodes,
+                    selectedCode = selectedCode,
+                    onSelect = onSelect,
+                    fillHeight = true,
+                )
+            }
+        }
+        return
+    }
+
+    AlertDialog(
+        properties = afinityDialogProperties(),
+        onDismissRequest = onDismiss,
+        title = { AfinityDialogTitle(text = stringResource(R.string.pref_group_language)) },
+        text = {
+            Column {
+                LanguagePickerBody(
+                    languages = languages,
+                    languageCodes = languageCodes,
+                    selectedCode = selectedCode,
+                    onSelect = onSelect,
+                    fillHeight = false,
+                )
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        },
+    )
+}
+
+@Composable
+private fun ColumnScope.LanguagePickerBody(
+    languages: Array<String>,
+    languageCodes: Array<String>,
+    selectedCode: String,
+    onSelect: (String) -> Unit,
+    fillHeight: Boolean,
+) {
     val searchState = rememberTextFieldState()
     val searchQuery = searchState.text.toString()
 
@@ -998,113 +1080,102 @@ private fun LanguagePickerDialog(
             }
         }
 
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        title = { AfinityDialogTitle(text = stringResource(R.string.pref_group_language)) },
-        text = {
-            Column {
-                Box(
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .padding(bottom = 12.dp)
-                            .clip(RoundedCornerShape(28.dp))
-                            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+    Box(
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(bottom = 12.dp)
+                .clip(RoundedCornerShape(28.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_search),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            androidx.compose.foundation.text.BasicTextField(
+                state = searchState,
+                textStyle =
+                    MaterialTheme.typography.bodyLarge.copy(
+                        color = MaterialTheme.colorScheme.onSurface,
+                    ),
+                lineLimits = TextFieldLineLimits.SingleLine,
+                modifier = Modifier.weight(1f).padding(vertical = 12.dp),
+                decorator = { innerTextField ->
+                    if (searchQuery.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.pref_language_search_hint),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    innerTextField()
+                },
+            )
+            if (searchQuery.isNotEmpty()) {
+                IconButton(
+                    onClick = { searchState.clearText() },
+                    modifier = Modifier.size(32.dp),
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_search),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        androidx.compose.foundation.text.BasicTextField(
-                            state = searchState,
-                            textStyle =
-                                MaterialTheme.typography.bodyLarge.copy(
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                ),
-                            lineLimits = TextFieldLineLimits.SingleLine,
-                            modifier = Modifier.weight(1f).padding(vertical = 12.dp),
-                            decorator = { innerTextField ->
-                                if (searchQuery.isEmpty()) {
-                                    Text(
-                                        text = stringResource(R.string.pref_language_search_hint),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                innerTextField()
-                            },
-                        )
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(
-                                onClick = { searchState.clearText() },
-                                modifier = Modifier.size(32.dp),
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_clear),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
-                    }
-                }
-
-                LazyColumn(modifier = Modifier.fillMaxWidth().height(400.dp)) {
-                    items(filteredIndices.size) { filterIdx ->
-                        val idx = filteredIndices[filterIdx]
-                        val isSelected = languageCodes[idx] == selectedCode
-
-                        Row(
-                            modifier =
-                                Modifier.fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .then(
-                                        if (isSelected)
-                                            Modifier.background(
-                                                MaterialTheme.colorScheme.primaryContainer.copy(
-                                                    alpha = 0.3f,
-                                                ),
-                                            )
-                                        else Modifier,
-                                    )
-                                    .clickable { onSelect(languageCodes[idx]) }
-                                    .padding(horizontal = 12.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            if (isSelected) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_check),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            } else {
-                                Spacer(modifier = Modifier.size(20.dp))
-                            }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(
-                                text = languages[idx],
-                                style = MaterialTheme.typography.bodyLarge,
-                                color =
-                                    if (isSelected) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurface,
-                            )
-                        }
-                    }
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_clear),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
                 }
             }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-    )
+        }
+    }
+
+    LazyColumn(
+        modifier =
+            if (fillHeight) Modifier.fillMaxWidth().weight(1f)
+            else Modifier.fillMaxWidth().height(400.dp),
+    ) {
+        items(filteredIndices.size) { filterIdx ->
+            val idx = filteredIndices[filterIdx]
+            val isSelected = languageCodes[idx] == selectedCode
+
+            Row(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .then(
+                            if (isSelected)
+                                Modifier.background(
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
+                                )
+                            else Modifier,
+                        )
+                        .clickable { onSelect(languageCodes[idx]) }
+                        .padding(horizontal = 12.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (isSelected) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_check),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                } else {
+                    Spacer(modifier = Modifier.size(20.dp))
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = languages[idx],
+                    style = MaterialTheme.typography.bodyLarge,
+                    color =
+                        if (isSelected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
+    }
 }
