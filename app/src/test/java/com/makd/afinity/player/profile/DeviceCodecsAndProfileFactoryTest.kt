@@ -37,6 +37,7 @@ class DeviceCodecsAndProfileFactoryTest {
             videoProfiles = mapOf("h264" to setOf("high", "main"), "hevc" to setOf("Main 10")),
             videoLevels = mapOf("h264" to 51, "hevc" to 153),
             videoRanges = setOf(VideoRangeType.SDR, VideoRangeType.HDR10, VideoRangeType.DOVI),
+            stripsDolbyVisionProfile7 = false,
         )
 
     @Test
@@ -53,7 +54,7 @@ class DeviceCodecsAndProfileFactoryTest {
 
     @Test
     fun `createExoPlayerProfile configures direct play, codec limits, HDR filtering, and transcoding`() {
-        every { DeviceCodecs.detect() } returns
+        every { DeviceCodecs.capabilities } returns
             sampleCapabilities(audioCodecs = setOf("opus", "mp3"))
         val factory = AndroidDeviceProfileFactory()
 
@@ -125,7 +126,7 @@ class DeviceCodecsAndProfileFactoryTest {
 
     @Test
     fun `createDownloadProfile and createMusicProfile set expected profiles`() {
-        every { DeviceCodecs.detect() } returns sampleCapabilities()
+        every { DeviceCodecs.capabilities } returns sampleCapabilities()
         val factory = AndroidDeviceProfileFactory()
 
         val download =

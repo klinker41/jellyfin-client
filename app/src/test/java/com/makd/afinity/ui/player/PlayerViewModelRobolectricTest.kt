@@ -65,6 +65,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -92,7 +93,7 @@ import org.robolectric.annotation.Config
 @Config(application = Application::class, sdk = [35])
 class PlayerViewModelRobolectricTest {
 
-    @get:Rule val mainDispatcherRule = MainDispatcherRule()
+    @get:Rule val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
     @get:Rule val tempFolder = TemporaryFolder()
 
     private inner class Harness {
@@ -251,6 +252,9 @@ class PlayerViewModelRobolectricTest {
         runCurrent()
     }
 
+    private fun TestScope.createReadyViewModel(harness: Harness): PlayerViewModel =
+        harness.createViewModel().also { vm -> awaitOnMain { vm.uiState.value.isPlayerReady } }
+
     private fun playbackInfoJson(
         sourceId: String = "src-1",
         supportsDirectPlay: Boolean = true,
@@ -282,8 +286,7 @@ class PlayerViewModelRobolectricTest {
             // be delivered on the paused Robolectric main looper after remoteMovie loads.
             val localHarness = Harness()
             try {
-                val vm = localHarness.createViewModel()
-                runCurrent()
+                val vm = createReadyViewModel(localHarness)
                 assertTrue(vm.uiState.value.isPlayerReady)
 
                 val localFile = tempFolder.newFile("offline.mkv")
@@ -332,8 +335,7 @@ class PlayerViewModelRobolectricTest {
 
             val h = Harness()
             try {
-                val vm = h.createViewModel()
-                runCurrent()
+                val vm = createReadyViewModel(h)
                 assertTrue(vm.uiState.value.isPlayerReady)
 
                 // 2. Remote source resolves DirectPlay first, then falls back to Transcode on
@@ -543,8 +545,7 @@ class PlayerViewModelRobolectricTest {
                         listOf(intro, outro)
                     }
 
-                val vm = h.createViewModel()
-                runCurrent()
+                val vm = createReadyViewModel(h)
 
                 val localFile = tempFolder.newFile("seg.mkv")
                 val ep =
@@ -623,8 +624,7 @@ class PlayerViewModelRobolectricTest {
         runTest(mainDispatcherRule.testDispatcher, timeout = 30.seconds) {
             val h = Harness()
             try {
-                val vm = h.createViewModel()
-                runCurrent()
+                val vm = createReadyViewModel(h)
 
                 // Empty sources triggers error message
                 val noSourceMovie = testMovie(id = testUuid(30), sources = emptyList())
@@ -685,13 +685,16 @@ class PlayerViewModelRobolectricTest {
 
                 // Controls, zoom, speed, lock, seek, queue navigation
                 vm.handlePlayerEvent(PlayerEvent.SetPlaybackSpeed(1.5f))
+                runCurrent()
                 assertEquals(1.5f, vm.uiState.value.playbackSpeed, 0.001f)
 
                 val initialZoom = vm.uiState.value.videoZoomMode
                 vm.cycleZoomMode()
+                runCurrent()
                 assertFalse(vm.uiState.value.videoZoomMode == initialZoom)
 
                 vm.handlePlayerEvent(PlayerEvent.ToggleLock)
+                runCurrent()
                 assertTrue(vm.uiState.value.isControlsLocked)
 
                 // findBestMatchingSource prefers exact name, then height, then first
@@ -763,8 +766,7 @@ class PlayerViewModelRobolectricTest {
     fun `showPlayButton stays visible across seek buffering, unlock, and open overlay panels`() =
         runTest(mainDispatcherRule.testDispatcher, timeout = 30.seconds) {
             val h = Harness()
-            val vm = h.createViewModel()
-            runCurrent()
+            val vm = createReadyViewModel(h)
             val playerField =
                 PlayerViewModel::class.java.getDeclaredField("player").apply { isAccessible = true }
             val realPlayer = vm.player

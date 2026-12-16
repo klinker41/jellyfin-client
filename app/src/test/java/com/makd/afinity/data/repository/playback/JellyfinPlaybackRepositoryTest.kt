@@ -51,13 +51,14 @@ class JellyfinPlaybackRepositoryTest {
     @Before
     fun setUp() {
         mockkObject(DeviceCodecs)
-        every { DeviceCodecs.detect() } returns
+        every { DeviceCodecs.capabilities } returns
             DeviceCodecs.Capabilities(
                 videoCodecs = setOf("h264", "hevc"),
                 audioCodecs = setOf("aac", "ac3", "opus"),
                 videoProfiles = mapOf("h264" to setOf("high")),
                 videoLevels = mapOf("h264" to 51),
                 videoRanges = setOf(VideoRangeType.SDR, VideoRangeType.HDR10),
+                stripsDolbyVisionProfile7 = false,
             )
     }
 

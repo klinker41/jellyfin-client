@@ -38,6 +38,8 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
+import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.ExtractorsFactory
 import com.makd.afinity.BuildConfig
 import com.makd.afinity.R
 import com.makd.afinity.cast.CastEvent
@@ -92,6 +94,8 @@ import com.makd.afinity.player.VideoStreamCache
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
 import com.makd.afinity.player.common.TrackMapping
 import com.makd.afinity.player.common.TrackSelection
+import com.makd.afinity.player.dovi.DolbyVisionStripExtractorsFactory
+import com.makd.afinity.player.profile.DeviceCodecs
 import com.makd.afinity.ui.player.components.TRICKPLAY_PREVIEW_FRACTION
 import com.makd.afinity.ui.player.components.TrickplayPreviewMaxSize
 import com.makd.afinity.ui.player.utils.VolumeManager
@@ -135,6 +139,7 @@ import org.jellyfin.sdk.model.api.SubtitleDeliveryMethod
 import org.jellyfin.sdk.model.api.SubtitlePlaybackMode
 import org.jellyfin.sdk.model.api.TranscodeReason
 import org.jellyfin.sdk.model.api.TranscodingInfo
+import org.jellyfin.sdk.model.api.VideoRangeType
 import org.jellyfin.sdk.model.serializer.toUUIDOrNull
 import timber.log.Timber
 
@@ -693,8 +698,15 @@ constructor(
         val renderersFactory =
             DefaultRenderersFactory(context)
                 .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
-        val mediaSourceFactory =
-            DefaultMediaSourceFactory(context).setDataSourceFactory(dataSourceFactory)
+        val stripsDolbyVisionProfile7 =
+            withContext(Dispatchers.Default) { DeviceCodecs.capabilities.stripsDolbyVisionProfile7 }
+        val extractorsFactory: ExtractorsFactory =
+            if (stripsDolbyVisionProfile7) {
+                DolbyVisionStripExtractorsFactory(DefaultExtractorsFactory())
+            } else {
+                DefaultExtractorsFactory()
+            }
+        val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory, extractorsFactory)
 
         return ExoPlayer.Builder(context, renderersFactory)
             .setMediaSourceFactory(mediaSourceFactory)
@@ -1555,9 +1567,20 @@ constructor(
                 val transfer = videoFormat?.colorInfo?.colorTransfer
                 val isSourceHdr =
                     transfer == C.COLOR_TRANSFER_ST2084 || transfer == C.COLOR_TRANSFER_HLG
+                val isDolbyVisionStripped =
+                    videoFormat?.sampleMimeType == MimeTypes.VIDEO_H265 &&
+                        (videoStream?.videoRangeType == VideoRangeType.DOVI_WITH_EL ||
+                            videoStream?.videoRangeType == VideoRangeType.DOVI_WITH_ELHDR10_PLUS)
                 val exoVideoRange =
                     effectiveVideoRange(
-                        videoRange,
+                        if (isDolbyVisionStripped) {
+                            context.getString(
+                                R.string.playback_stats_value_dv_base_layer_fmt,
+                                videoRange,
+                            )
+                        } else {
+                            videoRange
+                        },
                         isSourceHdr,
                         if (isSourceHdr) isDisplayHdr() else null,
                     )

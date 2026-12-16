@@ -21,7 +21,8 @@ import org.jellyfin.sdk.model.api.VideoRangeType
 @Singleton
 class AndroidDeviceProfileFactory @Inject constructor() {
 
-    private val capabilities by lazy { DeviceCodecs.detect() }
+    private val capabilities
+        get() = DeviceCodecs.capabilities
 
     fun createExoPlayerProfile(
         quality: VideoQuality,
