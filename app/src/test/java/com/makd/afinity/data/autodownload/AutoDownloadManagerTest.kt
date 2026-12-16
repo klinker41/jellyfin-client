@@ -1,10 +1,13 @@
 package com.makd.afinity.data.autodownload
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.lifecycle.LifecycleOwner
 import com.makd.afinity.data.audiobooks.AUDIOBOOK_DOWNLOAD_TYPE
 import com.makd.afinity.data.database.entities.DownloadDto
 import com.makd.afinity.data.manager.MediaChangeEvent
 import com.makd.afinity.data.manager.MediaChangeManager
+import com.makd.afinity.data.manager.MediaRefreshBus
+import com.makd.afinity.data.manager.RefreshTrigger
 import com.makd.afinity.data.manager.Session
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.common.CollectionType
@@ -67,6 +70,8 @@ class AutoDownloadManagerTest {
         offlineMode: Boolean = false,
         wifiOnly: Boolean = true,
         itemsAddedDebounceMs: Long = 50L,
+        foregroundTriggerCooldownMs: Long = 30_000L,
+        recoveryDedupMs: Long = 10_000L,
     ) {
         val serverId = "srv-1"
         val userId = testUuid(1)
@@ -82,10 +87,11 @@ class AutoDownloadManagerTest {
                     canDownload = canDownload,
                 ),
             )
+        val isServerReachableFlow = MutableStateFlow(true)
         val sessionManager: SessionManager =
             mockk(relaxed = true) {
                 every { currentSession } returns sessionFlow
-                every { isServerReachable } returns MutableStateFlow(true)
+                every { isServerReachable } returns isServerReachableFlow
             }
 
         val librariesFlow =
@@ -119,10 +125,11 @@ class AutoDownloadManagerTest {
             mockk(relaxed = true) {
                 every { getAllDownloadsFlowScoped(serverId, userId) } returns downloadsFlow
             }
+        val offlineModeFlow = MutableStateFlow(offlineMode)
         val preferencesRepository: PreferencesRepository =
             mockk(relaxed = true) {
-                coEvery { getOfflineMode() } returns offlineMode
-                every { getOfflineModeFlow() } returns flowOf(offlineMode)
+                coEvery { getOfflineMode() } answers { offlineModeFlow.value }
+                every { getOfflineModeFlow() } returns offlineModeFlow
                 coEvery { getDownloadOverWifiOnly() } returns wifiOnly
                 every { getDownloadWifiOnlyFlow() } returns flowOf(wifiOnly)
             }
@@ -139,6 +146,7 @@ class AutoDownloadManagerTest {
                 every { mediaChanges } returns mediaChangesFlow
                 every { itemsAdded } returns itemsAddedFlow
             }
+        val mediaRefreshBus = MediaRefreshBus()
         val playedItemEventBus = PlayedItemEventBus()
         val itemStore = ItemStore()
         val scheduler: AutoDownloadScheduler = mockk(relaxed = true)
@@ -158,6 +166,7 @@ class AutoDownloadManagerTest {
                 preferencesRepository = preferencesRepository,
                 autoDownloadPreferences = autoDownloadPreferences,
                 mediaChangeManager = mediaChangeManager,
+                mediaRefreshBus = mediaRefreshBus,
                 playedItemEventBus = playedItemEventBus,
                 itemStore = itemStore,
                 scheduler = scheduler,
@@ -165,6 +174,8 @@ class AutoDownloadManagerTest {
                 audiobookshelfPlaybackManager = audiobookshelfPlaybackManager,
                 scope = scope,
                 itemsAddedDebounceMs = itemsAddedDebounceMs,
+                foregroundTriggerCooldownMs = foregroundTriggerCooldownMs,
+                recoveryDedupMs = recoveryDedupMs,
             )
     }
 
@@ -805,7 +816,12 @@ class AutoDownloadManagerTest {
     private suspend fun Harness.startMonitoringAndAwaitItemsAdded() {
         manager.initMonitoring()
         withContext(Dispatchers.Default) {
-            withTimeout(2_000L) { itemsAddedFlow.subscriptionCount.first { it > 0 } }
+            withTimeout(2_000L) {
+                itemsAddedFlow.subscriptionCount.first { it > 0 }
+                manager.foregroundTriggerSubscriptionCount.first { it > 0 }
+                // Allow the middle merge branch (mediaRefreshBus.events) to finish subscribing
+                delay(20)
+            }
         }
     }
 
@@ -927,5 +943,179 @@ class AutoDownloadManagerTest {
             restrictedH.itemsAddedFlow.emit(listOf("item-4"))
             withContext(Dispatchers.Default) { delay(100) }
             verify(exactly = 0) { restrictedH.scheduler.triggerSyncNow(any(), true) }
+        }
+
+    @Test
+    fun `MediaRefreshBus CONTENT_RESYNC and LIBRARY_CHANGED trigger sync while USER_DATA_CHANGED is ignored`() =
+        runTest {
+            val h = Harness(tempFolder.root, backgroundScope, itemsAddedDebounceMs = 50L)
+            h.autoDownloadPreferences.setLibraryEnabled(
+                h.serverId,
+                h.userId,
+                h.podcastsLibId,
+                enabled = true,
+            )
+            h.startMonitoringAndAwaitItemsAdded()
+            verify(timeout = 2_000L, exactly = 1) { h.scheduler.triggerSyncNow(true, false) }
+
+            h.mediaRefreshBus.emit(RefreshTrigger.USER_DATA_CHANGED)
+            withContext(Dispatchers.Default) { delay(120) }
+            verify(exactly = 0) { h.scheduler.triggerSyncNow(any(), true) }
+
+            h.mediaRefreshBus.emit(RefreshTrigger.CONTENT_RESYNC)
+            verify(timeout = 2_000L, exactly = 1) { h.scheduler.triggerSyncNow(true, true) }
+
+            h.mediaRefreshBus.emit(RefreshTrigger.LIBRARY_CHANGED)
+            verify(timeout = 2_000L, exactly = 2) { h.scheduler.triggerSyncNow(true, true) }
+        }
+
+    @Test
+    fun `onAppForegrounded triggers sync, coalesces with CONTENT_RESYNC, and skips when unreachable`() =
+        runTest {
+            val h =
+                Harness(
+                    tempFolder.root,
+                    backgroundScope,
+                    itemsAddedDebounceMs = 50L,
+                    foregroundTriggerCooldownMs = 0L,
+                )
+            h.autoDownloadPreferences.setLibraryEnabled(
+                h.serverId,
+                h.userId,
+                h.podcastsLibId,
+                enabled = true,
+            )
+            h.startMonitoringAndAwaitItemsAdded()
+            verify(timeout = 2_000L, exactly = 1) { h.scheduler.triggerSyncNow(true, false) }
+
+            // Foreground + concurrent CONTENT_RESYNC coalesce into a single sync
+            h.manager.onAppForegrounded()
+            h.mediaRefreshBus.emit(RefreshTrigger.CONTENT_RESYNC)
+            verify(timeout = 2_000L, exactly = 1) { h.scheduler.triggerSyncNow(true, true) }
+            withContext(Dispatchers.Default) { delay(120) }
+            verify(exactly = 1) { h.scheduler.triggerSyncNow(true, true) }
+
+            // Unreachable server skips both foreground and CONTENT_RESYNC triggers
+            h.isServerReachableFlow.value = false
+            withContext(Dispatchers.Default) { delay(50) }
+            h.manager.onAppForegrounded()
+            h.mediaRefreshBus.emit(RefreshTrigger.CONTENT_RESYNC)
+            withContext(Dispatchers.Default) { delay(120) }
+            verify(exactly = 1) { h.scheduler.triggerSyncNow(true, true) }
+        }
+
+    @Test
+    fun `foreground and CONTENT_RESYNC skip during recovery dedup window and active sync while itemsAdded still triggers`() =
+        runTest {
+            val h = Harness(tempFolder.root, backgroundScope, itemsAddedDebounceMs = 50L)
+            h.autoDownloadPreferences.setLibraryEnabled(
+                h.serverId,
+                h.userId,
+                h.podcastsLibId,
+                enabled = true,
+            )
+            h.startMonitoringAndAwaitItemsAdded()
+            verify(timeout = 2_000L, exactly = 1) { h.scheduler.triggerSyncNow(true, false) }
+
+            // Recovery triggers combine sync (replace = true) and records recovery timestamp
+            h.isServerReachableFlow.value = false
+            withContext(Dispatchers.Default) { delay(50) }
+            h.isServerReachableFlow.value = true
+            verify(timeout = 2_000L, exactly = 1) { h.scheduler.triggerSyncNow(true, true) }
+
+            // Immediate foreground and CONTENT_RESYNC after recovery are deduplicated
+            h.manager.onAppForegrounded()
+            h.mediaRefreshBus.emit(RefreshTrigger.CONTENT_RESYNC)
+            withContext(Dispatchers.Default) { delay(120) }
+            verify(exactly = 1) { h.scheduler.triggerSyncNow(true, true) }
+
+            // Genuine itemsAdded still triggers even within recovery dedup window
+            h.itemsAddedFlow.emit(listOf("new-ep"))
+            verify(timeout = 2_000L, exactly = 2) { h.scheduler.triggerSyncNow(true, true) }
+        }
+
+    @Test
+    fun `autoDownloadForegroundObserver ignores cold start and short switches and fires after minAwayMs`() {
+        var now = 1_000L
+        var calls = 0
+        val owner: LifecycleOwner = mockk(relaxed = true)
+        val observer =
+            autoDownloadForegroundObserver(minAwayMs = 30_000L, elapsedRealtime = { now }) {
+                calls++
+            }
+
+        observer.onStart(owner)
+        assertEquals(0, calls)
+
+        // Repeated onStart without onStop does not fire
+        observer.onStart(owner)
+        assertEquals(0, calls)
+
+        // Brief switch under minAwayMs does not fire
+        observer.onStop(owner)
+        now += 10_000L
+        observer.onStart(owner)
+        assertEquals(0, calls)
+
+        // Background duration >= minAwayMs fires once
+        observer.onStop(owner)
+        now += 30_000L
+        observer.onStart(owner)
+        assertEquals(1, calls)
+
+        observer.onStart(owner)
+        assertEquals(1, calls)
+
+        observer.onStop(owner)
+        now += 45_000L
+        observer.onStart(owner)
+        assertEquals(2, calls)
+    }
+
+    @Test
+    fun `serverUrl change, reachability recovery, and exiting offline mode bypass 15-min throttle`() =
+        runTest {
+            val h = Harness(tempFolder.root, backgroundScope, itemsAddedDebounceMs = 50L)
+            h.autoDownloadPreferences.setLibraryEnabled(
+                h.serverId,
+                h.userId,
+                h.podcastsLibId,
+                enabled = true,
+            )
+            h.startMonitoringAndAwaitItemsAdded()
+            verify(timeout = 2_000L, exactly = 1) { h.scheduler.triggerSyncNow(true, false) }
+
+            // Optimistic URL switch triggers immediately with replace = true
+            h.sessionFlow.value = h.sessionFlow.value?.copy(serverUrl = "https://local.example.com")
+            verify(timeout = 2_000L, exactly = 1) { h.scheduler.triggerSyncNow(true, true) }
+
+            // Recovering server reachability triggers immediately with replace = true
+            h.isServerReachableFlow.value = false
+            withContext(Dispatchers.Default) { delay(50) }
+            h.isServerReachableFlow.value = true
+            verify(timeout = 2_000L, exactly = 2) { h.scheduler.triggerSyncNow(true, true) }
+
+            // Exiting offline mode triggers immediately with replace = true
+            h.offlineModeFlow.value = true
+            withContext(Dispatchers.Default) { delay(50) }
+            h.offlineModeFlow.value = false
+            verify(timeout = 2_000L, exactly = 3) { h.scheduler.triggerSyncNow(true, true) }
+        }
+
+    @Test
+    fun `syncEnabledLibraries returns false when cached libraries are empty and getLibrariesResult fails`() =
+        runTest {
+            val h = Harness(tempFolder.root, backgroundScope)
+            h.autoDownloadPreferences.setLibraryEnabled(
+                h.serverId,
+                h.userId,
+                h.podcastsLibId,
+                enabled = true,
+            )
+            h.librariesFlow.value = emptyList()
+            coEvery { h.mediaRepository.getLibrariesResult() } returns
+                Result.failure(RuntimeException("network error"))
+
+            assertFalse(h.manager.syncEnabledLibraries())
         }
 }

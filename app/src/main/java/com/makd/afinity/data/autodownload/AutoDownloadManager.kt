@@ -1,8 +1,13 @@
 package com.makd.afinity.data.autodownload
 
+import android.os.SystemClock
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import com.makd.afinity.data.audiobooks.AUDIOBOOK_DOWNLOAD_TYPE
 import com.makd.afinity.data.database.entities.DownloadDto
 import com.makd.afinity.data.manager.MediaChangeManager
+import com.makd.afinity.data.manager.MediaRefreshBus
+import com.makd.afinity.data.manager.RefreshTrigger
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.common.SortBy
 import com.makd.afinity.data.models.download.DownloadStatus
@@ -28,6 +33,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,6 +47,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -58,6 +66,7 @@ internal constructor(
     private val preferencesRepository: PreferencesRepository,
     private val autoDownloadPreferences: AutoDownloadPreferences,
     private val mediaChangeManager: MediaChangeManager,
+    private val mediaRefreshBus: MediaRefreshBus,
     private val playedItemEventBus: PlayedItemEventBus,
     private val itemStore: ItemStore,
     private val scheduler: AutoDownloadScheduler,
@@ -65,6 +74,8 @@ internal constructor(
     private val audiobookshelfPlaybackManager: AudiobookshelfPlaybackManager,
     private val scope: CoroutineScope,
     private val itemsAddedDebounceMs: Long,
+    private val foregroundTriggerCooldownMs: Long = FOREGROUND_TRIGGER_COOLDOWN_MS,
+    private val recoveryDedupMs: Long = RECOVERY_DEDUP_MS,
 ) {
     @Inject
     constructor(
@@ -75,6 +86,7 @@ internal constructor(
         preferencesRepository: PreferencesRepository,
         autoDownloadPreferences: AutoDownloadPreferences,
         mediaChangeManager: MediaChangeManager,
+        mediaRefreshBus: MediaRefreshBus,
         playedItemEventBus: PlayedItemEventBus,
         itemStore: ItemStore,
         scheduler: AutoDownloadScheduler,
@@ -89,6 +101,7 @@ internal constructor(
         preferencesRepository = preferencesRepository,
         autoDownloadPreferences = autoDownloadPreferences,
         mediaChangeManager = mediaChangeManager,
+        mediaRefreshBus = mediaRefreshBus,
         playedItemEventBus = playedItemEventBus,
         itemStore = itemStore,
         scheduler = scheduler,
@@ -96,10 +109,21 @@ internal constructor(
         audiobookshelfPlaybackManager = audiobookshelfPlaybackManager,
         scope = scope,
         itemsAddedDebounceMs = WEBSOCKET_ITEMS_ADDED_DEBOUNCE_MS,
+        foregroundTriggerCooldownMs = FOREGROUND_TRIGGER_COOLDOWN_MS,
+        recoveryDedupMs = RECOVERY_DEDUP_MS,
     )
 
     private val _isSyncing = MutableStateFlow(false)
     val isSyncing: StateFlow<Boolean> = _isSyncing.asStateFlow()
+
+    private val foregroundTriggers =
+        MutableSharedFlow<Unit>(
+            extraBufferCapacity = 1,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
+
+    internal val foregroundTriggerSubscriptionCount: StateFlow<Int>
+        get() = foregroundTriggers.subscriptionCount
 
     private val syncMutex = Mutex()
     private val cleanupMutex = Mutex()
@@ -108,6 +132,11 @@ internal constructor(
     private val clearedDuringSync = ConcurrentHashMap.newKeySet<ScopedItemKey>()
 
     @Volatile private var lastAutoSyncAt = 0L
+    @Volatile private var lastRecoverySyncAt = 0L
+
+    fun onAppForegrounded() {
+        foregroundTriggers.tryEmit(Unit)
+    }
 
     fun initMonitoring() {
         if (!started.compareAndSet(false, true)) return
@@ -135,14 +164,24 @@ internal constructor(
         }
 
         scope.launch(Dispatchers.IO) {
-            mediaChangeManager.itemsAdded
-                .filter { it.isNotEmpty() }
+            merge(
+                    mediaChangeManager.itemsAdded.filter { it.isNotEmpty() }.map { "itemsAdded" },
+                    mediaRefreshBus.events
+                        .filter {
+                            it == RefreshTrigger.CONTENT_RESYNC ||
+                                it == RefreshTrigger.LIBRARY_CHANGED
+                        }
+                        .map { it.name },
+                    foregroundTriggers.map { TRIGGER_REASON_FOREGROUND },
+                )
                 .debounce(itemsAddedDebounceMs)
-                .collect { onItemsAdded() }
+                .collect { reason -> onContentRefreshTrigger(reason) }
         }
 
         scope.launch(Dispatchers.IO) {
-            var lastSessionKey: Pair<String, UUID>? = null
+            var lastSessionKey: Triple<String, UUID, String>? = null
+            var wasReachable = false
+            var wasOffline = false
             combine(
                     sessionManager.currentSession,
                     sessionManager.isServerReachable,
@@ -164,14 +203,31 @@ internal constructor(
                 .collect { trigger ->
                     if (trigger == null) {
                         lastSessionKey = null
+                        wasReachable = false
+                        wasOffline = false
                         lastAutoSyncAt = 0L
+                        lastRecoverySyncAt = 0L
                         return@collect
                     }
-                    val sessionKey = trigger.session.serverId to trigger.session.userId
-                    if (sessionKey != lastSessionKey) {
+                    val sessionKey =
+                        Triple(
+                            trigger.session.serverId,
+                            trigger.session.userId,
+                            trigger.session.serverUrl,
+                        )
+                    val sameAccount =
+                        lastSessionKey != null &&
+                            lastSessionKey?.first == sessionKey.first &&
+                            lastSessionKey?.second == sessionKey.second
+                    val urlChanged = sameAccount && lastSessionKey?.third != sessionKey.third
+                    val becameReachable = sameAccount && !wasReachable && trigger.reachable
+                    val exitedOffline = sameAccount && wasOffline && !trigger.offline
+                    if (sessionKey != lastSessionKey || becameReachable || exitedOffline) {
                         lastSessionKey = sessionKey
                         lastAutoSyncAt = 0L
                     }
+                    wasReachable = trigger.reachable
+                    wasOffline = trigger.offline
                     if (trigger.enabledIds.isEmpty() || trigger.session.canDownload == false) {
                         scheduler.cancelAll()
                     } else {
@@ -184,7 +240,11 @@ internal constructor(
                                 now - lastAutoSyncAt >= FOREGROUND_SYNC_THROTTLE_MS
                         ) {
                             lastAutoSyncAt = now
-                            scheduler.triggerSyncNow(wifiOnly)
+                            val replace = urlChanged || becameReachable || exitedOffline
+                            if (replace) {
+                                lastRecoverySyncAt = now
+                            }
+                            scheduler.triggerSyncNow(wifiOnly, replace = replace)
                         }
                     }
                 }
@@ -238,15 +298,31 @@ internal constructor(
         }
     }
 
-    private suspend fun onItemsAdded() {
+    private suspend fun onContentRefreshTrigger(reason: String) {
         try {
             if (preferencesRepository.getOfflineMode()) {
-                Timber.d("WebSocket itemsAdded sync skipped: offline mode enabled")
+                Timber.d("Auto-download sync ($reason) skipped: offline mode enabled")
                 return
+            }
+            if (!sessionManager.isServerReachable.value) {
+                Timber.d("Auto-download sync ($reason) skipped: server unreachable")
+                return
+            }
+            val now = System.currentTimeMillis()
+            if (reason == TRIGGER_REASON_FOREGROUND) {
+                if (_isSyncing.value || now - lastAutoSyncAt < foregroundTriggerCooldownMs) {
+                    Timber.d("Auto-download sync ($reason) skipped: recent or active sync")
+                    return
+                }
+            } else if (reason == RefreshTrigger.CONTENT_RESYNC.name) {
+                if (_isSyncing.value || now - lastRecoverySyncAt < recoveryDedupMs) {
+                    Timber.d("Auto-download sync ($reason) skipped: recovery sync already active")
+                    return
+                }
             }
             val session = sessionManager.currentSession.value ?: return
             if (session.canDownload == false) {
-                Timber.d("WebSocket itemsAdded sync skipped: account cannot download")
+                Timber.d("Auto-download sync ($reason) skipped: account cannot download")
                 return
             }
             if (
@@ -257,12 +333,12 @@ internal constructor(
                 return
             }
             val wifiOnly = preferencesRepository.getDownloadOverWifiOnly()
-            lastAutoSyncAt = System.currentTimeMillis()
+            lastAutoSyncAt = now
             scheduler.triggerSyncNow(wifiOnly, replace = true)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Timber.w(e, "Failed to trigger auto-download sync on WebSocket item addition")
+            Timber.w(e, "Failed to trigger auto-download sync on $reason")
         }
     }
 
@@ -289,7 +365,13 @@ internal constructor(
             }
 
             val allLibraries =
-                mediaRepository.libraries.first().ifEmpty { mediaRepository.getLibraries() }
+                mediaRepository.libraries.first().ifEmpty {
+                    mediaRepository.getLibrariesResult().getOrElse { error ->
+                        if (error is CancellationException) throw error
+                        Timber.w(error, "Auto-download sync failed to fetch libraries")
+                        return@withLock false
+                    }
+                }
             val enabledLibraries =
                 allLibraries.autoDownloadableLibraries().filter { it.id in enabledIds }
             if (enabledLibraries.isEmpty()) {
@@ -745,7 +827,32 @@ internal constructor(
 
     private companion object {
         const val FOREGROUND_SYNC_THROTTLE_MS = 15L * 60 * 1000
+        const val FOREGROUND_TRIGGER_COOLDOWN_MS = 30_000L
+        const val RECOVERY_DEDUP_MS = 10_000L
         const val WEBSOCKET_ITEMS_ADDED_DEBOUNCE_MS = 2_000L
+        const val TRIGGER_REASON_FOREGROUND = "foreground"
         const val USER_DATA_BATCH_SIZE = 100
     }
 }
+
+private const val AUTO_DOWNLOAD_FOREGROUND_MIN_AWAY_MS = 30_000L
+
+fun autoDownloadForegroundObserver(
+    minAwayMs: Long = AUTO_DOWNLOAD_FOREGROUND_MIN_AWAY_MS,
+    elapsedRealtime: () -> Long = SystemClock::elapsedRealtime,
+    onForegrounded: () -> Unit,
+): DefaultLifecycleObserver =
+    object : DefaultLifecycleObserver {
+        private var backgroundedAt: Long? = null
+
+        override fun onStart(owner: LifecycleOwner) {
+            val awayMs = backgroundedAt?.let { elapsedRealtime() - it }
+            backgroundedAt = null
+            if (awayMs == null || awayMs < minAwayMs) return
+            onForegrounded()
+        }
+
+        override fun onStop(owner: LifecycleOwner) {
+            backgroundedAt = elapsedRealtime()
+        }
+    }

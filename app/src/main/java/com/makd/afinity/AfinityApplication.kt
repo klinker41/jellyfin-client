@@ -21,6 +21,7 @@ import coil3.request.crossfade
 import com.makd.afinity.cast.CastManager
 import com.makd.afinity.cast.CastPlaybackBridge
 import com.makd.afinity.data.autodownload.AutoDownloadManager
+import com.makd.afinity.data.autodownload.autoDownloadForegroundObserver
 import com.makd.afinity.data.history.PlayedItemResolver
 import com.makd.afinity.data.history.YearEstimateCapturer
 import com.makd.afinity.data.history.sync.PlayHistorySync
@@ -134,6 +135,13 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
                 runCatching { autoDownloadManager.get().initMonitoring() }
                     .onFailure { Timber.w(it, "Failed to start auto-download observer") }
             }
+            ProcessLifecycleOwner.get()
+                .lifecycle
+                .addObserver(
+                    autoDownloadForegroundObserver {
+                        autoDownloadManager.get().onAppForegrounded()
+                    },
+                )
 
             // Cancel any periodic GitHub update checks scheduled by pre-Play Store builds.
             applicationScope.launch(Dispatchers.IO) {
