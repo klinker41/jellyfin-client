@@ -7,12 +7,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.WideNavigationRailValue
 import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.navigation.NavDestination
 import com.android.tools.screenshot.PreviewTest
 import com.makd.afinity.data.models.server.ConnectionType
-import com.makd.afinity.navigation.Destination
+import com.makd.afinity.navigation.HomeKey
 import com.makd.afinity.ui.components.AppModalNavigationDrawer
 import com.makd.afinity.ui.components.AppNavigationDrawerContent
 import com.makd.afinity.ui.preview.ScreenshotPreviewFixtures
@@ -27,13 +25,10 @@ fun NavigationDrawerScreenshotTest() {
     ScreenshotPreviewHost(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             val railState = rememberWideNavigationRailState(WideNavigationRailValue.Expanded)
-            val homeDestination = remember {
-                NavDestination("composable").apply { route = Destination.HOME.route }
-            }
 
             AppModalNavigationDrawer(state = railState) {
                 AppNavigationDrawerContent(
-                    currentDestination = homeDestination,
+                    currentKey = HomeKey,
                     userName = "jklinker",
                     userProfileImageUrl = "preview://avatar/jklinker",
                     serverName = "unraid-server",

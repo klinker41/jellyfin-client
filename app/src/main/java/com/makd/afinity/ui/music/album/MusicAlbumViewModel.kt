@@ -1,6 +1,5 @@
 package com.makd.afinity.ui.music.album
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.data.manager.AdminChangeBroadcaster
@@ -23,13 +22,16 @@ import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.music.MusicRepository
 import com.makd.afinity.data.store.ItemStore
+import com.makd.afinity.navigation.MusicAlbumKey
 import com.makd.afinity.player.music.PodcastProgressTracker
 import com.makd.afinity.ui.components.DownloadConfirm
 import com.makd.afinity.ui.components.DownloadConfirmKind
 import com.makd.afinity.util.NetworkConnectivityMonitor
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
-import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -59,9 +61,9 @@ data class MusicAlbumUiState(
     val isPodcast: Boolean = false,
 )
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = MusicAlbumViewModel.Factory::class)
 class MusicAlbumViewModel
-@Inject
+@AssistedInject
 constructor(
     private val musicRepository: MusicRepository,
     private val downloadRepository: DownloadRepository,
@@ -74,10 +76,15 @@ constructor(
     private val mediaRepository: MediaRepository,
     private val podcastProgressTracker: PodcastProgressTracker,
     preferencesRepository: PreferencesRepository,
-    savedStateHandle: SavedStateHandle,
+    @param:Assisted private val navKey: MusicAlbumKey,
 ) : ViewModel() {
 
-    val albumId: UUID = UUID.fromString(savedStateHandle.get<String>("albumId")!!)
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: MusicAlbumKey): MusicAlbumViewModel
+    }
+
+    val albumId: UUID = UUID.fromString(navKey.albumId)
 
     val defaultMusicDownloadQuality: StateFlow<Int> =
         preferencesRepository

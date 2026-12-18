@@ -56,8 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavDestination
-import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation3.runtime.NavKey
 import com.makd.afinity.BuildConfig
 import com.makd.afinity.R
 import com.makd.afinity.data.models.common.CollectionType
@@ -65,6 +64,8 @@ import com.makd.afinity.data.models.media.AfinityCollection
 import com.makd.afinity.data.models.server.ConnectionType
 import com.makd.afinity.data.models.server.Server
 import com.makd.afinity.navigation.Destination
+import com.makd.afinity.navigation.SettingsKey
+import com.makd.afinity.navigation.isSettingsDetail
 import com.makd.afinity.ui.settings.ServerSessionGroupItem
 import com.makd.afinity.ui.settings.SessionSwitcherState
 import com.makd.afinity.ui.settings.SessionSwitcherViewModel
@@ -74,7 +75,7 @@ import java.util.UUID
 
 @Composable
 fun AppNavigationDrawerContent(
-    currentDestination: NavDestination?,
+    currentKey: NavKey?,
     userName: String?,
     userProfileImageUrl: String?,
     serverName: String?,
@@ -97,7 +98,7 @@ fun AppNavigationDrawerContent(
 ) {
     val sessionState by sessionSwitcherViewModel.state.collectAsStateWithLifecycle()
     AppNavigationDrawerContent(
-        currentDestination = currentDestination,
+        currentKey = currentKey,
         userName = userName,
         userProfileImageUrl = userProfileImageUrl,
         serverName = serverName,
@@ -124,7 +125,7 @@ fun AppNavigationDrawerContent(
 
 @Composable
 fun AppNavigationDrawerContent(
-    currentDestination: NavDestination?,
+    currentKey: NavKey?,
     userName: String?,
     userProfileImageUrl: String?,
     serverName: String?,
@@ -339,9 +340,7 @@ fun AppNavigationDrawerContent(
                             }
                         if (!visible) return@forEach
 
-                        val selected =
-                            currentDestination?.hierarchy?.any { it.route == destination.route } ==
-                                true
+                        val selected = currentKey == destination.key
                         val badgeCount =
                             when (destination) {
                                 Destination.FAVORITES -> favoritesCount
@@ -431,7 +430,8 @@ fun AppNavigationDrawerContent(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         },
-                        selected = currentDestination?.route == Destination.SETTINGS_ROUTE,
+                        selected =
+                            currentKey is SettingsKey || currentKey?.isSettingsDetail() == true,
                         onClick = onSettingsClick,
                         icon = {
                             Icon(

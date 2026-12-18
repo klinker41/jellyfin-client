@@ -1,6 +1,7 @@
 package com.makd.afinity.data.manager
 
 import app.cash.turbine.test
+import com.makd.afinity.navigation.SettingsKey
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -13,8 +14,8 @@ class PendingNavigationManagerTest {
         val manager = PendingNavigationManager()
         assertNull(manager.pendingRoute.value)
 
-        manager.navigateTo("settings")
-        assertEquals("settings", manager.pendingRoute.value)
+        manager.navigateTo(SettingsKey)
+        assertEquals(SettingsKey, manager.pendingRoute.value)
 
         manager.consume()
         assertNull(manager.pendingRoute.value)

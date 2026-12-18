@@ -20,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.ui.audiobookshelf.player.components.ChapterSelector
@@ -53,7 +52,7 @@ import com.makd.afinity.ui.utils.rememberTvInitialFocusRequester
 fun SharedTransitionScope.AudiobookshelfPlayerScreen(
     onNavigateBack: () -> Unit,
     animatedVisibilityScope: AnimatedVisibilityScope,
-    viewModel: AudiobookshelfPlayerViewModel = hiltViewModel(),
+    viewModel: AudiobookshelfPlayerViewModel,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val playbackState by viewModel.playbackState.collectAsStateWithLifecycle()

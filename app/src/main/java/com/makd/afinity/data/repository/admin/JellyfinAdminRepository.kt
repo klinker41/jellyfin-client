@@ -208,7 +208,7 @@ constructor(
 
     override suspend fun getCollections(): Result<List<CollectionChoice>> =
         collectionResult("Failed to load collections") { apiClient ->
-            val baseUrl = sessionManager.currentSession.value?.serverUrl.orEmpty().trimEnd('/')
+            val imageBase = sessionManager.currentSession.value?.imageBase.orEmpty().trimEnd('/')
             LibraryApi(apiClient)
                 .getItems(
                     userId = getUserId(),
@@ -227,8 +227,8 @@ constructor(
                         name = dto.name.orEmpty(),
                         itemCount = dto.childCount,
                         imageUrl =
-                            if (baseUrl.isNotEmpty() && tag != null) {
-                                "$baseUrl/Items/${dto.id}/Images/Primary" +
+                            if (imageBase.isNotEmpty() && tag != null) {
+                                "$imageBase/Items/${dto.id}/Images/Primary" +
                                     "?maxWidth=$COLLECTION_THUMB_WIDTH&quality=90&format=webp&tag=$tag"
                             } else null,
                     )

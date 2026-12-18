@@ -123,7 +123,7 @@ class PinnedNavigationDrawerRobolectricTest {
                                 },
                         ) {
                             AppNavigationDrawerContent(
-                                currentDestination = null,
+                                currentKey = null,
                                 userName = "jklinker",
                                 userProfileImageUrl = null,
                                 serverName = "unraid-server",
@@ -571,7 +571,7 @@ class PinnedNavigationDrawerRobolectricTest {
                         modifier = Modifier.align(Alignment.TopStart),
                     ) {
                         AppNavigationDrawerContent(
-                            currentDestination = null,
+                            currentKey = null,
                             userName = "jklinker",
                             userProfileImageUrl = null,
                             serverName = "unraid-server",

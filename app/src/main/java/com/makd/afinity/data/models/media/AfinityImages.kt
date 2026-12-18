@@ -2,7 +2,6 @@ package com.makd.afinity.data.models.media
 
 import android.net.Uri
 import androidx.compose.runtime.Immutable
-import androidx.core.net.toUri
 
 @Immutable
 data class AfinityImages(
@@ -71,20 +70,4 @@ fun <T : AfinityItem> List<T>.withPatchedImages(source: AfinityItem): List<T> {
         next
     }
     return if (changed) patched else this
-}
-
-fun AfinityImages.withBaseUrl(newBaseUrl: String): AfinityImages {
-    val base = newBaseUrl.trimEnd('/').toUri()
-    fun Uri?.patch(): Uri? =
-        this?.buildUpon()?.scheme(base.scheme)?.encodedAuthority(base.encodedAuthority)?.build()
-    return copy(
-        primary = primary.patch(),
-        backdrop = backdrop.patch(),
-        thumb = thumb.patch(),
-        logo = logo.patch(),
-        showPrimary = showPrimary.patch(),
-        showBackdrop = showBackdrop.patch(),
-        showThumb = showThumb.patch(),
-        showLogo = showLogo.patch(),
-    )
 }

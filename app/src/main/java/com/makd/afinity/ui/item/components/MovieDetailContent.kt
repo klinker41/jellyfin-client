@@ -56,7 +56,7 @@ import java.util.UUID
 
 fun LazyListScope.movieDetailItems(
     item: AfinityMovie,
-    baseUrl: String,
+    imageBase: String,
     specialFeatures: List<AfinityItem>,
     containingBoxSets: List<AfinityBoxSet>,
     parts: List<AfinityItem> = emptyList(),
@@ -98,7 +98,7 @@ fun LazyListScope.movieDetailItems(
                 ChaptersSection(
                     chapters = item.chapters,
                     itemId = item.id,
-                    baseUrl = baseUrl,
+                    imageBase = imageBase,
                     onChapterClick = { startPositionMs ->
                         onPlayClick(
                             item,
@@ -270,7 +270,7 @@ private fun MediaThumbnailCard(
 internal fun ChaptersSection(
     chapters: List<AfinityChapter>,
     itemId: UUID,
-    baseUrl: String,
+    imageBase: String,
     onChapterClick: (Long) -> Unit,
     widthSizeClass: WindowWidthSizeClass,
 ) {
@@ -304,7 +304,7 @@ internal fun ChaptersSection(
                     chapter = chapter,
                     index = index,
                     itemId = itemId,
-                    baseUrl = baseUrl,
+                    imageBase = imageBase,
                     onClick = { onChapterClick(chapter.startPosition) },
                     cardWidth = cardWidth,
                 )
@@ -318,13 +318,13 @@ internal fun ChapterCard(
     chapter: AfinityChapter,
     index: Int,
     itemId: UUID,
-    baseUrl: String,
+    imageBase: String,
     onClick: () -> Unit,
     cardWidth: Dp,
 ) {
     val title = chapter.name ?: stringResource(R.string.chapter_number_fmt, index + 1)
     MediaThumbnailCard(
-        imageUrl = chapter.getChapterImageUrl(baseUrl, itemId),
+        imageUrl = chapter.getChapterImageUrl(imageBase, itemId),
         contentDescription = title,
         title = title,
         onClick = onClick,

@@ -1,5 +1,6 @@
 package com.makd.afinity.navigation
 
+import androidx.navigation3.runtime.NavKey
 import app.cash.turbine.test
 import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.manager.PendingNavigationManager
@@ -22,6 +23,7 @@ import com.makd.afinity.testutil.TestMediaFixtures.testMovie
 import com.makd.afinity.testutil.TestMediaFixtures.testShow
 import com.makd.afinity.testutil.TestMediaFixtures.testTrack
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
+import com.makd.afinity.ui.settings.SettingsPaneDestination
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -69,7 +71,8 @@ class MainNavigationViewModelTest {
         val sessionClearedFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
         val hasLiveTvAccessFlow = MutableStateFlow(false)
         val unsupportedServerVersionFlow = MutableStateFlow<String?>(null)
-        val pendingRouteFlow = MutableStateFlow<String?>("downloads")
+        val pendingRouteFlow =
+            MutableStateFlow<NavKey?>(SettingsSectionKey(SettingsPaneDestination.Downloads))
         val absPlaybackStateFlow = MutableStateFlow(AudiobookshelfPlaybackState())
         val musicPlaybackStateFlow = MutableStateFlow(MusicPlaybackState())
 

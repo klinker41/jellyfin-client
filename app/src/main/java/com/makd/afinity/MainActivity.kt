@@ -40,8 +40,8 @@ import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.manager.PendingNavigationManager
 import com.makd.afinity.data.manager.RemoteMessageManager
 import com.makd.afinity.data.repository.PreferencesRepository
-import com.makd.afinity.navigation.Destination
 import com.makd.afinity.navigation.MainNavigation
+import com.makd.afinity.navigation.SettingsSectionKey
 import com.makd.afinity.tvlauncher.LocalTvLauncherStatus
 import com.makd.afinity.tvlauncher.TvLauncherManager
 import com.makd.afinity.tvlauncher.TvLauncherStatus
@@ -225,7 +225,7 @@ class MainActivity : AppCompatActivity() {
     private fun handleNavigationExtras(intent: Intent) {
         if (intent.getBooleanExtra(PendingNavigationManager.EXTRA_OPEN_DOWNLOADS, false)) {
             pendingNavigationManager.navigateTo(
-                Destination.createSettingsRoute(SettingsPaneDestination.PAGE_DOWNLOADS),
+                SettingsSectionKey(SettingsPaneDestination.Downloads),
             )
         }
     }

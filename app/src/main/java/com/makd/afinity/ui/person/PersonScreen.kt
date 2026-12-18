@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -40,7 +39,7 @@ fun PersonScreen(
     widthSizeClass: WindowWidthSizeClass,
     modifier: Modifier = Modifier,
     onShowSnackbar: (String) -> Unit = {},
-    viewModel: PersonViewModel = hiltViewModel(),
+    viewModel: PersonViewModel,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()

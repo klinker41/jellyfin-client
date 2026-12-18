@@ -2,7 +2,6 @@ package com.makd.afinity.ui.podcast
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.R
@@ -32,11 +31,14 @@ import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.music.MusicRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.store.ItemStore
+import com.makd.afinity.navigation.PodcastEpisodeDetailKey
 import com.makd.afinity.ui.components.DownloadConfirm
 import com.makd.afinity.ui.components.singleDownloadConfirm
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
-import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,9 +59,9 @@ data class PodcastEpisodeDetailUiState(
     @param:StringRes val errorRes: Int? = null,
 )
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = PodcastEpisodeDetailViewModel.Factory::class)
 class PodcastEpisodeDetailViewModel
-@Inject
+@AssistedInject
 constructor(
     private val mediaRepository: MediaRepository,
     private val musicRepository: MusicRepository,
@@ -73,10 +75,15 @@ constructor(
     private val downloadRepository: DownloadRepository,
     private val offlineModeManager: OfflineModeManager,
     downloadPermissions: DownloadPermissions,
-    savedStateHandle: SavedStateHandle,
+    @param:Assisted private val navKey: PodcastEpisodeDetailKey,
 ) : ViewModel() {
 
-    val itemId: UUID = UUID.fromString(savedStateHandle.get<String>("itemId")!!)
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: PodcastEpisodeDetailKey): PodcastEpisodeDetailViewModel
+    }
+
+    val itemId: UUID = UUID.fromString(navKey.itemId)
 
     val isOffline: StateFlow<Boolean> = offlineModeManager.isOffline
 

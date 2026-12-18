@@ -70,7 +70,7 @@ fun ChapterSwitcher(
     chapters: List<AfinityChapter>,
     currentPosition: () -> Long,
     itemId: UUID,
-    baseUrl: String,
+    imageBase: String,
     onChapterClick: (Long) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
@@ -140,7 +140,7 @@ fun ChapterSwitcher(
                                 chapter = chapter,
                                 index = index,
                                 itemId = itemId,
-                                baseUrl = baseUrl,
+                                imageBase = imageBase,
                                 isCurrent = index == activeChapterIndex,
                                 onClick = { onChapterClick(chapter.startPosition) },
                                 modifier =
@@ -163,13 +163,13 @@ private fun ChapterSwitcherCard(
     chapter: AfinityChapter,
     index: Int,
     itemId: UUID,
-    baseUrl: String,
+    imageBase: String,
     isCurrent: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val title = chapter.name ?: stringResource(R.string.chapter_number_fmt, index + 1)
-    val imageUrl = chapter.getChapterImageUrl(baseUrl, itemId)
+    val imageUrl = chapter.getChapterImageUrl(imageBase, itemId)
 
     Column(
         modifier =

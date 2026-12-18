@@ -1,7 +1,6 @@
 package com.makd.afinity.ui.login
 
 import android.content.Context
-import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.makd.afinity.R
 import com.makd.afinity.data.manager.ForgetUserUseCase
@@ -15,6 +14,7 @@ import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.server.AddressResolutionResult
 import com.makd.afinity.data.repository.server.JellyfinServerRepository
 import com.makd.afinity.data.repository.server.ServerAddressResolver
+import com.makd.afinity.navigation.LoginKey
 import com.makd.afinity.testutil.MainDispatcherRule
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
 import com.makd.afinity.util.LocalNetworkPermission
@@ -58,9 +58,7 @@ class LoginViewModelTest {
                 every { getString(any(), any()) } returns "Formatted error"
                 every { getString(any(), any(), any()) } returns "Formatted connect error"
             }
-        val savedStateHandle =
-            if (passedServerUrl != null) SavedStateHandle(mapOf("serverUrl" to passedServerUrl))
-            else SavedStateHandle()
+        val navKey = LoginKey(serverUrl = passedServerUrl)
         val jellyfinRepository: JellyfinRepository =
             mockk(relaxed = true) {
                 every { getBaseUrl() } returns baseUrl
@@ -105,7 +103,7 @@ class LoginViewModelTest {
         fun createViewModel() =
             LoginViewModel(
                 context = context,
-                savedStateHandle = savedStateHandle,
+                navKey = navKey,
                 jellyfinRepository = jellyfinRepository,
                 authRepository = authRepository,
                 databaseRepository = databaseRepository,

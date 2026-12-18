@@ -1,7 +1,20 @@
 package com.makd.afinity.ui.components
 
 import androidx.compose.ui.unit.dp
-import com.makd.afinity.navigation.Destination
+import com.makd.afinity.navigation.AudiobookshelfPlayerKey
+import com.makd.afinity.navigation.BookDetailKey
+import com.makd.afinity.navigation.BookReaderKey
+import com.makd.afinity.navigation.HomeKey
+import com.makd.afinity.navigation.ItemDetailKey
+import com.makd.afinity.navigation.LibraryContentKey
+import com.makd.afinity.navigation.LoginKey
+import com.makd.afinity.navigation.MusicAlbumKey
+import com.makd.afinity.navigation.MusicPlayerKey
+import com.makd.afinity.navigation.PersonKey
+import com.makd.afinity.navigation.PhotoViewerKey
+import com.makd.afinity.navigation.SearchKey
+import com.makd.afinity.navigation.SettingsKey
+import com.makd.afinity.navigation.SplashKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -196,23 +209,32 @@ class PinnedNavigationDrawerTest {
     }
 
     @Test
-    fun `shouldHidePinnedDrawerForRoute keeps drawer visible on sub-screens and hides on auth and players`() {
-        assertFalse(shouldHidePinnedDrawerForRoute(Destination.HOME.route))
-        assertFalse(shouldHidePinnedDrawerForRoute(Destination.LIBRARY_CONTENT_ROUTE))
-        assertFalse(shouldHidePinnedDrawerForRoute(Destination.ITEM_DETAIL_ROUTE))
-        assertFalse(shouldHidePinnedDrawerForRoute(Destination.EPISODE_LIST_ROUTE))
-        assertFalse(shouldHidePinnedDrawerForRoute(Destination.PERSON_ROUTE))
-        assertFalse(shouldHidePinnedDrawerForRoute(Destination.SEARCH_ROUTE))
-        assertFalse(shouldHidePinnedDrawerForRoute(Destination.SETTINGS_ROUTE))
-        assertFalse(shouldHidePinnedDrawerForRoute(Destination.BOOK_DETAIL_ROUTE))
-        assertFalse(shouldHidePinnedDrawerForRoute(Destination.MUSIC_ALBUM_ROUTE))
+    fun `shouldHidePinnedDrawerForKey keeps drawer visible on sub-screens and hides on auth and players`() {
+        assertFalse(shouldHidePinnedDrawerForKey(HomeKey))
+        assertFalse(shouldHidePinnedDrawerForKey(LibraryContentKey("lib", "Movies")))
+        assertFalse(shouldHidePinnedDrawerForKey(ItemDetailKey("item-1")))
+        assertFalse(shouldHidePinnedDrawerForKey(ItemDetailKey("season-1", itemType = "Season")))
+        assertFalse(shouldHidePinnedDrawerForKey(PersonKey("person-1")))
+        assertFalse(shouldHidePinnedDrawerForKey(SearchKey))
+        assertFalse(shouldHidePinnedDrawerForKey(SettingsKey))
+        assertFalse(shouldHidePinnedDrawerForKey(BookDetailKey("book-1")))
+        assertFalse(shouldHidePinnedDrawerForKey(MusicAlbumKey("album-1")))
 
-        assertTrue(shouldHidePinnedDrawerForRoute(null))
-        assertTrue(shouldHidePinnedDrawerForRoute(Destination.SPLASH_ROUTE))
-        assertTrue(shouldHidePinnedDrawerForRoute(Destination.LOGIN_ROUTE))
-        assertTrue(shouldHidePinnedDrawerForRoute(Destination.MUSIC_PLAYER_ROUTE))
-        assertTrue(shouldHidePinnedDrawerForRoute(Destination.BOOK_READER_ROUTE))
-        assertTrue(shouldHidePinnedDrawerForRoute(Destination.PHOTO_VIEWER_ROUTE))
-        assertTrue(shouldHidePinnedDrawerForRoute("audiobookshelf/player/item-123"))
+        assertTrue(shouldHidePinnedDrawerForKey(null))
+        assertTrue(shouldHidePinnedDrawerForKey(SplashKey))
+        assertTrue(shouldHidePinnedDrawerForKey(LoginKey()))
+        assertTrue(shouldHidePinnedDrawerForKey(MusicPlayerKey))
+        assertTrue(shouldHidePinnedDrawerForKey(BookReaderKey("book-1")))
+        assertTrue(
+            shouldHidePinnedDrawerForKey(
+                PhotoViewerKey(
+                    parentId = "p",
+                    startId = "s",
+                    sortBy = "NAME",
+                    descending = false,
+                ),
+            ),
+        )
+        assertTrue(shouldHidePinnedDrawerForKey(AudiobookshelfPlayerKey("item-123")))
     }
 }

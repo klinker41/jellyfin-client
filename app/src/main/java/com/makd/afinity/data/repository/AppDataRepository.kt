@@ -192,7 +192,7 @@ constructor(
                 if (session?.user != null && !session.user.primaryImageTag.isNullOrBlank()) {
                     userImageStore.localAvatar(session.user.id, session.user.primaryImageTag)
                         ?: jellyfinImageUrlBuilder.buildUserPrimaryImageUrl(
-                            baseUrl = session.serverUrl,
+                            imageBase = session.imageBase,
                             userId = session.user.id.toString(),
                             tag = session.user.primaryImageTag,
                         )
@@ -931,28 +931,22 @@ constructor(
             val hasSession = session != null && session.serverId.isNotBlank()
 
             if (hasSession) {
-                val currentBaseUrl = mediaRepository.getBaseUrl()
                 val cachedMovies = coroutineScope {
                     launch { seedNavCounts(session.serverId, session.userId.toString()) }
                     launch { mediaRepository.seedHasLiveTvLibrary() }
-                    homeCacheRepository.getLatestMovies(
-                        "latest_movies_$cacheKey",
-                        currentBaseUrl,
-                    )
+                    homeCacheRepository.getLatestMovies("latest_movies_$cacheKey")
                 }
                 if (cachedMovies != null) {
                     Timber.d("Cache hit — rendering immediately, refreshing in the background")
                     _latestMovies.value = cachedMovies
                     val cachedHero = coroutineScope {
                         val showsDeferred = async {
-                            homeCacheRepository.getLatestShows(
-                                "latest_shows_$cacheKey",
-                                currentBaseUrl,
-                            ) ?: emptyList()
+                            homeCacheRepository.getLatestShows("latest_shows_$cacheKey")
+                                ?: emptyList()
                         }
                         val libsDeferred = async { mediaRepository.restoreCachedLibraries() }
                         val heroDeferred = async {
-                            homeCacheRepository.getItems(heroCacheKey(cacheKey), currentBaseUrl)
+                            homeCacheRepository.getItems(heroCacheKey(cacheKey))
                         }
                         launch { restoreBookShelves(cacheKey) }
                         launch { restorePodcastShelves(cacheKey) }
@@ -1055,6 +1049,7 @@ constructor(
                     val (latestMovies, latestTvSeries) = loadHomeSpecificData(libraries)
                     _latestMovies.value = latestMovies
                     _latestTvSeries.value = latestTvSeries
+                    _homeEssentialsReady.value = true
 
                     if (hasSession) {
                         persistHomeCache(cacheKey, latestMovies, latestTvSeries)
@@ -1084,6 +1079,17 @@ constructor(
         try {
             Timber.d("Background network refresh starting")
             coroutineScope {
+                val earlyTargets =
+                    try {
+                        _libraries.value.takeIf { it.isNotEmpty() }?.let { latestTargets(it) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        null
+                    }
+                val earlyLatestDeferred = earlyTargets?.let { targets ->
+                    async { prefetchLatestOrNull(targets) }
+                }
                 val librariesDeferred = async { mediaRepository.getLibrariesResult() }
                 val continueWatchingDeferred = async {
                     refreshPlaybackRow(PlaybackRow.CONTINUE_WATCHING) {
@@ -1108,15 +1114,16 @@ constructor(
                 _libraries.value = libraries
                 tick(0.65f, context.getString(R.string.loading_phase_processing))
 
-                val homeDataDeferred = async { loadHomeSpecificData(libraries) }
+                val (latestMovies, latestTvSeries) =
+                    loadHomeSpecificData(libraries, earlyTargets, earlyLatestDeferred)
+                _latestMovies.value = latestMovies
+                _latestTvSeries.value = latestTvSeries
+                _homeEssentialsReady.value = true
+                tick(0.85f, context.getString(R.string.loading_phase_finalizing))
+
                 val bookShelvesDeferred = async { refreshBookShelves(libraries, cacheKey) }
                 val podcastShelvesDeferred = async { refreshPodcastShelves(libraries, cacheKey) }
                 val videoShelvesDeferred = async { refreshVideoShelves(libraries, cacheKey) }
-
-                val (latestMovies, latestTvSeries) = homeDataDeferred.await()
-                _latestMovies.value = latestMovies
-                _latestTvSeries.value = latestTvSeries
-                tick(0.85f, context.getString(R.string.loading_phase_finalizing))
 
                 continueWatchingDeferred.await()
                 nextUpDeferred.await()
@@ -1402,123 +1409,188 @@ constructor(
         }
     }
 
+    private data class LatestTargets(
+        val movieLibraries: List<AfinityCollection>,
+        val tvLibraries: List<AfinityCollection>,
+        val mixedLibraries: List<AfinityCollection>,
+    ) {
+        private val keys: Set<Pair<UUID, CollectionType>> =
+            (movieLibraries + tvLibraries + mixedLibraries).map { it.id to it.type }.toSet()
+
+        fun covers(other: LatestTargets): Boolean = keys.containsAll(other.keys)
+    }
+
+    private data class LatestFetch(
+        val movies: List<Pair<AfinityCollection, List<AfinityMovie>>>,
+        val shows: List<Pair<AfinityCollection, List<AfinityShow>>>,
+        val mixed: List<Pair<AfinityCollection, List<AfinityItem>>>,
+    )
+
     private suspend fun loadHomeSpecificData(
         libraries: List<AfinityCollection>,
+        prefetchedTargets: LatestTargets? = null,
+        prefetched: Deferred<LatestFetch?>? = null,
     ): Pair<List<AfinityMovie>, List<AfinityShow>> {
         return try {
-            val latestExcludes =
-                sessionManager.currentSession.value
-                    ?.userConfiguration
-                    ?.latestItemsExcludes
-                    .orEmpty()
-                    .toSet()
-            val latestLibraries = libraries.filterNot { it.id in latestExcludes }
-
-            val movieLibraries = latestLibraries.filter { it.type == CollectionType.Movies }
-            val tvLibraries = latestLibraries.filter { it.type == CollectionType.TvShows }
-            val mixedLibraries = latestLibraries.filter { it.type == CollectionType.Mixed }
-
-            val (latestResults, mixedResults) =
-                coroutineScope {
-                    val mixedDeferred = async {
-                        mixedLibraries
-                            .map { library ->
-                                async {
-                                    try {
-                                        library to loadLatestMixed(library.id)
-                                    } catch (e: CancellationException) {
-                                        throw e
-                                    } catch (e: Exception) {
-                                        library to emptyList()
-                                    }
-                                }
-                            }
-                            .awaitAll()
-                    }
-                    val moviesDeferred = async {
-                        movieLibraries
-                            .map { library ->
-                                async {
-                                    try {
-                                        val items =
-                                            mediaRepository
-                                                .getLatestMedia(
-                                                    parentId = library.id,
-                                                    limit = 30,
-                                                )
-                                                .filterIsInstance<AfinityMovie>()
-                                        library to items
-                                    } catch (e: CancellationException) {
-                                        throw e
-                                    } catch (e: Exception) {
-                                        library to emptyList()
-                                    }
-                                }
-                            }
-                            .awaitAll()
-                    }
-
-                    val showsDeferred = async {
-                        tvLibraries
-                            .map { library ->
-                                async {
-                                    try {
-                                        val items = getLatestShowsForLibrary(library.id, limit = 30)
-                                        library to items
-                                    } catch (e: CancellationException) {
-                                        throw e
-                                    } catch (e: Exception) {
-                                        library to emptyList()
-                                    }
-                                }
-                            }
-                            .awaitAll()
-                    }
-
-                    Pair(moviesDeferred.await(), showsDeferred.await()) to mixedDeferred.await()
+            val targets = latestTargets(libraries)
+            val reused =
+                if (
+                    prefetchedTargets != null &&
+                        prefetched != null &&
+                        prefetchedTargets.covers(targets)
+                ) {
+                    prefetched.await()
+                } else {
+                    prefetched?.cancel()
+                    null
                 }
-            val (movieResults, showResults) = latestResults
-
-            _separateMixedLibrarySections.value =
-                mixedResults
-                    .filter { it.second.isNotEmpty() }
-                    .map { (library, items) ->
-                        library to mergeStoreUserData(items.take(LATEST_RETAINED))
-                    }
-
-            _separateMovieLibrarySections.value =
-                movieResults
-                    .filter { it.second.isNotEmpty() }
-                    .map { (library, movies) ->
-                        library to mergeStoreUserData(movies.take(LATEST_RETAINED))
-                    }
-
-            _separateTvLibrarySections.value =
-                showResults
-                    .filter { it.second.isNotEmpty() }
-                    .map { (library, shows) ->
-                        library to mergeStoreUserData(shows.take(LATEST_RETAINED))
-                    }
-
-            val mixedItems = mixedResults.flatMap { it.second }
-            val mixedShows = mixedItems.filterIsInstance<AfinityShow>()
-            val allLatestMovies =
-                movieResults.flatMap { it.second } + mixedItems.filterIsInstance<AfinityMovie>()
-
-            val latestMovies =
-                allLatestMovies.sortedByDescending { it.dateCreated }.take(LATEST_RETAINED)
-
-            val latestTvSeries =
-                mergeByRank(showResults.map { it.second } + listOf(mixedShows))
-                    .take(LATEST_RETAINED)
-
-            Pair(mergeStoreUserData(latestMovies), mergeStoreUserData(latestTvSeries))
+            applyLatest(reused ?: fetchLatest(targets), targets)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Timber.e(e, "Failed to load home specific data")
             Pair(emptyList(), emptyList())
         }
+    }
+
+    private suspend fun prefetchLatestOrNull(targets: LatestTargets): LatestFetch? =
+        try {
+            fetchLatest(targets)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Early latest fetch failed")
+            null
+        }
+
+    private fun latestTargets(libraries: List<AfinityCollection>): LatestTargets {
+        val latestExcludes =
+            sessionManager.currentSession.value
+                ?.userConfiguration
+                ?.latestItemsExcludes
+                .orEmpty()
+                .toSet()
+        val latestLibraries = libraries.filterNot { it.id in latestExcludes }
+
+        return LatestTargets(
+            movieLibraries = latestLibraries.filter { it.type == CollectionType.Movies },
+            tvLibraries = latestLibraries.filter { it.type == CollectionType.TvShows },
+            mixedLibraries = latestLibraries.filter { it.type == CollectionType.Mixed },
+        )
+    }
+
+    private suspend fun fetchLatest(targets: LatestTargets): LatestFetch {
+        return coroutineScope {
+            val mixedDeferred = async {
+                targets.mixedLibraries
+                    .map { library ->
+                        async {
+                            try {
+                                library to loadLatestMixed(library.id)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                library to emptyList()
+                            }
+                        }
+                    }
+                    .awaitAll()
+            }
+            val moviesDeferred = async {
+                targets.movieLibraries
+                    .map { library ->
+                        async {
+                            try {
+                                val items =
+                                    mediaRepository
+                                        .getLatestMedia(
+                                            parentId = library.id,
+                                            limit = 30,
+                                        )
+                                        .filterIsInstance<AfinityMovie>()
+                                library to items
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                library to emptyList()
+                            }
+                        }
+                    }
+                    .awaitAll()
+            }
+            val showsDeferred = async {
+                targets.tvLibraries
+                    .map { library ->
+                        async {
+                            try {
+                                val items = getLatestShowsForLibrary(library.id, limit = 30)
+                                library to items
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                library to emptyList()
+                            }
+                        }
+                    }
+                    .awaitAll()
+            }
+
+            LatestFetch(
+                movies = moviesDeferred.await(),
+                shows = showsDeferred.await(),
+                mixed = mixedDeferred.await(),
+            )
+        }
+    }
+
+    private fun <T> List<Pair<AfinityCollection, T>>.restrictTo(
+        libraries: List<AfinityCollection>,
+    ): List<Pair<AfinityCollection, T>> {
+        val byId = associate { it.first.id to it.second }
+        return libraries.mapNotNull { library -> byId[library.id]?.let { library to it } }
+    }
+
+    private suspend fun applyLatest(
+        fetch: LatestFetch,
+        targets: LatestTargets,
+    ): Pair<List<AfinityMovie>, List<AfinityShow>> {
+        val movieResults = fetch.movies.restrictTo(targets.movieLibraries)
+        val showResults = fetch.shows.restrictTo(targets.tvLibraries)
+        val mixedResults = fetch.mixed.restrictTo(targets.mixedLibraries)
+
+        _separateMixedLibrarySections.value =
+            mixedResults
+                .filter { it.second.isNotEmpty() }
+                .map { (library, items) ->
+                    library to mergeStoreUserData(items.take(LATEST_RETAINED))
+                }
+
+        _separateMovieLibrarySections.value =
+            movieResults
+                .filter { it.second.isNotEmpty() }
+                .map { (library, movies) ->
+                    library to mergeStoreUserData(movies.take(LATEST_RETAINED))
+                }
+
+        _separateTvLibrarySections.value =
+            showResults
+                .filter { it.second.isNotEmpty() }
+                .map { (library, shows) ->
+                    library to mergeStoreUserData(shows.take(LATEST_RETAINED))
+                }
+
+        val mixedItems = mixedResults.flatMap { it.second }
+        val mixedShows = mixedItems.filterIsInstance<AfinityShow>()
+        val allLatestMovies =
+            movieResults.flatMap { it.second } + mixedItems.filterIsInstance<AfinityMovie>()
+
+        val latestMovies =
+            allLatestMovies.sortedByDescending { it.dateCreated }.take(LATEST_RETAINED)
+
+        val latestTvSeries =
+            mergeByRank(showResults.map { it.second } + listOf(mixedShows)).take(LATEST_RETAINED)
+
+        return Pair(mergeStoreUserData(latestMovies), mergeStoreUserData(latestTvSeries))
     }
 
     private fun updateProgress(progress: Float, phase: String) {

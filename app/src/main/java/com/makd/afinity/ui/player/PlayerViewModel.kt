@@ -63,6 +63,7 @@ import com.makd.afinity.data.models.media.AfinitySegmentType
 import com.makd.afinity.data.models.media.AfinitySource
 import com.makd.afinity.data.models.media.AfinitySourceType
 import com.makd.afinity.data.models.media.AfinitySources
+import com.makd.afinity.data.models.media.AfinityTrickplayInfo
 import com.makd.afinity.data.models.media.closestTo
 import com.makd.afinity.data.models.media.forSource
 import com.makd.afinity.data.models.media.toAfinityTrickplayInfoMap
@@ -282,6 +283,9 @@ constructor(
             }
         }
     private var trickplayLoadJob: Job? = null
+    private val fallbackTrickplay = HashMap<UUID, Map<String, List<AfinityTrickplayInfo>>?>()
+    private val additionalPartsChecked = HashSet<UUID>()
+    @Volatile private var segmentsCache: Pair<String, List<AfinitySegment>>? = null
     private val trickplayTargetWidthPx: Int by lazy {
         val metrics = context.resources.displayMetrics
         val longSide = maxOf(metrics.widthPixels, metrics.heightPixels)
@@ -717,6 +721,8 @@ constructor(
             .setSeekBackIncrementMs(10000)
             .setSeekForwardIncrementMs(10000)
             .setPauseAtEndOfMediaItems(true)
+            .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
             .apply {
                 addAnalyticsListener(
@@ -1729,10 +1735,9 @@ constructor(
         val index = _uiState.value.subtitleStreamIndex
         if (index == null || index < 0) return context.getString(R.string.track_none)
         val stream =
-            currentSource
-                ?.mediaStreams
-                ?.filter { it.type == MediaStreamType.SUBTITLE }
-                ?.getOrNull(index) ?: return ""
+            currentSource?.mediaStreams?.firstOrNull {
+                it.type == MediaStreamType.SUBTITLE && it.index == index
+            } ?: return ""
         return buildString {
             append(stream.language.ifEmpty { stream.title }.uppercase())
             if (stream.codec.isNotBlank()) append(" • ${stream.codec.uppercase()}")
@@ -1774,7 +1779,7 @@ constructor(
     private fun displayRefreshLabel(): String =
         try {
             val displayManager = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
-            val rate = displayManager.getDisplay(Display.DEFAULT_DISPLAY)?.refreshRate ?: 0f
+            val rate = displayManager.getDisplay(Display.DEFAULT_DISPLAY)?.mode?.refreshRate ?: 0f
             if (rate > 0f) String.format(Locale.US, "%.0f Hz", rate) else ""
         } catch (e: CancellationException) {
             throw e
@@ -1998,7 +2003,10 @@ constructor(
 
             val chapters = fullItem.chapters
             updateUiState {
-                it.copy(chapters = chapters, baseUrl = apiClient.baseUrl ?: it.baseUrl)
+                it.copy(
+                    chapters = chapters,
+                    imageBase = sessionManager.currentSession.value?.imageBase ?: it.imageBase,
+                )
             }
 
             val finalMediaSourceId =
@@ -2372,7 +2380,10 @@ constructor(
                     }
                 }
 
-                if (fullItem is AfinityMovie || fullItem is AfinityEpisode) {
+                if (
+                    (fullItem is AfinityMovie || fullItem is AfinityEpisode) &&
+                        additionalPartsChecked.add(fullItem.id)
+                ) {
                     viewModelScope.launch(Dispatchers.IO) {
                         try {
                             Timber.d(
@@ -2386,7 +2397,10 @@ constructor(
                             val inserted =
                                 parts.isNotEmpty() &&
                                     withContext(Dispatchers.Main) {
-                                        if (currentItem?.id != fullItem.id) return@withContext false
+                                        if (currentItem?.id != fullItem.id) {
+                                            additionalPartsChecked.remove(fullItem.id)
+                                            return@withContext false
+                                        }
                                         playlistManager.insertAfterCurrent(parts)
                                         true
                                     }
@@ -2540,22 +2554,37 @@ constructor(
 
     private fun startTrickplay(item: AfinityItem, mediaSourceId: String?) {
         trickplayLoadJob?.cancel()
-        trickplayLoader.reset()
-        if (item !is AfinitySources) return
+        if (item !is AfinitySources) {
+            trickplayLoader.reset()
+            return
+        }
+        if (!trickplayLoader.isRunningFor(item.id, mediaSourceId)) trickplayLoader.reset()
         trickplayLoadJob = viewModelScope.launch {
-            val infoMap =
-                item.trickplayInfo
-                    ?: mediaRepository
-                        .getItem(item.id, listOf(ItemFields.TRICKPLAY))
-                        ?.trickplay
-                        ?.toAfinityTrickplayInfoMap()
-            val info =
-                infoMap?.forSource(mediaSourceId)?.closestTo(trickplayTargetWidthPx)
-                    ?: return@launch
+            val infoMap = item.trickplayInfo ?: fallbackTrickplayInfo(item)
+            val info = infoMap?.forSource(mediaSourceId)?.closestTo(trickplayTargetWidthPx)
+            if (info == null) {
+                trickplayLoader.reset()
+                return@launch
+            }
+            if (trickplayLoader.isRunningFor(item.id, mediaSourceId, info)) return@launch
             val localDir = mediaRepository.getTrickplayLocalDir(item.id, mediaSourceId)
             if (currentItem?.id != item.id) return@launch
             trickplayLoader.start(item.id, mediaSourceId, info, localDir) { player.currentPosition }
         }
+    }
+
+    private suspend fun fallbackTrickplayInfo(
+        item: AfinityItem,
+    ): Map<String, List<AfinityTrickplayInfo>>? {
+        if (item.sources.none { it.type == AfinitySourceType.LOCAL }) return null
+        if (fallbackTrickplay.containsKey(item.id)) return fallbackTrickplay[item.id]
+        val infoMap =
+            mediaRepository
+                .getItem(item.id, listOf(ItemFields.TRICKPLAY))
+                ?.trickplay
+                ?.toAfinityTrickplayInfoMap()
+        fallbackTrickplay[item.id] = infoMap
+        return infoMap
     }
 
     override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -2947,15 +2976,19 @@ constructor(
         clearUndoSkip()
         updateUiState { it.copy(currentSegment = null, showSkipButton = false) }
 
+        val segmentsKey = "$itemId:$mediaSourceId"
         currentMediaSegments =
-            try {
-                segmentsRepository.getSegments(itemId, mediaSourceId, preferCache = isLocalSource)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to load segments for item $itemId")
-                emptyList()
-            }
+            segmentsCache?.takeIf { it.first == segmentsKey }?.second
+                ?: try {
+                    segmentsRepository
+                        .getSegments(itemId, mediaSourceId, preferCache = isLocalSource)
+                        .also { segmentsCache = segmentsKey to it }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to load segments for item $itemId")
+                    emptyList()
+                }
 
         if (currentMediaSegments.isNotEmpty()) {
             startSegmentMonitoring()
@@ -3450,6 +3483,7 @@ constructor(
                     showPlaybackError(context.getString(R.string.player_error_connection))
                     return
                 }
+                playlistManager.replaceItem(fetched)
                 fetched
             } else {
                 item
@@ -3966,7 +4000,7 @@ constructor(
         val trickplayPreviewImage: ImageBitmap? = null,
         val trickplayPreviewPosition: Long = 0L,
         val chapters: List<AfinityChapter> = emptyList(),
-        val baseUrl: String = "",
+        val imageBase: String = "",
         val currentItem: AfinityItem? = null,
         val showSkipButton: Boolean = false,
         val skipButtonText: String = "Skip",

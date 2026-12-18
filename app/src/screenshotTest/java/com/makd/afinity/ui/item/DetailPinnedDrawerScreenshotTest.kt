@@ -18,10 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavDestination
 import com.android.tools.screenshot.PreviewTest
 import com.makd.afinity.data.models.server.ConnectionType
-import com.makd.afinity.navigation.Destination
+import com.makd.afinity.navigation.HomeKey
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityScreenMode
 import com.makd.afinity.ui.components.AfinityTopBar
@@ -94,9 +93,6 @@ fun DetailPinnedDrawerBlurredScrolledScreenshotTest() {
                 initialFirstVisibleItemScrollOffset = 80,
             )
         val topBarBlurState = rememberDetailTopBarBlurState(listState, hasHeroSlot = !isLandscape)
-        val homeDestination = remember {
-            NavDestination("composable").apply { route = Destination.HOME.route }
-        }
         val show =
             PreviewData.show().copy(
                 overview =
@@ -262,7 +258,7 @@ fun DetailPinnedDrawerBlurredScrolledScreenshotTest() {
                     modifier = Modifier.align(Alignment.TopStart),
                 ) {
                     AppNavigationDrawerContent(
-                        currentDestination = homeDestination,
+                        currentKey = HomeKey,
                         userName = "jklinker",
                         userProfileImageUrl = "preview://avatar/jklinker",
                         serverName = "unraid-server",

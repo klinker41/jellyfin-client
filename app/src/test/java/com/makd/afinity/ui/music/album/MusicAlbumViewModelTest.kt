@@ -2,7 +2,6 @@ package com.makd.afinity.ui.music.album
 
 import android.app.Application
 import androidx.core.net.toUri
-import androidx.lifecycle.SavedStateHandle
 import com.makd.afinity.data.manager.AdminChangeBroadcaster
 import com.makd.afinity.data.manager.DownloadPermissions
 import com.makd.afinity.data.manager.OfflineModeManager
@@ -13,6 +12,7 @@ import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.music.MusicRepository
 import com.makd.afinity.data.store.ItemStore
+import com.makd.afinity.navigation.MusicAlbumKey
 import com.makd.afinity.player.music.PodcastProgressTracker
 import com.makd.afinity.testutil.MainDispatcherRule
 import com.makd.afinity.testutil.TestMediaFixtures.testAlbum
@@ -102,7 +102,7 @@ class MusicAlbumViewModelTest {
             mediaRepository = mockk<MediaRepository>(relaxed = true),
             podcastProgressTracker = podcastProgressTracker,
             preferencesRepository = preferencesRepository,
-            savedStateHandle = SavedStateHandle(mapOf("albumId" to albumId.toString())),
+            navKey = MusicAlbumKey(albumId.toString()),
         )
     }
 
@@ -212,7 +212,7 @@ class MusicAlbumViewModelTest {
                             every { getMusicDownloadQualityFlow() } returns
                                 flowOf(MusicQuality.ORIGINAL_BITRATE)
                         },
-                    savedStateHandle = SavedStateHandle(mapOf("albumId" to albumId.toString())),
+                    navKey = MusicAlbumKey(albumId.toString()),
                 )
 
             testScheduler.runCurrent()
@@ -310,7 +310,7 @@ class MusicAlbumViewModelTest {
                             every { getMusicDownloadQualityFlow() } returns
                                 flowOf(MusicQuality.ORIGINAL_BITRATE)
                         },
-                    savedStateHandle = SavedStateHandle(mapOf("albumId" to albumId.toString())),
+                    navKey = MusicAlbumKey(albumId.toString()),
                 )
 
             advanceUntilIdle()
@@ -381,7 +381,7 @@ class MusicAlbumViewModelTest {
                             every { getMusicDownloadQualityFlow() } returns
                                 flowOf(MusicQuality.ORIGINAL_BITRATE)
                         },
-                    savedStateHandle = SavedStateHandle(mapOf("albumId" to albumId.toString())),
+                    navKey = MusicAlbumKey(albumId.toString()),
                 )
 
             testScheduler.runCurrent()
@@ -460,7 +460,7 @@ class MusicAlbumViewModelTest {
                             every { getMusicDownloadQualityFlow() } returns
                                 flowOf(MusicQuality.ORIGINAL_BITRATE)
                         },
-                    savedStateHandle = SavedStateHandle(mapOf("albumId" to albumId.toString())),
+                    navKey = MusicAlbumKey(albumId.toString()),
                 )
 
             testScheduler.runCurrent()

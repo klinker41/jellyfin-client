@@ -732,6 +732,8 @@ constructor(
         return sessionManager.currentSession.value?.serverUrl ?: ""
     }
 
+    override fun getImageBase(): String = sessionManager.currentSession.value?.imageBase ?: ""
+
     override fun getItemsPaging(
         parentId: UUID?,
         libraryType: CollectionType,
@@ -1394,16 +1396,7 @@ constructor(
         itemId: UUID,
         fields: List<ItemFields>?,
     ): Result<BaseItemDto?> = apiInvoker.apiResult { apiClient, userId ->
-        LibraryApi(apiClient)
-            .getItems(
-                userId = userId,
-                ids = listOf(itemId),
-                fields = fields,
-                enableTotalRecordCount = false,
-            )
-            .content
-            .items
-            .firstOrNull() ?: getSingleItemOrNull(apiClient, itemId, userId)
+        getSingleItemOrNull(apiClient, itemId, userId)
     }
 
     private suspend fun getSingleItemOrNull(
@@ -1839,7 +1832,6 @@ constructor(
                     imageTypeLimit = imageTypes?.let { 1 },
                     enableImageTypes = imageTypes,
                     enableUserData = true,
-                    sortBy = ItemSortBy.SORT_NAME,
                     startIndex = startIndex.takeIf { it > 0 },
                     limit = limit,
                 )
@@ -2087,7 +2079,7 @@ constructor(
             val tag = person.imageTags?.get(ImageType.PRIMARY) ?: return@apiCall null
             AfinityPersonImage(
                 uri =
-                    getBaseUrl()
+                    getImageBase()
                         .toUri()
                         .buildUpon()
                         .appendEncodedPath("Items/${person.id}/Images/Primary")
@@ -2151,7 +2143,7 @@ constructor(
         fields: List<ItemFields>?,
     ): List<AfinityEpisode> =
         apiCall(emptyList(), "Failed to get upcoming episodes") { apiClient, userId ->
-            val now = java.time.LocalDateTime.now()
+            val now = LocalDateTime.now()
             ShowApi(apiClient)
                 .getUpcomingEpisodes(
                     userId = userId,
@@ -2553,7 +2545,7 @@ constructor(
                 val childCount = studioDto.childCount ?: 0
                 val thumbImageUrl =
                     studioDto.imageTags?.get(ImageType.THUMB)?.let { tag ->
-                        getBaseUrl()
+                        getImageBase()
                             .toUri()
                             .buildUpon()
                             .appendEncodedPath("Items/$id/Images/Thumb")

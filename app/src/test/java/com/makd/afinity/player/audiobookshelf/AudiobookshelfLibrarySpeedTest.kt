@@ -73,6 +73,8 @@ class AudiobookshelfLibrarySpeedTest {
                 libraryPlaybackSpeedStore = speedStore,
                 continueListeningQueue = ContinueListeningQueue(),
                 settings = AudiobookPlayerSettings(context),
+                imageUrlResolver =
+                    mockk(relaxed = true) { every { resolveNow(any()) } answers { firstArg() } },
             )
     }
 

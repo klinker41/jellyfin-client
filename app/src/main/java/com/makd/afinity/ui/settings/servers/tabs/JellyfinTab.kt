@@ -2,6 +2,7 @@ package com.makd.afinity.ui.settings.servers.tabs
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -103,13 +104,34 @@ private fun JellyfinStats.displayCounts(): List<Pair<Int, Int>> =
 private fun ServerStorageSection(storage: ServerStorage) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionHeader(stringResource(R.string.section_server_storage))
-        storage.devices.forEach { device -> StorageDeviceCard(device = device) }
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val columns =
+                ((maxWidth + StorageCardSpacing) / (StorageCardMinWidth + StorageCardSpacing))
+                    .toInt()
+                    .coerceAtLeast(1)
+            Column(verticalArrangement = Arrangement.spacedBy(StorageCardSpacing)) {
+                storage.devices.chunked(columns).forEach { rowDevices ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(StorageCardSpacing),
+                    ) {
+                        rowDevices.forEach { device ->
+                            StorageDeviceCard(device = device, modifier = Modifier.weight(1f))
+                        }
+                        repeat(columns - rowDevices.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+        }
     }
 }
 
+private val StorageCardMinWidth = 300.dp
+private val StorageCardSpacing = 12.dp
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StorageDeviceCard(device: StorageDevice) {
+private fun StorageDeviceCard(device: StorageDevice, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val fraction = device.usedFraction
     val isTight = fraction >= 0.9f
@@ -119,7 +141,7 @@ private fun StorageDeviceCard(device: StorageDevice) {
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),

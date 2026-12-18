@@ -512,7 +512,6 @@ constructor(
 
     override suspend fun getSeriesRecordingRulesResult(): Result<List<SeriesRecordingRule>> =
         apiInvoker.apiResult { apiClient, _ ->
-            val baseUrl = getBaseUrl()
             LiveTvApi(apiClient)
                 .getSeriesTimers(sortBy = SERIES_TIMER_SORT, sortOrder = SortOrder.ASCENDING)
                 .content
@@ -524,13 +523,11 @@ constructor(
                         name = timer.name.orEmpty(),
                         imageUrl =
                             imageUrl(
-                                baseUrl = baseUrl,
                                 itemId = timer.parentPrimaryImageItemId?.toString(),
                                 type = ImageType.PRIMARY,
                                 tag = timer.parentPrimaryImageTag,
                             )
                                 ?: imageUrl(
-                                    baseUrl = baseUrl,
                                     itemId = timer.parentThumbItemId,
                                     type = ImageType.THUMB,
                                     tag = timer.parentThumbImageTag,
@@ -606,9 +603,10 @@ constructor(
             }
         }
 
-    private fun imageUrl(baseUrl: String, itemId: String?, type: ImageType, tag: String?): String? {
+    private fun imageUrl(itemId: String?, type: ImageType, tag: String?): String? {
         if (itemId == null || tag == null) return null
-        return baseUrl
+        val imageBase = sessionManager.currentSession.value?.imageBase ?: return null
+        return imageBase
             .toUri()
             .buildUpon()
             .appendEncodedPath("Items/$itemId/Images/${type.serialName}")

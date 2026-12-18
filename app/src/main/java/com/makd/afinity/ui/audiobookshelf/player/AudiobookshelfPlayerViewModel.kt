@@ -2,7 +2,6 @@ package com.makd.afinity.ui.audiobookshelf.player
 
 import android.content.Context
 import androidx.annotation.OptIn
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.util.UnstableApi
@@ -14,6 +13,7 @@ import com.makd.afinity.cast.MIN_CAST_SPEED
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.player.PlaybackStats
 import com.makd.afinity.data.models.player.SeekStep
+import com.makd.afinity.navigation.AudiobookshelfPlayerKey
 import com.makd.afinity.navigation.Destination
 import com.makd.afinity.player.ContinueListeningQueue
 import com.makd.afinity.player.ContinueListeningQueueItem
@@ -27,10 +27,12 @@ import com.makd.afinity.player.audiobookshelf.AudiobookshelfSkipSilenceManager
 import com.makd.afinity.player.common.EqualizerPreset
 import com.makd.afinity.player.podcast.JellyfinPodcastStarter
 import com.makd.afinity.player.podcast.PodcastNotFoundException
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
-import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,13 +44,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = AudiobookshelfPlayerViewModel.Factory::class)
 class AudiobookshelfPlayerViewModel
 @OptIn(UnstableApi::class)
-@Inject
+@AssistedInject
 constructor(
     @param:ApplicationContext private val context: Context,
-    savedStateHandle: SavedStateHandle,
     private val audiobookshelfPlayer: AudiobookshelfPlayer,
     val playbackManager: AudiobookshelfPlaybackManager,
     private val equalizerManager: AudiobookshelfEqualizerManager,
@@ -59,14 +60,18 @@ constructor(
     private val sessionManager: SessionManager,
     private val playerSettings: AudiobookPlayerSettings,
     private val continueListeningQueue: ContinueListeningQueue,
+    @param:Assisted private val navKey: AudiobookshelfPlayerKey,
 ) : ViewModel() {
 
-    private val itemId: String = savedStateHandle.get<String>("itemId") ?: ""
-    private val startPosition: Double? =
-        savedStateHandle.get<String>("startPosition")?.toDoubleOrNull()
-    private val source: String? = savedStateHandle.get<String>("source")
-    private val autoPlay: Boolean =
-        savedStateHandle.get<String>("autoPlay")?.toBooleanStrictOrNull() == true
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: AudiobookshelfPlayerKey): AudiobookshelfPlayerViewModel
+    }
+
+    private val itemId: String = navKey.itemId
+    private val startPosition: Double? = navKey.startPosition
+    private val source: String? = navKey.source
+    private val autoPlay: Boolean = navKey.autoPlay
 
     private val _uiState = MutableStateFlow(AudiobookshelfPlayerUiState())
     val uiState: StateFlow<AudiobookshelfPlayerUiState> = _uiState.asStateFlow()

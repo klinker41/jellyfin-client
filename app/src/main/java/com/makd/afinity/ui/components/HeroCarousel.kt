@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +24,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -47,12 +50,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
@@ -102,11 +111,21 @@ import timber.log.Timber
 
 private const val DEFAULT_HERO_SLIDE_SECONDS = 5
 private val HeroMaxHeight = 560.dp
-private val HeroBottomOverlap = 40.dp
 internal val HeroFadeHeight = 135.dp
 private const val HeroDimAlpha = 0.25f
 private const val HeroPortraitFraction = 0.65f
 private const val HeroLandscapeFraction = 0.95f
+private const val HeroSplitFraction = 0.85f
+private val HeroSplitOverlap = 100.dp
+private const val HeroSplitArtworkFraction = 0.8f
+private const val HeroSplitDimAlpha = 0.1f
+private const val HeroSplitFadeCenterY = 0.2f
+private const val HeroSplitFadeReachX = 1f
+private const val HeroSplitFadeReachY = 1.4f
+private const val HeroSplitFadeSolid = 0.4f
+private const val HeroSplitDetailsFraction = 0.4f
+private val HeroSplitTopGap = 8.dp
+private val HeroSplitArtworkAlignment = BiasAlignment(0.3f, -0.2f)
 private val HeroLogoHeight = 140.dp
 private const val HeroLogoPortraitWidthFraction = 0.8f
 private const val HeroLogoLandscapeWidthFraction = 0.4f
@@ -220,18 +239,12 @@ private suspend fun loadHeroBackdropSample(context: Context, url: String): HeroB
 private fun heroTextTone(
     sample: HeroBackdropSample?,
     region: HeroTextRegion?,
-    isLandscape: Boolean,
     fadeHeight: Float,
     pageColor: Color,
 ): HeroTextTone? {
     if (sample == null || region == null) return null
-    val sampled =
-        if (isLandscape) {
-            region
-        } else {
-            val inset = (region.right - region.left) * (1f - HeroCenteredToneWidthFraction) / 2f
-            region.copy(left = region.left + inset, right = region.right - inset)
-        }
+    val inset = (region.right - region.left) * (1f - HeroCenteredToneWidthFraction) / 2f
+    val sampled = region.copy(left = region.left + inset, right = region.right - inset)
     return measureHeroTextTone(
             sample = sample,
             region = sampled,
@@ -254,7 +267,7 @@ private fun heroFullBleedHeight(
                 isLandscape = isLandscape,
                 isTelevision = isTelevision,
                 portraitFraction = HeroPortraitFraction,
-                landscapeFraction = HeroLandscapeFraction,
+                landscapeFraction = HeroSplitFraction,
             ))
         .coerceAtMost(HeroMaxHeight)
 
@@ -270,7 +283,7 @@ fun heroCarouselLayoutHeight(): Dp {
     return when {
         isLandscape ->
             heroFullBleedHeight(screenHeightDp, isLandscape = true, isTelevision = isTelevision) -
-                HeroBottomOverlap
+                HeroSplitOverlap
         else ->
             heroFullBleedHeight(screenHeightDp, isLandscape = false, isTelevision = isTelevision)
     }
@@ -377,7 +390,8 @@ private fun HeroFullBleed(
     val textRegion = toneTracker.region
     val toneKey =
         remember(currentUrl, textRegion, isLandscape, fadeHeightPx, pageColor) {
-            currentUrl?.let { "$it|$textRegion|$isLandscape|$fadeHeightPx|${pageColor.toArgb()}" }
+            if (isLandscape) null
+            else currentUrl?.let { "$it|$textRegion|$fadeHeightPx|${pageColor.toArgb()}" }
         }
     val cachedTone = remember(toneKey, toneCache) { toneKey?.let { toneCache.get(it) } }
     val measuredTone by
@@ -417,7 +431,7 @@ private fun HeroFullBleed(
                             }
                                 ?.also { sampleCache.put(url, it) }
                     withContext(Dispatchers.Default) {
-                        heroTextTone(sample, region, isLandscape, fadeHeightPx, pageColor)
+                        heroTextTone(sample, region, fadeHeightPx, pageColor)
                     }
                 }
             if (tone != null) {
@@ -426,8 +440,8 @@ private fun HeroFullBleed(
             value = tone
         }
 
-    LaunchedEffect(pagerState.settledPage, items, urlRewriter) {
-        if (items.size < 2) return@LaunchedEffect
+    LaunchedEffect(pagerState.settledPage, items, isLandscape, urlRewriter) {
+        if (isLandscape || items.size < 2) return@LaunchedEffect
         val settled = pagerState.settledPage.mod(items.size)
         val neighbors = listOf(settled + 1, settled - 1).map { it.mod(items.size) }.distinct()
         for (index in neighbors) {
@@ -441,10 +455,10 @@ private fun HeroFullBleed(
         }
     }
 
-    val textTone =
-        cachedTone ?: measuredTone ?: if (isLightTheme) HeroTextTone.DARK else HeroTextTone.LIGHT
+    val themeTone = if (isLightTheme) HeroTextTone.DARK else HeroTextTone.LIGHT
+    val textTone = if (isLandscape) themeTone else cachedTone ?: measuredTone ?: themeTone
 
-    val overlap = if (isLandscape) HeroBottomOverlap else 0.dp
+    val overlap = if (isLandscape) HeroSplitOverlap else 0.dp
 
     val pinnedDrawerInset = LocalPinnedDrawerStartInset.current
 
@@ -460,17 +474,17 @@ private fun HeroFullBleed(
             items = items,
             screenWidthDp = screenWidthDp,
             height = heroHeight,
+            isLandscape = isLandscape,
         )
 
         Box(modifier = Modifier.fillMaxSize().padding(start = pinnedDrawerInset)) {
-            HeroTextColors(tone = textTone, shadow = true) {
+            HeroTextColors(tone = textTone, shadow = !isLandscape) {
                 if (isLandscape) {
                     HeroContentRich(
                         currentItem = currentItem,
                         items = items,
                         pagerState = pagerState,
                         contentAlpha = contentAlphaProvider,
-                        toneTracker = toneTracker,
                         screenWidthDp = screenWidthDp,
                         logoHeight = logoHeight,
                         heroHeight = heroHeight,
@@ -624,6 +638,7 @@ private fun HeroBackdrop(
     items: List<AfinityItem>,
     screenWidthDp: Dp,
     height: Dp,
+    isLandscape: Boolean,
 ) {
     val fadeColor = MaterialTheme.colorScheme.background
     HorizontalPager(
@@ -634,32 +649,101 @@ private fun HeroBackdrop(
     ) { page ->
         val actualIndex = page % items.size
         val item = items[actualIndex]
-        AsyncImage(
-            imageUrl = item.images.backdropImageUrl ?: item.images.primaryImageUrl,
-            contentDescription = item.name,
-            blurHash = item.images.backdropBlurHash ?: item.images.primaryBlurHash,
-            targetWidth = screenWidthDp,
-            targetHeight = height,
-            contentScale = ContentScale.Crop,
-            modifier =
-                Modifier.fillMaxSize().drawWithCache {
+        if (isLandscape) {
+            HeroSplitArtwork(
+                item = item,
+                width = screenWidthDp * HeroSplitArtworkFraction,
+                height = height,
+                modifier = Modifier.fillMaxSize().wrapContentWidth(Alignment.End),
+            )
+        } else {
+            AsyncImage(
+                imageUrl = item.images.backdropImageUrl ?: item.images.primaryImageUrl,
+                contentDescription = item.name,
+                blurHash = item.images.backdropBlurHash ?: item.images.primaryBlurHash,
+                targetWidth = screenWidthDp,
+                targetHeight = height,
+                contentScale = ContentScale.Crop,
+                modifier =
+                    Modifier.fillMaxSize().drawWithCache {
+                        val fadeStart =
+                            (size.height - HeroFadeHeight.toPx()).coerceAtLeast(
+                                size.height * 0.35f,
+                            )
+                        val fadeColors = heroFadeOverlayColors(fadeColor)
+                        val gradient =
+                            Brush.verticalGradient(
+                                colors = fadeColors,
+                                startY = fadeStart,
+                                endY = size.height,
+                            )
+                        onDrawWithContent {
+                            drawContent()
+                            drawRect(Color.Black.copy(alpha = HeroDimAlpha))
+                            drawRect(gradient)
+                        }
+                    },
+            )
+        }
+    }
+}
+
+@Composable
+private fun HeroSplitArtwork(
+    item: AfinityItem,
+    width: Dp,
+    height: Dp,
+    modifier: Modifier = Modifier,
+) {
+    AsyncImage(
+        imageUrl = item.images.backdropImageUrl ?: item.images.primaryImageUrl,
+        contentDescription = item.name,
+        blurHash = item.images.backdropBlurHash ?: item.images.primaryBlurHash,
+        targetWidth = width,
+        targetHeight = height,
+        contentScale = ContentScale.Crop,
+        alignment = HeroSplitArtworkAlignment,
+        modifier =
+            modifier
+                .width(width)
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithCache {
+                    val center = Offset(size.width, size.height * HeroSplitFadeCenterY)
+                    val radius = size.width * HeroSplitFadeReachX
+                    val scaleY = size.height * HeroSplitFadeReachY / radius
+                    val radial =
+                        Brush.radialGradient(
+                            0f to Color.Black,
+                            HeroSplitFadeSolid to Color.Black,
+                            1f to Color.Transparent,
+                            center = center,
+                            radius = radius,
+                        )
+                    val top = center.y - center.y / scaleY
+                    val bottom = center.y + (size.height - center.y) / scaleY
                     val fadeStart =
                         (size.height - HeroFadeHeight.toPx()).coerceAtLeast(size.height * 0.35f)
-                    val fadeColors = heroFadeOverlayColors(fadeColor)
-                    val gradient =
+                    val vertical =
                         Brush.verticalGradient(
-                            colors = fadeColors,
+                            colors = HeroFadeStops,
                             startY = fadeStart,
                             endY = size.height,
                         )
                     onDrawWithContent {
                         drawContent()
-                        drawRect(Color.Black.copy(alpha = HeroDimAlpha))
-                        drawRect(gradient)
+                        drawRect(Color.Black.copy(alpha = HeroSplitDimAlpha))
+                        scale(scaleX = 1f, scaleY = scaleY, pivot = center) {
+                            drawRect(
+                                brush = radial,
+                                topLeft = Offset(0f, top),
+                                size = Size(size.width, bottom - top),
+                                blendMode = BlendMode.DstIn,
+                            )
+                        }
+                        drawRect(vertical, blendMode = BlendMode.DstIn)
                     }
                 },
-        )
-    }
+    )
 }
 
 @Composable
@@ -844,7 +928,6 @@ private fun HeroContentRich(
     items: List<AfinityItem>,
     pagerState: PagerState,
     contentAlpha: () -> Float,
-    toneTracker: HeroTextRegionTracker,
     screenWidthDp: Dp,
     logoHeight: Dp,
     heroHeight: Dp,
@@ -862,37 +945,35 @@ private fun HeroContentRich(
         modifier =
             Modifier.fillMaxSize()
                 .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
-                .padding(start = 14.dp, end = 48.dp),
+                .padding(start = 14.dp, end = CardDimensions.RowGutter),
     ) {
-        val verticalPad = if (isCompactHeight) 24.dp else 48.dp
-        val bottomPad = if (isTelevision) maxOf(verticalPad, HeroBottomOverlap) else verticalPad
-        val contentSpacing = if (isCompactHeight) 8.dp else 16.dp
+        val topPad =
+            if (isCompactHeight) 24.dp
+            else
+                WindowInsets.statusBars.asPaddingValues().calculateTopPadding() +
+                    afinityTopAppBarHeight() +
+                    HeroSplitTopGap
+        val bottomPad = HeroSplitOverlap + if (isCompactHeight) 8.dp else 16.dp
+        val logoGap = if (isCompactHeight) 8.dp else 16.dp
+        val detailsGap = if (isCompactHeight) 4.dp else 8.dp
+        val buttonsGap = if (isCompactHeight) 12.dp else 24.dp
         val clampedLogoHeight = if (isCompactHeight) minOf(logoHeight, 80.dp) else logoHeight
 
         Column(
             modifier =
                 Modifier.align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    .padding(top = verticalPad, bottom = bottomPad),
-            verticalArrangement = Arrangement.spacedBy(contentSpacing),
+                    .padding(top = topPad, bottom = bottomPad),
+            verticalArrangement = Arrangement.spacedBy(buttonsGap),
         ) {
             Column(
                 modifier =
                     Modifier.weight(1f, fill = false)
-                        .fillMaxWidth(0.75f)
-                        .graphicsLayer { alpha = contentAlpha() }
-                        .onPlaced {
-                            toneTracker.column = it
-                            toneTracker.update()
-                        },
-                verticalArrangement = Arrangement.spacedBy(contentSpacing),
+                        .width(screenWidthDp * HeroSplitDetailsFraction)
+                        .graphicsLayer { alpha = contentAlpha() },
             ) {
                 Box(
-                    modifier =
-                        Modifier.fillMaxWidth(0.5f).heightIn(max = clampedLogoHeight).onPlaced {
-                            toneTracker.logo = it
-                            toneTracker.update()
-                        },
+                    modifier = Modifier.fillMaxWidth().heightIn(max = clampedLogoHeight),
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     Box(
@@ -928,10 +1009,13 @@ private fun HeroContentRich(
                     }
                 }
 
+                Spacer(modifier = Modifier.height(logoGap))
+
                 HeroMetadata(currentItem)
 
                 val genres = heroGenres(currentItem)
                 if (genres.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(detailsGap))
                     Text(
                         text = genres.take(3).joinToString(", "),
                         style =
@@ -944,16 +1028,6 @@ private fun HeroContentRich(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-
-                if (currentItem.overview.isNotBlank()) {
-                    Text(
-                        text = currentItem.overview,
-                        style = MaterialTheme.typography.bodyMedium.copy(shadow = textShadow),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = if (isCompactHeight) 1 else 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
             }
 
             Row(
@@ -963,16 +1037,16 @@ private fun HeroContentRich(
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                     IconButton(
-                        onClick = { onMoreInformationClick(currentItem) },
+                        onClick = { onWatchNowClick(currentItem) },
                         modifier =
                             Modifier.size(HeroRichButtonSize * buttonScale)
                                 .focusOutline(CircleShape)
-                                .background(buttonContainer.copy(alpha = 0.8f), CircleShape),
+                                .background(MaterialTheme.colorScheme.primary, CircleShape),
                     ) {
                         Icon(
-                            painter = painterResource(id = R.drawable.ic_info),
-                            contentDescription = stringResource(R.string.hero_btn_more_info),
-                            tint = buttonContent,
+                            painter = painterResource(id = R.drawable.ic_player_play_filled),
+                            contentDescription = stringResource(R.string.hero_btn_watch_now),
+                            tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(HeroButtonPlayIconSize * buttonScale),
                         )
                     }
@@ -991,16 +1065,16 @@ private fun HeroContentRich(
                         )
                     }
                     IconButton(
-                        onClick = { onWatchNowClick(currentItem) },
+                        onClick = { onMoreInformationClick(currentItem) },
                         modifier =
                             Modifier.size(HeroRichButtonSize * buttonScale)
                                 .focusOutline(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary, CircleShape),
+                                .background(buttonContainer.copy(alpha = 0.8f), CircleShape),
                     ) {
                         Icon(
-                            painter = painterResource(id = R.drawable.ic_player_play_filled),
-                            contentDescription = stringResource(R.string.hero_btn_watch_now),
-                            tint = MaterialTheme.colorScheme.onPrimary,
+                            painter = painterResource(id = R.drawable.ic_info),
+                            contentDescription = stringResource(R.string.hero_btn_more_info),
+                            tint = buttonContent,
                             modifier = Modifier.size(HeroButtonPlayIconSize * buttonScale),
                         )
                     }

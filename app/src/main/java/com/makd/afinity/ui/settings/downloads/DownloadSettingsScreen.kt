@@ -545,7 +545,7 @@ private fun DownloadGroupSheet(
     LaunchedEffect(entry.key, childCount) { if (entry.isGroup && childCount == 0) onDismiss() }
 
     if (LocalPaneSubPageHost.current != null) {
-        PaneSubPage(title = "", onDismiss = onDismiss) {
+        PaneSubPage(title = entry.title, onDismiss = onDismiss) {
             Column(modifier = Modifier.fillMaxSize().padding(top = 8.dp)) {
                 DownloadGroupBody(
                     entry = entry,
@@ -555,6 +555,7 @@ private fun DownloadGroupSheet(
                     onDeleteAll = onDeleteAll,
                     onDeleteChild = onDeleteChild,
                     fillHeight = true,
+                    showTitle = false,
                 )
             }
         }
@@ -585,6 +586,7 @@ private fun ColumnScope.DownloadGroupBody(
     onDeleteAll: () -> Unit,
     onDeleteChild: (UUID) -> Unit,
     fillHeight: Boolean,
+    showTitle: Boolean = true,
 ) {
     val childCount = jellyfinChildren.size
 
@@ -611,14 +613,16 @@ private fun ColumnScope.DownloadGroupBody(
                     .clip(RoundedCornerShape(12.dp)),
         )
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = entry.title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (showTitle) {
+                Text(
+                    text = entry.title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             entry.subtitle?.let { subtitle ->
                 Text(
                     text = subtitle,

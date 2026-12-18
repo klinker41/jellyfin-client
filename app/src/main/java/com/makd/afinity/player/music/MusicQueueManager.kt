@@ -16,6 +16,7 @@ import com.makd.afinity.data.database.dao.MusicQueueDao
 import com.makd.afinity.data.database.entities.MusicQueueEntity
 import com.makd.afinity.data.database.entities.toOriginalEntity
 import com.makd.afinity.data.database.entities.toQueueEntity
+import com.makd.afinity.data.image.ImageUrlResolver
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.download.DownloadStatus
 import com.makd.afinity.data.models.media.AfinityImages
@@ -108,6 +109,7 @@ constructor(
     private val playbackRepository: PlaybackRepository,
     private val databaseRepository: DatabaseRepository,
     private val continueListeningQueue: ContinueListeningQueue,
+    private val imageUrlResolver: ImageUrlResolver,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -593,7 +595,7 @@ constructor(
         track: AfinityTrack,
         quality: () -> MusicQuality = { MusicQuality.fromBitrate(activeMusicQualityBitrate) },
     ): MediaItem {
-        val artworkUri = track.images.primary
+        val artworkUri = imageUrlResolver.resolveNow(track.images.primary?.toString())?.toUri()
         val metadata =
             MediaMetadata.Builder()
                 .setTitle(track.name)

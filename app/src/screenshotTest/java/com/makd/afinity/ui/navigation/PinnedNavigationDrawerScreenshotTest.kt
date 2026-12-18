@@ -17,10 +17,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavDestination
 import com.android.tools.screenshot.PreviewTest
 import com.makd.afinity.data.models.server.ConnectionType
-import com.makd.afinity.navigation.Destination
+import com.makd.afinity.navigation.HomeKey
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityScreenMode
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
@@ -124,9 +123,6 @@ private fun PinnedDrawerHomeHarness(
                 scrollKey = { verticalListState.topBarScrollKey() },
             )
         val backgroundColor = MaterialTheme.colorScheme.background
-        val homeDestination = remember {
-            NavDestination("composable").apply { route = Destination.HOME.route }
-        }
         val heroMovie =
             PreviewData.movie(progress = 0f).copy(
                 runtimeTicks = 0L,
@@ -233,7 +229,7 @@ private fun PinnedDrawerHomeHarness(
                     modifier = Modifier.align(Alignment.TopStart),
                 ) {
                     AppNavigationDrawerContent(
-                        currentDestination = homeDestination,
+                        currentKey = HomeKey,
                         userName = "jklinker",
                         userProfileImageUrl = "preview://avatar/jklinker",
                         serverName = "unraid-server",

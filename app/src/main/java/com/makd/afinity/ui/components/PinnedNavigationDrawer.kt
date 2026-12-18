@@ -1,6 +1,5 @@
 package com.makd.afinity.ui.components
 
-import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
@@ -30,11 +29,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
-import androidx.navigation.NamedNavArgument
-import androidx.navigation.NavBackStackEntry
-import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
-import com.makd.afinity.navigation.Destination
+import androidx.navigation3.runtime.NavKey
+import com.makd.afinity.navigation.AudiobookshelfPlayerKey
+import com.makd.afinity.navigation.BookReaderKey
+import com.makd.afinity.navigation.LoginKey
+import com.makd.afinity.navigation.MusicPlayerKey
+import com.makd.afinity.navigation.PhotoViewerKey
+import com.makd.afinity.navigation.SplashKey
 import com.makd.afinity.ui.utils.LocalIsTelevision
 
 internal val PinnedDrawerMinWindowWidth = 600.dp
@@ -73,14 +74,14 @@ fun shouldPinNavigationDrawer(navigationDrawerEnabled: Boolean): Boolean =
         isTelevision = LocalIsTelevision.current,
     )
 
-internal fun shouldHidePinnedDrawerForRoute(route: String?): Boolean =
-    route == null ||
-        route == Destination.SPLASH_ROUTE ||
-        route == Destination.LOGIN_ROUTE ||
-        route == Destination.MUSIC_PLAYER_ROUTE ||
-        route == Destination.BOOK_READER_ROUTE ||
-        route == Destination.PHOTO_VIEWER_ROUTE ||
-        route.startsWith("audiobookshelf/player/")
+internal fun shouldHidePinnedDrawerForKey(key: NavKey?): Boolean =
+    key == null ||
+        key is SplashKey ||
+        key is LoginKey ||
+        key is MusicPlayerKey ||
+        key is BookReaderKey ||
+        key is PhotoViewerKey ||
+        key is AudiobookshelfPlayerKey
 
 @Composable
 fun PinnedDrawerContentContainer(
@@ -107,19 +108,6 @@ fun PinnedDrawerContentContainer(
         }
     } else {
         Box(modifier = modifier.fillMaxSize()) { content() }
-    }
-}
-
-internal fun NavGraphBuilder.pinnedDrawerComposable(
-    route: String,
-    backgroundColor: @Composable () -> Color,
-    arguments: List<NamedNavArgument> = emptyList(),
-    content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit,
-) {
-    composable(route = route, arguments = arguments) { backStackEntry ->
-        PinnedDrawerContentContainer(backgroundColor = backgroundColor()) {
-            content(backStackEntry)
-        }
     }
 }
 

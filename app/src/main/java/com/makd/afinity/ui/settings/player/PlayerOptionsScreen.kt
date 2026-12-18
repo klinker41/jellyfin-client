@@ -36,7 +36,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -107,7 +106,6 @@ private fun playbackSectionTitle(section: PlaybackSection?): String =
         PlaybackSection.Advanced -> stringResource(R.string.playback_section_advanced)
     }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayerOptionsScreen(
     onBackClick: () -> Unit,

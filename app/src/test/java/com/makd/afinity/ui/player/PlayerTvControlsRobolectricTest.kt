@@ -546,7 +546,7 @@ class PlayerTvControlsRobolectricTest {
                                     chapters = chapters,
                                     currentPosition = { 0L },
                                     itemId = UUID.randomUUID(),
-                                    baseUrl = "https://example.com",
+                                    imageBase = "https://example.com",
                                     onChapterClick = {},
                                     onDismiss = { activePopup = "none" },
                                 )

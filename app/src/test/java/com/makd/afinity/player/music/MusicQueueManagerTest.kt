@@ -165,6 +165,8 @@ class MusicQueueManagerTest {
                 playbackRepository = playbackRepository,
                 databaseRepository = databaseRepository,
                 continueListeningQueue = continueListeningQueue,
+                imageUrlResolver =
+                    mockk(relaxed = true) { every { resolveNow(any()) } answers { firstArg() } },
             )
     }
 

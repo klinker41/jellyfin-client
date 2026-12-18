@@ -110,8 +110,8 @@ object NetworkModule {
                     },
                 )
                 .apply {
-                    maxRequests = 64
-                    maxRequestsPerHost = 12
+                    maxRequests = 45
+                    maxRequestsPerHost = 10
                 }
 
         val connectionPool =

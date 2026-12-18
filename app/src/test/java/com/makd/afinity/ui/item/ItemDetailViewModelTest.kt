@@ -1,7 +1,6 @@
 package com.makd.afinity.ui.item
 
 import android.content.Context
-import androidx.lifecycle.SavedStateHandle
 import com.makd.afinity.data.manager.AdminChange
 import com.makd.afinity.data.manager.AdminChangeBroadcaster
 import com.makd.afinity.data.manager.Connectivity
@@ -32,6 +31,7 @@ import com.makd.afinity.data.storage.StorageLocationProvider
 import com.makd.afinity.data.store.ItemStore
 import com.makd.afinity.data.store.QueryInvalidator
 import com.makd.afinity.data.store.QueryKey
+import com.makd.afinity.navigation.ItemDetailKey
 import com.makd.afinity.testutil.MainDispatcherRule
 import com.makd.afinity.testutil.TestMediaFixtures.testEpisode
 import com.makd.afinity.testutil.TestMediaFixtures.testMovie
@@ -179,12 +179,10 @@ class ItemDetailViewModelTest {
                 appDataRepository = appDataRepository,
                 mediaRefreshBus = mockk(relaxed = true),
             )
-        val savedStateHandle =
-            SavedStateHandle(
-                buildMap {
-                    if (itemId != null) put("itemId", itemId.toString())
-                    if (itemType != null) put("itemType", itemType)
-                },
+        val navKey =
+            ItemDetailKey(
+                itemId = itemId?.toString() ?: "",
+                itemType = itemType,
             )
 
         fun createViewModel() =
@@ -216,7 +214,7 @@ class ItemDetailViewModelTest {
                 itemStore = itemStore,
                 playlistManager = mockk(relaxed = true),
                 queryInvalidator = queryInvalidator,
-                savedStateHandle = savedStateHandle,
+                navKey = navKey,
             )
     }
 

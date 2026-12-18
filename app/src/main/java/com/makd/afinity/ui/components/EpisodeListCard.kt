@@ -55,6 +55,7 @@ import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.focusOutline
 import com.makd.afinity.ui.utils.episodeDesignator
+import com.makd.afinity.ui.utils.shimmerEffect
 import com.makd.afinity.util.DateSkeleton
 import com.makd.afinity.util.formatOneDecimal
 import com.makd.afinity.util.localizedDateFormatter
@@ -262,6 +263,60 @@ fun EpisodeListCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+fun EpisodeListCardSkeleton(thumbnailWidth: Dp, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.fillMaxWidth().padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier =
+                Modifier.width(thumbnailWidth)
+                    .aspectRatio(CardDimensions.ASPECT_RATIO_LANDSCAPE)
+                    .clip(MaterialTheme.shapes.medium)
+                    .shimmerEffect(),
+        )
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            SkeletonLine(
+                lineHeight = CardDimensions.textHeight(MaterialTheme.typography.labelMedium),
+                barHeight = 12.dp,
+                widthFraction = 0.3f,
+            )
+            SkeletonLine(
+                lineHeight = CardDimensions.textHeight(MaterialTheme.typography.titleSmall),
+                barHeight = 14.dp,
+                widthFraction = 0.75f,
+            )
+            SkeletonLine(
+                lineHeight = CardDimensions.textHeight(MaterialTheme.typography.bodySmall),
+                barHeight = 12.dp,
+                widthFraction = 0.45f,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SkeletonLine(lineHeight: Dp, barHeight: Dp, widthFraction: Float) {
+    Box(
+        modifier = Modifier.fillMaxWidth().height(lineHeight),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(
+            modifier =
+                Modifier.fillMaxWidth(widthFraction)
+                    .height(barHeight)
+                    .clip(RoundedCornerShape(4.dp))
+                    .shimmerEffect(),
+        )
     }
 }
 

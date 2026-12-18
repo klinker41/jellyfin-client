@@ -540,7 +540,7 @@ class DatabaseMigrationsRobolectricTest {
                         arrayOf(userId, movieId, serverId),
                     )
                     db.execSQL(
-                        "INSERT INTO downloads (id, itemId, itemName, itemType, sourceId, sourceName, status, progress, bytesDownloaded, totalBytes, filePath, error, createdAt, updatedAt, serverId, userId, imageUrl, seriesImageUrl, seriesName, seasonNumber, episodeNumber, releaseYear, runtimeTicks, folderPath, seriesId, storageVolumeId, playlistId) VALUES (?, ?, 'Arrival', 'Movie', 'src-1', '1080p', 'COMPLETED', 1.0, 500, 500, '/dl/a.mkv', NULL, 100, 200, ?, ?, NULL, NULL, NULL, NULL, NULL, '2016', 69600000000, NULL, NULL, 'primary', NULL)",
+                        "INSERT INTO downloads (id, itemId, itemName, itemType, sourceId, sourceName, status, progress, bytesDownloaded, totalBytes, filePath, error, createdAt, updatedAt, serverId, userId, imageUrl, seriesImageUrl, seriesName, seasonNumber, episodeNumber, releaseYear, runtimeTicks, folderPath, seriesId, storageVolumeId, playlistId) VALUES (?, ?, 'Arrival', 'Movie', 'src-1', '1080p', 'COMPLETED', 1.0, 500, 500, '/dl/a.mkv', NULL, 100, 200, ?, ?, 'https://jf.example.com/Items/arrival/Images/Primary', NULL, NULL, NULL, NULL, '2016', 69600000000, NULL, NULL, 'primary', NULL)",
                         arrayOf(downloadId, movieId, serverId, userId),
                     )
                     db.execSQL(
@@ -600,12 +600,15 @@ class DatabaseMigrationsRobolectricTest {
                     roomDb.userDataDao().getUserData(testUuid(1), testUuid(10), serverId)?.played ==
                         true,
                 )
+                val download = roomDb.serverDatabaseDao().getDownload(testUuid(30))
+                assertEquals("Arrival", download?.itemName)
                 assertEquals(
-                    "Arrival",
-                    roomDb.serverDatabaseDao().getDownload(testUuid(30))?.itemName,
+                    "afinity-image://jellyfin/$serverId/Items/arrival/Images/Primary",
+                    download?.imageUrl,
                 )
                 assertEquals("Dune", roomDb.bookDao().getBook(testUuid(40), serverId)?.name)
-                assertEquals("[]", roomDb.homeCacheDao().get("latest_movies:srv-93")?.json)
+                // v96 -> v97 ImageRefMigration clears stale raw-URL home_cache rows.
+                assertEquals(null, roomDb.homeCacheDao().get("latest_movies:srv-93"))
 
                 val migratedDb = roomDb.openHelper.readableDatabase
                 migratedDb.query("PRAGMA integrity_check").use { c ->

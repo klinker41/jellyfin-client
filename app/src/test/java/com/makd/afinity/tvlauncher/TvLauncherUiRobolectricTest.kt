@@ -739,7 +739,7 @@ class TvLauncherUiRobolectricTest {
         composeRule.setContent {
             PreviewHost {
                 AppNavigationDrawerContent(
-                    currentDestination = null,
+                    currentKey = null,
                     userName = "Alex",
                     userProfileImageUrl = null,
                     serverName = "Home",
@@ -775,7 +775,7 @@ class TvLauncherUiRobolectricTest {
         composeRule.setContent {
             PreviewHost {
                 AppNavigationDrawerContent(
-                    currentDestination = null,
+                    currentKey = null,
                     userName = "Alex",
                     userProfileImageUrl = null,
                     serverName = "Home",

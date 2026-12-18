@@ -13,7 +13,7 @@ class JellyfinImageUrlBuilderTest {
     fun buildOptimizedImageUrlTrimsTrailingSlashesAndBuildsQueryParams() {
         val url =
             builder.buildOptimizedImageUrl(
-                baseUrl = "https://media.example.com///",
+                imageBase = "https://media.example.com///",
                 itemId = "item-1",
                 imageType = "Thumb",
                 tag = "t123",
@@ -33,12 +33,12 @@ class JellyfinImageUrlBuilderTest {
     fun convenienceMethodsUseExpectedEndpointsImageTypesAndDefaults() {
         assertEquals(
             "https://jf.local/Items/abc/Images/Primary?quality=90&format=webp",
-            builder.buildPrimaryImageUrl(baseUrl = "https://jf.local/", itemId = "abc"),
+            builder.buildPrimaryImageUrl(imageBase = "https://jf.local/", itemId = "abc"),
         )
         assertEquals(
             "https://jf.local/Users/u1/Images/Primary?tag=avatar&maxWidth=200&quality=90&format=webp",
             builder.buildUserPrimaryImageUrl(
-                baseUrl = "https://jf.local",
+                imageBase = "https://jf.local",
                 userId = "u1",
                 tag = "avatar",
                 maxWidth = 200,
@@ -46,7 +46,7 @@ class JellyfinImageUrlBuilderTest {
         )
         assertEquals(
             "https://jf.local/Items/m1/Images/Backdrop?maxWidth=1920&quality=85&format=webp",
-            builder.buildBackdropUrl(baseUrl = "https://jf.local", itemId = "m1"),
+            builder.buildBackdropUrl(imageBase = "https://jf.local", itemId = "m1"),
         )
     }
 

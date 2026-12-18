@@ -2,7 +2,6 @@ package com.makd.afinity.ui.item
 
 import android.content.Context
 import androidx.compose.runtime.Immutable
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
@@ -72,6 +71,7 @@ import com.makd.afinity.data.store.ItemStore
 import com.makd.afinity.data.store.QueryInvalidator
 import com.makd.afinity.data.store.QueryKey
 import com.makd.afinity.data.store.withUserDataOverlay
+import com.makd.afinity.navigation.ItemDetailKey
 import com.makd.afinity.ui.components.DownloadConfirm
 import com.makd.afinity.ui.components.DownloadConfirmKind
 import com.makd.afinity.ui.components.EpisodeSelection
@@ -84,10 +84,12 @@ import com.makd.afinity.ui.player.PlaylistManager
 import com.makd.afinity.util.NetworkConnectivityMonitor
 import com.makd.afinity.util.perfTrace
 import com.makd.afinity.util.perfTraceAsync
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
-import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -119,9 +121,9 @@ import org.jellyfin.sdk.model.api.UserItemDataDto
 import org.jellyfin.sdk.model.serializer.toUUIDOrNull
 import timber.log.Timber
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = ItemDetailViewModel.Factory::class)
 class ItemDetailViewModel
-@Inject
+@AssistedInject
 constructor(
     @param:ApplicationContext private val context: Context,
     private val appDataRepository: AppDataRepository,
@@ -146,18 +148,19 @@ constructor(
     private val queryInvalidator: QueryInvalidator,
     private val musicRepository: MusicRepository,
     private val playlistManager: PlaylistManager,
-    savedStateHandle: SavedStateHandle,
+    @param:Assisted private val navKey: ItemDetailKey,
 ) : ViewModel() {
 
-    private val itemId: UUID =
-        UUID.fromString(
-            savedStateHandle.get<String>("itemId")
-                ?: throw IllegalArgumentException("itemId is required"),
-        )
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: ItemDetailKey): ItemDetailViewModel
+    }
 
-    private val itemType: String? = savedStateHandle.get<String>("itemType")
+    private val itemId: UUID = UUID.fromString(navKey.itemId)
+
+    private val itemType: String? = navKey.itemType
     private val seriesId: UUID? =
-        savedStateHandle.get<String>("seriesId")?.let {
+        navKey.seriesId?.let {
             try {
                 UUID.fromString(it)
             } catch (_: Exception) {
@@ -2069,7 +2072,7 @@ constructor(
         _uiState.value = _uiState.value.copy(showQualityDialog = false, selectedVolumeId = null)
     }
 
-    fun getBaseUrl(): String = mediaRepository.getBaseUrl()
+    fun getImageBase(): String = mediaRepository.getImageBase()
 
     private fun getNextEpisodeOffline(show: AfinityShow): AfinityEpisode? {
         val allEpisodes =

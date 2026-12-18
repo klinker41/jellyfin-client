@@ -16,6 +16,7 @@ import androidx.work.workDataOf
 import com.makd.afinity.R
 import com.makd.afinity.data.database.entities.AfinitySourceDto
 import com.makd.afinity.data.database.entities.DownloadDto
+import com.makd.afinity.data.image.ImageRef
 import com.makd.afinity.data.manager.DownloadNotificationManager
 import com.makd.afinity.data.manager.DownloadSemaphoreManager
 import com.makd.afinity.data.manager.SessionManager
@@ -262,7 +263,7 @@ constructor(
 
                         val baseUrl = apiClient.baseUrl ?: ""
 
-                        val notificationIcon = loadNotificationIcon(download, apiClient.accessToken)
+                        val notificationIcon = loadNotificationIcon(download, apiClient)
 
                         val libraryApi = LibraryApi(apiClient)
                         val baseItemDto =
@@ -331,7 +332,7 @@ constructor(
                                     ?: throw Exception("Source not found")
                             } else null
 
-                        val bigPicture = loadBitmap(backdropUrl(item), apiClient.accessToken, 512)
+                        val bigPicture = loadBitmap(backdropUrl(item), apiClient, 512)
 
                         val itemDir = downloadRepository.getItemDownloadDirectory(download)
                         val mediaDir = File(itemDir, "media")
@@ -1233,7 +1234,7 @@ constructor(
         try {
             val request =
                 Request.Builder()
-                    .url(imageUrl)
+                    .url(ImageRef.withAddress(imageUrl, apiClient.baseUrl))
                     .header("X-Emby-Token", apiClient.accessToken ?: "")
                     .build()
 
@@ -1518,14 +1519,14 @@ constructor(
         }?.takeIf { it.isNotBlank() }
     }
 
-    private fun loadNotificationIcon(download: DownloadDto, accessToken: String?): Bitmap? {
+    private fun loadNotificationIcon(download: DownloadDto, apiClient: ApiClient): Bitmap? {
         val url =
             if (download.itemType == "Episode") {
                 download.seriesImageUrl ?: download.imageUrl
             } else {
                 download.imageUrl
             }
-        return loadBitmap(url, accessToken, 256)
+        return loadBitmap(url, apiClient, 256)
     }
 
     private fun backdropUrl(item: AfinityItem?): String? =
@@ -1539,13 +1540,16 @@ constructor(
 
     private fun loadBitmap(
         url: String?,
-        accessToken: String?,
+        apiClient: ApiClient,
         targetMinDimension: Int,
     ): Bitmap? {
         url ?: return null
         return try {
             val request =
-                Request.Builder().url(url).header("X-Emby-Token", accessToken ?: "").build()
+                Request.Builder()
+                    .url(ImageRef.withAddress(url, apiClient.baseUrl))
+                    .header("X-Emby-Token", apiClient.accessToken ?: "")
+                    .build()
             okHttpClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return null
                 val bytes = response.body.bytes()

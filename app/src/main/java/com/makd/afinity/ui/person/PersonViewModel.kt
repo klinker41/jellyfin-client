@@ -1,7 +1,6 @@
 package com.makd.afinity.ui.person
 
 import android.content.Context
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.R
@@ -23,10 +22,13 @@ import com.makd.afinity.data.repository.FieldSets
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.store.ItemStore
+import com.makd.afinity.navigation.PersonKey
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
-import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -41,9 +43,9 @@ import kotlinx.coroutines.launch
 import org.jellyfin.sdk.model.api.ItemFields
 import timber.log.Timber
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = PersonViewModel.Factory::class)
 class PersonViewModel
-@Inject
+@AssistedInject
 constructor(
     @param:ApplicationContext private val context: Context,
     private val mediaRepository: MediaRepository,
@@ -53,15 +55,20 @@ constructor(
     private val mediaChangeManager: MediaChangeManager,
     private val itemStore: ItemStore,
     private val sessionManager: SessionManager,
-    savedStateHandle: SavedStateHandle,
+    @param:Assisted private val navKey: PersonKey,
 ) : ViewModel() {
+
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: PersonKey): PersonViewModel
+    }
 
     val isAdmin: StateFlow<Boolean> =
         sessionManager.currentSession
             .map { it?.isAdmin == true }
             .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
-    private val personIdStr = savedStateHandle.get<String>("personId")
+    private val personIdStr = navKey.personId
     private val personId: UUID? =
         try {
             personIdStr?.let { UUID.fromString(it) }

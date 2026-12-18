@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.core.net.toUri
 import com.makd.afinity.data.models.media.AfinityImages
 import com.makd.afinity.data.models.media.AfinityMovie
-import com.makd.afinity.data.models.media.withBaseUrl
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -13,7 +12,6 @@ import org.jellyfin.sdk.model.api.ImageFormat
 import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.PersonKind
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -196,14 +194,6 @@ class AndroidUriMappersRobolectricTest {
             images.logoImageUrlWithTransparency(),
         )
 
-        val rewritten = images.withBaseUrl("https://cdn.example.com:8443")
-        assertEquals(
-            "https://cdn.example.com:8443/Items/1/Images/Primary?tag=a",
-            rewritten.primary?.toString(),
-        )
-        assertEquals("cdn.example.com:8443", rewritten.thumb?.encodedAuthority)
-        assertEquals("https", rewritten.logo?.scheme)
-        assertNull(AfinityImages().withBaseUrl("https://cdn.example.com").primary)
         assertEquals(
             "https://cdn.example.com/Items/1/Images/Logo?tag=x&format=webp",
             "https://cdn.example.com/Items/1/Images/Logo?tag=x".withLogoFormat(),

@@ -31,7 +31,7 @@ import org.jellyfin.sdk.model.api.MediaStreamType
 
 fun LazyListScope.videoDetailItems(
     item: AfinityItem,
-    baseUrl: String,
+    imageBase: String,
     specialFeatures: List<AfinityItem>,
     containingBoxSets: List<AfinityBoxSet>,
     onSpecialFeatureClick: (AfinityItem) -> Unit,
@@ -73,7 +73,7 @@ fun LazyListScope.videoDetailItems(
                 ChaptersSection(
                     chapters = item.chapters,
                     itemId = item.id,
-                    baseUrl = baseUrl,
+                    imageBase = imageBase,
                     onChapterClick = { startPositionMs ->
                         val source =
                             item.sources.firstOrNull { it.id == selectedSourceId }

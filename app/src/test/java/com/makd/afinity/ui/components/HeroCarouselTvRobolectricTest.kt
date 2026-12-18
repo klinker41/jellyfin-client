@@ -132,11 +132,11 @@ class HeroCarouselTvRobolectricTest {
         }
 
         composeTestRule.waitForIdle()
-        // 540dp * 2/3 = 360dp visual height, minus 40dp bottomOverlap = 320dp layout height.
-        assertEquals(320f, tvFullBleedLayoutHeight.value, 1f)
-        assertEquals(320f, tvRenderedHeroHeightDp.value, 1f)
-        // Non-TV 540dp * 0.95 = 513dp visual height, minus 40dp bottomOverlap = 473dp.
-        assertEquals(473f, nonTvFullBleedLayoutHeight.value, 1f)
+        // 540dp * 2/3 = 360dp visual height, minus 100dp HeroSplitOverlap = 260dp layout height.
+        assertEquals(260f, tvFullBleedLayoutHeight.value, 1f)
+        assertEquals(260f, tvRenderedHeroHeightDp.value, 1f)
+        // Non-TV 540dp * 0.85 = 459dp visual height, minus 100dp HeroSplitOverlap = 359dp.
+        assertEquals(359f, nonTvFullBleedLayoutHeight.value, 1f)
         composeTestRule.onNodeWithTag("below_row").assertIsDisplayed()
     }
 
@@ -146,7 +146,7 @@ class HeroCarouselTvRobolectricTest {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val prevDesc = context.getString(R.string.hero_btn_previous_slide)
         val nextDesc = context.getString(R.string.hero_btn_next_slide)
-        val watchNowDesc = context.getString(R.string.hero_btn_watch_now)
+        val moreInfoDesc = context.getString(R.string.hero_btn_more_info)
         val items =
             listOf(
                 PreviewData.movie(name = "Dune"),
@@ -178,13 +178,14 @@ class HeroCarouselTvRobolectricTest {
         composeTestRule.onNodeWithContentDescription(prevDesc).assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription(nextDesc).assertIsDisplayed()
 
-        // Navigate right from Watch Now -> Previous slide -> Next slide, and back left to Watch Now
+        // Navigate right from More Info (rightmost action) -> Previous slide -> Next slide, and
+        // back left
         composeTestRule
-            .onNodeWithContentDescription(watchNowDesc)
+            .onNodeWithContentDescription(moreInfoDesc)
             .performSemanticsAction(SemanticsActions.RequestFocus)
-        composeTestRule.onNodeWithContentDescription(watchNowDesc).assertIsFocused()
+        composeTestRule.onNodeWithContentDescription(moreInfoDesc).assertIsFocused()
 
-        composeTestRule.onNodeWithContentDescription(watchNowDesc).performKeyInput {
+        composeTestRule.onNodeWithContentDescription(moreInfoDesc).performKeyInput {
             pressKey(Key.DirectionRight)
         }
         composeTestRule.onNodeWithContentDescription(prevDesc).assertIsFocused()
@@ -202,7 +203,7 @@ class HeroCarouselTvRobolectricTest {
         composeTestRule.onNodeWithContentDescription(prevDesc).performKeyInput {
             pressKey(Key.DirectionLeft)
         }
-        composeTestRule.onNodeWithContentDescription(watchNowDesc).assertIsFocused()
+        composeTestRule.onNodeWithContentDescription(moreInfoDesc).assertIsFocused()
 
         // Clicking Next advances to Arrival while keeping focus inside the hero carousel
         composeTestRule.onNodeWithContentDescription(nextDesc).performClick()

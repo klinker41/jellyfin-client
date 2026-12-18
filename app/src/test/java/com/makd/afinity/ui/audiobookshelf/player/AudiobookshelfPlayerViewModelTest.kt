@@ -2,12 +2,12 @@ package com.makd.afinity.ui.audiobookshelf.player
 
 import android.content.Context
 import androidx.annotation.OptIn
-import androidx.lifecycle.SavedStateHandle
 import androidx.media3.common.util.UnstableApi
 import com.makd.afinity.cast.CastEvent
 import com.makd.afinity.cast.CastManager
 import com.makd.afinity.cast.CastSessionState
 import com.makd.afinity.data.manager.SessionManager
+import com.makd.afinity.navigation.AudiobookshelfPlayerKey
 import com.makd.afinity.navigation.Destination
 import com.makd.afinity.player.ContinueListeningQueue
 import com.makd.afinity.player.audiobook.JellyfinAudiobookStarter
@@ -71,7 +71,6 @@ class AudiobookshelfPlayerViewModelTest {
         fun createViewModel(args: Map<String, Any?>): AudiobookshelfPlayerViewModel =
             AudiobookshelfPlayerViewModel(
                 context = context,
-                savedStateHandle = SavedStateHandle(args),
                 audiobookshelfPlayer = audiobookshelfPlayer,
                 playbackManager = playbackManager,
                 equalizerManager = equalizerManager,
@@ -82,6 +81,13 @@ class AudiobookshelfPlayerViewModelTest {
                 sessionManager = sessionManager,
                 continueListeningQueue = ContinueListeningQueue(),
                 playerSettings = mockk<AudiobookPlayerSettings>(relaxed = true),
+                navKey =
+                    AudiobookshelfPlayerKey(
+                        itemId = args["itemId"] as? String ?: "",
+                        startPosition = (args["startPosition"] as? String)?.toDoubleOrNull(),
+                        source = args["source"] as? String,
+                        autoPlay = (args["autoPlay"] as? String)?.toBooleanStrictOrNull() == true,
+                    ),
             )
     }
 

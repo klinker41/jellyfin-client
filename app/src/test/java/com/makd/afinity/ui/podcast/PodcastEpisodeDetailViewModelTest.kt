@@ -2,7 +2,6 @@ package com.makd.afinity.ui.podcast
 
 import android.app.Application
 import androidx.core.net.toUri
-import androidx.lifecycle.SavedStateHandle
 import com.makd.afinity.R
 import com.makd.afinity.data.autodownload.PlayedItemEventBus
 import com.makd.afinity.data.manager.DownloadPermissions
@@ -22,6 +21,7 @@ import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.music.MusicRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.store.ItemStore
+import com.makd.afinity.navigation.PodcastEpisodeDetailKey
 import com.makd.afinity.testutil.MainDispatcherRule
 import com.makd.afinity.testutil.TestMediaFixtures.testAlbum
 import com.makd.afinity.testutil.TestMediaFixtures.testTrack
@@ -117,7 +117,7 @@ class PodcastEpisodeDetailViewModelTest {
                 downloadRepository = downloadRepository,
                 offlineModeManager = offlineModeManager,
                 downloadPermissions = downloadPermissions,
-                savedStateHandle = SavedStateHandle(mapOf("itemId" to itemId.toString())),
+                navKey = PodcastEpisodeDetailKey(itemId.toString()),
             )
     }
 

@@ -138,7 +138,7 @@ fun ItemDetailScreen(
     onCollectionCreated: (collectionId: String, message: String) -> Unit = { _, message ->
         onShowSnackbar(message)
     },
-    viewModel: ItemDetailViewModel = hiltViewModel(),
+    viewModel: ItemDetailViewModel,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val selectedEpisode by viewModel.selectedEpisode.collectAsStateWithLifecycle()
@@ -271,7 +271,7 @@ fun ItemDetailScreen(
                         similarItems = uiState.similarItems,
                         relatedRows = relatedRows,
                         nextEpisode = nextEpisode,
-                        baseUrl = viewModel.getBaseUrl(),
+                        imageBase = viewModel.getImageBase(),
                         specialFeatures = uiState.extras,
                         localTrailers = uiState.localTrailers,
                         versionPositions = uiState.versionPositions,
@@ -518,7 +518,7 @@ private fun ItemDetailContent(
     similarItems: List<AfinityItem>,
     relatedRows: List<RelatedRow>,
     nextEpisode: AfinityEpisode?,
-    baseUrl: String,
+    imageBase: String,
     specialFeatures: List<AfinityItem>,
     localTrailers: List<AfinityVideo>,
     versionPositions: Map<String, Long>,
@@ -570,7 +570,7 @@ private fun ItemDetailContent(
             similarItems = similarItems,
             relatedRows = relatedRows,
             nextEpisode = nextEpisode,
-            baseUrl = baseUrl,
+            imageBase = imageBase,
             specialFeatures = specialFeatures,
             localTrailers = localTrailers,
             versionPositions = versionPositions,
@@ -620,7 +620,7 @@ private fun ItemDetailContent(
             similarItems = similarItems,
             relatedRows = relatedRows,
             nextEpisode = nextEpisode,
-            baseUrl = baseUrl,
+            imageBase = imageBase,
             specialFeatures = specialFeatures,
             localTrailers = localTrailers,
             versionPositions = versionPositions,
@@ -673,7 +673,7 @@ private fun LandscapeItemDetailContent(
     similarItems: List<AfinityItem>,
     relatedRows: List<RelatedRow>,
     nextEpisode: AfinityEpisode?,
-    baseUrl: String,
+    imageBase: String,
     specialFeatures: List<AfinityItem>,
     localTrailers: List<AfinityVideo>,
     versionPositions: Map<String, Long>,
@@ -921,7 +921,7 @@ private fun LandscapeItemDetailContent(
                 similarItems = similarItems,
                 relatedRows = relatedRows,
                 nextEpisode = nextEpisode,
-                baseUrl = baseUrl,
+                imageBase = imageBase,
                 specialFeatures = specialFeatures,
                 lazyEpisodeItems = lazyEpisodeItems,
                 movieParts = movieParts,
@@ -959,7 +959,7 @@ private fun PortraitItemDetailContent(
     similarItems: List<AfinityItem>,
     relatedRows: List<RelatedRow>,
     nextEpisode: AfinityEpisode?,
-    baseUrl: String,
+    imageBase: String,
     specialFeatures: List<AfinityItem>,
     localTrailers: List<AfinityVideo>,
     versionPositions: Map<String, Long>,
@@ -1188,7 +1188,7 @@ private fun PortraitItemDetailContent(
                 similarItems = similarItems,
                 relatedRows = relatedRows,
                 nextEpisode = nextEpisode,
-                baseUrl = baseUrl,
+                imageBase = imageBase,
                 specialFeatures = specialFeatures,
                 lazyEpisodeItems = lazyEpisodeItems,
                 movieParts = movieParts,
@@ -1265,7 +1265,7 @@ private fun LazyListScope.typeSpecificItems(
     similarItems: List<AfinityItem>,
     relatedRows: List<RelatedRow>,
     nextEpisode: AfinityEpisode?,
-    baseUrl: String,
+    imageBase: String,
     specialFeatures: List<AfinityItem>,
     lazyEpisodeItems: LazyPagingItems<AfinityEpisode>?,
     movieParts: List<AfinityItem>,
@@ -1350,7 +1350,7 @@ private fun LazyListScope.typeSpecificItems(
         is AfinityMovie ->
             movieDetailItems(
                 item = item,
-                baseUrl = baseUrl,
+                imageBase = imageBase,
                 specialFeatures = specialFeatures,
                 containingBoxSets = containingBoxSets,
                 parts = movieParts,
@@ -1368,7 +1368,7 @@ private fun LazyListScope.typeSpecificItems(
         is AfinityVideo ->
             videoDetailItems(
                 item = item,
-                baseUrl = baseUrl,
+                imageBase = imageBase,
                 specialFeatures = specialFeatures,
                 containingBoxSets = containingBoxSets,
                 onSpecialFeatureClick = onSpecialFeatureClick,

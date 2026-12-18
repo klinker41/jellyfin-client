@@ -1,7 +1,6 @@
 package com.makd.afinity.ui.library
 
 import android.content.Context
-import androidx.lifecycle.SavedStateHandle
 import com.makd.afinity.data.manager.AdminChange
 import com.makd.afinity.data.manager.AdminChangeBroadcaster
 import com.makd.afinity.data.manager.DownloadPermissions
@@ -19,6 +18,8 @@ import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.store.ItemStore
+import com.makd.afinity.navigation.LibraryContentKey
+import com.makd.afinity.navigation.LibraryContentSource
 import com.makd.afinity.testutil.MainDispatcherRule
 import com.makd.afinity.testutil.TestMediaFixtures.testCollection
 import com.makd.afinity.testutil.TestMediaFixtures.testEpisode
@@ -48,7 +49,7 @@ class LibraryContentViewModelTest {
     @get:Rule val mainDispatcherRule = MainDispatcherRule()
 
     private class Harness(
-        savedArgs: Map<String, Any?>,
+        navKey: LibraryContentSource,
         libraries: List<com.makd.afinity.data.models.media.AfinityCollection> = emptyList(),
     ) {
         val isInitialLoadedFlow = MutableStateFlow(false)
@@ -141,7 +142,7 @@ class LibraryContentViewModelTest {
                 itemUserDataDelegate = itemUserDataDelegate,
                 downloadPermissions = downloadPermissions,
                 itemStore = itemStore,
-                savedStateHandle = SavedStateHandle(savedArgs),
+                navKey = navKey,
             )
     }
 
@@ -150,8 +151,11 @@ class LibraryContentViewModelTest {
         val libId = testUuid(10)
         val harness =
             Harness(
-                savedArgs =
-                    mapOf("libraryId" to libId.toString(), "libraryName" to "Sci-Fi%2FFilms"),
+                navKey =
+                    LibraryContentKey(
+                        libraryId = libId.toString(),
+                        libraryName = "Sci-Fi/Films",
+                    ),
                 libraries =
                     listOf(
                         testCollection(id = libId, name = "Movies", type = CollectionType.Movies),
@@ -183,7 +187,7 @@ class LibraryContentViewModelTest {
         val libId = testUuid(12)
         val harness =
             Harness(
-                savedArgs = mapOf("libraryId" to libId.toString(), "libraryName" to "Movies"),
+                navKey = LibraryContentKey(libraryId = libId.toString(), libraryName = "Movies"),
                 libraries =
                     listOf(
                         testCollection(id = libId, name = "Movies", type = CollectionType.Movies),

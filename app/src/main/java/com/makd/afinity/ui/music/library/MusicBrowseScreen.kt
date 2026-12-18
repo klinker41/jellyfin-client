@@ -65,7 +65,7 @@ fun MusicBrowseScreen(
     onMusicGenreClick: (genre: AfinityMusicGenre, libraryId: UUID) -> Unit,
     onOpenMusicPlayer: () -> Unit,
     onPodcastEpisodeClick: (String) -> Unit = {},
-    viewModel: MusicLibraryViewModel = hiltViewModel(),
+    viewModel: MusicLibraryViewModel,
     playerViewModel: MusicPlayerViewModel = hiltViewModel(),
     addToPlaylistViewModel: AddToPlaylistViewModel = hiltViewModel(),
     adminViewModel: MusicAdminViewModel = hiltViewModel(),

@@ -16,11 +16,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
-import androidx.navigation.NavController
 import com.makd.afinity.cast.CastManager
 import com.makd.afinity.player.AudioService
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackManager
@@ -41,10 +41,11 @@ fun SharedTransitionScope.AudioMiniPlayerOverlay(
     musicPlaybackManager: MusicPlaybackManager,
     audiobookshelfPlayer: AudiobookshelfPlayer,
     castManager: CastManager,
-    navController: NavController,
+    navigator: Navigator,
     onMeasuredHeightDp: (Dp) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     AnimatedVisibility(
         visible = visible,
         enter = slideInVertically { it },
@@ -161,8 +162,8 @@ fun SharedTransitionScope.AudioMiniPlayerOverlay(
                                 castManager.stop()
                             }
                             musicPlaybackManager.stop()
-                            navController.context.startService(
-                                Intent(navController.context, AudioService::class.java)
+                            context.startService(
+                                Intent(context, AudioService::class.java)
                                     .setAction(AudioService.ACTION_STOP),
                             )
                         }
@@ -179,8 +180,8 @@ fun SharedTransitionScope.AudioMiniPlayerOverlay(
                                     } else {
                                         Destination.AUDIOBOOK_SOURCE_JELLYFIN
                                     }
-                                navController.navigate(
-                                    Destination.createAudiobookshelfPlayerRoute(
+                                navigator.navigate(
+                                    AudiobookshelfPlayerKey(
                                         itemId = itemId,
                                         source = source,
                                     ),
@@ -188,8 +189,7 @@ fun SharedTransitionScope.AudioMiniPlayerOverlay(
                             }
                         }
 
-                        is AudioMiniPlayerState.Music ->
-                            navController.navigate(Destination.MUSIC_PLAYER_ROUTE)
+                        is AudioMiniPlayerState.Music -> navigator.navigate(MusicPlayerKey)
                     }
                 },
             )

@@ -151,6 +151,10 @@ class JellyfinPodcastStarterTest {
                     libraryPlaybackSpeedStore = speedStore,
                     continueListeningQueue = continueListeningQueue,
                     settings = AudiobookPlayerSettings(context),
+                    imageUrlResolver =
+                        mockk(relaxed = true) {
+                            every { resolveNow(any()) } answers { firstArg() }
+                        },
                 ),
             ) {
                 coEvery { getConnectedController() } returns null

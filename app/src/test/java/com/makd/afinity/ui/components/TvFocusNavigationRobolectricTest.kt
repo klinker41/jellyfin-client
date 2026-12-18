@@ -286,7 +286,7 @@ class TvFocusNavigationRobolectricTest {
 
                         AppModalNavigationDrawer(state = state) {
                             AppNavigationDrawerContent(
-                                currentDestination = null,
+                                currentKey = null,
                                 userName = "jklinker",
                                 userProfileImageUrl = null,
                                 serverName = "unraid-server",
@@ -1168,19 +1168,19 @@ class TvFocusNavigationRobolectricTest {
         assertEquals(0, listState.firstVisibleItemIndex)
         assertEquals(0, listState.firstVisibleItemScrollOffset)
 
-        // Move to the leftmost hero button (More Info), then traverse right and back left across
+        // Move to the leftmost hero button (Watch Now), then traverse right and back left across
         // all three hero buttons while verifying LazyColumn remains pinned at (0, 0).
         composeTestRule
-            .onNodeWithContentDescription(moreInfoDesc)
+            .onNodeWithContentDescription(watchNowDesc)
             .performSemanticsAction(
                 SemanticsActions.RequestFocus,
             )
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithContentDescription(moreInfoDesc).assertIsFocused()
+        composeTestRule.onNodeWithContentDescription(watchNowDesc).assertIsFocused()
         assertEquals(0, listState.firstVisibleItemIndex)
         assertEquals(0, listState.firstVisibleItemScrollOffset)
 
-        composeTestRule.onNodeWithContentDescription(moreInfoDesc).performKeyInput {
+        composeTestRule.onNodeWithContentDescription(watchNowDesc).performKeyInput {
             pressKey(Key.DirectionRight)
         }
         composeTestRule.waitForIdle()
@@ -1192,11 +1192,11 @@ class TvFocusNavigationRobolectricTest {
             pressKey(Key.DirectionRight)
         }
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithContentDescription(watchNowDesc).assertIsFocused()
+        composeTestRule.onNodeWithContentDescription(moreInfoDesc).assertIsFocused()
         assertEquals(0, listState.firstVisibleItemIndex)
         assertEquals(0, listState.firstVisibleItemScrollOffset)
 
-        composeTestRule.onNodeWithContentDescription(watchNowDesc).performKeyInput {
+        composeTestRule.onNodeWithContentDescription(moreInfoDesc).performKeyInput {
             pressKey(Key.DirectionLeft)
         }
         composeTestRule.waitForIdle()

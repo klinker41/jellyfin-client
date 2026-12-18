@@ -108,7 +108,7 @@ fun PlaylistScreen(
     onPlaylistDeleted: () -> Unit,
     onBackClick: () -> Unit,
     onHomeClick: (() -> Unit)?,
-    viewModel: PlaylistViewModel = hiltViewModel(),
+    viewModel: PlaylistViewModel,
     playerViewModel: MusicPlayerViewModel = hiltViewModel(),
     addToPlaylistViewModel: AddToPlaylistViewModel = hiltViewModel(),
     adminViewModel: MusicAdminViewModel = hiltViewModel(),

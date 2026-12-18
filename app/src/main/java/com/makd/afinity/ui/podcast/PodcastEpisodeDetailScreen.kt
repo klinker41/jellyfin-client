@@ -33,7 +33,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.data.models.download.DownloadInfo
@@ -85,8 +84,8 @@ fun PodcastEpisodeDetailScreen(
     onHomeClick: () -> Unit,
     onShowClick: (UUID) -> Unit,
     onPlayEpisode: (AfinityTrack, Double?) -> Unit,
+    viewModel: PodcastEpisodeDetailViewModel,
     modifier: Modifier = Modifier,
-    viewModel: PodcastEpisodeDetailViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isOffline by viewModel.isOffline.collectAsStateWithLifecycle()

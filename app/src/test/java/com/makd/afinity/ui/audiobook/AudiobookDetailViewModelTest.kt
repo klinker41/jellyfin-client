@@ -1,13 +1,13 @@
 package com.makd.afinity.ui.audiobook
 
 import android.app.Application
-import androidx.lifecycle.SavedStateHandle
 import com.makd.afinity.R
 import com.makd.afinity.data.audiobooks.JellyfinAudiobookLoader
 import com.makd.afinity.data.models.download.DownloadInfo
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.AfinityImages
 import com.makd.afinity.data.store.ItemStore
+import com.makd.afinity.navigation.AudiobookDetailKey
 import com.makd.afinity.testutil.MainDispatcherRule
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
 import io.mockk.coEvery
@@ -100,7 +100,7 @@ class AudiobookDetailViewModelTest {
                         every { isAllowedByServer } returns MutableStateFlow(true)
                         every { isAllowedOnNetwork } returns MutableStateFlow(true)
                     },
-                savedStateHandle = SavedStateHandle(mapOf("itemId" to bookId.toString())),
+                navKey = AudiobookDetailKey(bookId.toString()),
             )
 
         advanceUntilIdle()
@@ -146,7 +146,7 @@ class AudiobookDetailViewModelTest {
                             every { isAllowedByServer } returns MutableStateFlow(true)
                             every { isAllowedOnNetwork } returns MutableStateFlow(true)
                         },
-                    savedStateHandle = SavedStateHandle(mapOf("itemId" to bookId.toString())),
+                    navKey = AudiobookDetailKey(bookId.toString()),
                 )
 
             testScheduler.runCurrent()
@@ -202,7 +202,7 @@ class AudiobookDetailViewModelTest {
                         every { isAllowedByServer } returns MutableStateFlow(true)
                         every { isAllowedOnNetwork } returns MutableStateFlow(true)
                     },
-                savedStateHandle = SavedStateHandle(mapOf("itemId" to bookId.toString())),
+                navKey = AudiobookDetailKey(bookId.toString()),
             )
 
         advanceUntilIdle()
@@ -235,7 +235,7 @@ class AudiobookDetailViewModelTest {
                         every { isAllowedByServer } returns MutableStateFlow(true)
                         every { isAllowedOnNetwork } returns MutableStateFlow(true)
                     },
-                savedStateHandle = SavedStateHandle(mapOf("itemId" to testUuid(404).toString())),
+                navKey = AudiobookDetailKey(testUuid(404).toString()),
             )
         advanceUntilIdle()
         assertFalse(missingVm.uiState.value.isLoading)

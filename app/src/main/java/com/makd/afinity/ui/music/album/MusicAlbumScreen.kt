@@ -108,7 +108,7 @@ fun MusicAlbumScreen(
     onNavigateUp: () -> Unit,
     onPodcastEpisodeClick: (String) -> Unit = {},
     onPlayPodcast: (AfinityTrack) -> Unit = {},
-    viewModel: MusicAlbumViewModel = hiltViewModel(),
+    viewModel: MusicAlbumViewModel,
     playerViewModel: MusicPlayerViewModel = hiltViewModel(),
     addToPlaylistViewModel: AddToPlaylistViewModel = hiltViewModel(),
     adminViewModel: MusicAdminViewModel = hiltViewModel(),

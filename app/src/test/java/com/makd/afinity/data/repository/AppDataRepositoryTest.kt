@@ -167,7 +167,7 @@ class AppDataRepositoryTest {
                 val show1 = testShow(testUuid(21), "Severance")
                 val ep1 = testEpisode(id = testUuid(22), seriesId = show1.id, name = "Pilot")
 
-                coEvery { h.homeCacheRepository.getLatestMovies(any(), any()) } returns null
+                coEvery { h.homeCacheRepository.getLatestMovies(any()) } returns null
                 coEvery { h.mediaRepository.getLibrariesResult() } returns
                     Result.success(listOf(libMovies, libShows))
                 coEvery {
@@ -239,9 +239,8 @@ class AppDataRepositoryTest {
                 val updatedMovie = cachedMovie.copy(name = "Fresh New Title")
                 val libMovies = testCollection(testUuid(10), "Movies", CollectionType.Movies)
 
-                coEvery { h.homeCacheRepository.getLatestMovies(any(), any()) } returns
-                    listOf(cachedMovie)
-                coEvery { h.homeCacheRepository.getLatestShows(any(), any()) } returns emptyList()
+                coEvery { h.homeCacheRepository.getLatestMovies(any()) } returns listOf(cachedMovie)
+                coEvery { h.homeCacheRepository.getLatestShows(any()) } returns emptyList()
                 coEvery { h.mediaRepository.restoreCachedLibraries() } returns listOf(libMovies)
                 coEvery { h.mediaRepository.getLibrariesResult() } returns
                     Result.success(listOf(libMovies))
@@ -761,9 +760,9 @@ class AppDataRepositoryTest {
                     CompletableDeferred<
                         Result<List<com.makd.afinity.data.models.media.AfinityCollection>>,
                     >()
-                coEvery { h.homeCacheRepository.getLatestMovies(any(), any()) } returns
+                coEvery { h.homeCacheRepository.getLatestMovies(any()) } returns
                     listOf(testMovie(testUuid(126)))
-                coEvery { h.homeCacheRepository.getLatestShows(any(), any()) } returns emptyList()
+                coEvery { h.homeCacheRepository.getLatestShows(any()) } returns emptyList()
                 coEvery { h.mediaRepository.restoreCachedLibraries() } returns listOf(homeVideosLib)
                 coEvery { h.homeCacheRepository.getRaw("latest_home_videos_$cacheKey") } returns
                     cachedShelfJson

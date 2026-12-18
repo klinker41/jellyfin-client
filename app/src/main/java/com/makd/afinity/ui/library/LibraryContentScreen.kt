@@ -31,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.paging.LoadState
@@ -79,7 +78,7 @@ fun LibraryContentScreen(
     onSeriesClick: (String) -> Unit,
     onPersonClick: (String) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: LibraryContentViewModel = hiltViewModel(),
+    viewModel: LibraryContentViewModel,
     onMenuClick: (() -> Unit)? = null,
     onHomeClick: (() -> Unit)? = null,
     onPhotoClick: (photo: AfinityPhoto, sortBy: SortBy, descending: Boolean) -> Unit = { _, _, _ ->

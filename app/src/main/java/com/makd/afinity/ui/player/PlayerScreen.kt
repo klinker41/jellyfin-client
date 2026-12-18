@@ -383,5 +383,5 @@ fun PlayerScreen(
 
     ScreenBrightnessController(brightness = uiState.brightnessLevel)
     KeepScreenOn(keepOn = uiState.isPlaying)
-    PlayerSystemBarsController(isControlsVisible = uiState.showControls)
+    PlayerSystemBarsController()
 }

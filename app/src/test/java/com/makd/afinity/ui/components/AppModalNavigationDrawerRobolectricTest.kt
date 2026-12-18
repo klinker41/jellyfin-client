@@ -102,7 +102,7 @@ class AppModalNavigationDrawerRobolectricTest {
                     modifier = Modifier.onGloballyPositioned { railBounds = it.boundsInRoot() },
                 ) {
                     AppNavigationDrawerContent(
-                        currentDestination = null,
+                        currentKey = null,
                         userName = "jklinker",
                         userProfileImageUrl = null,
                         serverName = "unraid-server",
@@ -162,7 +162,7 @@ class AppModalNavigationDrawerRobolectricTest {
                 lowerBodyOffsetPx = with(density) { 80.dp.toPx() }
 
                 AppNavigationDrawerContent(
-                    currentDestination = null,
+                    currentKey = null,
                     userName = "jklinker",
                     userProfileImageUrl = null,
                     serverName = "unraid-server",

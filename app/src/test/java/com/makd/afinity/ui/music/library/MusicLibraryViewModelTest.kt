@@ -1,6 +1,5 @@
 package com.makd.afinity.ui.music.library
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -16,6 +15,7 @@ import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.music.MadeForYouCache
 import com.makd.afinity.data.repository.music.MusicRepository
 import com.makd.afinity.data.store.ItemStore
+import com.makd.afinity.navigation.MusicLibraryKey
 import com.makd.afinity.testutil.MainDispatcherRule
 import com.makd.afinity.testutil.TestMediaFixtures.testAlbum
 import com.makd.afinity.testutil.TestMediaFixtures.testCollection
@@ -101,12 +101,10 @@ class MusicLibraryViewModelTest {
                             madeForYouCache = madeForYouCache,
                             downloadPermissions = downloadPermissions,
                             itemStore = itemStore,
-                            savedStateHandle =
-                                SavedStateHandle(
-                                    mapOf(
-                                        "libraryId" to libId.toString(),
-                                        "libraryName" to "Music",
-                                    ),
+                            navKey =
+                                MusicLibraryKey(
+                                    libraryId = libId.toString(),
+                                    libraryName = "Music",
                                 ),
                         )
                             as T

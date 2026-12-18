@@ -17,6 +17,7 @@ import com.google.android.gms.cast.framework.media.RemoteMediaClient
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.common.images.WebImage
+import com.makd.afinity.data.image.ImageUrlResolver
 import com.makd.afinity.data.manager.PlaybackStateManager
 import com.makd.afinity.data.models.audiobook.AudioTrack
 import com.makd.afinity.data.models.media.AfinityEpisode
@@ -88,6 +89,7 @@ constructor(
     private val castDeviceProfileFactory: CastDeviceProfileFactory,
     private val securePreferencesRepository: SecurePreferencesRepository,
     private val mediaRepository: dagger.Lazy<MediaRepository>,
+    private val imageUrlResolver: ImageUrlResolver,
     private val playlistManager: dagger.Lazy<PlaylistManager>,
     private val podcastProgressTracker: dagger.Lazy<PodcastProgressTracker>,
     private val musicQueueManager: dagger.Lazy<MusicQueueManager>,
@@ -308,8 +310,9 @@ constructor(
                     }
 
                 val artworkUrl =
-                    item.images.primary?.toString()?.takeIf { it.startsWith("http") }
-                        ?: "${serverBaseUrl.trimEnd('/')}/Items/${item.id}/Images/Primary"
+                    imageUrlResolver.resolveNow(item.images.primary?.toString())?.takeIf {
+                        it.startsWith("http")
+                    } ?: "${serverBaseUrl.trimEnd('/')}/Items/${item.id}/Images/Primary"
                 val metadata =
                     buildVideoMetadata(item).apply { addImage(WebImage(artworkUrl.toUri())) }
 
@@ -465,7 +468,11 @@ constructor(
                                     track.album?.let {
                                         putString(MediaMetadata.KEY_ALBUM_TITLE, it)
                                     }
-                                    track.images.primary?.let { addImage(WebImage(it)) }
+                                    imageUrlResolver
+                                        .resolveNow(track.images.primary?.toString())
+                                        ?.let {
+                                            addImage(WebImage(it.toUri()))
+                                        }
                                 }
 
                             val mediaInfo =
@@ -586,7 +593,9 @@ constructor(
                         MediaMetadata(MediaMetadata.MEDIA_TYPE_MUSIC_TRACK).apply {
                             putString(MediaMetadata.KEY_TITLE, displayTitle)
                             author?.let { putString(MediaMetadata.KEY_ARTIST, it) }
-                            coverUrl?.let { addImage(WebImage(it.toUri())) }
+                            imageUrlResolver.resolveNow(coverUrl)?.let {
+                                addImage(WebImage(it.toUri()))
+                            }
                         }
 
                     val mediaInfo =

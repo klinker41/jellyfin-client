@@ -21,6 +21,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 import com.makd.afinity.R
 import com.makd.afinity.cast.CastManager
+import com.makd.afinity.data.image.ImageUrlResolver
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.audiobook.AudioTrack
 import com.makd.afinity.data.models.player.PlaybackStats
@@ -78,6 +79,7 @@ constructor(
     private val libraryPlaybackSpeedStore: LibraryPlaybackSpeedStore,
     private val continueListeningQueue: ContinueListeningQueue,
     private val settings: AudiobookPlayerSettings,
+    private val imageUrlResolver: ImageUrlResolver,
 ) {
     private var mediaController: MediaController? = null
     private var controllerFuture: ListenableFuture<MediaController>? = null
@@ -297,7 +299,7 @@ constructor(
             } else {
                 resolvedSession
             }
-        val artUri = effectiveSession.coverUrl?.toUri()
+        val artUri = imageUrlResolver.resolveNow(effectiveSession.coverUrl)?.toUri()
         val mediaItems =
             effectiveSession.tracks.mapIndexed { index, track ->
                 MediaItem.Builder()
