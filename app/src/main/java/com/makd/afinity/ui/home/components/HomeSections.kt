@@ -42,6 +42,7 @@ import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.ContinueWatchingCard
+import com.makd.afinity.ui.components.GalleryTile
 import com.makd.afinity.ui.components.MediaItemCard
 import com.makd.afinity.ui.components.MusicVideoCardRow
 import com.makd.afinity.ui.components.formatTimeLeftTicks
@@ -50,6 +51,7 @@ import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.landscapeWidth
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
 import com.makd.afinity.ui.theme.focusOutline
+import java.util.UUID
 import kotlin.math.roundToInt
 
 @Composable
@@ -584,5 +586,62 @@ fun RowSkeleton(
             showText = showText,
             contentPadding = CardDimensions.RowContentPadding,
         )
+    }
+}
+
+@Composable
+fun LatestGalleryRowSection(
+    title: String,
+    items: List<AfinityItem>,
+    onItemClick: (AfinityItem) -> Unit,
+    widthSizeClass: WindowWidthSizeClass,
+    modifier: Modifier = Modifier,
+) {
+    val cardWidth = widthSizeClass.landscapeWidth
+    val fixedRowHeight =
+        CardDimensions.rowHeight(
+            cardWidth,
+            CardDimensions.ASPECT_RATIO_LANDSCAPE,
+            metadataHeight = 0.dp,
+        )
+
+    Column(modifier = modifier) {
+        HomeSectionHeader(
+            title = title,
+            modifier = Modifier.padding(horizontal = CardDimensions.RowGutter),
+        )
+
+        val scrollState = rememberCardRowListState()
+        val firstId = items.firstOrNull()?.id
+        val lastKnownFirstId = remember { mutableStateOf<UUID?>(null) }
+        LaunchedEffect(firstId) {
+            val previous = lastKnownFirstId.value
+            if (firstId != null && previous != null && firstId != previous) {
+                scrollState.scrollToItem(0)
+            }
+            if (firstId != null) lastKnownFirstId.value = firstId
+        }
+
+        CardRow(
+            state = scrollState,
+            modifier = Modifier.fillMaxWidth().height(fixedRowHeight),
+            contentPadding = CardDimensions.RowContentPadding,
+        ) {
+            items(
+                items = items,
+                key = { item -> "gallery_${item.id}" },
+                contentType = { "gallery_card" },
+            ) { item ->
+                Box(modifier = Modifier.width(cardWidth)) {
+                    GalleryTile(
+                        item = item,
+                        onClick = { onItemClick(item) },
+                        fixedRatio = CardDimensions.ASPECT_RATIO_LANDSCAPE,
+                        galleryStyle = false,
+                        showTitle = true,
+                    )
+                }
+            }
+        }
     }
 }

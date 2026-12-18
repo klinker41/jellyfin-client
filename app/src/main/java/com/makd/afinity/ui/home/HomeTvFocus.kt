@@ -548,6 +548,16 @@ private fun buildFallbackOnlineRows(uiState: HomeUiState): List<FallbackOnlineRo
                     ),
                 )
             }
+            uiState.latestHomeVideoSections.forEach { (library, entries) ->
+                val unplayed = entries.any { !it.played }
+                add(
+                    FallbackOnlineRow(
+                        "home_video_lib_${library.id}",
+                        focusableInitial = unplayed,
+                        focusableTopmost = unplayed,
+                    ),
+                )
+            }
             uiState.latestMusicVideoSections.forEach { (library, _) ->
                 add(
                     FallbackOnlineRow(

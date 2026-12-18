@@ -25,6 +25,7 @@ import com.makd.afinity.testutil.TestMediaFixtures.testMovie
 import com.makd.afinity.testutil.TestMediaFixtures.testShow
 import com.makd.afinity.testutil.TestMediaFixtures.testTrack
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
+import com.makd.afinity.testutil.TestMediaFixtures.testVideo
 import com.makd.afinity.util.JellyfinImageUrlBuilder
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -32,6 +33,7 @@ import io.mockk.every
 import io.mockk.mockk
 import java.util.UUID
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -44,6 +46,8 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemDtoQueryResult
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -568,23 +572,104 @@ class AppDataRepositoryTest {
         }
 
     @Test
-    fun `loadInitialData retains photo and home video libraries without fetching home rows for them`() =
+    fun `loadInitialData retains photo libraries without fetching them and loads only unplayed videos for home video libraries`() =
         runTest(timeout = 30.seconds) {
             val h = Harness()
             try {
                 val photosLib = testCollection(testUuid(110), "Photos", CollectionType.Photos)
                 val homeVideosLib =
                     testCollection(testUuid(111), "Home Videos", CollectionType.HomeVideos)
+                val photoOnlyHomeVideosLib =
+                    testCollection(testUuid(112), "Camera Roll", CollectionType.HomeVideos)
+
+                val unplayedVideo =
+                    BaseItemDto(
+                        id = testUuid(113),
+                        type = BaseItemKind.VIDEO,
+                        name = "Birthday Clip",
+                        userData =
+                            UserItemDataDto(
+                                playbackPositionTicks = 0L,
+                                playCount = 0,
+                                isFavorite = false,
+                                played = false,
+                                key = testUuid(113).toString(),
+                                itemId = testUuid(113),
+                            ),
+                    )
+                val playedVideo =
+                    BaseItemDto(
+                        id = testUuid(114),
+                        type = BaseItemKind.VIDEO,
+                        name = "Watched Clip",
+                        userData =
+                            UserItemDataDto(
+                                playbackPositionTicks = 0L,
+                                playCount = 1,
+                                isFavorite = false,
+                                played = true,
+                                key = testUuid(114).toString(),
+                                itemId = testUuid(114),
+                            ),
+                    )
+                val photoItem =
+                    BaseItemDto(
+                        id = testUuid(115),
+                        type = BaseItemKind.PHOTO,
+                        name = "Beach Photo",
+                        userData =
+                            UserItemDataDto(
+                                playbackPositionTicks = 0L,
+                                playCount = 0,
+                                isFavorite = false,
+                                played = false,
+                                key = testUuid(115).toString(),
+                                itemId = testUuid(115),
+                            ),
+                    )
+                val photoAlbumItem =
+                    BaseItemDto(
+                        id = testUuid(116),
+                        type = BaseItemKind.PHOTO_ALBUM,
+                        name = "Vacation Album",
+                    )
+                val folderItem =
+                    BaseItemDto(
+                        id = testUuid(117),
+                        type = BaseItemKind.FOLDER,
+                        name = "2026 Folder",
+                    )
 
                 coEvery { h.mediaRepository.getLibrariesResult() } returns
-                    Result.success(listOf(photosLib, homeVideosLib))
+                    Result.success(listOf(photosLib, homeVideosLib, photoOnlyHomeVideosLib))
+                coEvery {
+                    h.mediaRepository.getLatestDtos(
+                        parentId = homeVideosLib.id,
+                        limit = any(),
+                        fields = any(),
+                        groupItems = false,
+                        includeItemTypes = listOf(BaseItemKind.VIDEO),
+                    )
+                } returns listOf(unplayedVideo, playedVideo, photoItem, photoAlbumItem, folderItem)
+                coEvery {
+                    h.mediaRepository.getLatestDtos(
+                        parentId = photoOnlyHomeVideosLib.id,
+                        limit = any(),
+                        fields = any(),
+                        groupItems = false,
+                        includeItemTypes = listOf(BaseItemKind.VIDEO),
+                    )
+                } returns listOf(photoItem, playedVideo)
 
                 val repo = h.createRepository()
                 runCurrent()
                 repo.loadInitialData()
                 runCurrent()
 
-                assertEquals(listOf(photosLib, homeVideosLib), repo.libraries.value)
+                assertEquals(
+                    listOf(photosLib, homeVideosLib, photoOnlyHomeVideosLib),
+                    repo.libraries.value,
+                )
                 coVerify(exactly = 0) {
                     h.mediaRepository.getLatestDtos(
                         parentId = photosLib.id,
@@ -594,15 +679,230 @@ class AppDataRepositoryTest {
                         includeItemTypes = any(),
                     )
                 }
-                coVerify(exactly = 0) {
+                coVerify(exactly = 1) {
                     h.mediaRepository.getLatestDtos(
                         parentId = homeVideosLib.id,
                         limit = any(),
                         fields = any(),
-                        groupItems = any(),
-                        includeItemTypes = any(),
+                        groupItems = false,
+                        includeItemTypes = listOf(BaseItemKind.VIDEO),
                     )
                 }
+                assertEquals(1, repo.latestHomeVideoSections.value.size)
+                assertEquals(homeVideosLib.id, repo.latestHomeVideoSections.value.single().first.id)
+                assertEquals(
+                    listOf(unplayedVideo.id),
+                    repo.latestHomeVideoSections.value.single().second.map { it.id },
+                )
+            } finally {
+                h.dispose()
+            }
+        }
+
+    @Test
+    fun `restoreVideoShelves strips legacy cached photos and played videos and refresh overwrites empty cache`() =
+        runTest(timeout = 30.seconds) {
+            val h = Harness()
+            try {
+                val homeVideosLib =
+                    testCollection(testUuid(121), "Home Videos", CollectionType.HomeVideos)
+                val cacheKey = "${h.serverId}_${h.userId}"
+                val unplayedVideo =
+                    BaseItemDto(
+                        id = testUuid(122),
+                        type = BaseItemKind.VIDEO,
+                        name = "Unplayed Clip",
+                        userData =
+                            UserItemDataDto(
+                                playbackPositionTicks = 0L,
+                                playCount = 0,
+                                isFavorite = false,
+                                played = false,
+                                key = testUuid(122).toString(),
+                                itemId = testUuid(122),
+                            ),
+                    )
+                val playedVideo =
+                    BaseItemDto(
+                        id = testUuid(123),
+                        type = BaseItemKind.VIDEO,
+                        name = "Played Clip",
+                        userData =
+                            UserItemDataDto(
+                                playbackPositionTicks = 0L,
+                                playCount = 1,
+                                isFavorite = false,
+                                played = true,
+                                key = testUuid(123).toString(),
+                                itemId = testUuid(123),
+                            ),
+                    )
+                val legacyPhoto =
+                    BaseItemDto(
+                        id = testUuid(124),
+                        type = BaseItemKind.PHOTO,
+                        name = "Legacy Cached Photo",
+                    )
+                val legacyFolder =
+                    BaseItemDto(
+                        id = testUuid(125),
+                        type = BaseItemKind.FOLDER,
+                        name = "Legacy Cached Folder",
+                    )
+                val itemsJson =
+                    Json.encodeToString(
+                        ListSerializer(BaseItemDto.serializer()),
+                        listOf(unplayedVideo, playedVideo, legacyPhoto, legacyFolder),
+                    )
+                val cachedShelfJson =
+                    """[{"libraryId":"${homeVideosLib.id}","libraryName":"Home Videos","items":$itemsJson}]"""
+
+                val librariesDeferred =
+                    CompletableDeferred<
+                        Result<List<com.makd.afinity.data.models.media.AfinityCollection>>,
+                    >()
+                coEvery { h.homeCacheRepository.getLatestMovies(any(), any()) } returns
+                    listOf(testMovie(testUuid(126)))
+                coEvery { h.homeCacheRepository.getLatestShows(any(), any()) } returns emptyList()
+                coEvery { h.mediaRepository.restoreCachedLibraries() } returns listOf(homeVideosLib)
+                coEvery { h.homeCacheRepository.getRaw("latest_home_videos_$cacheKey") } returns
+                    cachedShelfJson
+                coEvery { h.mediaRepository.getLibrariesResult() } coAnswers
+                    {
+                        librariesDeferred.await()
+                    }
+                coEvery {
+                    h.mediaRepository.getLatestDtos(
+                        parentId = homeVideosLib.id,
+                        limit = any(),
+                        fields = any(),
+                        groupItems = false,
+                        includeItemTypes = listOf(BaseItemKind.VIDEO),
+                    )
+                } returns listOf(playedVideo)
+
+                val repo = h.createRepository()
+                runCurrent()
+                repo.loadInitialData()
+                runCurrent()
+
+                assertEquals(
+                    listOf(unplayedVideo.id),
+                    repo.latestHomeVideoSections.value.single().second.map { it.id },
+                )
+
+                librariesDeferred.complete(Result.success(listOf(homeVideosLib)))
+                runCurrent()
+
+                assertTrue(repo.latestHomeVideoSections.value.isEmpty())
+                coVerify { h.homeCacheRepository.putRaw("latest_home_videos_$cacheKey", "[]") }
+            } finally {
+                h.dispose()
+            }
+        }
+
+    @Test
+    fun `home video sections update on admin change, delete cleanly, and refresh playback sections without music videos`() =
+        runTest(timeout = 30.seconds) {
+            val h = Harness()
+            try {
+                val homeVideosLib =
+                    testCollection(testUuid(130), "Home Videos", CollectionType.HomeVideos)
+                val musicVideosLib =
+                    testCollection(testUuid(131), "Music Videos", CollectionType.MusicVideos)
+                val videoId = testUuid(132)
+                val videoDto =
+                    BaseItemDto(
+                        id = videoId,
+                        type = BaseItemKind.VIDEO,
+                        name = "Old Home Video",
+                        userData =
+                            UserItemDataDto(
+                                playbackPositionTicks = 0L,
+                                playCount = 0,
+                                isFavorite = false,
+                                played = false,
+                                key = videoId.toString(),
+                                itemId = videoId,
+                            ),
+                    )
+                val updatedVideo = testVideo(id = videoId, name = "Renamed Home Video")
+
+                val updatedVideoDto = videoDto.copy(name = "Renamed Home Video")
+
+                coEvery { h.mediaRepository.getLibrariesResult() } returns
+                    Result.success(listOf(homeVideosLib, musicVideosLib))
+                coEvery {
+                    h.mediaRepository.getLatestDtos(
+                        parentId = homeVideosLib.id,
+                        limit = any(),
+                        fields = any(),
+                        groupItems = false,
+                        includeItemTypes = listOf(BaseItemKind.VIDEO),
+                    )
+                } returns listOf(videoDto)
+
+                val repo = h.createRepository()
+                runCurrent()
+                repo.loadInitialData()
+                runCurrent()
+
+                assertEquals(
+                    "Old Home Video",
+                    repo.latestHomeVideoSections.value.single().second.single().name,
+                )
+
+                repo.updateItemInCaches(updatedVideo)
+                assertEquals(
+                    "Renamed Home Video",
+                    repo.latestHomeVideoSections.value.single().second.single().name,
+                )
+
+                coEvery {
+                    h.mediaRepository.getLatestDtos(
+                        parentId = homeVideosLib.id,
+                        limit = any(),
+                        fields = any(),
+                        groupItems = false,
+                        includeItemTypes = listOf(BaseItemKind.VIDEO),
+                    )
+                } returns listOf(updatedVideoDto)
+                repo.refreshPlaybackSections()
+                runCurrent()
+                coVerify(exactly = 2) {
+                    h.mediaRepository.getLatestDtos(
+                        parentId = homeVideosLib.id,
+                        limit = any(),
+                        fields = any(),
+                        groupItems = false,
+                        includeItemTypes = listOf(BaseItemKind.VIDEO),
+                    )
+                }
+                coVerify(exactly = 1) {
+                    h.mediaRepository.getLatestDtos(
+                        parentId = musicVideosLib.id,
+                        limit = any(),
+                        fields = any(),
+                        groupItems = false,
+                        includeItemTypes = listOf(BaseItemKind.MUSIC_VIDEO),
+                    )
+                }
+
+                coEvery {
+                    h.mediaRepository.getLatestDtos(
+                        parentId = homeVideosLib.id,
+                        limit = any(),
+                        fields = any(),
+                        groupItems = false,
+                        includeItemTypes = listOf(BaseItemKind.VIDEO),
+                    )
+                } returns emptyList()
+                repo.onItemsDeleted(listOf(videoId.toString()))
+                runCurrent()
+                withContext(Dispatchers.Default) {
+                    withTimeout(2_000L) { repo.latestHomeVideoSections.first { it.isEmpty() } }
+                }
+                assertTrue(repo.latestHomeVideoSections.value.isEmpty())
             } finally {
                 h.dispose()
             }

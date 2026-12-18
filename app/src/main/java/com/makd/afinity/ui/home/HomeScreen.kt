@@ -108,6 +108,7 @@ import com.makd.afinity.ui.home.components.ContinueListeningRowSection
 import com.makd.afinity.ui.home.components.ContinueReadingSection
 import com.makd.afinity.ui.home.components.DownloadedMusicAlbumsSection
 import com.makd.afinity.ui.home.components.DownloadedMusicTracksSection
+import com.makd.afinity.ui.home.components.LatestGalleryRowSection
 import com.makd.afinity.ui.home.components.LatestMusicVideoRowSection
 import com.makd.afinity.ui.home.components.LatestPodcastRowSection
 import com.makd.afinity.ui.home.components.NextUpSection
@@ -1147,6 +1148,30 @@ fun HomeScreen(
                                             onEpisodeClick = { episode ->
                                                 onPodcastEpisodeClick(episode.id.toString())
                                             },
+                                            widthSizeClass = widthSizeClass,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        if (!uiState.isOffline) {
+                            items(
+                                items = uiState.latestHomeVideoSections,
+                                key = { (library, _) -> "home_video_lib_${library.id}" },
+                                contentType = { "home_video_library_row" },
+                            ) { (library, entries) ->
+                                val unplayed = remember(entries) { entries.filter { !it.played } }
+                                if (unplayed.isNotEmpty()) {
+                                    HomeTvRowBox(
+                                        rowKey = "home_video_lib_${library.id}",
+                                        tvFocus = tvFocus,
+                                        modifier = baseModifier.padding(top = 24.dp),
+                                    ) {
+                                        LatestGalleryRowSection(
+                                            title = library.name,
+                                            items = unplayed,
+                                            onItemClick = onItemClick,
                                             widthSizeClass = widthSizeClass,
                                         )
                                     }

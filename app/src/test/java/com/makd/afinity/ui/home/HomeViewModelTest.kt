@@ -3,8 +3,11 @@ package com.makd.afinity.ui.home
 import android.content.Context
 import com.makd.afinity.data.manager.Connectivity
 import com.makd.afinity.data.manager.DownloadPermissions
+import com.makd.afinity.data.manager.MediaChangeEvent
 import com.makd.afinity.data.manager.MediaChangeManager
+import com.makd.afinity.data.manager.MediaChangeSource
 import com.makd.afinity.data.manager.OfflineModeManager
+import com.makd.afinity.data.models.common.CollectionType
 import com.makd.afinity.data.models.media.UserDataPatch
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.PlaybackRow
@@ -18,6 +21,7 @@ import com.makd.afinity.testutil.TestMediaFixtures.testEpisode
 import com.makd.afinity.testutil.TestMediaFixtures.testMovie
 import com.makd.afinity.testutil.TestMediaFixtures.testTrack
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
+import com.makd.afinity.testutil.TestMediaFixtures.testVideo
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -60,6 +64,17 @@ class HomeViewModelTest {
             >(
                 emptyList(),
             )
+        val latestHomeVideoSectionsFlow =
+            MutableStateFlow<
+                List<
+                    Pair<
+                        com.makd.afinity.data.models.media.AfinityCollection,
+                        List<com.makd.afinity.data.models.media.AfinityItem>,
+                    >,
+                >,
+            >(
+                emptyList(),
+            )
         val latestMoviesFlow =
             MutableStateFlow<List<com.makd.afinity.data.models.media.AfinityMovie>>(emptyList())
         val librariesFlow =
@@ -87,6 +102,7 @@ class HomeViewModelTest {
                 every { latestBookSections } returns MutableStateFlow(emptyList())
                 every { latestAudiobookSections } returns MutableStateFlow(emptyList())
                 every { latestPodcastSections } returns latestPodcastSectionsFlow
+                every { latestHomeVideoSections } returns latestHomeVideoSectionsFlow
                 every { latestMusicVideoSections } returns MutableStateFlow(emptyList())
                 every { latestMovies } returns latestMoviesFlow
                 every { latestTvSeries } returns MutableStateFlow(emptyList())
@@ -254,4 +270,48 @@ class HomeViewModelTest {
         assertTrue(projectedLatest.played)
         assertEquals(0L, projectedCont.playbackPositionTicks)
     }
+
+    @Test
+    fun `home video sections filter played items, project itemStore updates, and remove played items on media change`() =
+        runTest {
+            val harness = Harness()
+            val homeVideosLib =
+                testCollection(
+                    id = testUuid(92),
+                    name = "Home Videos",
+                    type = CollectionType.HomeVideos,
+                )
+            val unplayedVideo = testVideo(id = testUuid(93), name = "Unplayed Clip", played = false)
+            val playedVideo = testVideo(id = testUuid(94), name = "Played Clip", played = true)
+
+            harness.latestHomeVideoSectionsFlow.value =
+                listOf(homeVideosLib to listOf(unplayedVideo, playedVideo))
+            harness.isInitialLoadedFlow.value = true
+            advanceUntilIdle()
+
+            val initialItems =
+                harness.viewModel.uiState.value.latestHomeVideoSections.single().second
+            assertEquals(listOf(unplayedVideo), initialItems)
+
+            harness.itemStore.applyPatch(
+                unplayedVideo.id,
+                UserDataPatch(played = true, playbackPositionTicks = 0L),
+            )
+            advanceUntilIdle()
+
+            val projected =
+                harness.viewModel.uiState.value.latestHomeVideoSections.single().second.single()
+            assertTrue(projected.played)
+
+            harness.mediaChangesFlow.emit(
+                MediaChangeEvent(
+                    itemId = unplayedVideo.id,
+                    updatedItem = unplayedVideo.copy(played = true),
+                    source = MediaChangeSource.PLAYBACK,
+                ),
+            )
+            advanceUntilIdle()
+
+            assertTrue(harness.viewModel.uiState.value.latestHomeVideoSections.isEmpty())
+        }
 }

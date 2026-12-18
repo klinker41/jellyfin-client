@@ -211,6 +211,12 @@ constructor(
         }
 
         viewModelScope.launch {
+            appDataRepository.latestHomeVideoSections.collect { sections ->
+                _uiState.update { it.copy(latestHomeVideoSections = sectionsForDisplay(sections)) }
+            }
+        }
+
+        viewModelScope.launch {
             appDataRepository.latestMusicVideoSections.collect { sections ->
                 val musicVideoSections = sections.mapNotNull { (library, items) ->
                     items
@@ -382,6 +388,13 @@ constructor(
                             latestPodcastSections =
                                 state.latestPodcastSections.mapNotNull { (library, tracks) ->
                                     tracks
+                                        .filterNot { it.id == idToRemove }
+                                        .takeIf { it.isNotEmpty() }
+                                        ?.let { library to it }
+                                },
+                            latestHomeVideoSections =
+                                state.latestHomeVideoSections.mapNotNull { (library, items) ->
+                                    items
                                         .filterNot { it.id == idToRemove }
                                         .takeIf { it.isNotEmpty() }
                                         ?.let { library to it }
@@ -712,6 +725,7 @@ data class HomeUiState(
     val latestAudiobookSections: List<Pair<AfinityCollection, List<AfinityAudiobook>>> =
         emptyList(),
     val latestPodcastSections: List<Pair<AfinityCollection, List<AfinityTrack>>> = emptyList(),
+    val latestHomeVideoSections: List<Pair<AfinityCollection, List<AfinityItem>>> = emptyList(),
     val latestMusicVideoSections: List<Pair<AfinityCollection, List<AfinityMusicVideo>>> =
         emptyList(),
     val offlineContinueWatching: List<AfinityItem> = emptyList(),
@@ -755,6 +769,8 @@ fun ItemProjection.projectHome(state: HomeUiState): HomeUiState {
         liveNested(state.latestAudiobookSections, { it.second }, { p, l -> p.first to l })
     val podcastSections =
         liveNestedOwners(state.latestPodcastSections, { it.second }, { p, l -> p.first to l })
+    val homeVideoSections =
+        liveNested(state.latestHomeVideoSections, { it.second }, { p, l -> p.first to l })
     val musicVideoSections =
         liveNested(state.latestMusicVideoSections, { it.second }, { p, l -> p.first to l })
     val next = live(state.nextUp)
@@ -776,6 +792,7 @@ fun ItemProjection.projectHome(state: HomeUiState): HomeUiState {
             continueLPodcasts === state.continueListeningPodcasts &&
             audiobookSections === state.latestAudiobookSections &&
             podcastSections === state.latestPodcastSections &&
+            homeVideoSections === state.latestHomeVideoSections &&
             musicVideoSections === state.latestMusicVideoSections &&
             next === state.nextUp &&
             movies === state.latestMovies &&
@@ -794,6 +811,7 @@ fun ItemProjection.projectHome(state: HomeUiState): HomeUiState {
         continueListeningPodcasts = continueLPodcasts,
         latestAudiobookSections = audiobookSections,
         latestPodcastSections = podcastSections,
+        latestHomeVideoSections = homeVideoSections,
         latestMusicVideoSections = musicVideoSections,
         nextUp = next,
         latestMovies = movies,
@@ -817,5 +835,8 @@ fun HomeUiState.heldItemById(id: UUID): AfinityItem? =
             shows.firstOrNull { it.id == id }
         }
         ?: separateMixedLibrarySections.firstNotNullOfOrNull { (_, items) ->
+            items.firstOrNull { it.id == id }
+        }
+        ?: latestHomeVideoSections.firstNotNullOfOrNull { (_, items) ->
             items.firstOrNull { it.id == id }
         }

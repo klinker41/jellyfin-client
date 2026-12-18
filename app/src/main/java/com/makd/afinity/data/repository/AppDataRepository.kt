@@ -18,6 +18,7 @@ import com.makd.afinity.data.models.extensions.toAfinityBook
 import com.makd.afinity.data.models.extensions.toAfinityItem
 import com.makd.afinity.data.models.extensions.toAfinityMusicVideo
 import com.makd.afinity.data.models.extensions.toAfinityTrack
+import com.makd.afinity.data.models.extensions.toAfinityVideo
 import com.makd.afinity.data.models.livetv.AfinityChannel
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.AfinityBook
@@ -303,6 +304,14 @@ constructor(
                 _separateMixedLibrarySections.update { list ->
                     list.map { (col, items) -> col to items.filterNot { matches(it.id) } }
                 }
+                _latestHomeVideoSections.update { list ->
+                    list.mapNotNull { (col, items) ->
+                        items
+                            .filterNot { matches(it.id) }
+                            .takeIf { it.isNotEmpty() }
+                            ?.let { col to it }
+                    }
+                }
 
                 if (notifyLibraryChange) {
                     mediaChangeManager.notifyLibraryContentChanged(
@@ -340,6 +349,11 @@ constructor(
         MutableStateFlow<List<Pair<AfinityCollection, List<AfinityTrack>>>>(emptyList())
     val latestPodcastSections: StateFlow<List<Pair<AfinityCollection, List<AfinityTrack>>>> =
         _latestPodcastSections.asStateFlow()
+
+    private val _latestHomeVideoSections =
+        MutableStateFlow<List<Pair<AfinityCollection, List<AfinityItem>>>>(emptyList())
+    val latestHomeVideoSections: StateFlow<List<Pair<AfinityCollection, List<AfinityItem>>>> =
+        _latestHomeVideoSections.asStateFlow()
 
     private val _latestMusicVideoSections =
         MutableStateFlow<List<Pair<AfinityCollection, List<AfinityItem>>>>(emptyList())
@@ -695,11 +709,14 @@ constructor(
         applyPodcastShelves(podcasts, cached = true)
     }
 
-    private suspend fun loadVideoShelves(
+    private suspend fun loadShelfDtos(
         libraries: List<AfinityCollection>,
+        type: CollectionType,
+        fields: List<ItemFields>,
+        includeItemTypes: List<BaseItemKind>,
     ): List<CachedBookShelf> = coroutineScope {
         libraries
-            .filter { it.type == CollectionType.MusicVideos }
+            .filter { it.type == type }
             .map { library ->
                 async {
                     CachedBookShelf(
@@ -709,9 +726,9 @@ constructor(
                             mediaRepository.getLatestDtos(
                                 parentId = library.id,
                                 limit = LATEST_VIDEOS_LIMIT,
-                                fields = FieldSets.MUSIC_VIDEO_GRID,
+                                fields = fields,
                                 groupItems = false,
-                                includeItemTypes = listOf(BaseItemKind.MUSIC_VIDEO),
+                                includeItemTypes = includeItemTypes,
                             ),
                     )
                 }
@@ -720,43 +737,127 @@ constructor(
             .filter { it.items.isNotEmpty() }
     }
 
-    private fun applyVideoShelves(music: List<CachedBookShelf>?, cached: Boolean = false) {
-        val baseUrl = mediaRepository.getBaseUrl()
-        if (music != null) {
-            val sections = music.mapNotNull { shelf ->
+    private suspend fun loadHomeVideoShelves(
+        libraries: List<AfinityCollection>,
+    ): List<CachedBookShelf> =
+        loadShelfDtos(
+                libraries = libraries,
+                type = CollectionType.HomeVideos,
+                fields = FieldSets.PHOTO_GRID,
+                includeItemTypes = listOf(BaseItemKind.VIDEO),
+            )
+            .mapNotNull { shelf ->
                 shelf.items
-                    .filter { it.type == BaseItemKind.MUSIC_VIDEO }
-                    .map { it.toAfinityMusicVideo(baseUrl) }
+                    .filter { it.type == BaseItemKind.VIDEO && it.userData?.played != true }
                     .takeIf { it.isNotEmpty() }
-                    ?.let { shelf.library(CollectionType.MusicVideos) to it }
+                    ?.let { shelf.copy(items = it) }
             }
-            if (cached) itemStore.putCached(sections.flatMap { it.second })
-            _latestMusicVideoSections.value = sections
+
+    private suspend fun loadMusicVideoShelves(
+        libraries: List<AfinityCollection>,
+    ): List<CachedBookShelf> =
+        loadShelfDtos(
+            libraries = libraries,
+            type = CollectionType.MusicVideos,
+            fields = FieldSets.MUSIC_VIDEO_GRID,
+            includeItemTypes = listOf(BaseItemKind.MUSIC_VIDEO),
+        )
+
+    private fun applyHomeVideoShelves(
+        home: List<CachedBookShelf>?,
+        cached: Boolean = false,
+    ) {
+        if (home == null) return
+        val baseUrl = mediaRepository.getBaseUrl()
+        val sections = home.mapNotNull { shelf ->
+            shelf.items
+                .filter { it.type == BaseItemKind.VIDEO }
+                .map { it.toAfinityVideo(baseUrl) }
+                .filter { !it.played }
+                .takeIf { it.isNotEmpty() }
+                ?.let { shelf.library(CollectionType.HomeVideos) to it }
+        }
+        if (cached) itemStore.putCached(sections.flatMap { it.second })
+        _latestHomeVideoSections.value = sections
+    }
+
+    private fun applyMusicVideoShelves(
+        music: List<CachedBookShelf>?,
+        cached: Boolean = false,
+    ) {
+        if (music == null) return
+        val baseUrl = mediaRepository.getBaseUrl()
+        val sections = music.mapNotNull { shelf ->
+            shelf.items
+                .filter { it.type == BaseItemKind.MUSIC_VIDEO }
+                .map { it.toAfinityMusicVideo(baseUrl) }
+                .takeIf { it.isNotEmpty() }
+                ?.let { shelf.library(CollectionType.MusicVideos) to it }
+        }
+        if (cached) itemStore.putCached(sections.flatMap { it.second })
+        _latestMusicVideoSections.value = sections
+    }
+
+    private suspend fun refreshHomeVideoShelves(
+        libraries: List<AfinityCollection>,
+        cacheKey: String?,
+    ) {
+        try {
+            val home = loadHomeVideoShelves(libraries)
+            applyHomeVideoShelves(home)
+            if (cacheKey == null) return
+            val serializer = ListSerializer(CachedBookShelf.serializer())
+            homeCacheRepository.putRaw(
+                "latest_home_videos_$cacheKey",
+                bookShelfJson.encodeToString(serializer, home),
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to refresh latest home video rows")
+        }
+    }
+
+    private suspend fun refreshMusicVideoShelves(
+        libraries: List<AfinityCollection>,
+        cacheKey: String?,
+    ) {
+        try {
+            val music = loadMusicVideoShelves(libraries)
+            applyMusicVideoShelves(music)
+            if (cacheKey == null || music.isEmpty()) return
+            val serializer = ListSerializer(CachedBookShelf.serializer())
+            homeCacheRepository.putRaw(
+                "latest_music_videos_$cacheKey",
+                bookShelfJson.encodeToString(serializer, music),
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to refresh latest music video rows")
         }
     }
 
     private suspend fun refreshVideoShelves(libraries: List<AfinityCollection>, cacheKey: String?) {
-        try {
-            val music = loadVideoShelves(libraries)
-            applyVideoShelves(music)
-            if (cacheKey == null) return
-            val serializer = ListSerializer(CachedBookShelf.serializer())
-            if (music.isNotEmpty()) {
-                homeCacheRepository.putRaw(
-                    "latest_music_videos_$cacheKey",
-                    bookShelfJson.encodeToString(serializer, music),
-                )
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to refresh latest video rows")
+        coroutineScope {
+            launch { refreshHomeVideoShelves(libraries, cacheKey) }
+            launch { refreshMusicVideoShelves(libraries, cacheKey) }
         }
     }
 
     private suspend fun restoreVideoShelves(cacheKey: String) {
-        val music = decodeCachedShelf(homeCacheRepository.getRaw("latest_music_videos_$cacheKey"))
-        applyVideoShelves(music, cached = true)
+        val (home, music) =
+            coroutineScope {
+                val homeDeferred = async {
+                    decodeCachedShelf(homeCacheRepository.getRaw("latest_home_videos_$cacheKey"))
+                }
+                val musicDeferred = async {
+                    decodeCachedShelf(homeCacheRepository.getRaw("latest_music_videos_$cacheKey"))
+                }
+                homeDeferred.await() to musicDeferred.await()
+            }
+        applyHomeVideoShelves(home, cached = true)
+        applyMusicVideoShelves(music, cached = true)
     }
 
     private suspend fun refreshContinueBookRows() {
@@ -1466,6 +1567,9 @@ constructor(
                     if (_libraries.value.any { it.isPodcastLibrary() }) {
                         launch { refreshPodcastShelves(_libraries.value, currentCacheKey()) }
                     }
+                    if (_libraries.value.any { it.type == CollectionType.HomeVideos }) {
+                        launch { refreshHomeVideoShelves(_libraries.value, currentCacheKey()) }
+                    }
                 }
                 Timber.d("Refreshed playback sections (continue watching + next up)")
             } catch (e: CancellationException) {
@@ -1559,6 +1663,15 @@ constructor(
                         sections
                     } else {
                         sections.map { (lib, shows) -> lib to shows.replacedWith(updatedItem) }
+                    }
+                }
+            }
+            is AfinityVideo -> {
+                _latestHomeVideoSections.update { sections ->
+                    if (sections.none { (_, items) -> items.any { it.id == updatedItem.id } }) {
+                        sections
+                    } else {
+                        sections.map { (lib, items) -> lib to items.replacedWith(updatedItem) }
                     }
                 }
             }
@@ -1962,6 +2075,7 @@ constructor(
         _latestBookSections.value = emptyList()
         _latestAudiobookSections.value = emptyList()
         _latestPodcastSections.value = emptyList()
+        _latestHomeVideoSections.value = emptyList()
         _latestMusicVideoSections.value = emptyList()
         _loadedPlaybackRows.value = emptySet()
         _isInitialDataLoaded.value = false
