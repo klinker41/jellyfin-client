@@ -37,6 +37,7 @@ import org.jellyfin.sdk.model.api.BaseItemDtoQueryResult
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.ItemFields
+import org.jellyfin.sdk.model.api.MediaType
 import org.jellyfin.sdk.model.api.ParentalRating
 import org.jellyfin.sdk.model.api.UserItemDataDto
 
@@ -133,6 +134,7 @@ interface MediaRepository {
         criteria: ItemFilterCriteria = ItemFilterCriteria(),
         enableTotalRecordCount: Boolean = false,
         enableImageTypes: List<String> = emptyList(),
+        mediaTypes: List<MediaType> = emptyList(),
     ): BaseItemDtoQueryResult
 
     suspend fun getItemsResult(
@@ -154,6 +156,7 @@ interface MediaRepository {
         enableImages: Boolean = true,
         enableUserData: Boolean = true,
         nameLessThan: String? = null,
+        mediaTypes: List<MediaType> = emptyList(),
     ): Result<BaseItemDtoQueryResult>
 
     suspend fun getAudiobooksResult(
