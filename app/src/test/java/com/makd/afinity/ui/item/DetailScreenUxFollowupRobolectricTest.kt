@@ -77,6 +77,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
@@ -336,6 +337,134 @@ class DetailScreenUxFollowupRobolectricTest {
         pumpDraw(hostView)
         assertFalse(blurState.isBlurActive)
         assertNull(blurState.blurLayer.renderEffect)
+    }
+
+    @Test
+    @Config(qualifiers = "w841dp-h673dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `landscape single-column detail layout does not draw opaque top bar scrim over scrolled content`() {
+        lateinit var listState: LazyListState
+        lateinit var scope: CoroutineScope
+        lateinit var hostView: View
+        var sampleY = 0
+
+        composeTestRule.setContent {
+            PreviewHost(modifier = Modifier.fillMaxSize()) {
+                hostView = LocalView.current
+                sampleY = with(LocalDensity.current) { 16.dp.roundToPx() }
+                listState = rememberLazyListState()
+                scope = rememberCoroutineScope()
+
+                LandscapeDetailLayout(
+                    backdropStyle = BackdropStyle.Cinematic,
+                    backdrop = emptyList(),
+                    listState = listState,
+                    arrangement = LandscapeDetailArrangement.Single,
+                    edgeToEdgeItems = true,
+                    items = {
+                        items(6) { idx ->
+                            Box(
+                                modifier =
+                                    Modifier.fillMaxWidth().height(200.dp).background(Color.Red),
+                            ) {
+                                Text("Row $idx")
+                            }
+                        }
+                    },
+                )
+            }
+        }
+
+        pumpDraw(hostView)
+        composeTestRule.runOnIdle {
+            scope.launch { listState.scrollToItem(index = 1, scrollOffset = 0) }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.advanceTimeBy(500L)
+        composeTestRule.waitForIdle()
+
+        var pixel = 0
+        composeTestRule.runOnIdle {
+            val bitmap =
+                Bitmap.createBitmap(
+                    hostView.width.coerceAtLeast(1),
+                    hostView.height.coerceAtLeast(1),
+                    Bitmap.Config.ARGB_8888,
+                )
+            try {
+                hostView.draw(Canvas(bitmap))
+                pixel = bitmap.getPixel(bitmap.width / 2, sampleY.coerceIn(0, bitmap.height - 1))
+            } finally {
+                bitmap.recycle()
+            }
+        }
+
+        assertTrue(
+            "Expected scrolled red content in top bar region without opaque scrim, got #${
+                pixel.toUInt().toString(16)
+            }",
+            android.graphics.Color.red(pixel) > 200 &&
+                android.graphics.Color.green(pixel) < 50 &&
+                android.graphics.Color.blue(pixel) < 50,
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "w841dp-h673dp")
+    fun `landscape single-column detail layout activates progressive top bar blur on scroll`() {
+        lateinit var listState: LazyListState
+        lateinit var scope: CoroutineScope
+        lateinit var blurState: TopBarBlurState
+        lateinit var hostView: View
+        var scrollPx = 0
+
+        composeTestRule.setContent {
+            PreviewHost(modifier = Modifier.fillMaxSize()) {
+                hostView = LocalView.current
+                scrollPx = with(LocalDensity.current) { 80.dp.toPx().roundToInt() }
+                listState = rememberLazyListState()
+                scope = rememberCoroutineScope()
+                blurState = rememberDetailTopBarBlurState(listState, hasHeroSlot = false)
+
+                AfinityScreen(
+                    topBar = { backgroundOpacity ->
+                        AfinityTopBar(
+                            title = { AfinityTopAppBarTitle("Movie") },
+                            backgroundOpacity = backgroundOpacity,
+                        )
+                    },
+                    mode = AfinityScreenMode.Hero,
+                    topBarBlurState = blurState,
+                    topBarBlurContainerColor = Color.Black,
+                ) {
+                    LandscapeDetailLayout(
+                        backdropStyle = BackdropStyle.Cinematic,
+                        backdrop = emptyList(),
+                        listState = listState,
+                        arrangement = LandscapeDetailArrangement.Single,
+                        edgeToEdgeItems = true,
+                        items = {
+                            items(8) { idx ->
+                                Box(modifier = Modifier.fillMaxWidth().height(120.dp)) {
+                                    Text("Row $idx")
+                                }
+                            }
+                        },
+                    )
+                }
+            }
+        }
+
+        pumpDraw(hostView)
+        assertFalse(blurState.isBlurActive)
+
+        composeTestRule.runOnIdle {
+            scope.launch { listState.scrollToItem(index = 0, scrollOffset = scrollPx) }
+        }
+        pumpDraw(hostView)
+        assertTrue(blurState.isBlurActive)
+        assertTrue(blurState.hasRecordedContent)
+        assertNotNull(blurState.blurLayer.renderEffect)
     }
 
     @Test
