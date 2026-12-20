@@ -1,6 +1,7 @@
 package com.makd.afinity.ui.home
 
 import android.content.Context
+import android.net.Uri
 import com.makd.afinity.data.manager.Connectivity
 import com.makd.afinity.data.manager.DownloadPermissions
 import com.makd.afinity.data.manager.MediaChangeEvent
@@ -8,22 +9,34 @@ import com.makd.afinity.data.manager.MediaChangeManager
 import com.makd.afinity.data.manager.MediaChangeSource
 import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.models.common.CollectionType
+import com.makd.afinity.data.models.download.DownloadInfo
+import com.makd.afinity.data.models.download.DownloadStatus
+import com.makd.afinity.data.models.media.AfinityImages
 import com.makd.afinity.data.models.media.UserDataPatch
+import com.makd.afinity.data.models.user.User
 import com.makd.afinity.data.repository.AppDataRepository
+import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.PlaybackRow
 import com.makd.afinity.data.repository.auth.AuthRepository
+import com.makd.afinity.data.repository.download.DownloadRepository
+import com.makd.afinity.data.repository.home.HomeShowSeasonCover
 import com.makd.afinity.data.repository.media.MediaRepository
+import com.makd.afinity.data.storage.StorageLocationProvider
 import com.makd.afinity.data.store.ItemStore
 import com.makd.afinity.player.ContinueListeningQueue
 import com.makd.afinity.testutil.MainDispatcherRule
 import com.makd.afinity.testutil.TestMediaFixtures.testCollection
 import com.makd.afinity.testutil.TestMediaFixtures.testEpisode
 import com.makd.afinity.testutil.TestMediaFixtures.testMovie
+import com.makd.afinity.testutil.TestMediaFixtures.testSeason
+import com.makd.afinity.testutil.TestMediaFixtures.testShow
 import com.makd.afinity.testutil.TestMediaFixtures.testTrack
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
 import com.makd.afinity.testutil.TestMediaFixtures.testVideo
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import java.util.UUID
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -77,6 +90,9 @@ class HomeViewModelTest {
             )
         val latestMoviesFlow =
             MutableStateFlow<List<com.makd.afinity.data.models.media.AfinityMovie>>(emptyList())
+        val showSeasonCoversFlow = MutableStateFlow<Map<UUID, HomeShowSeasonCover>>(emptyMap())
+        val currentUserFlow = MutableStateFlow<User?>(null)
+        val completedDownloadsFlow = MutableStateFlow<List<DownloadInfo>>(emptyList())
         val librariesFlow =
             MutableStateFlow<List<com.makd.afinity.data.models.media.AfinityCollection>>(
                 emptyList(),
@@ -106,6 +122,7 @@ class HomeViewModelTest {
                 every { latestMusicVideoSections } returns MutableStateFlow(emptyList())
                 every { latestMovies } returns latestMoviesFlow
                 every { latestTvSeries } returns MutableStateFlow(emptyList())
+                every { showSeasonCovers } returns showSeasonCoversFlow
                 every { separateMovieLibrarySections } returns MutableStateFlow(emptyList())
                 every { libraries } returns librariesFlow
                 every { separateTvLibrarySections } returns MutableStateFlow(emptyList())
@@ -125,9 +142,18 @@ class HomeViewModelTest {
             every { connectivity } returns connectivityFlow
             every { isOffline } returns isOfflineFlow
         }
-        val authRepository: AuthRepository = mockk {
-            every { currentUser } returns MutableStateFlow(null)
-        }
+        val databaseRepository: DatabaseRepository =
+            mockk(relaxed = true) {
+                every { getAllUserDataFlow(any()) } returns MutableStateFlow(emptyList())
+                every { getAllMusicTracksFlowByUser(any()) } returns MutableStateFlow(emptyList())
+            }
+        val downloadRepository: DownloadRepository =
+            mockk(relaxed = true) {
+                every { getCompletedDownloadsFlow() } returns completedDownloadsFlow
+            }
+        val storageLocationProvider: StorageLocationProvider =
+            mockk(relaxed = true) { every { mountedVolumeIds() } returns setOf("primary") }
+        val authRepository: AuthRepository = mockk { every { currentUser } returns currentUserFlow }
         val mediaChangeManager: MediaChangeManager =
             mockk(relaxed = true) {
                 every { mediaChanges } returns mediaChangesFlow
@@ -144,9 +170,9 @@ class HomeViewModelTest {
                 context = context,
                 appDataRepository = appDataRepository,
                 userDataRepository = mockk(relaxed = true),
-                databaseRepository = mockk(relaxed = true),
-                downloadRepository = mockk(relaxed = true),
-                storageLocationProvider = mockk(relaxed = true),
+                databaseRepository = databaseRepository,
+                downloadRepository = downloadRepository,
+                storageLocationProvider = storageLocationProvider,
                 offlineModeManager = offlineModeManager,
                 authRepository = authRepository,
                 mediaRepository = mediaRepository,
@@ -313,5 +339,115 @@ class HomeViewModelTest {
             advanceUntilIdle()
 
             assertTrue(harness.viewModel.uiState.value.latestHomeVideoSections.isEmpty())
+        }
+
+    @Test
+    fun `showSeasonCovers flow updates uiState`() = runTest {
+        val harness = Harness()
+        val showId = testUuid(201)
+        val expected = mapOf(showId to HomeShowSeasonCover("https://jf/S2", "HASH_S2"))
+
+        harness.showSeasonCoversFlow.value = expected
+        advanceUntilIdle()
+
+        assertEquals(expected, harness.viewModel.uiState.value.showSeasonCovers)
+    }
+
+    @Test
+    fun `offline loadDownloadedContent computes offlineShowSeasonCovers for single unwatched season`() =
+        runTest {
+            val harness = Harness()
+            val userId = testUuid(1)
+            val user = mockk<User>(relaxed = true) { every { id } returns userId }
+            val ep1 =
+                testEpisode(id = testUuid(301), seriesId = testUuid(10), seasonId = testUuid(11))
+            val ep2 =
+                testEpisode(id = testUuid(302), seriesId = testUuid(20), seasonId = testUuid(21))
+            val ep3 =
+                testEpisode(id = testUuid(303), seriesId = testUuid(20), seasonId = testUuid(22))
+            val s1Uri: Uri = mockk { every { this@mockk.toString() } returns "file:///s1.jpg" }
+            val s2Uri: Uri = mockk { every { this@mockk.toString() } returns "file:///s2.jpg" }
+            val singleShow =
+                testShow(id = testUuid(10), name = "Single")
+                    .copy(
+                        seasons =
+                            listOf(
+                                testSeason(id = testUuid(11), seriesId = testUuid(10))
+                                    .copy(
+                                        episodes = listOf(ep1),
+                                        images =
+                                            AfinityImages(
+                                                primary = s1Uri,
+                                                primaryImageBlurHash = "HASH_1",
+                                            ),
+                                    ),
+                            ),
+                    )
+            val multiShow =
+                testShow(id = testUuid(20), name = "Multi")
+                    .copy(
+                        seasons =
+                            listOf(
+                                testSeason(
+                                        id = testUuid(21),
+                                        seriesId = testUuid(20),
+                                        indexNumber = 1,
+                                    )
+                                    .copy(
+                                        episodes = listOf(ep2),
+                                        images = AfinityImages(primary = s1Uri),
+                                    ),
+                                testSeason(
+                                        id = testUuid(22),
+                                        seriesId = testUuid(20),
+                                        indexNumber = 2,
+                                    )
+                                    .copy(
+                                        episodes = listOf(ep3),
+                                        images = AfinityImages(primary = s2Uri),
+                                    ),
+                            ),
+                    )
+            fun downloadFor(epId: UUID) =
+                DownloadInfo(
+                    id = epId,
+                    itemId = epId,
+                    itemName = "Ep",
+                    itemType = "Episode",
+                    sourceId = "src",
+                    sourceName = "src",
+                    status = DownloadStatus.COMPLETED,
+                    progress = 1f,
+                    bytesDownloaded = 100L,
+                    totalBytes = 100L,
+                    filePath = "/tmp/$epId",
+                    error = null,
+                    createdAt = 1L,
+                    updatedAt = 1L,
+                    serverId = "srv",
+                    userId = userId,
+                )
+
+            coEvery { harness.databaseRepository.getAllShows(userId) } returns
+                listOf(singleShow, multiShow)
+            coEvery { harness.databaseRepository.getAllMovies(userId) } returns emptyList()
+            coEvery { harness.databaseRepository.getAllVideos(userId) } returns emptyList()
+            coEvery { harness.databaseRepository.getAllMusicVideos(userId) } returns emptyList()
+            coEvery { harness.databaseRepository.getAllMusicTracksByUser(userId) } returns
+                emptyList()
+            coEvery { harness.databaseRepository.getAllMusicAlbumsByUser(userId) } returns
+                emptyList()
+
+            harness.completedDownloadsFlow.value =
+                listOf(downloadFor(ep1.id), downloadFor(ep2.id), downloadFor(ep3.id))
+            harness.currentUserFlow.value = user
+            harness.isOfflineFlow.value = true
+            harness.connectivityFlow.value = Connectivity.ForcedOffline
+            advanceUntilIdle()
+
+            assertEquals(
+                mapOf(singleShow.id to HomeShowSeasonCover("file:///s1.jpg", "HASH_1")),
+                harness.viewModel.uiState.value.offlineShowSeasonCovers,
+            )
         }
 }

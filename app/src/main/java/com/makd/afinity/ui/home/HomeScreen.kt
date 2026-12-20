@@ -825,6 +825,7 @@ fun HomeScreen(
                                         onViewAllClick = {
                                             onDownloadedCategoryClick(DownloadedCategory.SHOWS)
                                         },
+                                        seasonCovers = uiState.offlineShowSeasonCovers,
                                     )
                                 }
                             }
@@ -1022,6 +1023,7 @@ fun HomeScreen(
                                                     items = row.items,
                                                     onItemClick = onItemClick,
                                                     widthSizeClass = widthSizeClass,
+                                                    seasonCovers = uiState.showSeasonCovers,
                                                 )
 
                                             is LatestLibraryRow.Mixed ->
@@ -1032,6 +1034,7 @@ fun HomeScreen(
                                                     widthSizeClass = widthSizeClass,
                                                     unavailableItemIds =
                                                         uiState.unavailableDownloadIds,
+                                                    seasonCovers = uiState.showSeasonCovers,
                                                 )
                                         }
                                     }
@@ -1071,6 +1074,7 @@ fun HomeScreen(
                                                 items = uiState.latestTvSeries,
                                                 onItemClick = onItemClick,
                                                 widthSizeClass = widthSizeClass,
+                                                seasonCovers = uiState.showSeasonCovers,
                                             )
                                         }
                                     }

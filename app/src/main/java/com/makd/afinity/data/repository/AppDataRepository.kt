@@ -52,6 +52,10 @@ import com.makd.afinity.data.podcasts.sortedByRecency
 import com.makd.afinity.data.podcasts.syncLocalPodcastTracksMetadata
 import com.makd.afinity.data.podcasts.syncStorePodcastTracks
 import com.makd.afinity.data.repository.home.HomeCacheRepository
+import com.makd.afinity.data.repository.home.HomeShowSeasonCover
+import com.makd.afinity.data.repository.home.HomeShowSeasonCoverController
+import com.makd.afinity.data.repository.home.affectedHomeShowIds
+import com.makd.afinity.data.repository.home.collectHomeShowIds
 import com.makd.afinity.data.repository.livetv.LiveTvRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.music.MusicRepository
@@ -186,6 +190,11 @@ constructor(
     val separateMixedLibrarySections: StateFlow<List<Pair<AfinityCollection, List<AfinityItem>>>> =
         _separateMixedLibrarySections.asStateFlow()
 
+    private val showSeasonCoverController =
+        HomeShowSeasonCoverController(mediaRepository, homeCacheRepository)
+    val showSeasonCovers: StateFlow<Map<UUID, HomeShowSeasonCover>> =
+        showSeasonCoverController.covers
+
     val userProfileImageUrl: StateFlow<String?> =
         sessionManager.currentSession
             .map { session ->
@@ -294,6 +303,7 @@ constructor(
 
                 _latestMovies.update { list -> list.filterNot { matches(it.id) } }
                 _latestTvSeries.update { list -> list.filterNot { matches(it.id) } }
+                showSeasonCoverController.removeShows(matches)
                 _heroCarouselItems.update { list -> list.filterNot { matches(it.id) } }
                 _separateMovieLibrarySections.update { list ->
                     list.map { (col, movies) -> col to movies.filterNot { matches(it.id) } }
@@ -883,6 +893,13 @@ constructor(
     private fun currentCacheKey(): String? =
         sessionManager.currentSession.value?.let { "${it.serverId}_${it.userId}" }
 
+    private fun homeShowIds(): List<UUID> =
+        collectHomeShowIds(
+            latestTvSeries = _latestTvSeries.value,
+            separateTvSections = _separateTvLibrarySections.value,
+            separateMixedSections = _separateMixedLibrarySections.value,
+        )
+
     fun skipInitialDataLoad() {
         Timber.d("Skipping initial data load for offline mode")
         _loadingProgress.value = 1f
@@ -951,6 +968,7 @@ constructor(
                         launch { restoreBookShelves(cacheKey) }
                         launch { restorePodcastShelves(cacheKey) }
                         launch { restoreVideoShelves(cacheKey) }
+                        launch { showSeasonCoverController.restore(cacheKey) }
                         _latestTvSeries.value = showsDeferred.await()
                         libsDeferred.await()?.let { _libraries.value = it }
                         heroDeferred.await()
@@ -1057,6 +1075,12 @@ constructor(
                     launch { refreshBookShelves(libraries, cacheKey.takeIf { hasSession }) }
                     launch { refreshPodcastShelves(libraries, cacheKey.takeIf { hasSession }) }
                     launch { refreshVideoShelves(libraries, cacheKey.takeIf { hasSession }) }
+                    launch {
+                        showSeasonCoverController.refresh(
+                            homeShowIds(),
+                            cacheKey.takeIf { hasSession },
+                        )
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -1124,6 +1148,9 @@ constructor(
                 val bookShelvesDeferred = async { refreshBookShelves(libraries, cacheKey) }
                 val podcastShelvesDeferred = async { refreshPodcastShelves(libraries, cacheKey) }
                 val videoShelvesDeferred = async { refreshVideoShelves(libraries, cacheKey) }
+                val seasonCoversDeferred = async {
+                    showSeasonCoverController.refresh(homeShowIds(), cacheKey)
+                }
 
                 continueWatchingDeferred.await()
                 nextUpDeferred.await()
@@ -1131,6 +1158,7 @@ constructor(
                 bookShelvesDeferred.await()
                 podcastShelvesDeferred.await()
                 videoShelvesDeferred.await()
+                seasonCoversDeferred.await()
                 persistHomeCache(cacheKey, latestMovies, latestTvSeries)
             }
             Timber.d("Background network refresh complete")
@@ -1216,6 +1244,19 @@ constructor(
                 }
             }
 
+            launch {
+                mediaChangeManager.batches.collect { batch ->
+                    val candidateIds =
+                        (homeShowIds() + showSeasonCoverController.covers.value.keys).distinct()
+                    val affected = affectedHomeShowIds(batch, candidateIds)
+                    if (affected.isNotEmpty()) {
+                        launch {
+                            showSeasonCoverController.refreshShows(affected, currentCacheKey())
+                        }
+                    }
+                }
+            }
+
             launch mediaChanges@{
                 mediaChangeManager.mediaChanges.collect { event ->
                     val userData = event.userData
@@ -1276,6 +1317,7 @@ constructor(
                 }
                 _latestMovies.value = latestMovies
                 _latestTvSeries.value = latestTvSeries
+                showSeasonCoverController.refresh(homeShowIds(), currentCacheKey())
                 Timber.d("Home data reloaded successfully")
             }
         } catch (e: CancellationException) {
@@ -1671,6 +1713,7 @@ constructor(
                 val (latestMovies, latestTvSeries) = loadHomeSpecificData(libs)
                 if (latestMovies.isNotEmpty()) _latestMovies.value = latestMovies
                 if (latestTvSeries.isNotEmpty()) _latestTvSeries.value = latestTvSeries
+                launch { showSeasonCoverController.refresh(homeShowIds(), currentCacheKey()) }
             }
             Timber.d("Refreshed library sections (latest movies, shows, books)")
         } catch (e: CancellationException) {
@@ -2144,6 +2187,7 @@ constructor(
         _libraries.value = emptyList()
         _latestMovies.value = emptyList()
         _latestTvSeries.value = emptyList()
+        showSeasonCoverController.clear()
         _latestBookSections.value = emptyList()
         _latestAudiobookSections.value = emptyList()
         _latestPodcastSections.value = emptyList()

@@ -12,7 +12,11 @@ import com.makd.afinity.data.manager.Session
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.manager.UserImageStore
 import com.makd.afinity.data.models.common.CollectionType
+import com.makd.afinity.data.models.media.AfinityImages
+import com.makd.afinity.data.models.media.UserDataPatch
 import com.makd.afinity.data.repository.home.HomeCacheRepository
+import com.makd.afinity.data.repository.home.HomeShowSeasonCover
+import com.makd.afinity.data.repository.home.HomeShowSeasonCoverController
 import com.makd.afinity.data.repository.livetv.LiveTvRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.music.MusicRepository
@@ -22,6 +26,7 @@ import com.makd.afinity.testutil.MainDispatcherRule
 import com.makd.afinity.testutil.TestMediaFixtures.testCollection
 import com.makd.afinity.testutil.TestMediaFixtures.testEpisode
 import com.makd.afinity.testutil.TestMediaFixtures.testMovie
+import com.makd.afinity.testutil.TestMediaFixtures.testSeason
 import com.makd.afinity.testutil.TestMediaFixtures.testShow
 import com.makd.afinity.testutil.TestMediaFixtures.testTrack
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
@@ -47,6 +52,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemDtoQueryResult
@@ -902,6 +909,119 @@ class AppDataRepositoryTest {
                     withTimeout(2_000L) { repo.latestHomeVideoSections.first { it.isEmpty() } }
                 }
                 assertTrue(repo.latestHomeVideoSections.value.isEmpty())
+            } finally {
+                h.dispose()
+            }
+        }
+
+    @Test
+    fun `loadInitialData resolves, persists, restores, refreshes on change, and clears showSeasonCovers`() =
+        runTest(timeout = 30.seconds) {
+            val h = Harness()
+            try {
+                val libShows = testCollection(testUuid(11), "Shows", CollectionType.TvShows)
+                val show1 = testShow(testUuid(21), "Severance")
+                val cacheKey = "${h.serverId}_${h.userId}"
+                val coverKey = HomeShowSeasonCoverController.storageKey(cacheKey)
+                val rawCache = mutableMapOf<String, String>()
+                val season1 =
+                    testSeason(id = testUuid(31), seriesId = show1.id, indexNumber = 1)
+                        .copy(
+                            unplayedItemCount = 4,
+                            images =
+                                AfinityImages(
+                                    primary =
+                                        android.net.Uri.parse("https://jf.example.com/S1/Primary"),
+                                    primaryImageBlurHash = "HASH_S1",
+                                ),
+                        )
+                val season2 =
+                    testSeason(id = testUuid(32), seriesId = show1.id, indexNumber = 2)
+                        .copy(
+                            unplayedItemCount = 3,
+                            images =
+                                AfinityImages(
+                                    primary =
+                                        android.net.Uri.parse("https://jf.example.com/S2/Primary"),
+                                    primaryImageBlurHash = "HASH_S2",
+                                ),
+                        )
+
+                coEvery { h.homeCacheRepository.putRaw(any(), any()) } answers
+                    {
+                        rawCache[firstArg()] = secondArg()
+                    }
+                coEvery { h.homeCacheRepository.getRaw(any(), any()) } answers
+                    {
+                        rawCache[firstArg()]
+                    }
+                coEvery { h.homeCacheRepository.getLatestMovies(any()) } returns null
+                coEvery { h.mediaRepository.getLibrariesResult() } returns
+                    Result.success(listOf(libShows))
+                coEvery {
+                    h.mediaRepository.getLatestMedia(
+                        parentId = any(),
+                        limit = any(),
+                        fields = any(),
+                        groupItems = any(),
+                        includeItemTypes = any(),
+                    )
+                } returns listOf(show1)
+                coEvery { h.mediaRepository.getSeasons(show1.id, FieldSets.SEASON_CARDS) } returns
+                    listOf(season1)
+
+                val repo = h.createRepository()
+                runCurrent()
+                repo.loadInitialData()
+                runCurrent()
+
+                val expectedCover =
+                    mapOf(
+                        show1.id to
+                            HomeShowSeasonCover(
+                                imageUrl = "https://jf.example.com/S1/Primary",
+                                blurHash = "HASH_S1",
+                            ),
+                    )
+                assertEquals(expectedCover, repo.showSeasonCovers.value)
+                assertTrue(rawCache.containsKey(coverKey))
+
+                // Media change resulting in multiple unwatched seasons removes the override.
+                coEvery { h.mediaRepository.getSeasons(show1.id, FieldSets.SEASON_CARDS) } returns
+                    listOf(season1, season2)
+                h.mediaChangeManager.publishKnownChange(
+                    updatedItem = testEpisode(id = testUuid(41), seriesId = show1.id),
+                    patch = UserDataPatch(played = false),
+                )
+                runCurrent()
+                assertTrue(repo.showSeasonCovers.value.isEmpty())
+
+                // Re-populate persisted cache and verify cache-hit path restores it.
+                val cachedJson =
+                    Json.encodeToString(
+                        MapSerializer(
+                            String.serializer(),
+                            HomeShowSeasonCover.serializer(),
+                        ),
+                        mapOf(
+                            show1.id.toString() to
+                                HomeShowSeasonCover("https://jf.example.com/S1/Primary", "HASH_S1"),
+                        ),
+                    )
+                repo.clearAllData(sessionEnded = true)
+                runCurrent()
+                assertTrue(repo.showSeasonCovers.value.isEmpty())
+
+                rawCache[coverKey] = cachedJson
+                coEvery { h.homeCacheRepository.getLatestMovies(any()) } returns emptyList()
+                coEvery { h.homeCacheRepository.getLatestShows(any()) } returns listOf(show1)
+                coEvery { h.mediaRepository.getSeasons(show1.id, FieldSets.SEASON_CARDS) } returns
+                    listOf(season1)
+                val cachedRepo = h.createRepository()
+                runCurrent()
+                cachedRepo.loadInitialData()
+                runCurrent()
+                assertEquals(expectedCover, cachedRepo.showSeasonCovers.value)
             } finally {
                 h.dispose()
             }

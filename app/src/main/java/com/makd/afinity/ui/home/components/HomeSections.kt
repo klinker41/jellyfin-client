@@ -37,8 +37,10 @@ import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.AfinityBook
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMusicVideo
+import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.music.AfinityAlbum
 import com.makd.afinity.data.models.music.AfinityTrack
+import com.makd.afinity.data.repository.home.HomeShowSeasonCover
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.ContinueWatchingCard
@@ -367,6 +369,7 @@ fun OptimizedLatestMoviesSection(
     widthSizeClass: WindowWidthSizeClass,
     title: String = stringResource(R.string.home_latest_movies),
     unavailableItemIds: Set<java.util.UUID> = emptySet(),
+    seasonCovers: Map<UUID, HomeShowSeasonCover> = emptyMap(),
 ) {
     val cardWidth = widthSizeClass.portraitWidth
     val fixedRowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_PORTRAIT)
@@ -401,11 +404,15 @@ fun OptimizedLatestMoviesSection(
                 key = { item -> "latest_movie_${item.id}" },
                 contentType = { "portrait_media_card" },
             ) { item ->
+                val seasonCover =
+                    if (item is AfinityShow && !item.played) seasonCovers[item.id] else null
                 MediaItemCard(
                     item = item,
                     onClick = { onItemClick(item) },
                     cardWidth = cardWidth,
                     isUnavailable = item.id in unavailableItemIds,
+                    imageUrlOverride = seasonCover?.imageUrl,
+                    blurHashOverride = seasonCover?.blurHash,
                 )
             }
         }
@@ -421,6 +428,7 @@ fun <T : AfinityItem> OptimizedLatestTvSeriesSection(
     unavailableItemIds: Set<java.util.UUID> = emptySet(),
     onViewAllClick: (() -> Unit)? = null,
     subtitleFor: ((T) -> String)? = null,
+    seasonCovers: Map<UUID, HomeShowSeasonCover> = emptyMap(),
 ) {
     val cardWidth = widthSizeClass.portraitWidth
     val fixedRowHeight =
@@ -465,12 +473,16 @@ fun <T : AfinityItem> OptimizedLatestTvSeriesSection(
                 key = { item -> "latest_tv_${item.id}" },
                 contentType = { "portrait_media_card" },
             ) { item ->
+                val seasonCover =
+                    if (item is AfinityShow && !item.played) seasonCovers[item.id] else null
                 MediaItemCard(
                     item = item,
                     onClick = { onItemClick(item) },
                     cardWidth = cardWidth,
                     isUnavailable = item.id in unavailableItemIds,
                     subtitle = subtitleFor?.invoke(item),
+                    imageUrlOverride = seasonCover?.imageUrl,
+                    blurHashOverride = seasonCover?.blurHash,
                 )
             }
         }

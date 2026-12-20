@@ -69,6 +69,8 @@ fun MediaItemCard(
     isUnavailable: Boolean = false,
     aspectRatio: Float = CardDimensions.ASPECT_RATIO_PORTRAIT,
     subtitle: String? = null,
+    imageUrlOverride: String? = null,
+    blurHashOverride: String? = null,
 ) {
     val effectiveAspectRatio =
         if (item is AfinityVideoPlaylist) CardDimensions.ASPECT_RATIO_SQUARE else aspectRatio
@@ -80,11 +82,18 @@ fun MediaItemCard(
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
             modifier = Modifier.fillMaxWidth().aspectRatio(effectiveAspectRatio),
         ) {
-            val imageUrl = item.images.primaryImageUrl ?: item.images.backdropImageUrl
+            val imageUrl =
+                imageUrlOverride ?: item.images.primaryImageUrl ?: item.images.backdropImageUrl
+            val blurHash =
+                if (imageUrlOverride != null) {
+                    blurHashOverride
+                } else {
+                    item.images.primaryBlurHash ?: item.images.backdropBlurHash
+                }
             AsyncImage(
                 imageUrl = imageUrl,
                 contentDescription = item.name,
-                blurHash = item.images.primaryBlurHash ?: item.images.backdropBlurHash,
+                blurHash = blurHash,
                 targetWidth = cardWidth,
                 targetHeight = cardWidth / effectiveAspectRatio,
                 contentScale = ContentScale.Crop,

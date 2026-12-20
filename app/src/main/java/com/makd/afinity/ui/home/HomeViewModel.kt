@@ -43,6 +43,8 @@ import com.makd.afinity.data.repository.PlaybackRow
 import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.download.JellyfinDownloadRepository
+import com.makd.afinity.data.repository.home.HomeShowSeasonCover
+import com.makd.afinity.data.repository.home.resolveOfflineShowSeasonCovers
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.storage.StorageLocationProvider
@@ -244,6 +246,12 @@ constructor(
         viewModelScope.launch {
             appDataRepository.latestTvSeries.collect { latestTvSeries ->
                 _uiState.update { it.copy(latestTvSeries = latestTvSeries.unplayedForDisplay()) }
+            }
+        }
+
+        viewModelScope.launch {
+            appDataRepository.showSeasonCovers.collect { covers ->
+                _uiState.update { it.copy(showSeasonCovers = covers) }
             }
         }
 
@@ -579,11 +587,14 @@ constructor(
                 downloadedJellyfinAudiobooks
                     .filter { !it.played && it.playbackPositionTicks > 0 }
                     .sortedByDescending { it.lastPlayedDate }
+            val offlineShowSeasonCovers =
+                resolveOfflineShowSeasonCovers(downloadedShows, downloadedItemIds)
 
             _uiState.update {
                 it.copy(
                     downloadedMovies = downloadedMovies.distinctItems(),
                     downloadedShows = downloadedShows.distinctItems(),
+                    offlineShowSeasonCovers = offlineShowSeasonCovers,
                     downloadedVideos = downloadedVideos.distinctItems(),
                     downloadedBooks = downloadedBooks.distinctItems(),
                     downloadedJellyfinAudiobooks = downloadedJellyfinAudiobooks.distinctItems(),
@@ -735,6 +746,8 @@ data class HomeUiState(
     val offlineContinueListening: List<AfinityAudiobook> = emptyList(),
     val latestMovies: List<AfinityMovie> = emptyList(),
     val latestTvSeries: List<AfinityShow> = emptyList(),
+    val showSeasonCovers: Map<UUID, HomeShowSeasonCover> = emptyMap(),
+    val offlineShowSeasonCovers: Map<UUID, HomeShowSeasonCover> = emptyMap(),
     val nextUpLoaded: Boolean = false,
     val loadedPlaybackRows: Set<PlaybackRow> = emptySet(),
     val downloadedMovies: List<AfinityMovie> = emptyList(),
