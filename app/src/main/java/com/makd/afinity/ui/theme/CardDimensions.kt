@@ -149,7 +149,7 @@ object CardDimensions {
     private fun defaultPosterWidth(): Dp {
         val widthBased = lerp(PosterWidthMin, PosterWidthMax, widthGrowth(windowWidthDp()))
         val heightCap = windowHeightDp() * POSTER_MAX_HEIGHT_FRACTION * ASPECT_RATIO_PORTRAIT
-        return minOf(widthBased, heightCap)
+        return resolveTvScaledCardWidth(minOf(widthBased, heightCap), LocalIsTelevision.current)
     }
 
     @Composable

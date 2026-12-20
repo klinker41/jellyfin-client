@@ -72,3 +72,14 @@ annotation class ScreenshotFullScreenPreviews
 
 @Preview(name = "Phone 411dp", group = "Phone", widthDp = 411)
 annotation class ScreenshotPhonePreview
+
+private const val TV_NIGHT =
+    Configuration.UI_MODE_NIGHT_YES or Configuration.UI_MODE_TYPE_TELEVISION
+
+@Preview(
+    name = "TV 1080p",
+    group = "Television",
+    device = "spec:width=960dp,height=540dp",
+    uiMode = TV_NIGHT,
+)
+annotation class ScreenshotTvPreview

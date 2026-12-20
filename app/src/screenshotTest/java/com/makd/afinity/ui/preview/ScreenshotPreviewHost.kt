@@ -20,6 +20,7 @@ import coil3.compose.asPainter
 import coil3.decode.DataSource
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
+import com.makd.afinity.ui.utils.LocalIsTelevision
 import kotlin.math.absoluteValue
 
 private fun screenshotPreviewImage(data: Any?): Image {
@@ -36,6 +37,7 @@ fun ScreenshotPreviewHost(
     modifier: Modifier = Modifier,
     darkTheme: Boolean = isSystemInDarkTheme(),
     playerOffset: Dp = 0.dp,
+    isTelevision: Boolean? = null,
     content: @Composable () -> Unit,
 ) {
     val imageHandler = remember {
@@ -62,7 +64,10 @@ fun ScreenshotPreviewHost(
         darkTheme = darkTheme,
         playerOffset = playerOffset,
     ) {
-        CompositionLocalProvider(LocalAsyncImagePreviewHandler provides imageHandler) {
+        CompositionLocalProvider(
+            LocalAsyncImagePreviewHandler provides imageHandler,
+            LocalIsTelevision provides (isTelevision ?: LocalIsTelevision.current),
+        ) {
             content()
         }
     }
