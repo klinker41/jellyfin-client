@@ -75,7 +75,9 @@ bash ./gradlew ktfmtCheck checkCancellationRethrow checkItemProjection \
   :app:testDebugScreenshotTestDefaultTestSuite
 ```
 
-Update reference screenshots after intentional UI or preview changes:
+Update reference screenshots after intentional UI or preview changes, and
+visually inspect every modified PNG against `HEAD` before committing
+(especially during upstream merges) rather than accepting diffs blindly:
 
 ```bash
 bash ./gradlew :app:updateDebugScreenshotTestDefaultTestSuite
