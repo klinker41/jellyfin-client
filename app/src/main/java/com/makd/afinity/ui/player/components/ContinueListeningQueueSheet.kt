@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -44,7 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -59,9 +57,6 @@ import com.makd.afinity.player.ContinueListeningQueueItem
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.rememberAfinitySheetState
-import com.makd.afinity.ui.theme.PauseFocusPulseWhileScrolling
-import com.makd.afinity.ui.theme.focusOutline
-import com.makd.afinity.ui.utils.rememberTvInitialFocusRequester
 import java.util.concurrent.atomic.AtomicInteger
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -88,9 +83,6 @@ fun ContinueListeningQueueSheet(
         sheetState = sheetState,
         modifier = modifier,
     ) {
-        val initialFocusRequester =
-            rememberTvInitialFocusRequester(key = "continue_listening_queue")
-
         Column(modifier = Modifier.fillMaxWidth().fillMaxHeight(0.88f).navigationBarsPadding()) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
@@ -107,7 +99,6 @@ fun ContinueListeningQueueSheet(
                         onClear()
                         onDismiss()
                     },
-                    modifier = Modifier.focusOutline(CircleShape),
                 ) {
                     Text(
                         stringResource(R.string.music_filter_clear),
@@ -132,12 +123,6 @@ fun ContinueListeningQueueSheet(
                     typeIconRes = nowPlayingTypeIconRes,
                     isCurrentItem = true,
                     onClick = onDismiss,
-                    modifier =
-                        if (initialFocusRequester != null) {
-                            Modifier.focusRequester(initialFocusRequester)
-                        } else {
-                            Modifier
-                        },
                 )
             }
 
@@ -198,8 +183,6 @@ fun ContinueListeningUpcomingList(
             dragEndIndex = to.index
             localItems = localItems.toMutableList().apply { add(to.index, removeAt(from.index)) }
         }
-
-    PauseFocusPulseWhileScrolling(lazyListState)
 
     LazyColumn(
         state = lazyListState,
@@ -320,7 +303,6 @@ private fun ContinueListeningQueueRow(
             Modifier.fillMaxWidth()
                 .padding(horizontal = 12.dp)
                 .then(modifier)
-                .focusOutline(RoundedCornerShape(12.dp), focusedScale = 1.02f)
                 .clip(RoundedCornerShape(12.dp))
                 .clickable(
                     indication = null,

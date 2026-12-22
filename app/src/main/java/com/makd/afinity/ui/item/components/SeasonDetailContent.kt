@@ -58,9 +58,7 @@ fun LazyListScope.seasonDetailItems(
         if (lazyEpisodeItems != null) {
             episodesItems(
                 lazyEpisodeItems = lazyEpisodeItems,
-                skeletonCount =
-                    season.episodeCount?.coerceIn(1, MaxEpisodeSkeletons)
-                        ?: DefaultEpisodeSkeletons,
+                skeletonCount = season.episodeSkeletonCount(),
                 onEpisodeClick = onEpisodeClick,
                 widthSizeClass = widthSizeClass,
                 horizontalPadding = horizontalPadding,
@@ -73,12 +71,16 @@ private val EpisodesInnerGap = 12.dp
 private const val MaxEpisodeSkeletons = 10
 private const val DefaultEpisodeSkeletons = 6
 
-private fun LazyListScope.episodesItems(
+internal fun AfinitySeason.episodeSkeletonCount(): Int =
+    episodeCount?.coerceIn(1, MaxEpisodeSkeletons) ?: DefaultEpisodeSkeletons
+
+internal fun LazyListScope.episodesItems(
     lazyEpisodeItems: LazyPagingItems<AfinityEpisode>,
     skeletonCount: Int,
     onEpisodeClick: (AfinityEpisode) -> Unit,
     widthSizeClass: WindowWidthSizeClass,
     horizontalPadding: Dp,
+    startEpisodeId: UUID? = null,
 ) {
     detailItem("episodes_header", horizontalPadding) {
         DetailSectionTitle(text = stringResource(R.string.season_episodes_title))

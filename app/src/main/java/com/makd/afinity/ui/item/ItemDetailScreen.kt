@@ -73,6 +73,7 @@ import com.makd.afinity.ui.components.BackdropStyle
 import com.makd.afinity.ui.components.DeleteItemDialog
 import com.makd.afinity.ui.components.DetailGutter
 import com.makd.afinity.ui.components.DownloadConfirmDialog
+import com.makd.afinity.ui.components.EpisodeOverlayHandler
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.ImageHeroKind
@@ -1432,7 +1433,7 @@ private fun LazyListScope.typeSpecificItems(
 }
 
 @Composable
-private fun rememberMediaSourceOptions(item: AfinityItem): List<MediaSourceOption> {
+internal fun rememberMediaSourceOptions(item: AfinityItem): List<MediaSourceOption> {
     val unknownCodec = stringResource(R.string.track_unknown)
     return remember(item, unknownCodec) {
         item.sources.mapIndexed { index, source ->
@@ -1466,10 +1467,11 @@ private fun rememberMediaSourceOptions(item: AfinityItem): List<MediaSourceOptio
 }
 
 @Composable
-private fun CollectionPlayButton(
+internal fun CollectionPlayButton(
     isLoading: Boolean,
     onClick: () -> Unit,
     itemId: UUID? = null,
+    compactHeight: Dp? = null,
 ) {
     DetailPrimaryButton(
         text = stringResource(R.string.action_play),
@@ -1477,20 +1479,20 @@ private fun CollectionPlayButton(
         icon = painterResource(id = R.drawable.ic_player_play_filled),
         enabled = !isLoading,
         isLoading = isLoading,
-        initialFocusKey = itemId ?: Unit,
+        compactHeight = compactHeight,
     )
 }
 
-private fun refreshIncludesChildren(item: AfinityItem): Boolean =
+internal fun refreshIncludesChildren(item: AfinityItem): Boolean =
     item is AfinityShow || item is AfinitySeason || item is AfinityBoxSet
 
-private fun hasTrailer(item: AfinityItem, localTrailers: List<AfinityVideo>): Boolean =
+internal fun hasTrailer(item: AfinityItem, localTrailers: List<AfinityVideo>): Boolean =
     localTrailers.isNotEmpty() ||
         (item as? AfinityMovie)?.trailer != null ||
         (item as? AfinityShow)?.trailer != null ||
         (item as? AfinityVideo)?.trailer != null
 
-private fun playTrailer(
+internal fun playTrailer(
     item: AfinityItem,
     localTrailers: List<AfinityVideo>,
     context: Context,
@@ -1504,7 +1506,7 @@ private fun playTrailer(
     }
 }
 
-private fun handlePlayRequest(
+internal fun handlePlayRequest(
     item: AfinityItem,
     targetPlayItem: AfinityItem,
     selection: PlaybackSelection,
@@ -1527,7 +1529,7 @@ private fun handlePlayRequest(
     }
 }
 
-private fun shufflePlay(item: AfinityItem, nextEpisode: AfinityEpisode?, context: Context) {
+internal fun shufflePlay(item: AfinityItem, nextEpisode: AfinityEpisode?, context: Context) {
     val episode =
         when (item) {
             is AfinityShow,
@@ -1549,13 +1551,13 @@ private fun shufflePlay(item: AfinityItem, nextEpisode: AfinityEpisode?, context
     }
 }
 
-private enum class DeleteScope {
+internal enum class DeleteScope {
     ITEM,
     WITH_CHILDREN,
     CONTAINER_ONLY,
 }
 
-private fun deleteScope(item: AfinityItem): DeleteScope =
+internal fun deleteScope(item: AfinityItem): DeleteScope =
     when (item) {
         is AfinityShow,
         is AfinitySeason -> DeleteScope.WITH_CHILDREN
@@ -1567,7 +1569,7 @@ private fun deleteScope(item: AfinityItem): DeleteScope =
     }
 
 @Composable
-private fun DeleteConfirmationDialog(
+internal fun DeleteConfirmationDialog(
     targetId: UUID,
     targetName: String,
     isMainItem: Boolean,
@@ -1624,4 +1626,198 @@ private fun DeleteConfirmationDialog(
         },
         onDismiss = onDismiss,
     )
+}
+
+@Composable
+internal fun rememberRelatedRows(uiState: ItemDetailUiState): List<RelatedRow> =
+    remember(uiState.relatedRows, uiState.similarItems) {
+        val seen = uiState.similarItems.mapTo(HashSet()) { it.id }
+        uiState.relatedRows.mapNotNull { row ->
+            val fresh = row.items.filter { seen.add(it.id) }
+            if (fresh.isEmpty()) null else row.copy(items = fresh)
+        }
+    }
+
+@Composable
+internal fun ItemDetailHost(
+    actions: ItemDetailActions,
+    viewModel: ItemDetailViewModel,
+    modifier: Modifier = Modifier,
+    allowDownloads: Boolean = true,
+    content: @Composable (onPlayClick: (AfinityItem, PlaybackSelection?) -> Unit) -> Unit,
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val selectedEpisode by viewModel.selectedEpisode.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val selectedEpisodeDownloadInfo by
+        viewModel.selectedEpisodeDownloadInfo.collectAsStateWithLifecycle()
+    val isDownloadAllowedByServer by
+        viewModel.isDownloadAllowedByServer.collectAsStateWithLifecycle()
+    val canDownloadOnNetwork by viewModel.canDownloadOnNetwork.collectAsStateWithLifecycle()
+    val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
+    val isOffline by viewModel.isOffline.collectAsStateWithLifecycle()
+    val mayDeleteMedia by viewModel.mayDeleteMedia.collectAsStateWithLifecycle()
+    val deletableItemIds by viewModel.deletableItemIds.collectAsStateWithLifecycle()
+    var showEpisodeRefreshDialog by remember { mutableStateOf(false) }
+    var showEpisodeDeleteDialog by remember { mutableStateOf(false) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.onScreenResumed()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    var pendingPlayItem by remember { mutableStateOf<AfinityItem?>(null) }
+    var pendingPlaySelection by remember { mutableStateOf<PlaybackSelection?>(null) }
+    var showVersionPickerForPlay by remember { mutableStateOf(false) }
+    var pendingNavigationSeriesId by remember { mutableStateOf<String?>(null) }
+    var pendingNavigationPersonId by remember { mutableStateOf<String?>(null) }
+
+    val currentOnShowSnackbar by rememberUpdatedState(actions.onShowSnackbar)
+    val collectionPlayFailed = stringResource(R.string.collection_play_failed)
+    val collectionPlayEmpty = stringResource(R.string.collection_play_empty)
+    LaunchedEffect(viewModel) {
+        viewModel.collectionPlaybackEvents.collect { event ->
+            when (event) {
+                is CollectionPlaybackEvent.Launch ->
+                    PlayerLauncher.launch(
+                        context = context,
+                        itemId = event.itemId,
+                        mediaSourceId = event.mediaSourceId,
+                        startPositionMs = event.startPositionMs,
+                        shuffle = event.shuffle,
+                        collectionId = event.collectionId,
+                    )
+                CollectionPlaybackEvent.Empty -> currentOnShowSnackbar(collectionPlayEmpty)
+                CollectionPlaybackEvent.Failed -> currentOnShowSnackbar(collectionPlayFailed)
+            }
+        }
+    }
+
+    val interceptPlayClick: (AfinityItem, PlaybackSelection?) -> Unit = { item, selection ->
+        val remoteSources =
+            item.sources.filter {
+                it.type == com.makd.afinity.data.models.media.AfinitySourceType.REMOTE
+            }
+        if (remoteSources.size > 1 && item !is AfinityMovie) {
+            pendingPlayItem = item
+            pendingPlaySelection = selection
+            showVersionPickerForPlay = true
+        } else {
+            actions.onPlayClick(item, selection)
+        }
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        content(interceptPlayClick)
+
+        if (showVersionPickerForPlay && pendingPlayItem != null) {
+            val targetItem = pendingPlayItem!!
+            VersionPickerDialog(
+                sources = targetItem.sources,
+                onVersionSelected = { source ->
+                    showVersionPickerForPlay = false
+                    val sel =
+                        pendingPlaySelection?.copy(mediaSourceId = source.id)
+                            ?: PlaybackSelection(
+                                mediaSourceId = source.id,
+                                audioStreamIndex = null,
+                                subtitleStreamIndex = null,
+                                videoStreamIndex = null,
+                            )
+                    pendingPlayItem = null
+                    pendingPlaySelection = null
+                    actions.onPlayClick(targetItem, sel)
+                },
+                onDismiss = {
+                    showVersionPickerForPlay = false
+                    pendingPlayItem = null
+                    pendingPlaySelection = null
+                },
+            )
+        }
+
+        val episode = selectedEpisode
+        if (episode != null) {
+            val canDeleteEpisode = !isOffline && (mayDeleteMedia && episode.id in deletableItemIds)
+            EpisodeOverlayHandler(
+                selectedEpisode = episode,
+                downloadInfo = if (allowDownloads) selectedEpisodeDownloadInfo else null,
+                isDownloadAllowedByServer = allowDownloads && isDownloadAllowedByServer,
+                canDownloadOnNetwork = canDownloadOnNetwork,
+                onClearSelection = {
+                    viewModel.clearSelectedEpisode()
+                    pendingNavigationSeriesId?.let {
+                        pendingNavigationSeriesId = null
+                        actions.onSeriesClick(it)
+                    }
+                    pendingNavigationPersonId?.let {
+                        pendingNavigationPersonId = null
+                        actions.onPersonClick(it)
+                    }
+                },
+                onToggleFavorite = { viewModel.toggleEpisodeFavorite(it) },
+                onToggleWatched = { viewModel.toggleEpisodeWatched(it) },
+                onNavigateToSeries = { seriesId ->
+                    pendingNavigationSeriesId = seriesId
+                    viewModel.clearSelectedEpisode()
+                },
+                onNavigateToPerson = { personId ->
+                    pendingNavigationPersonId = personId
+                    viewModel.clearSelectedEpisode()
+                },
+                isOffline = isOffline,
+            )
+            if (showEpisodeRefreshDialog) {
+                RefreshMetadataDialog(
+                    itemId = episode.id.toString(),
+                    itemName = episode.name,
+                    includesChildren = false,
+                    onDismiss = { showEpisodeRefreshDialog = false },
+                )
+            }
+            if (showEpisodeDeleteDialog) {
+                DeleteConfirmationDialog(
+                    targetId = episode.id,
+                    targetName = episode.name,
+                    isMainItem = false,
+                    scope = DeleteScope.ITEM,
+                    viewModel = viewModel,
+                    onItemDeleted = {
+                        showEpisodeDeleteDialog = false
+                        viewModel.clearSelectedEpisode()
+                    },
+                    onMessage = actions.onShowSnackbar,
+                    onDismiss = { showEpisodeDeleteDialog = false },
+                )
+            }
+        }
+    }
+}
+
+internal fun playSpecialFeature(specialFeature: AfinityItem, context: Context) {
+    val mediaSourceId = specialFeature.sources.firstOrNull()?.id
+    if (mediaSourceId != null) {
+        val startPos =
+            if (specialFeature.playbackPositionTicks > 0)
+                specialFeature.playbackPositionTicks / 10000
+            else 0L
+        PlayerLauncher.launch(
+            context = context,
+            itemId = specialFeature.id,
+            mediaSourceId = mediaSourceId,
+            audioStreamIndex = null,
+            subtitleStreamIndex = null,
+            startPositionMs = startPos,
+        )
+    } else {
+        Timber.w(
+            "Special feature has no playable source: name=${specialFeature.name}, type=${specialFeature::class.simpleName}",
+        )
+    }
 }

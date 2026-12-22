@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -38,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -71,18 +71,23 @@ import com.makd.afinity.ui.components.DownloadConfirm
 import com.makd.afinity.ui.components.DownloadConfirmDialog
 import com.makd.afinity.ui.components.DownloadConfirmKind
 import com.makd.afinity.ui.components.EmptyState
+import com.makd.afinity.ui.components.FavoriteToggleButton
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.LandscapeDetailArrangement
 import com.makd.afinity.ui.components.LandscapeDetailLayout
 import com.makd.afinity.ui.components.PortraitDetailLayout
 import com.makd.afinity.ui.components.PortraitHero
+import com.makd.afinity.ui.components.TvListFocusArea
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.backdropChainOf
 import com.makd.afinity.ui.components.detailListBottomPadding
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.rememberDetailTopBarBlurState
 import com.makd.afinity.ui.components.rememberDownloadVolumes
+import com.makd.afinity.ui.components.rememberTvListFocus
+import com.makd.afinity.ui.components.tvListFocus
+import com.makd.afinity.ui.components.tvListRow
 import com.makd.afinity.ui.item.components.DownloadProgressIndicator
 import com.makd.afinity.ui.item.components.MusicDownloadQualityDialog
 import com.makd.afinity.ui.music.components.AddToPlaylistDialog
@@ -97,6 +102,8 @@ import com.makd.afinity.ui.music.components.rememberTrackAdminActions
 import com.makd.afinity.ui.music.library.startMusicService
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
 import com.makd.afinity.ui.player.PlayerLauncher
+import com.makd.afinity.ui.utils.bringIntoViewFromTopOnTv
+import com.makd.afinity.ui.utils.rememberTopBarOpacity
 import java.util.UUID
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
@@ -123,8 +130,10 @@ fun PlaylistScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
+    val topBarOpacity by rememberTopBarOpacity(lazyListState)
     val isLandscape = isLandscapeWindow()
     val topBarBlurState = rememberDetailTopBarBlurState(lazyListState, hasHeroSlot = !isLandscape)
+    val playFocus = remember { FocusRequester() }
 
     var addToPlaylistTrackIds by remember { mutableStateOf<List<UUID>>(emptyList()) }
     var showAddToPlaylist by remember { mutableStateOf(false) }
@@ -259,6 +268,7 @@ fun PlaylistScreen(
             playbackEnabled = uiState.entries.isNotEmpty(),
             onShuffle = { onPlayRequest(true) },
             onPlay = { onPlayRequest(false) },
+            playFocusRequester = playFocus,
             moreActions =
                 listOfNotNull(
                     uiState.playlist
@@ -307,22 +317,12 @@ fun PlaylistScreen(
                     ),
                 ),
         ) {
-            IconButton(onClick = { viewModel.toggleFavorite() }) {
-                Icon(
-                    painter =
-                        if (uiState.playlist?.favorite == true)
-                            painterResource(R.drawable.ic_favorite_filled)
-                        else painterResource(R.drawable.ic_favorite),
-                    contentDescription =
-                        if (uiState.playlist?.favorite == true)
-                            stringResource(R.string.cd_favorite_remove)
-                        else stringResource(R.string.cd_favorite_add),
-                    tint =
-                        if (uiState.playlist?.favorite == true) Color.Red
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(26.dp),
-                )
-            }
+            FavoriteToggleButton(
+                isFavorite = uiState.playlist?.favorite == true,
+                onClick = { viewModel.toggleFavorite() },
+                favoriteColor = Color.Red,
+                iconSize = 26.dp,
+            )
             if (isDownloadAllowedByServer) {
                 DownloadProgressIndicator(
                     downloadInfo = uiState.playlistDownloadInfo,
@@ -374,7 +374,14 @@ fun PlaylistScreen(
     val playlistItems: LazyListScope.() -> Unit = {
         if (isLandscape) {
             item(key = "actions") {
-                Box(modifier = Modifier.padding(horizontal = DetailGutter)) { playlistActionRow() }
+                Box(
+                    modifier =
+                        Modifier.padding(horizontal = DetailGutter)
+                            .bringIntoViewFromTopOnTv()
+                            .tvListRow("actions"),
+                ) {
+                    playlistActionRow()
+                }
             }
         }
 
@@ -392,13 +399,14 @@ fun PlaylistScreen(
             val entryKey = entryKeys[index]
             ReorderableItem(reorderState, key = entryKey) { isDragging ->
                 val dragModifier =
-                    Modifier.longPressDraggableHandle(
-                        enabled = uiState.canReorder,
-                        onDragStopped = {
-                            draggedKey?.let { viewModel.commitEntryMove(it) }
-                            draggedKey = null
-                        },
-                    )
+                    Modifier.tvListRow(entryKey)
+                        .longPressDraggableHandle(
+                            enabled = uiState.canReorder,
+                            onDragStopped = {
+                                draggedKey?.let { viewModel.commitEntryMove(it) }
+                                draggedKey = null
+                            },
+                        )
                 when (entry) {
                     is PlaylistEntry.Video ->
                         PlaylistVideoRow(
@@ -475,16 +483,26 @@ fun PlaylistScreen(
         },
         mode = AfinityScreenMode.Hero,
         topBarBlurState = topBarBlurState,
+        scrollOpacity = { topBarOpacity },
+        preferredFocus = {
+            val startsOnPlay =
+                uiState.entries.isNotEmpty() && lazyListState.firstVisibleItemIndex == 0
+            if (startsOnPlay) playFocus else null
+        },
     ) {
         if (isLandscape) {
-            LandscapeDetailLayout(
-                backdropStyle = BackdropStyle.BlurredCover,
-                backdrop = backdropChainOf(coverUrl),
-                listState = lazyListState,
-                arrangement = LandscapeDetailArrangement.Split,
-                pane = playlistHeader,
-                items = playlistItems,
-            )
+            val listFocus = rememberTvListFocus()
+            TvListFocusArea(listFocus) {
+                LandscapeDetailLayout(
+                    backdropStyle = BackdropStyle.BlurredCover,
+                    backdrop = backdropChainOf(coverUrl),
+                    listState = lazyListState,
+                    arrangement = LandscapeDetailArrangement.Split,
+                    pane = playlistHeader,
+                    items = playlistItems,
+                    modifier = Modifier.tvListFocus(listFocus),
+                )
+            }
         } else {
             PortraitDetailLayout(
                 hero = PortraitHero.Cover(backdropChainOf(coverUrl)),

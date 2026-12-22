@@ -10,6 +10,7 @@ import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.auth.QuickConnectAuthorization
 import com.makd.afinity.data.models.player.MusicQuality
+import com.makd.afinity.data.models.player.SurroundPassthrough
 import com.makd.afinity.data.models.player.VideoQuality
 import com.makd.afinity.data.models.user.User
 import com.makd.afinity.data.repository.AppDataRepository
@@ -132,6 +133,12 @@ constructor(
             networkConnectivityMonitor.isNetworkAvailable.collect { isAvailable ->
                 _isNetworkAvailable.value = isAvailable
                 Timber.d("Network availability changed: $isAvailable")
+            }
+        }
+
+        viewModelScope.launch {
+            preferencesRepository.getSurroundPassthroughFlow().collect { mode ->
+                _uiState.value = _uiState.value.copy(surroundPassthrough = mode)
             }
         }
 
@@ -262,6 +269,18 @@ constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to toggle offline mode")
+            }
+        }
+    }
+
+    fun setSurroundPassthrough(mode: SurroundPassthrough) {
+        viewModelScope.launch {
+            try {
+                preferencesRepository.setSurroundPassthrough(mode)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to set surround passthrough")
             }
         }
     }
@@ -597,6 +616,7 @@ data class SettingsUiState(
     val musicQualityWifi: Int = MusicQuality.ORIGINAL_BITRATE,
     val musicQualityCellular: Int = MusicQuality.CELLULAR_DEFAULT_BITRATE,
     val bufferSizeMb: Int = 64,
+    val surroundPassthrough: SurroundPassthrough = SurroundPassthrough.default,
     val isLoading: Boolean = true,
     val isLoggingOut: Boolean = false,
     val error: String? = null,

@@ -36,15 +36,14 @@ import androidx.core.view.WindowCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.makd.afinity.data.manager.DeviceFeatures
 import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.manager.PendingNavigationManager
 import com.makd.afinity.data.manager.RemoteMessageManager
 import com.makd.afinity.data.repository.PreferencesRepository
+import com.makd.afinity.homebutton.HomeButtonManager
 import com.makd.afinity.navigation.MainNavigation
 import com.makd.afinity.navigation.SettingsSectionKey
-import com.makd.afinity.tvlauncher.LocalTvLauncherStatus
-import com.makd.afinity.tvlauncher.TvLauncherManager
-import com.makd.afinity.tvlauncher.TvLauncherStatus
 import com.makd.afinity.ui.components.LocalStatusBarIcons
 import com.makd.afinity.ui.components.RemoteMessagePill
 import com.makd.afinity.ui.components.StatusBarIconsEffect
@@ -52,7 +51,6 @@ import com.makd.afinity.ui.components.StatusBarIconsState
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.settings.SettingsPaneDestination
 import com.makd.afinity.ui.theme.AFinityTheme
-import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.isTelevision
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -82,7 +80,9 @@ class MainActivity : AppCompatActivity() {
 
     @Inject lateinit var remoteMessageManager: RemoteMessageManager
 
-    @Inject lateinit var tvLauncherManager: dagger.Lazy<TvLauncherManager>
+    @Inject lateinit var deviceFeatures: DeviceFeatures
+
+    @Inject lateinit var homeButtonManager: dagger.Lazy<HomeButtonManager>
 
     private val authViewModel: AuthViewModel by viewModels()
 
@@ -117,17 +117,7 @@ class MainActivity : AppCompatActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    val isTv = LocalIsTelevision.current
-                    val tvLauncherStatusFlow =
-                        remember(isTv) {
-                            if (isTv) tvLauncherManager.get().status
-                            else MutableStateFlow(TvLauncherStatus())
-                        }
-                    val tvLauncherStatus by tvLauncherStatusFlow.collectAsStateWithLifecycle()
-                    CompositionLocalProvider(
-                        LocalStatusBarIcons provides statusBarIcons,
-                        LocalTvLauncherStatus provides tvLauncherStatus,
-                    ) {
+                    CompositionLocalProvider(LocalStatusBarIcons provides statusBarIcons) {
                         Box(modifier = Modifier.fillMaxSize()) {
                             MainContent(
                                 offlineModeManager = offlineModeManager,
@@ -208,15 +198,16 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (isTelevision()) {
-            tvLauncherManager.get().refresh()
-        }
+        if (deviceFeatures.homeButton) homeButtonManager.get().checkHomeScreen()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
+        if (
+            intent.getBooleanExtra(HomeButtonManager.EXTRA_HOME_PRESSED, false) ||
+                (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME))
+        ) {
             pendingNavigationManager.requestHome()
         }
         handleNavigationExtras(intent)

@@ -5,14 +5,23 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
+import com.makd.afinity.navigation.FavoritesKey
+import com.makd.afinity.navigation.HomeKey
+import com.makd.afinity.navigation.LibraryContentKey
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityScreenMode
-import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
-import com.makd.afinity.ui.components.HeroCarousel
+import com.makd.afinity.ui.components.LocalTvTopTabs
+import com.makd.afinity.ui.components.TvTopTab
+import com.makd.afinity.ui.components.TvTopTabs
+import com.makd.afinity.ui.components.TvTopTabsRow
 import com.makd.afinity.ui.home.components.NextUpSection
 import com.makd.afinity.ui.home.components.OptimizedContinueWatchingSection
 import com.makd.afinity.ui.home.components.OptimizedLatestMoviesSection
@@ -21,6 +30,7 @@ import com.makd.afinity.ui.preview.ScreenshotPreviewFixtures
 import com.makd.afinity.ui.preview.ScreenshotPreviewHost
 import com.makd.afinity.ui.preview.ScreenshotTvPreview
 import com.makd.afinity.ui.preview.previewWidthSizeClass
+import com.makd.afinity.ui.tv.home.TvHeroCarousel
 
 @PreviewTest
 @ScreenshotTvPreview
@@ -39,55 +49,89 @@ fun HomeTvFullScreenScreenshotTest() {
                 overview =
                     "Mark leads a team of office workers whose memories have been surgically divided between work and personal lives.",
             )
+        val pendingFocus = remember { mutableStateOf(false) }
+        val tvTabs = remember {
+            val home = TvTopTab(HomeKey, "Home")
+            TvTopTabs(
+                tabs =
+                    listOf(
+                        home,
+                        TvTopTab(
+                            LibraryContentKey(
+                                libraryId = "movies",
+                                libraryName = "Movies",
+                            ),
+                            "Movies",
+                        ),
+                        TvTopTab(
+                            LibraryContentKey(
+                                libraryId = "shows",
+                                libraryName = "Shows",
+                            ),
+                            "Shows",
+                        ),
+                        TvTopTab(FavoritesKey, "Favorites"),
+                    ),
+                selected = home,
+                pendingFocus = pendingFocus,
+                onNavigate = { true },
+            )
+        }
+        val playFocusRequester = remember { FocusRequester() }
 
-        AfinityScreen(
-            mode = AfinityScreenMode.Hero,
-            topBar = { backgroundOpacity ->
-                AfinityTopBar(
-                    title = { AfinityTopAppBarTitle("Jellyfin") },
-                    backgroundOpacity = backgroundOpacity,
-                )
-            },
-            modifier = Modifier.fillMaxSize(),
-        ) { _ ->
-            LazyColumn(
+        CompositionLocalProvider(LocalTvTopTabs provides tvTabs) {
+            AfinityScreen(
+                mode = AfinityScreenMode.Immersive,
+                topBar = { backgroundOpacity ->
+                    AfinityTopBar(
+                        title = { TvTopTabsRow(tvTabs) },
+                        backgroundOpacity = backgroundOpacity,
+                    )
+                },
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(24.dp),
-            ) {
-                item(key = "hero") {
-                    HeroCarousel(
-                        items = listOf(heroMovie, heroShow),
-                        onWatchNowClick = {},
-                        onPlayTrailerClick = {},
-                        onMoreInformationClick = {},
-                        slideSeconds = 0,
-                    )
-                }
+            ) { _ ->
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 32.dp),
+                    verticalArrangement = Arrangement.spacedBy(24.dp),
+                ) {
+                    item(key = "hero") {
+                        TvHeroCarousel(
+                            items = listOf(heroMovie, heroShow),
+                            onPlayClick = {},
+                            onPlayTrailerClick = {},
+                            onMoreInformationClick = {},
+                            isScrolling = { false },
+                            isCalm = { false },
+                            playFocusRequester = playFocusRequester,
+                            slideSeconds = 0,
+                        )
+                    }
 
-                item(key = "continue_watching") {
-                    OptimizedContinueWatchingSection(
-                        items = ScreenshotPreviewFixtures.episodes.take(2) + heroMovie,
-                        onItemClick = {},
-                        widthSizeClass = widthClass,
-                    )
-                }
+                    item(key = "continue_watching") {
+                        OptimizedContinueWatchingSection(
+                            items = ScreenshotPreviewFixtures.episodes.take(2) + heroMovie,
+                            onItemClick = {},
+                            widthSizeClass = widthClass,
+                        )
+                    }
 
-                item(key = "next_up") {
-                    NextUpSection(
-                        episodes = ScreenshotPreviewFixtures.episodes,
-                        onEpisodeClick = {},
-                        widthSizeClass = widthClass,
-                    )
-                }
+                    item(key = "next_up") {
+                        NextUpSection(
+                            episodes = ScreenshotPreviewFixtures.episodes,
+                            onEpisodeClick = {},
+                            widthSizeClass = widthClass,
+                        )
+                    }
 
-                item(key = "scifi_row") {
-                    OptimizedLatestMoviesSection(
-                        title = "Sci-Fi Essentials",
-                        items = PreviewData.posterRow,
-                        onItemClick = {},
-                        widthSizeClass = widthClass,
-                    )
+                    item(key = "scifi_row") {
+                        OptimizedLatestMoviesSection(
+                            title = "Sci-Fi Essentials",
+                            items = PreviewData.posterRow,
+                            onItemClick = {},
+                            widthSizeClass = widthClass,
+                        )
+                    }
                 }
             }
         }

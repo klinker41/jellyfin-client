@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -42,7 +41,7 @@ import com.makd.afinity.data.models.music.AfinityPlaylist
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.GridCardArtworkFallbackWidth
 import com.makd.afinity.ui.theme.CardDimensions
-import com.makd.afinity.ui.theme.focusOutline
+import com.makd.afinity.ui.utils.tvFocusRing
 
 private val GENRE_CARD_GRADIENTS =
     listOf(
@@ -90,23 +89,26 @@ fun MusicAlbumCard(
     showArtist: Boolean = true,
     artworkWidth: Dp = GridCardArtworkFallbackWidth,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier =
             modifier
                 .fillMaxWidth()
-                .focusOutline(MaterialTheme.shapes.medium)
                 .clickable(
                     indication = null,
-                    interactionSource = remember { MutableInteractionSource() },
+                    interactionSource = interactionSource,
                     role = Role.Button,
                     onClick = onClick,
                 ),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Card(
-            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .aspectRatio(1f)
+                    .tvFocusRing(interactionSource, MaterialTheme.shapes.medium),
             shape = MaterialTheme.shapes.medium,
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
         ) {
             AsyncImage(
                 imageUrl = album.images.primary?.toString(),
@@ -155,14 +157,14 @@ fun MusicArtistCard(
     size: Dp = CardDimensions.scaledMusicCardWidth,
 ) {
     val imageSize = size * 0.86f
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier =
             modifier
                 .width(size)
-                .focusOutline(RoundedCornerShape(12.dp))
                 .clickable(
                     indication = null,
-                    interactionSource = remember { MutableInteractionSource() },
+                    interactionSource = interactionSource,
                     role = Role.Button,
                     onClick = onClick,
                 ),
@@ -176,7 +178,11 @@ fun MusicArtistCard(
             targetWidth = imageSize,
             targetHeight = imageSize,
             modifier =
-                Modifier.widthIn(max = imageSize).fillMaxWidth().aspectRatio(1f).clip(CircleShape),
+                Modifier.widthIn(max = imageSize)
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .tvFocusRing(interactionSource, CircleShape)
+                    .clip(CircleShape),
             contentScale = ContentScale.Crop,
             placeholder = painterResource(R.drawable.ic_person_placeholder),
             error = painterResource(R.drawable.ic_person_placeholder),
@@ -199,23 +205,26 @@ fun MusicGenreCard(
     index: Int = 0,
     onClick: () -> Unit,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier =
             modifier
                 .fillMaxWidth()
-                .focusOutline(MaterialTheme.shapes.medium)
                 .clickable(
                     indication = null,
-                    interactionSource = remember { MutableInteractionSource() },
+                    interactionSource = interactionSource,
                     role = Role.Button,
                     onClick = onClick,
                 ),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Card(
-            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .aspectRatio(1f)
+                    .tvFocusRing(interactionSource, MaterialTheme.shapes.medium),
             shape = MaterialTheme.shapes.medium,
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
         ) {
             if (genre.imageUrl != null) {
                 AsyncImage(

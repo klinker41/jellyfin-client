@@ -1,12 +1,10 @@
 package com.makd.afinity.ui.music.genre
 
 import android.widget.Toast
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -16,12 +14,9 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -54,6 +50,7 @@ import com.makd.afinity.ui.components.AfinityTopAppBar
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.BackdropStyle
 import com.makd.afinity.ui.components.CardRow
+import com.makd.afinity.ui.components.DetailActionIcon
 import com.makd.afinity.ui.components.DetailActionRow
 import com.makd.afinity.ui.components.DetailCoverSize
 import com.makd.afinity.ui.components.DetailCoverTitle
@@ -66,6 +63,7 @@ import com.makd.afinity.ui.components.LandscapeDetailArrangement
 import com.makd.afinity.ui.components.LandscapeDetailLayout
 import com.makd.afinity.ui.components.PortraitDetailLayout
 import com.makd.afinity.ui.components.PortraitHero
+import com.makd.afinity.ui.components.SeeMoreButton
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.components.backdropChainOf
 import com.makd.afinity.ui.components.isLandscapeWindow
@@ -82,6 +80,7 @@ import com.makd.afinity.ui.music.components.rememberTrackAdminActions
 import com.makd.afinity.ui.music.library.startMusicService
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.utils.rememberTopBarOpacity
 
 @Composable
 fun MusicGenreScreen(
@@ -114,6 +113,8 @@ fun MusicGenreScreen(
         CardDimensions.rowHeight(relatedCardWidth, CardDimensions.ASPECT_RATIO_SQUARE)
     val listState = rememberLazyListState()
     val topBarBlurState = rememberDetailTopBarBlurState(listState, hasHeroSlot = !isLandscape)
+    val playFocus = remember { FocusRequester() }
+    val topBarOpacity by rememberTopBarOpacity(listState)
     var showAllTracks by remember { mutableStateOf(false) }
     var radioSeed by remember { mutableStateOf<RadioSeed?>(null) }
     val isAdmin by adminViewModel.isAdmin.collectAsStateWithLifecycle()
@@ -166,6 +167,7 @@ fun MusicGenreScreen(
         DetailActionRow(
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
             playbackEnabled = uiState.tracks.isNotEmpty(),
+            playFocusRequester = playFocus,
             onShuffle = {
                 startMusicService(context)
                 playerViewModel.playQueue(uiState.tracks, 0, shuffle = true)
@@ -189,7 +191,9 @@ fun MusicGenreScreen(
         ) {
             val genreId = viewModel.genreId
             if (genreId != null) {
-                IconButton(
+                DetailActionIcon(
+                    iconRes = R.drawable.ic_compass,
+                    contentDescription = stringResource(R.string.cd_music_instant_mix),
                     enabled = !isOffline,
                     onClick = {
                         startMusicService(context)
@@ -202,17 +206,12 @@ fun MusicGenreScreen(
                                 .show()
                         }
                     },
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_compass),
-                        contentDescription = stringResource(R.string.cd_music_instant_mix),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(26.dp),
-                    )
-                }
+                )
                 val firstTrack = uiState.tracks.firstOrNull()
                 if (firstTrack != null) {
-                    IconButton(
+                    DetailActionIcon(
+                        iconRes = R.drawable.ic_radio,
+                        contentDescription = stringResource(R.string.cd_music_start_radio),
                         enabled = !isOffline,
                         onClick = {
                             radioSeed =
@@ -222,14 +221,7 @@ fun MusicGenreScreen(
                                     sourceTracks = uiState.tracks,
                                 )
                         },
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_radio),
-                            contentDescription = stringResource(R.string.cd_music_start_radio),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(26.dp),
-                        )
-                    }
+                    )
                 }
             }
         }
@@ -453,28 +445,10 @@ fun MusicGenreScreen(
 
             if (hasMore) {
                 item(key = "see_more") {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        OutlinedButton(
-                            onClick = { showAllTracks = !showAllTracks },
-                            shape = CircleShape,
-                            contentPadding = PaddingValues(horizontal = 28.dp, vertical = 10.dp),
-                        ) {
-                            Crossfade(targetState = showAllTracks, label = "see_more_label") {
-                                expanded ->
-                                Text(
-                                    text =
-                                        stringResource(
-                                            if (expanded) R.string.action_see_less
-                                            else R.string.action_see_more,
-                                        ),
-                                    style = MaterialTheme.typography.labelLarge,
-                                )
-                            }
-                        }
-                    }
+                    SeeMoreButton(
+                        expanded = showAllTracks,
+                        onToggle = { showAllTracks = !showAllTracks },
+                    )
                 }
             }
         }
@@ -491,6 +465,8 @@ fun MusicGenreScreen(
         },
         mode = AfinityScreenMode.Hero,
         topBarBlurState = topBarBlurState,
+        scrollOpacity = { topBarOpacity },
+        preferredFocus = { playFocus },
     ) {
         if (isLandscape) {
             LandscapeDetailLayout(

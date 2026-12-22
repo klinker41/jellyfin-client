@@ -32,7 +32,6 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.makd.afinity.ui.theme.focusOutline
 
 @Immutable
 object AudioPlayerLayout {
@@ -73,7 +72,6 @@ fun AudioPlayerControlSlot(
         IconButton(
             onClick = onClick,
             enabled = enabled,
-            modifier = Modifier.focusOutline(CircleShape),
         ) {
             Icon(
                 painter = painter,
@@ -99,7 +97,6 @@ fun AudioPlayerValueSlot(
         Box(
             modifier =
                 Modifier.minimumInteractiveComponentSize()
-                    .focusOutline(RoundedCornerShape(50))
                     .clip(RoundedCornerShape(50))
                     .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                     .clickable(

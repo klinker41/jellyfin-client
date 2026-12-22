@@ -36,10 +36,16 @@ paths (via `git rm -f`) rather than reviving them:
   refresh, `ServerAdminRepository*`, `ControlPanel*`, `ScheduledTasks*`),
   In-App Log Viewer & File Logger (`ui/settings/logs/`, `util/logging/` except
   `SdkLogBridge.kt`), Audio Widget (`widget/`, `ui/widget/`,
-  `res/layout/widget_audio_*.xml`), `ui/watchlist/`, `data/syncplay/`,
-  `ui/settings/backup/`, `LicensesScreen.kt`, `ui/settings/update/`,
-  `data/updater/`, `player/theme/`, Comics archive extraction (`libarchive`),
-  `ass-media`, `lottie-compose`.
+  `ui/watchlist/`, `data/syncplay/`, `ui/settings/backup/`, `LicensesScreen.kt`,
+  `ui/settings/update/`, `data/updater/`, `player/theme/`, Comics archive
+  extraction (`libarchive`), `ass-media`, `lottie-compose`, `:homebutton` and
+  `:homebutton-shared` helper modules,
+  `ui/tv/homebutton/TvHomeButtonDialogs.kt`, `SkipHelperAccessibilityWork.kt`,
+  Open-Meteo weather (`data/{models,repository}/weather/`,
+  `OpenMeteoApiService.kt`, `ui/tv/weather/`, `ic_weather_*.xml`,
+  `METEOCONS-LICENSE.txt`), `ui/tv/{requests,watchpath}/`,
+  `data/repository/home/HomeLayout*`, `TvAudiobookshelfSignIn.kt`,
+  `TvAppearanceSettingsScreen.kt`, `TvHomeRowsScreen.kt`, `TvLicenseWindow.kt`.
 - **Opinionated UX & Resources:** `AppearanceOptionsScreen.kt`,
   `ui/settings/home/`, `EpisodeBlur.kt`, `HeroStyle` variants (locked to
   `FULL_BLEED`), `DetailLayout.CLASSIC` / `EpisodeLayout` (locked to `MODERN`),
@@ -47,7 +53,8 @@ paths (via `git rm -f`) rather than reviving them:
   `NavigationSuiteState.kt` (drawer-only), `ThemeMode` / `AppFont` selectors
   (locked to System + Dynamic + `Google Sans Flex`), `Playback -> Controls`
   settings & `PauseScreen`, subtitle appearance customizer, `CircleFlag.kt`,
-  `assets/flags/`, and all non-English `res/values-*` locales.
+  `assets/flags/`, `showChapters` / `showEpisodeCounts` toggles, and all
+  non-English `res/values-*` locales.
 - **GitHub Actions:** `.github/workflows/` (CI and publishing run on Jenkins
   instead of GitHub Actions).
 - **Room DB Migrations:** Version numbers stay contiguous (`AFINITY_DB_VERSION`

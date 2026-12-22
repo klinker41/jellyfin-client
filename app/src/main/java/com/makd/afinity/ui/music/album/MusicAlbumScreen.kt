@@ -18,8 +18,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -35,10 +33,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -62,6 +60,7 @@ import com.makd.afinity.ui.components.DetailStateScreen
 import com.makd.afinity.ui.components.DownloadConfirm
 import com.makd.afinity.ui.components.DownloadConfirmDialog
 import com.makd.afinity.ui.components.DownloadConfirmKind
+import com.makd.afinity.ui.components.FavoriteToggleButton
 import com.makd.afinity.ui.components.FullScreenEmpty
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
@@ -93,6 +92,8 @@ import com.makd.afinity.ui.music.components.musicAdminMenuActions
 import com.makd.afinity.ui.music.components.rememberTrackAdminActions
 import com.makd.afinity.ui.music.library.startMusicService
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
+import com.makd.afinity.ui.utils.rememberTopBarOpacity
+import com.makd.afinity.ui.utils.tvFocusIndication
 import java.util.UUID
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -130,6 +131,8 @@ fun MusicAlbumScreen(
     var showAddToPlaylist by remember { mutableStateOf(false) }
     var radioSeed by remember { mutableStateOf<RadioSeed?>(null) }
     val lazyListState = rememberLazyListState()
+    val playFocus = remember { FocusRequester() }
+    val topBarOpacity by rememberTopBarOpacity(lazyListState)
     val isLandscape = isLandscapeWindow()
     val topBarBlurState = rememberDetailTopBarBlurState(lazyListState, hasHeroSlot = !isLandscape)
     val isAdmin by adminViewModel.isAdmin.collectAsStateWithLifecycle()
@@ -194,6 +197,7 @@ fun MusicAlbumScreen(
             playbackEnabled = uiState.tracks.isNotEmpty(),
             isPlaying = isPlayerPlaying && uiState.tracks.any { it.id == currentTrackId },
             onPause = playerViewModel::pause,
+            playFocusRequester = playFocus,
             onShuffle =
                 if (uiState.isPodcast) null
                 else {
@@ -265,22 +269,12 @@ fun MusicAlbumScreen(
                 } ?: emptyList(),
         ) {
             if (!isOffline) {
-                IconButton(onClick = { viewModel.toggleFavorite() }) {
-                    Icon(
-                        painter =
-                            if (uiState.album?.favorite == true)
-                                painterResource(R.drawable.ic_favorite_filled)
-                            else painterResource(R.drawable.ic_favorite),
-                        contentDescription =
-                            if (uiState.album?.favorite == true)
-                                stringResource(R.string.cd_favorite_remove)
-                            else stringResource(R.string.cd_favorite_add),
-                        tint =
-                            if (uiState.album?.favorite == true) Color.Red
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(26.dp),
-                    )
-                }
+                FavoriteToggleButton(
+                    isFavorite = uiState.album?.favorite == true,
+                    onClick = { viewModel.toggleFavorite() },
+                    favoriteColor = Color.Red,
+                    iconSize = 26.dp,
+                )
             }
             if (isDownloadAllowedByServer) {
                 var showDownloadQualityDialog by remember { mutableStateOf(false) }
@@ -400,7 +394,11 @@ fun MusicAlbumScreen(
                         .then(
                             if (artistId != null)
                                 Modifier.clickable(
-                                    indication = null,
+                                    indication =
+                                        tvFocusIndication(
+                                            horizontalOutset = 8.dp,
+                                            verticalOutset = 6.dp,
+                                        ),
                                     interactionSource = remember { MutableInteractionSource() },
                                 ) {
                                     onMusicArtistClick(artistId.toString())
@@ -537,6 +535,8 @@ fun MusicAlbumScreen(
         },
         mode = AfinityScreenMode.Hero,
         topBarBlurState = topBarBlurState,
+        scrollOpacity = { topBarOpacity },
+        preferredFocus = { playFocus },
     ) {
         if (isLandscape) {
             LandscapeDetailLayout(

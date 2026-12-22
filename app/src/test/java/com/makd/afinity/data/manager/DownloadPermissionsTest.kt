@@ -30,8 +30,15 @@ class DownloadPermissionsTest {
             val networkMonitor: NetworkConnectivityMonitor = mockk {
                 every { isOnWifiFlow } returns MutableStateFlow(true)
             }
+            val deviceFeatures: DeviceFeatures = mockk { every { downloads } returns true }
             val permissions =
-                DownloadPermissions(sessionManager, prefs, networkMonitor, backgroundScope)
+                DownloadPermissions(
+                    sessionManager,
+                    prefs,
+                    networkMonitor,
+                    deviceFeatures,
+                    backgroundScope,
+                )
 
             permissions.isAllowedByServer.test {
                 assertTrue(awaitItem())
@@ -60,8 +67,15 @@ class DownloadPermissionsTest {
             val networkMonitor: NetworkConnectivityMonitor = mockk {
                 every { isOnWifiFlow } returns onWifiFlow
             }
+            val deviceFeatures: DeviceFeatures = mockk { every { downloads } returns true }
             val permissions =
-                DownloadPermissions(sessionManager, prefs, networkMonitor, backgroundScope)
+                DownloadPermissions(
+                    sessionManager,
+                    prefs,
+                    networkMonitor,
+                    deviceFeatures,
+                    backgroundScope,
+                )
 
             permissions.isAllowedOnNetwork.test {
                 assertFalse(awaitItem())

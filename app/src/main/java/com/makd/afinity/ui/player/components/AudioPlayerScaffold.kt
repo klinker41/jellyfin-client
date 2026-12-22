@@ -3,6 +3,7 @@ package com.makd.afinity.ui.player.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -50,10 +52,8 @@ import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
 import com.makd.afinity.ui.components.AFinitySnackbar
 import com.makd.afinity.ui.components.AsyncImage
-import com.makd.afinity.ui.theme.PauseFocusPulseWhileScrolling
-import com.makd.afinity.ui.theme.focusOutline
 import com.makd.afinity.ui.theme.isDarkSurface
-import com.makd.afinity.ui.utils.LocalIsTelevision
+import com.makd.afinity.ui.utils.tvFocusUnderline
 
 @Immutable
 data class AudioCoverStyle(
@@ -80,6 +80,31 @@ private val LandscapeCoverStyle =
     )
 
 @Composable
+internal fun audioPlayerGradient(accentColor: Color): List<Color> =
+    if (isDarkSurface()) {
+        listOf(
+            accentColor.copy(alpha = 0.8f),
+            Color.Black.copy(alpha = 0.5f),
+            Color.Black.copy(alpha = 0.95f),
+        )
+    } else {
+        listOf(
+            accentColor.copy(alpha = 0.45f),
+            MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.6f),
+            MaterialTheme.colorScheme.surface,
+        )
+    }
+
+@Composable
+internal fun audioPlayerContainerColor(): Color =
+    if (isDarkSurface()) Color.Black else MaterialTheme.colorScheme.surface
+
+@Composable
+internal fun audioPlayerAccentTextColor(accentColor: Color): Color =
+    if (!isDarkSurface() && accentColor.luminance() > 0.5f) MaterialTheme.colorScheme.primary
+    else accentColor
+
+@Composable
 fun AudioPlayerScaffold(
     isLandscape: Boolean,
     isCasting: Boolean,
@@ -97,27 +122,13 @@ fun AudioPlayerScaffold(
     actions: @Composable RowScope.() -> Unit,
     overlays: @Composable () -> Unit,
 ) {
-    val isDark = isDarkSurface()
-    val gradientColors =
-        if (isDark) {
-            listOf(
-                accentColor.copy(alpha = 0.8f),
-                Color.Black.copy(alpha = 0.5f),
-                Color.Black.copy(alpha = 0.95f),
-            )
-        } else {
-            listOf(
-                accentColor.copy(alpha = 0.45f),
-                MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.6f),
-                MaterialTheme.colorScheme.surface,
-            )
-        }
+    val gradientColors = audioPlayerGradient(accentColor)
 
     Scaffold(
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState, snackbar = { AFinitySnackbar(it) })
         },
-        containerColor = if (isDark) Color.Black else MaterialTheme.colorScheme.surface,
+        containerColor = audioPlayerContainerColor(),
     ) { paddingValues ->
         Box(
             modifier =
@@ -141,16 +152,11 @@ fun AudioPlayerScaffold(
                         cover(LandscapeCoverStyle)
                     }
 
-                    val scrollState = rememberScrollState()
-                    PauseFocusPulseWhileScrolling(scrollState)
                     Column(
                         modifier =
                             Modifier.weight(0.55f)
                                 .fillMaxHeight()
-                                .verticalScroll(scrollState)
-                                .padding(
-                                    vertical = if (LocalIsTelevision.current) 8.dp else 0.dp,
-                                ),
+                                .verticalScroll(rememberScrollState()),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
@@ -227,10 +233,7 @@ private fun AudioPlayerTopRow(
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier.fillMaxWidth()) {
-        IconButton(
-            onClick = onMinimize,
-            modifier = Modifier.align(Alignment.CenterStart).focusOutline(CircleShape),
-        ) {
+        IconButton(onClick = onMinimize, modifier = Modifier.align(Alignment.CenterStart)) {
             Icon(
                 painter = painterResource(R.drawable.ic_keyboard_arrow_down),
                 contentDescription = stringResource(R.string.cd_abs_minimize),
@@ -274,7 +277,7 @@ private fun AudioPlayerTopRow(
                 }
             }
             if (onCastClick != null) {
-                IconButton(onClick = onCastClick, modifier = Modifier.focusOutline(CircleShape)) {
+                IconButton(onClick = onCastClick) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                         Icon(
                             painter = painterResource(R.drawable.ic_cast_devices),
@@ -292,7 +295,7 @@ private fun AudioPlayerTopRow(
                     }
                 }
             }
-            IconButton(onClick = onMoreClick, modifier = Modifier.focusOutline(CircleShape)) {
+            IconButton(onClick = onMoreClick) {
                 Icon(
                     painter = painterResource(R.drawable.ic_dots_vertical),
                     contentDescription = stringResource(R.string.cd_music_more_options),
@@ -315,13 +318,7 @@ fun AudioPlayerTitleBlock(
     onAccentLineClick: (() -> Unit)? = null,
     trailing: @Composable () -> Unit = {},
 ) {
-    val isDark = isDarkSurface()
-    val displayAccentColor =
-        if (!isDark && accentColor.luminance() > 0.5f) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            accentColor
-        }
+    val displayAccentColor = audioPlayerAccentTextColor(accentColor)
 
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f)) {
@@ -337,7 +334,7 @@ fun AudioPlayerTitleBlock(
                     },
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
-                modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE, velocity = 30.dp),
+                overflow = TextOverflow.Ellipsis,
             )
             if (!isLandscape) {
                 Spacer(modifier = Modifier.height(4.dp))
@@ -410,8 +407,10 @@ fun AudioCoverArt(
     }
 }
 
-private fun Modifier.plainClickable(onClick: (() -> Unit)?): Modifier =
-    if (onClick == null) this
-    else
-        focusOutline(RoundedCornerShape(8.dp), focusedScale = 1.02f)
-            .clickable(interactionSource = null, indication = null, onClick = onClick)
+@Composable
+internal fun Modifier.plainClickable(onClick: (() -> Unit)?): Modifier {
+    if (onClick == null) return this
+    val interactionSource = remember { MutableInteractionSource() }
+    return clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+        .tvFocusUnderline(interactionSource)
+}

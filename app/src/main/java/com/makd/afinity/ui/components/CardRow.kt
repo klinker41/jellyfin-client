@@ -1,33 +1,33 @@
 package com.makd.afinity.ui.components
 
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.ui.theme.CardDimensions
-import com.makd.afinity.ui.theme.PauseFocusPulseWhileScrolling
-import com.makd.afinity.ui.utils.LocalCardRowFocusFirstOnEnter
-import com.makd.afinity.ui.utils.LocalCardRowInitialFocusRequester
-import com.makd.afinity.ui.utils.LocalCardRowInitialTargetHandle
-import com.makd.afinity.ui.utils.LocalIsTelevision
-import com.makd.afinity.ui.utils.requestFocusSafely
-import com.makd.afinity.ui.utils.tvFocusFirstOnEnter
+import com.makd.afinity.ui.utils.LocalTvRowFocus
+import com.makd.afinity.ui.utils.TvRowFocusMemory
+import java.util.UUID
 
 @Composable
 fun CardRow(
@@ -36,123 +36,82 @@ fun CardRow(
     contentPadding: PaddingValues = PaddingValues(0.dp),
     content: LazyListScope.() -> Unit,
 ) {
-    PauseFocusPulseWhileScrolling(state)
-    val initialFocusRequester = LocalCardRowInitialFocusRequester.current
-    val targetHandle = LocalCardRowInitialTargetHandle.current
-    val focusFirstOnEnter = LocalCardRowFocusFirstOnEnter.current
-    val firstItemFocusRequester = remember { FocusRequester() }
-    val coroutineScope = rememberCoroutineScope()
-    val layoutDirection = LocalLayoutDirection.current
-    if (focusFirstOnEnter && targetHandle != null) {
-        DisposableEffect(targetHandle, state, firstItemFocusRequester) {
-            val focusAction: suspend () -> Boolean = {
-                if (state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 0) {
-                    state.scrollToItem(0)
-                }
-                requestFocusSafely(firstItemFocusRequester)
-            }
-            targetHandle.register(focusAction)
-            onDispose { targetHandle.unregister(focusAction) }
-        }
+    val rowFocus = LocalTvRowFocus.current
+    if (rowFocus != null) {
+        TvCardRow(
+            rowFocus = rowFocus,
+            modifier = modifier,
+            state = state,
+            contentPadding = contentPadding,
+            content = content,
+        )
+        return
     }
-    val effectiveContentPadding =
-        if (LocalIsTelevision.current) {
-            PaddingValues(
-                start = contentPadding.calculateStartPadding(layoutDirection),
-                top =
-                    maxOf(
-                        contentPadding.calculateTopPadding(),
-                        CardDimensions.TvRowFocusVerticalPadding,
-                    ),
-                end = contentPadding.calculateEndPadding(layoutDirection),
-                bottom =
-                    maxOf(
-                        contentPadding.calculateBottomPadding(),
-                        CardDimensions.TvRowFocusVerticalPadding,
-                    ),
-            )
-        } else {
-            contentPadding
-        }
-    val rowFocusModifier =
-        if (focusFirstOnEnter) {
-            Modifier.tvFocusFirstOnEnter(
-                firstItemFocusRequester = firstItemFocusRequester,
-                coroutineScope = coroutineScope,
-                isScrolledPastFirst = { state.firstVisibleItemIndex > 0 },
-                scrollToFirst = { state.scrollToItem(0) },
-            )
-        } else {
-            Modifier.focusRestorer()
-        }
+    LazyRow(
+        modifier = modifier,
+        state = state,
+        contentPadding = contentPadding,
+        horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
+        content = content,
+    )
+}
+
+@Composable
+private fun TvCardRow(
+    rowFocus: TvRowFocusMemory,
+    modifier: Modifier,
+    state: LazyListState,
+    contentPadding: PaddingValues,
+    content: LazyListScope.() -> Unit,
+) {
+    val rowId = rememberSaveable { UUID.randomUUID().toString() }
+    val lastIndex = rememberSaveable { mutableIntStateOf(0) }
+    val rowRequester = remember { FocusRequester() }
+    val cardRequesters = remember { mutableMapOf<Int, FocusRequester>() }
+
+    DisposableEffect(rowFocus, rowId) {
+        rowFocus.register(rowId, rowRequester)
+        onDispose { rowFocus.unregister(rowId, rowRequester) }
+    }
 
     LazyRow(
         modifier =
             modifier
-                .then(
-                    if (initialFocusRequester != null)
-                        Modifier.focusRequester(initialFocusRequester)
-                    else Modifier,
-                )
-                .then(rowFocusModifier),
-        state = state,
-        contentPadding = effectiveContentPadding,
-        horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
-        content =
-            if (focusFirstOnEnter) {
-                {
-                    FirstItemFocusLazyListScope(
-                            delegate = this,
-                            firstItemFocusRequester = firstItemFocusRequester,
-                            onFirstItemFocusChanged =
-                                targetHandle?.let { handle ->
-                                    { handle.onFirstItemFocusChanged(it) }
-                                },
-                        )
-                        .content()
+                .onFocusChanged { if (it.hasFocus) rowFocus.onRowFocused(rowId) }
+                .focusRequester(rowRequester)
+                .focusProperties {
+                    onEnter = {
+                        if (requestedFocusDirection in RowEntryDirections) {
+                            cardRequesters[lastIndex.intValue]?.requestFocus()
+                        }
+                    }
                 }
-            } else {
-                content
-            },
+                .focusGroup(),
+        state = state,
+        contentPadding = contentPadding,
+        horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
+        content = { TvCardRowScope(this, lastIndex, cardRequesters).content() },
     )
 }
 
-private class FirstItemFocusLazyListScope(
-    private val delegate: LazyListScope,
-    private val firstItemFocusRequester: FocusRequester,
-    private val onFirstItemFocusChanged: ((Boolean) -> Unit)?,
-) : LazyListScope by delegate {
-    private var hasMarkedFirst = false
+private val RowEntryDirections = setOf(FocusDirection.Up, FocusDirection.Down, FocusDirection.Enter)
 
-    private fun Modifier.firstItemModifier(): Modifier =
-        focusRequester(firstItemFocusRequester)
-            .then(
-                if (onFirstItemFocusChanged != null) {
-                    Modifier.onFocusChanged { onFirstItemFocusChanged(it.hasFocus) }
-                } else {
-                    Modifier
-                },
-            )
+private class TvCardRowScope(
+    private val delegate: LazyListScope,
+    private val lastIndex: MutableIntState,
+    private val cardRequesters: MutableMap<Int, FocusRequester>,
+) : LazyListScope by delegate {
+    private var nextIndex = 0
 
     override fun item(
         key: Any?,
         contentType: Any?,
         content: @Composable LazyItemScope.() -> Unit,
     ) {
-        if (!hasMarkedFirst) {
-            hasMarkedFirst = true
-            val itemModifier = Modifier.firstItemModifier()
-            delegate.item(key = key, contentType = contentType) {
-                Box(modifier = itemModifier) { content() }
-            }
-        } else {
-            delegate.item(key = key, contentType = contentType, content = content)
-        }
-    }
-
-    @Deprecated("Use the non deprecated overload", level = DeprecationLevel.HIDDEN)
-    override fun item(key: Any?, content: @Composable LazyItemScope.() -> Unit) {
-        item(key = key, contentType = null, content = content)
+        val index = nextIndex++
+        val rowIndex = lastIndex
+        val requesters = cardRequesters
+        delegate.item(key, contentType) { TvCard(index, rowIndex, requesters) { content() } }
     }
 
     override fun items(
@@ -161,32 +120,39 @@ private class FirstItemFocusLazyListScope(
         contentType: (index: Int) -> Any?,
         itemContent: @Composable LazyItemScope.(index: Int) -> Unit,
     ) {
-        if (!hasMarkedFirst && count > 0) {
-            hasMarkedFirst = true
-            val itemModifier = Modifier.firstItemModifier()
-            delegate.items(count = count, key = key, contentType = contentType) { index ->
-                if (index == 0) {
-                    Box(modifier = itemModifier) { itemContent(index) }
-                } else {
-                    itemContent(index)
-                }
-            }
-        } else {
-            delegate.items(
-                count = count,
-                key = key,
-                contentType = contentType,
-                itemContent = itemContent,
-            )
+        val firstIndex = nextIndex
+        nextIndex += count
+        val rowIndex = lastIndex
+        val requesters = cardRequesters
+        delegate.items(count, key, contentType) { index ->
+            TvCard(firstIndex + index, rowIndex, requesters) { itemContent(index) }
         }
     }
+}
 
-    @Deprecated("Use the non deprecated overload", level = DeprecationLevel.HIDDEN)
-    override fun items(
-        count: Int,
-        key: ((index: Int) -> Any)?,
-        itemContent: @Composable LazyItemScope.(index: Int) -> Unit,
+@Composable
+internal fun TvCard(
+    index: Int,
+    lastIndex: MutableIntState,
+    cardRequesters: MutableMap<Int, FocusRequester>,
+    content: @Composable () -> Unit,
+) {
+    val focusRequester = remember { FocusRequester() }
+    var hasFocus by remember { mutableStateOf(false) }
+    DisposableEffect(index, cardRequesters) {
+        cardRequesters[index] = focusRequester
+        if (hasFocus) lastIndex.intValue = index
+        onDispose { if (cardRequesters[index] === focusRequester) cardRequesters.remove(index) }
+    }
+    Box(
+        modifier =
+            Modifier.onFocusChanged {
+                    hasFocus = it.hasFocus
+                    if (it.hasFocus) lastIndex.intValue = index
+                }
+                .focusRequester(focusRequester),
+        propagateMinConstraints = true,
     ) {
-        items(count = count, key = key, contentType = { null }, itemContent = itemContent)
+        content()
     }
 }

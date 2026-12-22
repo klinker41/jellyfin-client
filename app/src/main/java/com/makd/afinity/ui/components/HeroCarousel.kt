@@ -78,6 +78,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import coil3.asDrawable
@@ -85,6 +86,7 @@ import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
+import coil3.size.Precision
 import com.makd.afinity.R
 import com.makd.afinity.data.models.extensions.backdropBlurHash
 import com.makd.afinity.data.models.extensions.backdropImageUrl
@@ -96,8 +98,8 @@ import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.navigation.LocalShowRatings
+import com.makd.afinity.ui.theme.AfinityMaterialTheme
 import com.makd.afinity.ui.theme.CardDimensions
-import com.makd.afinity.ui.theme.focusOutline
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.bottomOverlap
 import com.makd.afinity.util.formatOneDecimal
@@ -109,14 +111,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
-private const val DEFAULT_HERO_SLIDE_SECONDS = 5
+internal const val DEFAULT_HERO_SLIDE_SECONDS = 5
 private val HeroMaxHeight = 560.dp
 internal val HeroFadeHeight = 135.dp
 private const val HeroDimAlpha = 0.25f
 private const val HeroPortraitFraction = 0.65f
 private const val HeroLandscapeFraction = 0.95f
 private const val HeroSplitFraction = 0.85f
-private val HeroSplitOverlap = 100.dp
+internal val HeroSplitOverlap = 100.dp
 private const val HeroSplitArtworkFraction = 0.8f
 private const val HeroSplitDimAlpha = 0.1f
 private const val HeroSplitFadeCenterY = 0.2f
@@ -130,7 +132,7 @@ private val HeroLogoHeight = 140.dp
 private const val HeroLogoPortraitWidthFraction = 0.8f
 private const val HeroLogoLandscapeWidthFraction = 0.4f
 private const val HeroLandscapeLogoHeightFraction = 0.25f
-private const val LIGHT_BACKGROUND_LUMINANCE = 0.5f
+internal const val LIGHT_BACKGROUND_LUMINANCE = 0.5f
 
 private const val HeroToneSampleWidth = 160
 private const val HeroCenteredToneWidthFraction = 0.7f
@@ -201,9 +203,14 @@ private class HeroTextRegionTracker {
     }
 }
 
-private fun heroLogoUrl(item: AfinityItem): String? = item.images.logoImageUrlWithTransparency()
+internal fun heroLogoUrl(item: AfinityItem): String? = item.images.logoImageUrlWithTransparency()
 
-private fun heroGenres(item: AfinityItem): List<String> =
+private fun heroArtworkUrl(item: AfinityItem): String? =
+    item.images.backdropImageUrl ?: item.images.primaryImageUrl
+
+internal fun heroSplitArtworkWidth(screenWidth: Dp): Dp = screenWidth * HeroSplitArtworkFraction
+
+internal fun heroGenres(item: AfinityItem): List<String> =
     when (item) {
         is AfinityMovie -> item.genres
         is AfinityShow -> item.genres
@@ -257,19 +264,10 @@ private fun heroTextTone(
         ?.tone
 }
 
-private fun heroFullBleedHeight(
-    screenHeightDp: Dp,
-    isLandscape: Boolean,
-    isTelevision: Boolean = false,
-): Dp =
-    (screenHeightDp *
-            resolveHeroHeightFraction(
-                isLandscape = isLandscape,
-                isTelevision = isTelevision,
-                portraitFraction = HeroPortraitFraction,
-                landscapeFraction = HeroSplitFraction,
-            ))
-        .coerceAtMost(HeroMaxHeight)
+internal fun heroFullBleedHeight(screenHeightDp: Dp, isLandscape: Boolean): Dp =
+    (screenHeightDp * (if (isLandscape) HeroSplitFraction else HeroPortraitFraction)).coerceAtMost(
+        HeroMaxHeight,
+    )
 
 private fun heroLandscapeLogoHeight(containerHeight: Dp, maxHeight: Dp): Dp =
     minOf(maxHeight, containerHeight * HeroLandscapeLogoHeightFraction)
@@ -281,11 +279,8 @@ fun heroCarouselLayoutHeight(): Dp {
     val isLandscape = isLandscapeWindow()
     val isTelevision = LocalIsTelevision.current
     return when {
-        isLandscape ->
-            heroFullBleedHeight(screenHeightDp, isLandscape = true, isTelevision = isTelevision) -
-                HeroSplitOverlap
-        else ->
-            heroFullBleedHeight(screenHeightDp, isLandscape = false, isTelevision = isTelevision)
+        isLandscape -> heroFullBleedHeight(screenHeightDp, isLandscape = true) - HeroSplitOverlap
+        else -> heroFullBleedHeight(screenHeightDp, isLandscape = false)
     }
 }
 
@@ -316,7 +311,7 @@ fun HeroCarousel(
     val pagerState =
         rememberPagerState(initialPage = adjustedStart, pageCount = { infinitePageCount })
 
-    val fullBleedHeight = heroFullBleedHeight(screenHeightDp, isLandscape, isTelevision)
+    val fullBleedHeight = heroFullBleedHeight(screenHeightDp, isLandscape)
     val logoSize =
         DpSize(
             screenWidthDp *
@@ -367,7 +362,7 @@ private fun HeroFullBleed(
     onMoreInformationClick: (AfinityItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val heroHeight = heroFullBleedHeight(screenHeightDp, isLandscape, isTelevision)
+    val heroHeight = heroFullBleedHeight(screenHeightDp, isLandscape)
 
     val currentItem by
         remember(items) { derivedStateOf { items[pagerState.currentPage % items.size] } }
@@ -512,7 +507,7 @@ private fun HeroFullBleed(
 }
 
 @Composable
-private fun HeroTextColors(
+internal fun HeroTextColors(
     tone: HeroTextTone = HeroTextTone.LIGHT,
     shadow: Boolean = false,
     content: @Composable () -> Unit,
@@ -548,13 +543,13 @@ private fun HeroTextColors(
         LocalHeroPageColorScheme provides base,
         LocalHeroTextShadow provides textShadow,
     ) {
-        MaterialTheme(colorScheme = scheme, content = content)
+        AfinityMaterialTheme(colorScheme = scheme, content = content)
     }
 }
 
 @Composable
 @ReadOnlyComposable
-private fun heroButtonColors(): Pair<Color, Color> {
+internal fun heroButtonColors(): Pair<Color, Color> {
     val scheme = LocalHeroPageColorScheme.current ?: MaterialTheme.colorScheme
     return if (scheme.background.luminance() > LIGHT_BACKGROUND_LUMINANCE) {
         Color.Black to Color.White
@@ -564,7 +559,7 @@ private fun heroButtonColors(): Pair<Color, Color> {
 }
 
 @Composable
-private fun HeroCarouselAutoScrollAndPrefetch(
+internal fun HeroCarouselAutoScrollAndPrefetch(
     pagerState: PagerState,
     items: List<AfinityItem>,
     isScrolling: Boolean,
@@ -573,6 +568,7 @@ private fun HeroCarouselAutoScrollAndPrefetch(
     slideSeconds: Int,
     logoWidthPx: Int,
     logoHeightPx: Int,
+    artworkSize: IntSize? = null,
 ) {
     val context = LocalContext.current
     val isDragged by pagerState.interactionSource.collectIsDraggedAsState()
@@ -610,7 +606,14 @@ private fun HeroCarouselAutoScrollAndPrefetch(
     }
 
     val originalImages = LocalOriginalImages.current
-    LaunchedEffect(pagerState.currentPage, logoWidthPx, logoHeightPx, originalImages) {
+    LaunchedEffect(
+        pagerState.currentPage,
+        items,
+        logoWidthPx,
+        logoHeightPx,
+        artworkSize,
+        originalImages,
+    ) {
         if (items.size < 2) return@LaunchedEffect
         val current = pagerState.currentPage
         val neighbours = listOf(current + 1, current - 1).map { it.mod(items.size) }.distinct()
@@ -628,23 +631,42 @@ private fun HeroCarouselAutoScrollAndPrefetch(
                         .build()
                 context.imageLoader.enqueue(logoRequest)
             }
+            val artworkUrl = heroArtworkUrl(item)
+            if (artworkSize != null && artworkUrl != null) {
+                val artworkData =
+                    if (originalImages) originalImageUrl(artworkUrl)
+                    else
+                        optimizedImageUrl(
+                            artworkUrl,
+                            artworkSize.width,
+                            heightPx = artworkSize.height,
+                        )
+                val artworkRequest =
+                    ImageRequest.Builder(context)
+                        .data(artworkData)
+                        .size(artworkSize.width, artworkSize.height)
+                        .precision(Precision.INEXACT)
+                        .build()
+                context.imageLoader.enqueue(artworkRequest)
+            }
         }
     }
 }
 
 @Composable
-private fun HeroBackdrop(
+internal fun HeroBackdrop(
     pagerState: PagerState,
     items: List<AfinityItem>,
     screenWidthDp: Dp,
     height: Dp,
     isLandscape: Boolean,
+    pagesKeptReady: Int = 1,
 ) {
     val fadeColor = MaterialTheme.colorScheme.background
     HorizontalPager(
         state = pagerState,
         modifier = Modifier.fillMaxSize(),
-        beyondViewportPageCount = 1,
+        beyondViewportPageCount = pagesKeptReady,
         key = { page -> "hero_page_$page" },
     ) { page ->
         val actualIndex = page % items.size
@@ -652,7 +674,7 @@ private fun HeroBackdrop(
         if (isLandscape) {
             HeroSplitArtwork(
                 item = item,
-                width = screenWidthDp * HeroSplitArtworkFraction,
+                width = heroSplitArtworkWidth(screenWidthDp),
                 height = height,
                 modifier = Modifier.fillMaxSize().wrapContentWidth(Alignment.End),
             )
@@ -696,7 +718,7 @@ private fun HeroSplitArtwork(
     modifier: Modifier = Modifier,
 ) {
     AsyncImage(
-        imageUrl = item.images.backdropImageUrl ?: item.images.primaryImageUrl,
+        imageUrl = heroArtworkUrl(item),
         contentDescription = item.name,
         blurHash = item.images.backdropBlurHash ?: item.images.primaryBlurHash,
         targetWidth = width,
@@ -748,12 +770,16 @@ private fun HeroSplitArtwork(
 
 @Composable
 @ReadOnlyComposable
-private fun heroButtonScale(baseSize: Dp): Float =
+internal fun heroButtonScale(baseSize: Dp): Float =
     CardDimensions.fontScaled(baseSize)
         .coerceIn(minOf(baseSize, HeroButtonMinSize), HeroButtonMaxSize) / baseSize
 
 @Composable
-private fun HeroPagerIndicator(pagerState: PagerState, size: Int, modifier: Modifier = Modifier) {
+internal fun HeroPagerIndicator(
+    pagerState: PagerState,
+    size: Int,
+    modifier: Modifier = Modifier,
+) {
     val colorScheme = LocalHeroPageColorScheme.current ?: MaterialTheme.colorScheme
     WormPagerIndicator(
         pageCount = size,
@@ -868,7 +894,6 @@ private fun BoxScope.HeroContentCentered(
             modifier =
                 Modifier.align(Alignment.CenterStart)
                     .size(HeroButtonSize * buttonScale)
-                    .focusOutline(CircleShape)
                     .background(buttonContainer.copy(alpha = 0.8f), CircleShape),
         ) {
             Icon(
@@ -886,7 +911,6 @@ private fun BoxScope.HeroContentCentered(
                 onClick = { onPlayTrailerClick(currentItem) },
                 modifier =
                     Modifier.size(HeroButtonSize * buttonScale)
-                        .focusOutline(CircleShape)
                         .background(buttonContainer.copy(alpha = 0.8f), CircleShape),
             ) {
                 Icon(
@@ -900,7 +924,6 @@ private fun BoxScope.HeroContentCentered(
                 onClick = { onWatchNowClick(currentItem) },
                 modifier =
                     Modifier.size(HeroButtonSize * buttonScale)
-                        .focusOutline(CircleShape)
                         .background(MaterialTheme.colorScheme.primary, CircleShape),
             ) {
                 Icon(
@@ -1040,7 +1063,6 @@ private fun HeroContentRich(
                         onClick = { onWatchNowClick(currentItem) },
                         modifier =
                             Modifier.size(HeroRichButtonSize * buttonScale)
-                                .focusOutline(CircleShape)
                                 .background(MaterialTheme.colorScheme.primary, CircleShape),
                     ) {
                         Icon(
@@ -1054,7 +1076,6 @@ private fun HeroContentRich(
                         onClick = { onPlayTrailerClick(currentItem) },
                         modifier =
                             Modifier.size(HeroRichButtonSize * buttonScale)
-                                .focusOutline(CircleShape)
                                 .background(buttonContainer.copy(alpha = 0.8f), CircleShape),
                     ) {
                         Icon(
@@ -1068,7 +1089,6 @@ private fun HeroContentRich(
                         onClick = { onMoreInformationClick(currentItem) },
                         modifier =
                             Modifier.size(HeroRichButtonSize * buttonScale)
-                                .focusOutline(CircleShape)
                                 .background(buttonContainer.copy(alpha = 0.8f), CircleShape),
                     ) {
                         Icon(
@@ -1081,16 +1101,7 @@ private fun HeroContentRich(
                 }
 
                 if (items.size > 1) {
-                    HeroTvPagerControls(
-                        pagerState = pagerState,
-                        itemCount = items.size,
-                        buttonSize = HeroRichButtonSize * buttonScale,
-                        iconSize = HeroButtonPlayIconSize * buttonScale,
-                        containerColor = buttonContainer.copy(alpha = 0.8f),
-                        iconTint = buttonContent,
-                    ) {
-                        HeroPagerIndicator(pagerState = pagerState, size = items.size)
-                    }
+                    HeroPagerIndicator(pagerState = pagerState, size = items.size)
                 }
             }
         }
@@ -1098,7 +1109,7 @@ private fun HeroContentRich(
 }
 
 @Composable
-private fun HeroMetadata(
+internal fun HeroMetadata(
     item: AfinityItem,
     modifier: Modifier = Modifier,
 ) {

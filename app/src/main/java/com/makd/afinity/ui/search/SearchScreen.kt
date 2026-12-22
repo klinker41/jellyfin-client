@@ -24,7 +24,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -107,11 +108,14 @@ import com.makd.afinity.ui.components.FullScreenEmpty
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.MetadataOverflowRow
+import com.makd.afinity.ui.components.TvGridCard
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.components.afinityTopAppBarHeight
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberRatingMetadataScale
 import com.makd.afinity.ui.components.rememberSyncedTextFieldState
+import com.makd.afinity.ui.components.rememberTvGridFocus
+import com.makd.afinity.ui.components.tvGridFocus
 import com.makd.afinity.ui.music.components.MusicAdminDialogs
 import com.makd.afinity.ui.music.components.MusicAdminRequest
 import com.makd.afinity.ui.music.components.MusicAdminViewModel
@@ -129,15 +133,8 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
-    onBackClick: () -> Unit,
-    onItemClick: (AfinityItem) -> Unit,
-    onGenreClick: (String) -> Unit,
+    actions: SearchActions,
     modifier: Modifier = Modifier,
-    onSeriesClick: (String) -> Unit = {},
-    onPersonClick: (String) -> Unit = {},
-    onMusicAlbumClick: (String) -> Unit = {},
-    onMusicArtistClick: (String) -> Unit = {},
-    onMusicPlaylistClick: (String) -> Unit = {},
     viewModel: SearchViewModel = hiltViewModel(),
     musicPlayerViewModel: MusicPlayerViewModel = hiltViewModel(),
     adminViewModel: MusicAdminViewModel = hiltViewModel(),
@@ -200,7 +197,7 @@ fun SearchScreen(
         SearchTopBar(
             searchQuery = uiState.searchQuery,
             onSearchQueryChange = viewModel::updateSearchQuery,
-            onBackClick = onBackClick,
+            onBackClick = actions.onBackClick,
             focusRequester = focusRequester,
             onSearch = {
                 keyboardController?.hide()
@@ -248,7 +245,7 @@ fun SearchScreen(
 
             when {
                 uiState.searchQuery.isEmpty() && !uiState.isSearching -> {
-                    SearchHomeContent(genres = uiState.genres, onGenreClick = onGenreClick)
+                    SearchHomeContent(genres = uiState.genres, onGenreClick = actions.onGenreClick)
                 }
 
                 allLoading -> {
@@ -275,9 +272,9 @@ fun SearchScreen(
                             startMusicService(context)
                             musicPlayerViewModel.playQueue(tracks, tracks.indexOf(track))
                         },
-                        onAlbumClick = onMusicAlbumClick,
-                        onArtistClick = onMusicArtistClick,
-                        onPlaylistClick = onMusicPlaylistClick,
+                        onAlbumClick = actions.onMusicAlbumClick,
+                        onArtistClick = actions.onMusicArtistClick,
+                        onPlaylistClick = actions.onMusicPlaylistClick,
                         onInstantMix = musicPlayerViewModel::playInstantMix,
                         onAddNext = { track -> musicPlayerViewModel.addNext(listOf(track)) },
                         onAddLast = { track -> musicPlayerViewModel.addLast(listOf(track)) },
@@ -293,14 +290,14 @@ fun SearchScreen(
                         isEpisodeSearching = uiState.isEpisodeSearching,
                         musicResults = uiState.musicSearchResults,
                         isMusicSearching = uiState.isMusicSearching,
-                        onItemClick = onItemClick,
+                        onItemClick = actions.onItemClick,
                         onEpisodeClick = { episode -> viewModel.selectEpisode(episode) },
                         onMusicTrackClick = { track, tracks ->
                             startMusicService(context)
                             musicPlayerViewModel.playQueue(tracks, tracks.indexOf(track))
                         },
-                        onMusicAlbumClick = onMusicAlbumClick,
-                        onMusicArtistClick = onMusicArtistClick,
+                        onMusicAlbumClick = actions.onMusicAlbumClick,
+                        onMusicArtistClick = actions.onMusicArtistClick,
                         onMusicInstantMix = musicPlayerViewModel::playInstantMix,
                         onMusicTrackFavorite = { trackId ->
                             viewModel.toggleTrackFavorite(trackId)
@@ -316,7 +313,7 @@ fun SearchScreen(
                         }
                     SearchResultsContent(
                         results = scopedResults,
-                        onItemClick = onItemClick,
+                        onItemClick = actions.onItemClick,
                         onEpisodeClick = { episode -> viewModel.selectEpisode(episode) },
                     )
                 }
@@ -351,8 +348,8 @@ fun SearchScreen(
             onClearSelection = { viewModel.clearSelectedEpisode() },
             onToggleFavorite = { episode -> viewModel.toggleEpisodeFavorite(episode) },
             onToggleWatched = { episode -> viewModel.toggleEpisodeWatched(episode) },
-            onNavigateToSeries = { seriesId -> onSeriesClick(seriesId) },
-            onNavigateToPerson = { personId -> onPersonClick(personId) },
+            onNavigateToSeries = actions.onSeriesClick,
+            onNavigateToPerson = actions.onPersonClick,
         )
     }
 }
@@ -453,7 +450,7 @@ internal fun SearchTopBar(
 private data class ScopeOption(val id: String, val name: String)
 
 @Composable
-private fun SearchFilterRow(
+internal fun SearchFilterRow(
     libraries: List<AfinityCollection>,
     selectedLibrary: AfinityCollection?,
     selectedFilter: SearchFilter,
@@ -645,15 +642,20 @@ internal fun SearchHomeContent(genres: List<String>, onGenreClick: (String) -> U
             color = MaterialTheme.colorScheme.onBackground,
         )
 
+        val gridState = rememberLazyGridState()
+        val tvFocus = rememberTvGridFocus(gridState)
         LazyVerticalGrid(
             columns = CardDimensions.landscapeGridCells(),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().tvGridFocus(tvFocus),
+            state = gridState,
             horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
             verticalArrangement = Arrangement.spacedBy(CardDimensions.GridRowGap),
             contentPadding = PaddingValues(bottom = 16.dp + playerClearance),
         ) {
-            items(genres, key = { it }) { genre ->
-                GenreCard(genre = genre, onClick = { onGenreClick(genre) })
+            itemsIndexed(genres, key = { _, genre -> genre }) { index, genre ->
+                TvGridCard(tvFocus, index) {
+                    GenreCard(genre = genre, onClick = { onGenreClick(genre) })
+                }
             }
         }
     }

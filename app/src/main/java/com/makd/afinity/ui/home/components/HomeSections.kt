@@ -1,5 +1,6 @@
 package com.makd.afinity.ui.home.components
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -52,7 +53,7 @@ import com.makd.afinity.ui.components.rememberCardRowListState
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.landscapeWidth
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
-import com.makd.afinity.ui.theme.focusOutline
+import com.makd.afinity.ui.utils.tvFocusRing
 import java.util.UUID
 import kotlin.math.roundToInt
 
@@ -148,13 +149,15 @@ fun ContinueReadingSection(
 
 @Composable
 private fun ContinueReadingCard(book: AfinityBook, onClick: () -> Unit, cardWidth: Dp) {
+    val interactionSource = remember { MutableInteractionSource() }
     Column(modifier = Modifier.width(cardWidth)) {
         Card(
             onClick = onClick,
+            interactionSource = interactionSource,
             modifier =
                 Modifier.fillMaxWidth()
                     .aspectRatio(CardDimensions.ASPECT_RATIO_PORTRAIT)
-                    .focusOutline(CardDefaults.shape),
+                    .tvFocusRing(interactionSource, CardDefaults.shape),
             colors =
                 CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -286,13 +289,15 @@ private fun AudiobookCard(
     cardWidth: Dp,
     showProgress: Boolean,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Column(modifier = Modifier.width(cardWidth)) {
         Card(
             onClick = onClick,
+            interactionSource = interactionSource,
             modifier =
                 Modifier.fillMaxWidth()
                     .aspectRatio(CardDimensions.ASPECT_RATIO_SQUARE)
-                    .focusOutline(CardDefaults.shape),
+                    .tvFocusRing(interactionSource, CardDefaults.shape),
             colors =
                 CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),

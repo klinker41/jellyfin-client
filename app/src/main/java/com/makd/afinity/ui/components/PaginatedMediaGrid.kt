@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
@@ -21,51 +22,44 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
-import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
 import com.makd.afinity.R
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.ui.theme.CardDimensions
-import com.makd.afinity.ui.theme.PauseFocusPulseWhileScrolling
 
 @Composable
 fun PaginatedMediaGrid(
     items: LazyPagingItems<AfinityItem>,
     modifier: Modifier = Modifier,
-    state: LazyGridState = rememberMediaGridState(),
+    state: LazyGridState = rememberLazyGridState(),
     contentPadding: PaddingValues = PaddingValues(0.dp),
     columns: GridCells = CardDimensions.gridCells(),
     cellWidth: GridCellWidth = rememberGridCellWidth(),
     placeholderContent: (@Composable () -> Unit)? = null,
     itemContent: @Composable (AfinityItem) -> Unit,
 ) {
-    PauseFocusPulseWhileScrolling(state)
-
+    val tvFocus = rememberTvGridFocus(state)
     LazyVerticalGrid(
         columns = cellWidth.track(columns),
         state = state,
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
         verticalArrangement = Arrangement.spacedBy(CardDimensions.GridRowGap),
-        modifier = modifier,
+        modifier = modifier.tvGridFocus(tvFocus),
     ) {
-        items(
-            count = items.itemCount,
-            key = items.itemKey { it.id },
-            contentType = items.itemContentType { it::class },
-        ) { index ->
+        items(count = items.itemCount, key = items.itemKey { it.id }) { index ->
             val item = items[index]
-            if (item != null) itemContent(item) else placeholderContent?.invoke()
+            if (item != null) {
+                TvGridCard(tvFocus, index) { itemContent(item) }
+            } else {
+                placeholderContent?.invoke()
+            }
         }
 
         items.apply {
             when {
                 loadState.append is LoadState.Loading -> {
-                    item(
-                        key = "append_loading",
-                        span = { GridItemSpan(maxLineSpan) },
-                        contentType = "append_loading",
-                    ) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
                         Box(
                             modifier = Modifier.fillMaxWidth().height(80.dp).padding(16.dp),
                             contentAlignment = Alignment.Center,
@@ -75,11 +69,7 @@ fun PaginatedMediaGrid(
                     }
                 }
                 loadState.append is LoadState.Error -> {
-                    item(
-                        key = "append_error",
-                        span = { GridItemSpan(maxLineSpan) },
-                        contentType = "append_error",
-                    ) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
                         Box(
                             modifier = Modifier.fillMaxWidth().height(80.dp).padding(16.dp),
                             contentAlignment = Alignment.Center,

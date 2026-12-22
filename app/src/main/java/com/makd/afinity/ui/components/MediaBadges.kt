@@ -1,9 +1,9 @@
 package com.makd.afinity.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -19,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -27,11 +26,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.constrainHeight
-import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
@@ -48,6 +44,7 @@ private const val COUNT_CORNER_FRACTION = 4f / 24f
 private const val COUNT_DOT_FRACTION = 2f / 3f
 private const val COUNT_CONTAINER_ALPHA = 0.9f
 private const val STATUS_LETTER_SPACING = 0.5f
+private const val OUTLINED_ALPHA = 0.7f
 
 private val BadgeMinSize = 12.dp
 private val BadgeMaxSize = 24.dp
@@ -67,17 +64,17 @@ private class CardBadgeMetrics(cardWidth: Dp) {
 @Composable
 private fun CardBadgeSlot(
     modifier: Modifier,
-    cardWidth: Dp = Dp.Unspecified,
+    cardWidth: Dp? = null,
     content: @Composable (CardBadgeMetrics) -> Unit,
 ) {
-    if (cardWidth != Dp.Unspecified) {
-        val metrics = CardBadgeMetrics(cardWidth)
+    if (cardWidth != null) {
+        val metrics = CardBadgeMetrics(with(LocalDensity.current) { cardWidth.roundToPx().toDp() })
         Box(modifier = modifier.padding(metrics.inset)) { content(metrics) }
-    } else {
-        BoxWithConstraints(modifier = modifier) {
-            val metrics = CardBadgeMetrics(maxWidth)
-            Box(modifier = Modifier.padding(metrics.inset)) { content(metrics) }
-        }
+        return
+    }
+    BoxWithConstraints(modifier = modifier) {
+        val metrics = CardBadgeMetrics(maxWidth)
+        Box(modifier = Modifier.padding(metrics.inset)) { content(metrics) }
     }
 }
 
@@ -87,36 +84,25 @@ private fun CardIconBadge(
     contentDescription: String,
     containerColor: Color,
     contentColor: Color,
-    modifier: Modifier = Modifier,
+    metrics: CardBadgeMetrics,
+    borderColor: Color? = null,
 ) {
-    Layout(
-        modifier = modifier,
-        content = {
-            Box(
-                modifier = Modifier.background(containerColor, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painter,
-                    contentDescription = contentDescription,
-                    tint = contentColor,
-                    modifier = Modifier.fillMaxSize(BADGE_ICON_FRACTION),
-                )
-            }
-        },
-    ) { measurables, constraints ->
-        val cardWidthDp =
-            if (constraints.hasBoundedWidth) constraints.maxWidth.toDp() else Dp.Infinity
-        val metrics = CardBadgeMetrics(cardWidthDp)
-        val sizePx = metrics.size.roundToPx()
-        val insetPx = metrics.inset.roundToPx()
-        val width = constraints.constrainWidth(sizePx + insetPx * 2)
-        val height = constraints.constrainHeight(sizePx + insetPx * 2)
-        val childSizePx = minOf(sizePx, minOf(width, height))
-        val placeable = measurables[0].measure(Constraints.fixed(childSizePx, childSizePx))
-        layout(width, height) {
-            placeable.place((width - childSizePx) / 2, (height - childSizePx) / 2)
-        }
+    Box(
+        modifier =
+            Modifier.size(metrics.size)
+                .background(containerColor, CircleShape)
+                .then(
+                    if (borderColor != null) Modifier.border(2.dp, borderColor, CircleShape)
+                    else Modifier,
+                ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painter,
+            contentDescription = contentDescription,
+            tint = contentColor,
+            modifier = Modifier.size(metrics.size * BADGE_ICON_FRACTION),
+        )
     }
 }
 
@@ -124,61 +110,73 @@ private fun CardIconBadge(
 fun PlayedBadge(
     modifier: Modifier = Modifier,
     contentDescription: String = stringResource(R.string.cd_watched),
+    color: Color = MaterialTheme.colorScheme.primary,
+    onColor: Color = MaterialTheme.colorScheme.onPrimary,
+    outlined: Boolean = false,
+    cardWidth: Dp? = null,
 ) {
-    CardIconBadge(
-        painter =
-            LocalCardBadgePainters.current?.watchedCheck
-                ?: painterResource(id = R.drawable.ic_check),
-        contentDescription = contentDescription,
-        containerColor = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
-        modifier = modifier,
-    )
+    CardBadgeSlot(modifier = modifier, cardWidth = cardWidth) { metrics ->
+        CardIconBadge(
+            painter =
+                LocalCardBadgePainters.current?.watchedCheck
+                    ?: painterResource(id = R.drawable.ic_check),
+            contentDescription = contentDescription,
+            containerColor =
+                if (outlined) MaterialTheme.colorScheme.background.copy(alpha = OUTLINED_ALPHA)
+                else color,
+            contentColor = if (outlined) color else onColor,
+            metrics = metrics,
+            borderColor = color.takeIf { outlined },
+        )
+    }
 }
 
 @Composable
 fun AudiobookBadge(modifier: Modifier = Modifier) {
-    CardIconBadge(
-        painter =
-            LocalCardBadgePainters.current?.audiobook
-                ?: painterResource(id = R.drawable.ic_headphones),
-        contentDescription = stringResource(R.string.cd_audiobook),
-        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = modifier,
-    )
+    CardBadgeSlot(modifier = modifier) { metrics ->
+        CardIconBadge(
+            painter =
+                LocalCardBadgePainters.current?.audiobook
+                    ?: painterResource(id = R.drawable.ic_headphones),
+            contentDescription = stringResource(R.string.cd_audiobook),
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            metrics = metrics,
+        )
+    }
 }
 
 @Composable
 fun FourKBadge(modifier: Modifier = Modifier) {
-    CardIconBadge(
-        painter = LocalCardBadgePainters.current?.fourK ?: painterResource(id = R.drawable.ic_4k),
-        contentDescription = stringResource(R.string.meta_res_4k),
-        containerColor = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
-        modifier = modifier,
-    )
+    CardBadgeSlot(modifier = modifier) { metrics ->
+        CardIconBadge(
+            painter =
+                LocalCardBadgePainters.current?.fourK ?: painterResource(id = R.drawable.ic_4k),
+            contentDescription = stringResource(R.string.meta_res_4k),
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            metrics = metrics,
+        )
+    }
 }
 
 @Composable
-fun UnavailableBadge(modifier: Modifier = Modifier) {
-    CardIconBadge(
-        painter =
-            LocalCardBadgePainters.current?.unavailable
-                ?: painterResource(id = R.drawable.ic_cloud_off),
-        contentDescription = stringResource(R.string.download_unavailable_indicator),
-        containerColor = MaterialTheme.colorScheme.errorContainer,
-        contentColor = MaterialTheme.colorScheme.onErrorContainer,
-        modifier = modifier,
-    )
+fun UnavailableBadge(modifier: Modifier = Modifier, cardWidth: Dp? = null) {
+    CardBadgeSlot(modifier = modifier, cardWidth = cardWidth) { metrics ->
+        CardIconBadge(
+            painter =
+                LocalCardBadgePainters.current?.unavailable
+                    ?: painterResource(id = R.drawable.ic_cloud_off),
+            contentDescription = stringResource(R.string.download_unavailable_indicator),
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+            metrics = metrics,
+        )
+    }
 }
 
 @Composable
-fun MediaCountBadge(
-    text: String,
-    modifier: Modifier = Modifier,
-    cardWidth: Dp = Dp.Unspecified,
-) {
+fun MediaCountBadge(text: String, modifier: Modifier = Modifier, cardWidth: Dp? = null) {
     CardPill(
         text = text,
         containerColor = MaterialTheme.colorScheme.primary.copy(alpha = COUNT_CONTAINER_ALPHA),
@@ -193,15 +191,15 @@ fun MediaStatusBadge(
     text: String,
     containerColor: Color,
     modifier: Modifier = Modifier,
-    cardWidth: Dp = Dp.Unspecified,
+    cardWidth: Dp? = null,
 ) {
     CardPill(
         text = text,
         containerColor = containerColor,
         contentColor = Color.White,
         modifier = modifier,
-        cardWidth = cardWidth,
         letterSpacing = STATUS_LETTER_SPACING.sp,
+        cardWidth = cardWidth,
     )
 }
 
@@ -211,8 +209,8 @@ fun CardPill(
     containerColor: Color,
     contentColor: Color,
     modifier: Modifier = Modifier,
-    cardWidth: Dp = Dp.Unspecified,
     letterSpacing: TextUnit = TextUnit.Unspecified,
+    cardWidth: Dp? = null,
 ) {
     CardBadgeSlot(modifier = modifier, cardWidth = cardWidth) { metrics ->
         if (metrics.showCount) {

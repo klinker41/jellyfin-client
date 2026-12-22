@@ -26,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -78,6 +79,7 @@ import com.makd.afinity.ui.item.components.shared.DetailSectionTitle
 import com.makd.afinity.ui.item.components.shared.OverviewSection
 import com.makd.afinity.ui.item.components.shared.detailItem
 import com.makd.afinity.ui.theme.isDarkSurface
+import com.makd.afinity.ui.utils.rememberTopBarOpacity
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
@@ -100,6 +102,8 @@ fun AudiobookDetailScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isOffline by viewModel.isOffline.collectAsStateWithLifecycle()
     val lazyListState = rememberLazyListState()
+    val playFocus = remember { FocusRequester() }
+    val topBarOpacity by rememberTopBarOpacity(lazyListState)
     val isLandscape = isLandscapeWindow()
     val topBarBlurState = rememberDetailTopBarBlurState(lazyListState, hasHeroSlot = !isLandscape)
     var showAllChapters by rememberSaveable { mutableStateOf(false) }
@@ -116,6 +120,8 @@ fun AudiobookDetailScreen(
         },
         mode = AfinityScreenMode.Hero,
         topBarBlurState = topBarBlurState,
+        scrollOpacity = { topBarOpacity },
+        preferredFocus = { playFocus },
     ) { _ ->
         val book = uiState.book
         when {
@@ -133,6 +139,7 @@ fun AudiobookDetailScreen(
                         onPlay = { onPlayClick(book, null) },
                         onTogglePlayed = viewModel::togglePlayed,
                         onToggleFavorite = viewModel::toggleFavorite,
+                        playFocus = playFocus,
                         modifier = modifier,
                         viewModel = viewModel,
                     )
@@ -358,6 +365,7 @@ private fun AudiobookActionRow(
     onPlay: () -> Unit,
     onTogglePlayed: () -> Unit,
     onToggleFavorite: () -> Unit,
+    playFocus: FocusRequester,
     modifier: Modifier = Modifier,
     viewModel: AudiobookDetailViewModel,
 ) {
@@ -396,6 +404,7 @@ private fun AudiobookActionRow(
         onPlay = onPlay,
         modifier = modifier.fillMaxWidth().padding(vertical = 8.dp),
         playbackEnabled = book.canPlay,
+        playFocusRequester = playFocus,
         playContentDescription = stringResource(R.string.cd_play),
     ) {
         if (!isOffline) {

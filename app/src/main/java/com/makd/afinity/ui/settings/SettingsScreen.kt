@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -49,6 +50,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -61,7 +63,6 @@ import com.makd.afinity.data.models.server.ConnectionType
 import com.makd.afinity.navigation.LocalPlayerOffset
 import com.makd.afinity.navigation.LocalSettingsTwoPane
 import com.makd.afinity.navigation.settingsDetailInsets
-import com.makd.afinity.tvlauncher.ui.TvLauncherSettingsSection
 import com.makd.afinity.ui.components.AfinityBackButton
 import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityScreen
@@ -84,7 +85,7 @@ import com.makd.afinity.ui.settings.downloads.StorageSettingsScreen
 import com.makd.afinity.ui.settings.player.PlayerOptionsScreen
 import com.makd.afinity.ui.settings.servers.ServerManagementScreen
 import com.makd.afinity.ui.settings.servers.ServerManagementViewModel
-import com.makd.afinity.ui.utils.LocalIsTelevision
+import com.makd.afinity.ui.tv.homebutton.TvHomeButtonSettingsScreen
 import kotlin.time.Duration.Companion.milliseconds
 import timber.log.Timber
 
@@ -108,8 +109,6 @@ fun SettingsScreen(
     val connectivity by viewModel.connectivity.collectAsStateWithLifecycle()
     val unreachableReason = (connectivity as? Connectivity.ServerUnreachable)?.reason
     val hasOfflineMedia by viewModel.hasOfflineMedia.collectAsStateWithLifecycle()
-
-    val isTelevision = LocalIsTelevision.current
 
     var showLogoutDialog by remember { mutableStateOf(false) }
     val playerOffset = LocalPlayerOffset.current
@@ -200,12 +199,6 @@ fun SettingsScreen(
                                 bottom = 8.dp,
                             ),
                     )
-                }
-
-                if (isTelevision) {
-                    item(key = "tv_launcher") {
-                        TvLauncherSettingsSection(endPadding = listEndPadding)
-                    }
                 }
 
                 yourYearMenuYear?.let { year ->
@@ -423,6 +416,11 @@ fun SettingsSectionScreen(
                     DownloadSettingsScreen(showBackButton = !isDualPane, onBackClick = onBackClick)
                 SettingsPaneDestination.StorageSettings ->
                     StorageSettingsScreen(showBackButton = !isDualPane, onBackClick = onBackClick)
+                SettingsPaneDestination.HomeButton ->
+                    TvHomeButtonSettingsScreen(
+                        showBackButton = !isDualPane,
+                        onBackClick = onBackClick,
+                    )
                 SettingsPaneDestination.ServerManagement -> {
                     val serverManagementViewModel: ServerManagementViewModel = hiltViewModel()
                     var shownBefore by rememberSaveable { mutableStateOf(false) }
@@ -711,5 +709,93 @@ private fun QuickConnectPane(
                 }
             }
         }
+    }
+}
+
+@Composable
+internal fun SettingsListLayout(
+    onBackClick: () -> Unit,
+    onSectionClick: (SettingsPaneDestination) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: SettingsViewModel = hiltViewModel(),
+    content: LazyListScope.(endPadding: Dp) -> Unit,
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isDualPane = LocalSettingsTwoPane.current
+    val listEndPadding = if (isDualPane) 0.dp else 16.dp
+    val playerOffset = LocalPlayerOffset.current
+    AfinityScreen(
+        modifier = modifier,
+        topBar = { backgroundOpacity ->
+            AfinityTopBar(
+                title = { AfinityTopAppBarTitle(stringResource(R.string.settings_title)) },
+                navigationIcon = { AfinityBackButton(onClick = onBackClick) },
+                backgroundOpacity = backgroundOpacity,
+            )
+        },
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) { innerPadding ->
+        val layoutDirection = LocalLayoutDirection.current
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding =
+                PaddingValues(
+                    top = innerPadding.calculateTopPadding() + 16.dp,
+                    start = innerPadding.calculateStartPadding(layoutDirection),
+                    end = innerPadding.calculateEndPadding(layoutDirection),
+                    bottom = max(innerPadding.calculateBottomPadding(), playerOffset) + 16.dp,
+                ),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            content(listEndPadding)
+            if (uiState.isLoggingOut) {
+                item(key = "logout_progress") {
+                    CircularProgressIndicator(modifier = Modifier.padding(24.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun PlaybackItem(onSectionClick: (SettingsPaneDestination) -> Unit) {
+    SettingsItem(
+        icon = painterResource(id = R.drawable.ic_playback_settings),
+        title = stringResource(R.string.pref_playback),
+        subtitle = stringResource(R.string.pref_playback_summary),
+        onClick = { onSectionClick(SettingsPaneDestination.Player) },
+    )
+}
+
+@Composable
+internal fun AccountItems(
+    isOffline: Boolean,
+    onSectionClick: (SettingsPaneDestination) -> Unit,
+) {
+    SettingsItem(
+        icon = painterResource(id = R.drawable.ic_user),
+        title = stringResource(R.string.pref_switch_session),
+        subtitle = stringResource(R.string.pref_switch_session_summary),
+        onClick =
+            if (!isOffline) {
+                { onSectionClick(SettingsPaneDestination.SessionSwitcher) }
+            } else null,
+    )
+    SettingsDivider()
+    SettingsItem(
+        icon = painterResource(id = R.drawable.ic_server),
+        title = stringResource(R.string.pref_manage_servers),
+        subtitle = stringResource(R.string.pref_manage_servers_summary),
+        onClick = { onSectionClick(SettingsPaneDestination.ServerManagement) },
+    )
+}
+
+@Composable
+internal fun SettingsSectionFrame(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Box(modifier = modifier.fillMaxSize().settingsDetailInsets()) {
+        PaneSubPageHost(content = content)
     }
 }

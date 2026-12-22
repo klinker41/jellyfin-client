@@ -14,7 +14,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -26,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.theme.CardDimensions
-import com.makd.afinity.ui.theme.focusOutline
+import com.makd.afinity.ui.utils.tvFocusRing
 
 @Composable
 fun SquareMediaTile(
@@ -39,14 +38,16 @@ fun SquareMediaTile(
 ) {
     val tileWidth = CardDimensions.posterCardWidth
 
+    val interactionSource = remember { MutableInteractionSource() }
+
     Column(
         modifier =
             modifier
                 .width(tileWidth)
-                .focusOutline(RoundedCornerShape(8.dp))
+                .tvFocusRing(interactionSource, RoundedCornerShape(8.dp))
                 .clickable(
-                    indication = ripple(),
-                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    interactionSource = interactionSource,
                     role = Role.Button,
                     onClick = onClick,
                 ),

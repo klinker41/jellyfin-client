@@ -31,6 +31,7 @@ import com.makd.afinity.R
 import com.makd.afinity.ui.components.EmptyState
 import com.makd.afinity.ui.components.PinnedDrawerContentContainer
 import com.makd.afinity.ui.components.listDetailPaneDirective
+import com.makd.afinity.ui.utils.LocalIsTelevision
 
 val LocalSettingsTwoPane = compositionLocalOf { false }
 
@@ -91,6 +92,7 @@ private data class SettingsTwoPaneScene(
     override val entries: List<NavEntry<NavKey>> = listOfNotNull(listEntry, detailEntry)
 
     override val content: @Composable () -> Unit = {
+        val isTelevision = LocalIsTelevision.current
         CompositionLocalProvider(LocalSettingsTwoPane provides true) {
             PinnedDrawerContentContainer(backgroundColor = MaterialTheme.colorScheme.surface) {
                 Row(modifier = Modifier.fillMaxSize()) {
@@ -100,7 +102,7 @@ private data class SettingsTwoPaneScene(
                     AnimatedContent(
                         targetState = detailEntry,
                         contentKey = { entry -> entry?.contentKey },
-                        transitionSpec = { navigationFade() },
+                        transitionSpec = { navigationFade(isTelevision) },
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                         label = "settingsDetail",
                     ) { entry ->

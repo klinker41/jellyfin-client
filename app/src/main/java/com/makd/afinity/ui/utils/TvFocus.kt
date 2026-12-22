@@ -1,120 +1,89 @@
 package com.makd.afinity.ui.utils
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.platform.LocalWindowInfo
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 
-@Suppress("ComposeCompositionLocalUsage")
-val LocalCardRowInitialFocusRequester = staticCompositionLocalOf<FocusRequester?> { null }
+private const val FOCUS_ATTEMPTS = 30
 
-@Suppress("ComposeCompositionLocalUsage")
-val LocalCardRowInitialTargetHandle = staticCompositionLocalOf<CardRowInitialTargetHandle?> { null }
-
-@Suppress("ComposeCompositionLocalUsage")
-val LocalCardRowFocusFirstOnEnter = staticCompositionLocalOf { false }
-
-@Suppress("ComposeCompositionLocalUsage")
-val LocalTopBarButtonsFocusable = compositionLocalOf { true }
-
-@Stable
-class CardRowInitialTargetHandle {
-    var isFirstItemFocused by mutableStateOf(false)
-        private set
-
-    private var focusFirstItemAction: (suspend () -> Boolean)? = null
-
-    val isRegistered: Boolean
-        get() = focusFirstItemAction != null
-
-    fun onFirstItemFocusChanged(hasFocus: Boolean) {
-        isFirstItemFocused = hasFocus
+suspend fun FocusRequester.requestFocusWhenReady(): Boolean {
+    repeat(FOCUS_ATTEMPTS) {
+        if (requestFocus()) return true
+        withFrameNanos {}
     }
-
-    fun register(focusFirstItem: suspend () -> Boolean) {
-        focusFirstItemAction = focusFirstItem
-    }
-
-    fun unregister(focusFirstItem: suspend () -> Boolean) {
-        if (focusFirstItemAction === focusFirstItem) {
-            focusFirstItemAction = null
-            isFirstItemFocused = false
-        }
-    }
-
-    suspend fun focusFirstItem(): Boolean = focusFirstItemAction?.invoke() ?: false
+    return false
 }
 
-fun Modifier.tvFocusFirstOnEnter(
-    firstItemFocusRequester: FocusRequester,
-    coroutineScope: CoroutineScope,
-    isScrolledPastFirst: () -> Boolean,
-    scrollToFirst: suspend () -> Unit,
-): Modifier =
-    this.focusProperties {
-            onEnter = {
-                val focusedFirst =
-                    try {
-                        firstItemFocusRequester.requestFocus()
-                    } catch (_: IllegalStateException) {
-                        false
-                    }
-                if (!focusedFirst && isScrolledPastFirst()) {
-                    cancelFocusChange()
-                    coroutineScope.launch {
-                        scrollToFirst()
-                        requestFocusSafely(firstItemFocusRequester)
-                    }
-                }
-            }
-        }
-        .focusGroup()
-
-internal suspend fun requestFocusSafely(focusRequester: FocusRequester): Boolean {
-    val focused =
-        try {
-            focusRequester.requestFocus()
-        } catch (_: IllegalStateException) {
-            false
-        }
-    if (focused) return true
-    withFrameNanos {}
-    return try {
-        focusRequester.requestFocus()
-    } catch (_: IllegalStateException) {
-        false
+@Composable
+fun rememberHideKeyboard(): () -> Unit {
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val isTelevision = LocalIsTelevision.current
+    return remember<() -> Unit>(focusManager, keyboard, isTelevision) {
+        { if (isTelevision) keyboard?.hide() else focusManager.clearFocus() }
     }
 }
 
 @Composable
-fun rememberTvInitialFocusRequester(enabled: Boolean = true, key: Any? = Unit): FocusRequester? {
-    if (!LocalIsTelevision.current) return null
+fun Modifier.skipFocusOnTv(): Modifier =
+    if (LocalIsTelevision.current) focusProperties { canFocus = false } else this
 
-    val focusRequester = remember(key) { FocusRequester() }
-    val isWindowFocused = LocalWindowInfo.current.isWindowFocused
-    var hasFocusedInActiveWindow by rememberSaveable(key) { mutableStateOf(false) }
+@Composable
+fun Modifier.tvPanelFocus(key: Any? = Unit): Modifier {
+    if (!LocalIsTelevision.current) return this
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(key) { focusRequester.requestFocusWhenReady() }
+    return focusRequester(focusRequester)
+        .focusProperties { onExit = { cancelFocusChange() } }
+        .focusGroup()
+}
 
-    LaunchedEffect(enabled, key, isWindowFocused) {
-        if (!enabled || hasFocusedInActiveWindow) return@LaunchedEffect
-        val focused = requestFocusSafely(focusRequester)
-        if (focused && isWindowFocused) {
-            hasFocusedInActiveWindow = true
-        }
+@Composable
+fun Modifier.takeFocusOnTv(enabled: Boolean): Modifier {
+    if (!LocalIsTelevision.current || !enabled) return this
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(focusRequester) { focusRequester.requestFocusWhenReady() }
+    return focusRequester(focusRequester).focusGroup()
+}
+
+@Composable
+fun Modifier.scrollStopOnTv(): Modifier {
+    if (!LocalIsTelevision.current) return this
+    val interactionSource = remember { MutableInteractionSource() }
+    return indication(interactionSource, LocalIndication.current)
+        .focusable(interactionSource = interactionSource)
+}
+
+@Composable
+fun Modifier.moveFocusVerticallyOnTv(): Modifier {
+    if (!LocalIsTelevision.current) return this
+    val focusManager = LocalFocusManager.current
+    return onPreviewKeyEvent { event ->
+        val direction =
+            when (event.key) {
+                Key.DirectionUp -> FocusDirection.Up
+                Key.DirectionDown -> FocusDirection.Down
+                else -> return@onPreviewKeyEvent false
+            }
+        if (event.type == KeyEventType.KeyDown) focusManager.moveFocus(direction)
+        true
     }
-
-    return focusRequester
 }

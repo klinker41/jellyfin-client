@@ -22,22 +22,17 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -65,9 +60,14 @@ import com.makd.afinity.data.models.server.ConnectionType
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.server.ServerRepository
 import com.makd.afinity.ui.theme.CardDimensions
-import com.makd.afinity.ui.theme.focusOutline
+import com.makd.afinity.ui.tv.apps.LocalIsTvHomeScreen
+import com.makd.afinity.ui.tv.apps.TvClock
+import com.makd.afinity.ui.tv.apps.TvSystemButton
+import com.makd.afinity.ui.tv.audio.LocalTvNowPlaying
+import com.makd.afinity.ui.tv.audio.TvNowPlayingButton
 import com.makd.afinity.ui.utils.LocalIsTelevision
-import com.makd.afinity.ui.utils.LocalTopBarButtonsFocusable
+import com.makd.afinity.ui.utils.tvFocusFill
+import com.makd.afinity.ui.utils.tvFocusOuterRing
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -89,7 +89,11 @@ constructor(
     private val _isRetrying = MutableStateFlow(false)
     val isRetrying: StateFlow<Boolean> = _isRetrying.asStateFlow()
 
-    fun retryConnection() {
+    fun reconnect() {
+        if (connectivity.value == Connectivity.ForcedOffline) goOnline() else retryConnection()
+    }
+
+    internal fun retryConnection() {
         if (_isRetrying.value) return
         viewModelScope.launch {
             _isRetrying.value = true
@@ -101,7 +105,7 @@ constructor(
         }
     }
 
-    fun goOnline() {
+    internal fun goOnline() {
         if (_isRetrying.value) return
         viewModelScope.launch {
             _isRetrying.value = true
@@ -139,15 +143,17 @@ fun AfinityTopAppBar(
     actions: @Composable (RowScope.() -> Unit) = {},
     viewModel: AfinityTopAppBarViewModel = hiltViewModel(),
     isFetchingRandom: Boolean = false,
+    isTopLevel: Boolean = false,
 ) {
     val connectionType by viewModel.connectionType.collectAsStateWithLifecycle()
     val connectivity by viewModel.connectivity.collectAsStateWithLifecycle()
     val isForcedOffline = connectivity == Connectivity.ForcedOffline
     val isRetrying by viewModel.isRetrying.collectAsStateWithLifecycle()
-    val buttonsFocusable = LocalTopBarButtonsFocusable.current
+    val tvTopTabs = if (isTopLevel) LocalTvTopTabs.current else null
+    val isTelevision = LocalIsTelevision.current
 
     AfinityTopBar(
-        title = title,
+        title = { if (tvTopTabs != null) TvTopTabsRow(tvTopTabs) else title() },
         navigationIcon =
             when {
                 onMenuClick != null -> {
@@ -181,22 +187,25 @@ fun AfinityTopAppBar(
                 else -> null
             },
         actions = {
+            LocalTvNowPlaying.current?.let { nowPlaying ->
+                TvNowPlayingButton(nowPlaying, isCompact = tvTopTabs != null)
+                Spacer(modifier = Modifier.width(TopBarLeadingGap))
+            }
+            LocalTvTopBarActions.current?.content?.let { tvActions -> tvActions() }
+            val showsTvControls = isTopLevel && LocalIsTvHomeScreen.current
+            if (showsTvControls) {
+                TvSystemButton()
+                Spacer(modifier = Modifier.width(TopBarLeadingGap))
+            }
+
             if (connectionType == ConnectionType.OFFLINE) {
                 Row(
                     modifier =
                         Modifier.height(TopBarControlSize)
-                            .focusProperties { if (!buttonsFocusable) canFocus = false }
-                            .focusOutline(RoundedCornerShape(24.dp))
                             .clip(RoundedCornerShape(24.dp))
                             .background(Color.Black.copy(alpha = 0.3f))
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = ripple(),
-                                enabled = !isRetrying,
-                                role = Role.Button,
-                            ) {
-                                if (isForcedOffline) viewModel.goOnline()
-                                else viewModel.retryConnection()
+                            .clickable(enabled = !isRetrying, role = Role.Button) {
+                                viewModel.reconnect()
                             }
                             .padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -237,7 +246,24 @@ fun AfinityTopAppBar(
             }
 
             val showDice = onRandomClick != null && connectionType != ConnectionType.OFFLINE
-            if (onSearchClick != null || showDice) {
+            if (isTelevision) {
+                if (onRandomClick != null && showDice) {
+                    AfinityTopBarButton(
+                        onClick = { if (!isFetchingRandom) onRandomClick() },
+                        iconRes = R.drawable.ic_dice5,
+                        contentDescription = stringResource(R.string.cd_random_item),
+                    )
+                    Spacer(modifier = Modifier.width(TopBarLeadingGap))
+                }
+                if (onSearchClick != null) {
+                    AfinityTopBarButton(
+                        onClick = onSearchClick,
+                        iconRes = R.drawable.ic_search,
+                        contentDescription = stringResource(R.string.cd_search_icon),
+                    )
+                    Spacer(modifier = Modifier.width(TopBarLeadingGap))
+                }
+            } else if (onSearchClick != null || showDice) {
                 Row(
                     modifier =
                         Modifier.height(48.dp).drawBehind {
@@ -256,10 +282,7 @@ fun AfinityTopAppBar(
                         IconButton(
                             onClick = onRandomClick,
                             enabled = !isFetchingRandom,
-                            modifier =
-                                Modifier.size(48.dp)
-                                    .focusProperties { if (!buttonsFocusable) canFocus = false }
-                                    .focusOutline(CircleShape),
+                            modifier = Modifier.size(48.dp),
                         ) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_dice5),
@@ -278,13 +301,7 @@ fun AfinityTopAppBar(
                         )
                     }
                     if (onSearchClick != null) {
-                        IconButton(
-                            onClick = onSearchClick,
-                            modifier =
-                                Modifier.size(48.dp)
-                                    .focusProperties { if (!buttonsFocusable) canFocus = false }
-                                    .focusOutline(CircleShape),
-                        ) {
+                        IconButton(onClick = onSearchClick, modifier = Modifier.size(48.dp)) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_search),
                                 contentDescription = stringResource(R.string.cd_search_icon),
@@ -298,33 +315,53 @@ fun AfinityTopAppBar(
             }
 
             if (profile != null) {
+                val profileInteraction = remember { MutableInteractionSource() }
+                val avatar =
+                    @Composable {
+                        UserAvatar(
+                            imageUrl = profile.imageUrl,
+                            name = profile.name,
+                            size = 40.dp,
+                            containerColor = Color.Black.copy(alpha = 0.3f),
+                            contentColor = Color.White,
+                            contentDescription = stringResource(R.string.cd_profile_icon),
+                        )
+                    }
                 Box(
                     modifier =
                         Modifier.size(40.dp)
-                            .focusProperties { if (!buttonsFocusable) canFocus = false }
-                            .focusOutline(CircleShape)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = ripple(bounded = false, radius = 20.dp),
-                                role = Role.Button,
-                                onClick = profile.onClick,
-                            )
-                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
+                            .tvFocusOuterRing(profileInteraction, CircleShape)
+                            .graphicsLayer {
+                                compositingStrategy = CompositingStrategy.Offscreen
+                            },
                 ) {
-                    UserAvatar(
-                        imageUrl = profile.imageUrl,
-                        name = profile.name,
-                        size = 40.dp,
-                        containerColor = Color.Black.copy(alpha = 0.3f),
-                        contentColor = Color.White,
-                        contentDescription = stringResource(R.string.cd_profile_icon),
-                    )
+                    if (isTelevision) {
+                        Box(
+                            modifier =
+                                Modifier.clickable(
+                                    interactionSource = profileInteraction,
+                                    indication = null,
+                                    role = Role.Button,
+                                    onClick = profile.onClick,
+                                ),
+                        ) {
+                            avatar()
+                        }
+                    } else {
+                        IconButton(onClick = profile.onClick, modifier = Modifier.size(40.dp)) {
+                            avatar()
+                        }
+                    }
 
                     ConnectionIndicatorBadge(
                         connectionType = connectionType,
                         modifier = Modifier.align(Alignment.BottomEnd),
                     )
                 }
+                Spacer(modifier = Modifier.width(TopBarEdgeInset))
+            }
+            if (showsTvControls) {
+                TvClock()
                 Spacer(modifier = Modifier.width(TopBarEdgeInset))
             }
             actions()
@@ -344,43 +381,32 @@ fun AfinityTopBar(
     backgroundOpacity: () -> Float = { 0f },
 ) {
     val fillColor = MaterialTheme.colorScheme.surface
+    val showsNavigationIcon = !LocalIsTelevision.current
     val drawerStartInset = LocalPinnedDrawerStartInset.current
-    val layoutDirection = LocalLayoutDirection.current
     val baseInsets = TopAppBarDefaults.windowInsets
     val effectiveInsets =
         if (drawerStartInset > 0.dp) {
-            val drawerInsets =
-                if (layoutDirection == LayoutDirection.Ltr) {
-                    WindowInsets(left = drawerStartInset)
-                } else {
-                    WindowInsets(right = drawerStartInset)
-                }
-            baseInsets.add(drawerInsets)
+            val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            baseInsets.add(
+                if (isRtl) WindowInsets(right = drawerStartInset)
+                else WindowInsets(left = drawerStartInset),
+            )
         } else {
             baseInsets
         }
-    val minInteractiveSize =
-        if (LocalIsTelevision.current) {
-            Dp.Unspecified
-        } else {
-            LocalMinimumInteractiveComponentSize.current
-        }
-    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides minInteractiveSize) {
-        TopAppBar(
-            title = title,
-            navigationIcon = {
-                if (navigationIcon != null) {
-                    Box(modifier = Modifier.padding(start = TopBarEdgeInset)) { navigationIcon() }
-                }
-            },
-            actions = actions,
-            expandedHeight = afinityTopAppBarHeight(),
-            windowInsets = effectiveInsets,
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-            modifier =
-                modifier.drawBehind { drawRect(fillColor.copy(alpha = backgroundOpacity())) },
-        )
-    }
+    TopAppBar(
+        title = title,
+        windowInsets = effectiveInsets,
+        navigationIcon = {
+            if (navigationIcon != null && showsNavigationIcon) {
+                Box(modifier = Modifier.padding(start = TopBarEdgeInset)) { navigationIcon() }
+            }
+        },
+        actions = actions,
+        expandedHeight = afinityTopAppBarHeight(),
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+        modifier = modifier.drawBehind { drawRect(fillColor.copy(alpha = backgroundOpacity())) },
+    )
 }
 
 @Composable
@@ -390,42 +416,51 @@ fun AfinityTopBarButton(
     contentDescription: String,
     modifier: Modifier = Modifier,
 ) {
-    val buttonsFocusable = LocalTopBarButtonsFocusable.current
-    val minInteractiveSize =
-        if (LocalIsTelevision.current) {
-            Dp.Unspecified
-        } else {
-            LocalMinimumInteractiveComponentSize.current
+    val icon =
+        @Composable {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = contentDescription,
+                tint = Color.White,
+                modifier = Modifier.size(22.dp),
+            )
         }
-    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides minInteractiveSize) {
-        IconButton(
-            onClick = onClick,
+    if (LocalIsTelevision.current) {
+        val interactionSource = remember { MutableInteractionSource() }
+        Box(
             modifier =
                 modifier
                     .size(TopBarControlSize)
-                    .focusProperties { if (!buttonsFocusable) canFocus = false }
-                    .focusOutline(CircleShape),
+                    .background(PillColor, CircleShape)
+                    .tvFocusFill(interactionSource, CircleShape)
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = onClick,
+                    ),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier =
-                    Modifier.fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.3f), CircleShape)
-                        .clip(CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(id = iconRes),
-                    contentDescription = contentDescription,
-                    tint = Color.White,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
+            icon()
+        }
+        return
+    }
+    IconButton(onClick = onClick, modifier = modifier.size(TopBarControlSize)) {
+        Box(
+            modifier =
+                Modifier.fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.3f), CircleShape)
+                    .clip(CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            icon()
         }
     }
 }
 
 @Composable
 fun AfinityBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    if (LocalIsTelevision.current) return
     AfinityTopBarButton(
         onClick = onClick,
         iconRes = R.drawable.ic_back,
@@ -450,13 +485,7 @@ fun AfinityTopAppBarTitle(
     )
 }
 
-private val DefaultTopAppBarHeight = 48.dp
-private val TvTopAppBarHeight = 60.dp
-
-@Composable
-@ReadOnlyComposable
-fun afinityTopAppBarHeight(): Dp =
-    if (LocalIsTelevision.current) TvTopAppBarHeight else DefaultTopAppBarHeight
+fun afinityTopAppBarHeight(): Dp = 48.dp
 
 @Composable
 private fun afinityTopAppBarTitleStyle(): TextStyle =

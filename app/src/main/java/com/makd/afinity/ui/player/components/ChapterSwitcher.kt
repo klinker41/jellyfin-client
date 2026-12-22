@@ -9,12 +9,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
@@ -43,8 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -59,7 +55,6 @@ import com.makd.afinity.data.models.media.AfinityChapter
 import com.makd.afinity.data.models.media.getChapterImageUrl
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.formatClock
-import com.makd.afinity.ui.theme.focusOutline
 import java.util.UUID
 
 private val ChapterCardWidth = 220.dp
@@ -88,14 +83,14 @@ fun ChapterSwitcher(
 
     val flingBehavior = rememberSnapFlingBehavior(lazyListState = listState)
 
-    val initialFocusRequester = rememberPlayerOverlayInitialFocusRequester("chapter_switcher")
-
     LaunchedEffect(activeChapterIndex) { listState.animateScrollToItem(activeChapterIndex) }
 
-    PlayerOverlayBackdrop(
-        onDismiss = onDismiss,
-        modifier = modifier,
-        scrimColor = Color.Black.copy(alpha = 0.45f),
+    Box(
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.45f))
+                .panelBackdrop(onDismiss),
         contentAlignment = Alignment.BottomCenter,
     ) {
         AnimatedVisibility(
@@ -115,11 +110,7 @@ fun ChapterSwitcher(
                             WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal),
                         )
                         .padding(horizontal = 16.dp, vertical = 16.dp)
-                        .focusProperties { canFocus = false }
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) {},
+                        .panelSurface(),
                 shape = RoundedCornerShape(32.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.92f),
                 tonalElevation = 4.dp,
@@ -128,9 +119,8 @@ fun ChapterSwitcher(
                     LazyRow(
                         state = listState,
                         flingBehavior = flingBehavior,
-                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                     ) {
                         itemsIndexed(
                             items = chapters,
@@ -143,12 +133,6 @@ fun ChapterSwitcher(
                                 imageBase = imageBase,
                                 isCurrent = index == activeChapterIndex,
                                 onClick = { onChapterClick(chapter.startPosition) },
-                                modifier =
-                                    if (index == activeChapterIndex) {
-                                        Modifier.focusRequester(initialFocusRequester)
-                                    } else {
-                                        Modifier
-                                    },
                             )
                         }
                     }
@@ -166,17 +150,13 @@ private fun ChapterSwitcherCard(
     imageBase: String,
     isCurrent: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val title = chapter.name ?: stringResource(R.string.chapter_number_fmt, index + 1)
     val imageUrl = chapter.getChapterImageUrl(imageBase, itemId)
 
     Column(
         modifier =
-            modifier
-                .width(ChapterCardWidth)
-                .focusOutline(RoundedCornerShape(12.dp))
-                .clickable(role = Role.Button, onClick = onClick),
+            Modifier.width(ChapterCardWidth).clickable(role = Role.Button, onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(

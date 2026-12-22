@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -44,7 +43,7 @@ import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.LocalDetailEdgePadding
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
-import com.makd.afinity.ui.theme.focusOutline
+import com.makd.afinity.ui.utils.tvFocusRing
 import java.util.UUID
 import org.jellyfin.sdk.model.api.PersonKind
 
@@ -69,6 +68,7 @@ fun CastSection(
     item: AfinityItem,
     onPersonClick: ((UUID) -> Unit)? = {},
     widthSizeClass: WindowWidthSizeClass,
+    cardWidth: Dp? = null,
 ) {
     val actors = remember(item) { item.peopleOfKind(PersonKind.ACTOR) }
     PeopleRow(
@@ -76,6 +76,7 @@ fun CastSection(
         people = actors,
         onPersonClick = onPersonClick,
         widthSizeClass = widthSizeClass,
+        cardWidth = cardWidth,
     )
 }
 
@@ -84,6 +85,7 @@ fun GuestStarSection(
     item: AfinityItem,
     onPersonClick: ((UUID) -> Unit)? = {},
     widthSizeClass: WindowWidthSizeClass,
+    cardWidth: Dp? = null,
 ) {
     val guestStars = remember(item) { item.peopleOfKind(PersonKind.GUEST_STAR) }
     PeopleRow(
@@ -91,6 +93,7 @@ fun GuestStarSection(
         people = guestStars,
         onPersonClick = onPersonClick,
         widthSizeClass = widthSizeClass,
+        cardWidth = cardWidth,
     )
 }
 
@@ -120,10 +123,11 @@ private fun PeopleRow(
     roleText: @Composable (AfinityPerson) -> String = { person ->
         if (person.role.isNotEmpty()) stringResource(R.string.cast_role_format, person.role) else ""
     },
+    cardWidth: Dp? = null,
 ) {
     if (people.isEmpty()) return
 
-    val cardWidth = widthSizeClass.portraitWidth
+    val shownWidth = cardWidth ?: widthSizeClass.portraitWidth
     val edgePadding = LocalDetailEdgePadding.current
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -144,7 +148,7 @@ private fun PeopleRow(
                 CastMemberCard(
                     person = person,
                     onPersonClick = onPersonClick,
-                    cardWidth = cardWidth,
+                    cardWidth = shownWidth,
                     roleText = roleText(person),
                 )
             }
@@ -165,7 +169,7 @@ private fun CastMemberCard(
             Modifier.width(cardWidth)
                 .then(
                     if (onPersonClick != null) {
-                        Modifier.focusOutline(RoundedCornerShape(12.dp)).clickable(
+                        Modifier.clickable(
                             indication = null,
                             interactionSource = interactionSource,
                             role = Role.Button,
@@ -185,7 +189,10 @@ private fun CastMemberCard(
             blurHash = person.image.blurHash,
             targetWidth = cardWidth,
             targetHeight = cardWidth,
-            modifier = Modifier.size(cardWidth).clip(CircleShape),
+            modifier =
+                Modifier.size(cardWidth)
+                    .tvFocusRing(interactionSource, CircleShape)
+                    .clip(CircleShape),
             contentScale = ContentScale.Crop,
             placeholder = painterResource(id = R.drawable.ic_person_placeholder),
             error = painterResource(id = R.drawable.ic_person_placeholder),

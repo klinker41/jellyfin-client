@@ -1,7 +1,5 @@
 package com.makd.afinity.ui.home.components
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,9 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,7 +29,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -46,6 +41,7 @@ import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.RankedCardFrame
 import com.makd.afinity.ui.components.SectionRowHeader
+import com.makd.afinity.ui.components.carouselItemClick
 import com.makd.afinity.ui.components.focalAlpha
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.windowHeightDp
@@ -53,7 +49,6 @@ import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.music.components.MusicAlbumCard
 import com.makd.afinity.ui.music.components.MusicPlaylistCard
 import com.makd.afinity.ui.theme.CardDimensions
-import com.makd.afinity.ui.theme.focusOutline
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,17 +68,9 @@ private fun MusicCarouselSection(
     val windowHeight = windowHeightDp()
     val state = rememberCarouselState { count }
 
-    Column(modifier = modifier) {
-        HomeSectionHeader(
-            title = title,
-            bottomPadding = 12.dp,
-            modifier = Modifier.padding(horizontal = CardDimensions.RowGutter),
-        )
-        BoxWithConstraints(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .padding(start = CardDimensions.rowStartGutter, end = CardDimensions.RowGutter),
-        ) {
+    Column(modifier = modifier.padding(horizontal = CardDimensions.RowGutter)) {
+        HomeSectionHeader(title = title, bottomPadding = 12.dp)
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val itemSize =
                 CardDimensions.carouselItemSize(
                     availableWidth = maxWidth,
@@ -104,14 +91,11 @@ private fun MusicCarouselSection(
                     modifier =
                         Modifier.height(itemSize.height)
                             .maskClip(MaterialTheme.shapes.extraLarge)
-                            .focusOutline(MaterialTheme.shapes.extraLarge)
-                            .clickable(
-                                indication = ripple(),
-                                interactionSource = remember { MutableInteractionSource() },
-                                role = Role.Button,
-                            ) {
-                                onItemClick(index)
-                            },
+                            .carouselItemClick(
+                                drawInfo = carouselItemDrawInfo,
+                                shape = MaterialTheme.shapes.extraLarge,
+                                onClick = { onItemClick(index) },
+                            ),
                 ) {
                     AsyncImage(
                         imageUrl = imageUrl(index),
@@ -241,21 +225,13 @@ fun MostPlayedAlbumsSection(
             metadataHeight = CardDimensions.subtitleLine,
         )
 
-    Column(modifier = modifier) {
+    Column(modifier = modifier.padding(horizontal = CardDimensions.RowGutter)) {
         HomeSectionHeader(
             title = stringResource(R.string.music_section_most_played),
             bottomPadding = 12.dp,
-            modifier = Modifier.padding(horizontal = CardDimensions.RowGutter),
         )
-        CardRow(
-            modifier = Modifier.fillMaxWidth().height(rowHeight),
-            contentPadding = CardDimensions.RowContentPadding,
-        ) {
-            itemsIndexed(
-                items = albums,
-                key = { _, album -> album.id },
-                contentType = { _, _ -> "most_played_album_card" },
-            ) { index, album ->
+        CardRow(modifier = Modifier.height(rowHeight)) {
+            itemsIndexed(albums, key = { _, album -> album.id }) { index, album ->
                 MostPlayedAlbumCard(
                     album = album,
                     ranking = index + 1,
@@ -302,9 +278,9 @@ private fun MostPlayedAlbumCard(
     ) {
         Card(
             onClick = onClick,
-            modifier = Modifier.fillMaxSize().focusOutline(RoundedCornerShape(8.dp)),
+            modifier = Modifier.fillMaxSize(),
             shape = RoundedCornerShape(8.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
         ) {
             AsyncImage(
                 imageUrl = album.images.primary?.toString(),
@@ -329,34 +305,18 @@ fun MusicAlbumRowSection(
 ) {
     if (albums.isEmpty()) return
     val cardWidth = CardDimensions.posterCardWidth
-    Column(modifier = modifier) {
+    Column(modifier = modifier.padding(horizontal = CardDimensions.RowGutter)) {
         if (onViewAllClick != null) {
             SectionRowHeader(
                 title = title,
-                modifier =
-                    Modifier.padding(
-                        start = CardDimensions.rowStartGutter,
-                        end = CardDimensions.RowGutter,
-                        bottom = 12.dp,
-                    ),
+                modifier = Modifier.padding(bottom = 12.dp),
                 onViewAllClick = onViewAllClick,
             )
         } else {
-            HomeSectionHeader(
-                title = title,
-                bottomPadding = 12.dp,
-                modifier = Modifier.padding(horizontal = CardDimensions.RowGutter),
-            )
+            HomeSectionHeader(title = title, bottomPadding = 12.dp)
         }
-        CardRow(
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = CardDimensions.RowContentPadding,
-        ) {
-            items(
-                items = albums,
-                key = { it.id },
-                contentType = { "music_album_card" },
-            ) { album ->
+        CardRow {
+            items(albums, key = { it.id }) { album ->
                 MusicAlbumCard(
                     album = album,
                     onClick = { onAlbumClick(album) },
@@ -377,34 +337,18 @@ fun MusicPlaylistRowSection(
 ) {
     if (playlists.isEmpty()) return
     val cardWidth = CardDimensions.posterCardWidth
-    Column(modifier = modifier) {
+    Column(modifier = modifier.padding(horizontal = CardDimensions.RowGutter)) {
         if (onViewAllClick != null) {
             SectionRowHeader(
                 title = title,
-                modifier =
-                    Modifier.padding(
-                        start = CardDimensions.rowStartGutter,
-                        end = CardDimensions.RowGutter,
-                        bottom = 12.dp,
-                    ),
+                modifier = Modifier.padding(bottom = 12.dp),
                 onViewAllClick = onViewAllClick,
             )
         } else {
-            HomeSectionHeader(
-                title = title,
-                bottomPadding = 12.dp,
-                modifier = Modifier.padding(horizontal = CardDimensions.RowGutter),
-            )
+            HomeSectionHeader(title = title, bottomPadding = 12.dp)
         }
-        CardRow(
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = CardDimensions.RowContentPadding,
-        ) {
-            items(
-                items = playlists,
-                key = { it.id },
-                contentType = { "music_playlist_card" },
-            ) { playlist ->
+        CardRow {
+            items(playlists, key = { it.id }) { playlist ->
                 MusicPlaylistCard(
                     playlist = playlist,
                     onClick = { onPlaylistClick(playlist) },
@@ -430,17 +374,12 @@ fun ArtistAlbumsCarousel(
     val windowHeight = windowHeightDp()
     val state = rememberCarouselState { albums.size }
 
-    Column(modifier = modifier) {
+    Column(modifier = modifier.padding(horizontal = CardDimensions.RowGutter)) {
         HomeSectionHeader(
             title = stringResource(R.string.home_more_from_artist_fmt, artist.name),
             bottomPadding = 12.dp,
-            modifier = Modifier.padding(horizontal = CardDimensions.RowGutter),
         )
-        BoxWithConstraints(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .padding(start = CardDimensions.rowStartGutter, end = CardDimensions.RowGutter),
-        ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val itemSize =
                 CardDimensions.carouselItemSize(
                     availableWidth = maxWidth,
@@ -464,14 +403,11 @@ fun ArtistAlbumsCarousel(
                     modifier =
                         Modifier.height(itemSize.height)
                             .maskClip(MaterialTheme.shapes.extraLarge)
-                            .focusOutline(MaterialTheme.shapes.extraLarge)
-                            .clickable(
-                                indication = ripple(),
-                                interactionSource = remember { MutableInteractionSource() },
-                                role = Role.Button,
-                            ) {
-                                onAlbumClick(album)
-                            },
+                            .carouselItemClick(
+                                drawInfo = carouselItemDrawInfo,
+                                shape = MaterialTheme.shapes.extraLarge,
+                                onClick = { onAlbumClick(album) },
+                            ),
                 ) {
                     AsyncImage(
                         imageUrl = (album.images.backdrop ?: album.images.primary)?.toString(),

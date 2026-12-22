@@ -1,6 +1,7 @@
 package com.makd.afinity.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -17,7 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
-import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -55,7 +57,7 @@ import com.makd.afinity.data.models.media.AfinityPhoto
 import com.makd.afinity.data.models.media.AfinityPhotoAlbum
 import com.makd.afinity.data.models.media.AfinityVideo
 import com.makd.afinity.ui.theme.CardDimensions
-import com.makd.afinity.ui.theme.focusOutline
+import com.makd.afinity.ui.utils.tvFocusRing
 
 private const val MIN_TILE_RATIO = 0.5f
 private const val MAX_TILE_RATIO = 2f
@@ -68,16 +70,21 @@ fun MasonryMediaGrid(
     state: LazyStaggeredGridState = rememberLazyStaggeredGridState(),
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
+    val tvFocus = rememberTvGridFocus(state)
     LazyVerticalStaggeredGrid(
         columns = CardDimensions.staggeredGridCells(),
         state = state,
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
         verticalItemSpacing = CardDimensions.RowGap,
-        modifier = modifier,
+        modifier = modifier.tvGridFocus(tvFocus),
     ) {
         items(count = items.itemCount, key = items.itemKey { it.id }) { index ->
-            items[index]?.let { item -> GalleryTile(item = item, onClick = { onItemClick(item) }) }
+            items[index]?.let { item ->
+                TvGridCard(tvFocus, index) {
+                    GalleryTile(item = item, onClick = { onItemClick(item) })
+                }
+            }
         }
 
         when {
@@ -114,15 +121,20 @@ fun MasonryItemGrid(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
+    val state = rememberLazyStaggeredGridState()
+    val tvFocus = rememberTvGridFocus(state)
     LazyVerticalStaggeredGrid(
         columns = CardDimensions.staggeredGridCells(),
+        state = state,
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
         verticalItemSpacing = CardDimensions.RowGap,
-        modifier = modifier,
+        modifier = modifier.tvGridFocus(tvFocus),
     ) {
-        items(items, key = { it.id }) { item ->
-            GalleryTile(item = item, onClick = { onItemClick(item) })
+        itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
+            TvGridCard(tvFocus, index) {
+                GalleryTile(item = item, onClick = { onItemClick(item) })
+            }
         }
     }
 }
@@ -149,11 +161,15 @@ fun GalleryTile(
     showTitle: Boolean = !galleryStyle && item !is AfinityPhoto,
 ) {
     val ratio = fixedRatio ?: galleryTileRatio(item)
+    val interactionSource = remember { MutableInteractionSource() }
     Column(modifier = modifier.fillMaxWidth()) {
         Card(
             onClick = onClick,
+            interactionSource = interactionSource,
             modifier =
-                Modifier.fillMaxWidth().aspectRatio(ratio).focusOutline(RoundedCornerShape(12.dp)),
+                Modifier.fillMaxWidth()
+                    .aspectRatio(ratio)
+                    .tvFocusRing(interactionSource, RoundedCornerShape(12.dp)),
             shape = RoundedCornerShape(12.dp),
             colors =
                 CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),

@@ -3,6 +3,7 @@
 package com.makd.afinity.ui.favorites
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,7 +27,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -64,6 +64,7 @@ import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityPersonDetail
 import com.makd.afinity.ui.components.AfinityActionMenu
+import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBar
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
@@ -88,7 +89,8 @@ import com.makd.afinity.ui.player.PlayerLauncher
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.landscapeWidth
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
-import com.makd.afinity.ui.theme.focusOutline
+import com.makd.afinity.ui.utils.LocalIsTelevision
+import com.makd.afinity.ui.utils.tvFocusRing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -147,10 +149,10 @@ fun FavoritesScreen(
                         name = mainUiState.userName,
                         imageUrl = mainUiState.userProfileImageUrl,
                     ),
+                isTopLevel = true,
             )
         },
         modifier = modifier,
-        insetContentForPinnedDrawer = false,
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
             when {
@@ -458,21 +460,11 @@ private fun FavoritePeopleSection(
             metadataHeight = 0.dp,
         )
     Column(
+        modifier = Modifier.padding(horizontal = CardDimensions.RowGutter),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        SectionRowHeader(
-            title = title,
-            onViewAllClick = onViewAllClick,
-            modifier =
-                Modifier.padding(
-                    start = CardDimensions.rowStartGutter,
-                    end = CardDimensions.RowGutter,
-                ),
-        )
-        CardRow(
-            modifier = Modifier.fillMaxWidth().height(fixedRowHeight),
-            contentPadding = CardDimensions.RowContentPadding,
-        ) {
+        SectionRowHeader(title = title, onViewAllClick = onViewAllClick)
+        CardRow(modifier = Modifier.height(fixedRowHeight)) {
             items(people, key = { it.id.toString() }) { person ->
                 FavoritePersonCard(
                     person = person,
@@ -486,13 +478,13 @@ private fun FavoritePeopleSection(
 
 @Composable
 internal fun FavoritePersonCard(person: AfinityPersonDetail, onClick: () -> Unit, cardWidth: Dp) {
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier =
             Modifier.width(cardWidth)
-                .focusOutline(RoundedCornerShape(12.dp))
                 .clickable(
                     indication = null,
-                    interactionSource = remember { MutableInteractionSource() },
+                    interactionSource = interactionSource,
                     onClick = onClick,
                 ),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -505,7 +497,11 @@ internal fun FavoritePersonCard(person: AfinityPersonDetail, onClick: () -> Unit
             targetWidth = cardWidth,
             targetHeight = cardWidth,
             modifier =
-                Modifier.widthIn(max = cardWidth).fillMaxWidth().aspectRatio(1f).clip(CircleShape),
+                Modifier.widthIn(max = cardWidth)
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .tvFocusRing(interactionSource, CircleShape)
+                    .clip(CircleShape),
             contentScale = ContentScale.Crop,
             placeholder = painterResource(id = R.drawable.ic_person_heart),
             error = painterResource(id = R.drawable.ic_person_heart),
@@ -533,21 +529,11 @@ private fun FavoriteChannelsSection(
 ) {
     val fixedRowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_LANDSCAPE)
     Column(
+        modifier = Modifier.padding(horizontal = CardDimensions.RowGutter),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        SectionRowHeader(
-            title = title,
-            onViewAllClick = onViewAllClick,
-            modifier =
-                Modifier.padding(
-                    start = CardDimensions.rowStartGutter,
-                    end = CardDimensions.RowGutter,
-                ),
-        )
-        CardRow(
-            modifier = Modifier.fillMaxWidth().height(fixedRowHeight),
-            contentPadding = CardDimensions.RowContentPadding,
-        ) {
+        SectionRowHeader(title = title, onViewAllClick = onViewAllClick)
+        CardRow(modifier = Modifier.height(fixedRowHeight)) {
             items(channels, key = { it.id.toString() }) { channel ->
                 FavoriteChannelCard(
                     channel = channel,
@@ -564,13 +550,10 @@ internal fun FavoriteChannelCard(channel: AfinityChannel, onClick: () -> Unit, c
     Column(modifier = Modifier.width(cardWidth)) {
         Card(
             onClick = onClick,
-            modifier =
-                Modifier.fillMaxWidth()
-                    .aspectRatio(16f / 9f)
-                    .focusOutline(MaterialTheme.shapes.medium),
+            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
             colors =
                 CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
             shape = MaterialTheme.shapes.medium,
         ) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -633,21 +616,14 @@ private fun FavoriteTracksSection(
             CardDimensions.ASPECT_RATIO_SQUARE,
         )
     Column(
+        modifier = Modifier.padding(horizontal = CardDimensions.RowGutter),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         SectionRowHeader(
             title = stringResource(R.string.favorites_songs),
             onViewAllClick = onViewAllClick,
-            modifier =
-                Modifier.padding(
-                    start = CardDimensions.rowStartGutter,
-                    end = CardDimensions.RowGutter,
-                ),
         )
-        CardRow(
-            modifier = Modifier.fillMaxWidth().height(fixedRowHeight),
-            contentPadding = CardDimensions.RowContentPadding,
-        ) {
+        CardRow(modifier = Modifier.height(fixedRowHeight)) {
             items(tracks, key = { it.id }) { track ->
                 FavoriteTrackCard(
                     track = track,
@@ -675,22 +651,34 @@ internal fun FavoriteTrackCard(
 ) {
     var showMenu by remember { mutableStateOf(false) }
     val cardWidth = CardDimensions.posterCardWidth
+    val interactionSource = remember { MutableInteractionSource() }
+    val coverShape = RoundedCornerShape(8.dp)
+    val isTelevision = LocalIsTelevision.current
+    val clickModifier =
+        if (isTelevision) {
+            Modifier.combinedClickable(
+                indication = null,
+                interactionSource = interactionSource,
+                onLongClick = { showMenu = true },
+                onClick = onClick,
+            )
+        } else {
+            Modifier.clickable(
+                indication = null,
+                interactionSource = interactionSource,
+                onClick = onClick,
+            )
+        }
 
     Column(
-        modifier =
-            Modifier.width(cardWidth)
-                .focusOutline(RoundedCornerShape(8.dp))
-                .clickable(
-                    indication = null,
-                    interactionSource = remember { MutableInteractionSource() },
-                    onClick = onClick,
-                ),
+        modifier = Modifier.width(cardWidth).then(clickModifier),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Card(
-            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-            shape = RoundedCornerShape(8.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            modifier =
+                Modifier.fillMaxWidth().aspectRatio(1f).tvFocusRing(interactionSource, coverShape),
+            shape = coverShape,
+            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
         ) {
             AsyncImage(
                 imageUrl = track.images.primary?.toString(),
@@ -724,16 +712,18 @@ internal fun FavoriteTrackCard(
                     modifier = Modifier.weight(1f),
                 )
                 Box {
-                    IconButton(
-                        onClick = { showMenu = true },
-                        modifier = Modifier.size(24.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_dots_vertical),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp),
-                        )
+                    if (!isTelevision) {
+                        IconButton(
+                            onClick = { showMenu = true },
+                            modifier = Modifier.size(24.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_dots_vertical),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
                     }
                     AfinityActionMenu(
                         expanded = showMenu,

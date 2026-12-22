@@ -5,7 +5,6 @@ package com.makd.afinity.ui.library
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -67,6 +66,7 @@ import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
 import com.makd.afinity.ui.components.rememberGridCellWidth
 import com.makd.afinity.ui.components.rememberMediaGridState
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.utils.LocalIsTelevision
 
 @Composable
 fun LibraryContentScreen(
@@ -81,12 +81,14 @@ fun LibraryContentScreen(
     viewModel: LibraryContentViewModel,
     onMenuClick: (() -> Unit)? = null,
     onHomeClick: (() -> Unit)? = null,
+    isTopLevel: Boolean = false,
     onPhotoClick: (photo: AfinityPhoto, sortBy: SortBy, descending: Boolean) -> Unit = { _, _, _ ->
     },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val pagingDataFlow by viewModel.pagingData.collectAsStateWithLifecycle()
     val lazyPagingItems = pagingDataFlow.collectAsLazyPagingItems()
+    val isTelevision = LocalIsTelevision.current
     val gridState = rememberMediaGridState()
     var pendingGridRestore by remember { mutableStateOf(viewModel.savedGridIndex > 0) }
     LaunchedEffect(pendingGridRestore, lazyPagingItems.itemCount) {
@@ -146,8 +148,9 @@ fun LibraryContentScreen(
                     ),
                 onSearchClick = onSearchClick,
                 onMenuClick = onMenuClick,
-                onBackClick = onBackClick,
+                onBackClick = if (isTopLevel) null else onBackClick,
                 onHomeClick = onHomeClick,
+                isTopLevel = isTopLevel,
             )
         },
         modifier =
@@ -156,8 +159,24 @@ fun LibraryContentScreen(
             ),
         insetContentForPinnedDrawer = false,
     ) {
-        Box(modifier = Modifier.fillMaxSize().nestedScroll(toolbarScroll)) {
-            Column(modifier = Modifier.fillMaxSize()) {
+        val selectedLetter = uiState.selectedLetter
+        val isEmpty = lazyPagingItems.itemCount == 0
+        val refreshState = lazyPagingItems.loadState.refresh
+        val listUnavailable =
+            uiState.isLoading ||
+                uiState.error != null ||
+                uiState.booksUnsupported ||
+                (isEmpty && refreshState is LoadState.Error)
+        val showLetters =
+            when {
+                listUnavailable -> false
+                isEmpty && (isTelevision || refreshState !is LoadState.Loading) ->
+                    selectedLetter != null
+                else -> !uiState.isGallery && uiState.currentSortBy == SortBy.NAME
+            }
+
+        Row(modifier = Modifier.fillMaxSize().nestedScroll(toolbarScroll)) {
+            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                 when {
                     uiState.isLoading -> {
                         Box(
@@ -177,8 +196,14 @@ fun LibraryContentScreen(
                         }
                     }
 
-                    lazyPagingItems.itemCount == 0 &&
-                        lazyPagingItems.loadState.refresh is LoadState.Error -> {
+                    uiState.booksUnsupported -> {
+                        FullScreenEmpty(
+                            title = stringResource(R.string.library_books_unsupported_title),
+                            message = stringResource(R.string.library_books_unsupported_message),
+                        )
+                    }
+
+                    isEmpty && refreshState is LoadState.Error -> {
                         Box(
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center,
@@ -191,42 +216,22 @@ fun LibraryContentScreen(
                         }
                     }
 
-                    lazyPagingItems.itemCount == 0 &&
-                        lazyPagingItems.loadState.refresh !is LoadState.Loading -> {
-                        val selectedLetter = uiState.selectedLetter
+                    isEmpty && refreshState !is LoadState.Loading -> {
                         if (selectedLetter != null) {
-                            Row(modifier = Modifier.fillMaxSize()) {
-                                Box(
-                                    modifier =
-                                        Modifier.weight(1f).fillMaxSize().padding(top = 16.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    FullScreenEmpty(
-                                        title = stringResource(R.string.library_empty_title),
-                                        message =
-                                            stringResource(
-                                                R.string.library_empty_letter_fmt,
-                                                selectedLetter,
-                                            ),
-                                        actionText = stringResource(R.string.action_show_all),
-                                        onActionClick = { viewModel.clearLetterFilter() },
-                                    )
-                                }
-                                Box(
-                                    modifier = Modifier.fillMaxHeight(),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    AlphabetScroller(
-                                        onLetterSelected = { viewModel.scrollToLetter(it) },
-                                        selectedLetter = uiState.selectedLetter,
-                                        modifier =
-                                            Modifier.background(
-                                                MaterialTheme.colorScheme.surface.copy(
-                                                    alpha = 0.8f,
-                                                ),
-                                            ),
-                                    )
-                                }
+                            Box(
+                                modifier = Modifier.fillMaxSize().padding(top = 16.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                FullScreenEmpty(
+                                    title = stringResource(R.string.library_empty_title),
+                                    message =
+                                        stringResource(
+                                            R.string.library_empty_letter_fmt,
+                                            selectedLetter,
+                                        ),
+                                    actionText = stringResource(R.string.action_show_all),
+                                    onActionClick = { viewModel.clearLetterFilter() },
+                                )
                             }
                         } else if (!uiState.currentFilters.isEmpty) {
                             Box(
@@ -283,92 +288,86 @@ fun LibraryContentScreen(
                     }
 
                     else -> {
-                        Row(modifier = Modifier.fillMaxSize()) {
-                            val gridCellWidth = rememberGridCellWidth()
-                            PaginatedMediaGrid(
-                                items = lazyPagingItems,
-                                state = gridState,
-                                modifier = Modifier.weight(1f),
-                                cellWidth = gridCellWidth,
-                                columns =
-                                    if (uiState.libraryType == CollectionType.MusicVideos) {
-                                        CardDimensions.landscapeGridCells()
-                                    } else {
-                                        CardDimensions.gridCells()
-                                    },
-                                contentPadding =
-                                    PaddingValues(
-                                        start = CardDimensions.rowStartGutter,
-                                        end = CardDimensions.RowGutter,
-                                        top = 16.dp,
-                                        bottom = FAB_CONTENT_BOTTOM_PADDING + bottomClearance,
-                                    ),
-                                placeholderContent = {
-                                    MediaItemGridCardPlaceholder(
-                                        aspectRatio =
-                                            if (uiState.libraryType == CollectionType.MusicVideos) {
-                                                CardDimensions.ASPECT_RATIO_LANDSCAPE
-                                            } else {
-                                                CardDimensions.ASPECT_RATIO_PORTRAIT
-                                            },
-                                    )
+                        val gridCellWidth = rememberGridCellWidth()
+                        PaginatedMediaGrid(
+                            items = lazyPagingItems,
+                            state = gridState,
+                            modifier = Modifier.fillMaxSize(),
+                            cellWidth = gridCellWidth,
+                            columns =
+                                if (uiState.libraryType == CollectionType.MusicVideos) {
+                                    CardDimensions.landscapeGridCells()
+                                } else {
+                                    CardDimensions.gridCells()
                                 },
-                            ) { item ->
-                                MediaItemGridCard(
-                                    item = item,
-                                    artworkWidth =
-                                        gridCellWidth.orElse(GridCardArtworkFallbackWidth),
-                                    audiobookFrame =
-                                        if (uiState.bookComposition == BookLibraryComposition.MIXED)
-                                            AudiobookCardFrame.LETTERBOX
-                                        else AudiobookCardFrame.SQUARE,
-                                    onClick = { onGridItemClick(item) },
+                            contentPadding =
+                                PaddingValues(
+                                    start = CardDimensions.rowStartGutter,
+                                    end = CardDimensions.RowGutter,
+                                    top = 16.dp,
+                                    bottom = FAB_CONTENT_BOTTOM_PADDING + bottomClearance,
+                                ),
+                            placeholderContent = {
+                                MediaItemGridCardPlaceholder(
+                                    aspectRatio =
+                                        if (uiState.libraryType == CollectionType.MusicVideos) {
+                                            CardDimensions.ASPECT_RATIO_LANDSCAPE
+                                        } else {
+                                            CardDimensions.ASPECT_RATIO_PORTRAIT
+                                        },
                                 )
-                            }
-                            if (uiState.currentSortBy == SortBy.NAME) {
-                                Box(
-                                    modifier = Modifier.fillMaxHeight(),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    AlphabetScroller(
-                                        onLetterSelected = { viewModel.scrollToLetter(it) },
-                                        selectedLetter = uiState.selectedLetter,
-                                        modifier =
-                                            Modifier.background(
-                                                MaterialTheme.colorScheme.surface.copy(
-                                                    alpha = 0.8f,
-                                                ),
-                                            ),
-                                    )
-                                }
-                            }
+                            },
+                        ) { item ->
+                            MediaItemGridCard(
+                                item = item,
+                                artworkWidth = gridCellWidth.orElse(GridCardArtworkFallbackWidth),
+                                audiobookFrame =
+                                    if (uiState.bookComposition == BookLibraryComposition.MIXED)
+                                        AudiobookCardFrame.LETTERBOX
+                                    else AudiobookCardFrame.SQUARE,
+                                onClick = { onGridItemClick(item) },
+                            )
                         }
                     }
                 }
-            }
 
-            val activeFilterCount = uiState.currentFilters.activeCount
-            if (!showSortDialog && !showFilterSheet) {
-                FilterSortToolbar(
-                    modifier =
-                        Modifier.align(Alignment.BottomCenter)
-                            .padding(
-                                start = LocalPinnedDrawerStartInset.current,
-                                bottom = 16.dp + bottomClearance,
+                val activeFilterCount = uiState.currentFilters.activeCount
+                if (!uiState.booksUnsupported) {
+                    FilterSortToolbar(
+                        modifier =
+                            Modifier.align(Alignment.BottomCenter)
+                                .padding(
+                                    start = LocalPinnedDrawerStartInset.current,
+                                    bottom = 16.dp + bottomClearance,
+                                ),
+                        onFilterClick =
+                            if (uiState.filtersLocked) null
+                            else {
+                                {
+                                    viewModel.ensureFilterOptionsLoaded()
+                                    showFilterSheet = true
+                                }
+                            },
+                        filterActive = !uiState.filtersLocked && activeFilterCount > 0,
+                        filterCount = activeFilterCount,
+                        onSortClick = { showSortDialog = true },
+                        scrollBehavior = toolbarScroll,
+                        visible = !showSortDialog && !showFilterSheet,
+                        sortLabel = stringResource(uiState.currentSortBy.labelRes),
+                    )
+                }
+            }
+            if (showLetters) {
+                Box(modifier = Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    AlphabetScroller(
+                        onLetterSelected = { viewModel.scrollToLetter(it) },
+                        selectedLetter = selectedLetter,
+                        modifier =
+                            Modifier.background(
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
                             ),
-                    onFilterClick =
-                        if (uiState.filtersLocked) null
-                        else {
-                            {
-                                viewModel.ensureFilterOptionsLoaded()
-                                showFilterSheet = true
-                            }
-                        },
-                    filterActive = !uiState.filtersLocked && activeFilterCount > 0,
-                    filterCount = activeFilterCount,
-                    onSortClick = { showSortDialog = true },
-                    scrollBehavior = toolbarScroll,
-                )
+                    )
+                }
             }
         }
     }

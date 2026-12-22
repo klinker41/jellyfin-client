@@ -1,9 +1,9 @@
 package com.makd.afinity.ui.theme
 
-import androidx.compose.foundation.IndicationNodeFactory
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -21,7 +21,10 @@ import com.makd.afinity.ui.components.LocalCardTextMeasurer
 import com.makd.afinity.ui.components.rememberCardBadgePainters
 import com.makd.afinity.ui.components.rememberCardRatingPainters
 import com.makd.afinity.ui.components.rememberCardTextMeasurer
+import com.makd.afinity.ui.utils.LocalFullEditingEnabled
 import com.makd.afinity.ui.utils.LocalIsTelevision
+import com.makd.afinity.ui.utils.LocalLinksEnabled
+import com.makd.afinity.ui.utils.TvFocusTheme
 import com.makd.afinity.ui.utils.isTelevision
 
 private val DarkColorScheme =
@@ -64,25 +67,32 @@ fun AFinityTheme(
     CompositionLocalProvider(
         LocalDarkColorScheme provides darkScheme,
         LocalIsTelevision provides isTelevision,
+        LocalLinksEnabled provides !isTelevision,
+        LocalFullEditingEnabled provides !isTelevision,
     ) {
-        MaterialTheme(colorScheme = colorScheme, typography = AppTypography) {
-            val baseIndication = LocalIndication.current
-            val focusIndication =
-                remember(baseIndication) {
-                    (baseIndication as? IndicationNodeFactory)?.let { factory ->
-                        FocusScaleIndication(delegate = factory)
-                    } ?: baseIndication
-                }
+        AfinityMaterialTheme(
+            colorScheme = colorScheme,
+            typography = AppTypography,
+            content = content,
+        )
+    }
+}
+
+@Composable
+fun AfinityMaterialTheme(
+    colorScheme: ColorScheme,
+    typography: Typography = MaterialTheme.typography,
+    content: @Composable () -> Unit,
+) {
+    MaterialTheme(colorScheme = colorScheme, typography = typography) {
+        TvFocusTheme {
             val cardRatingPainters = rememberCardRatingPainters()
             val cardBadgePainters = rememberCardBadgePainters()
             val cardTextMeasurer = rememberCardTextMeasurer()
-            val focusPulseSuppression = remember { FocusPulseSuppressionState() }
             CompositionLocalProvider(
-                LocalIndication provides focusIndication,
                 LocalCardRatingPainters provides cardRatingPainters,
                 LocalCardBadgePainters provides cardBadgePainters,
                 LocalCardTextMeasurer provides cardTextMeasurer,
-                LocalFocusPulseSuppression provides focusPulseSuppression,
                 content = content,
             )
         }

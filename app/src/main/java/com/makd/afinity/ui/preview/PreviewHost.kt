@@ -29,6 +29,7 @@ import com.makd.afinity.ui.theme.AFinityTheme
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.landscapeWidth
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
+import com.makd.afinity.ui.utils.LocalIsTelevision
 import kotlin.math.absoluteValue
 
 private fun previewImage(data: Any?): coil3.Image {
@@ -45,18 +46,22 @@ fun PreviewHost(
     modifier: Modifier = Modifier,
     darkTheme: Boolean = isSystemInDarkTheme(),
     playerOffset: Dp = 0.dp,
+    isTelevision: Boolean? = null,
     content: @Composable () -> Unit,
 ) {
     val imageHandler = remember {
         AsyncImagePreviewHandler { request -> previewImage(request.data) }
     }
-    AFinityTheme(darkTheme = darkTheme, dynamicColor = false) {
-        CompositionLocalProvider(
-            LocalPlayerOffset provides playerOffset,
-            LocalAsyncImagePreviewHandler provides imageHandler,
-        ) {
-            Surface(modifier = modifier, color = MaterialTheme.colorScheme.background) {
-                Box(modifier = Modifier.fillMaxWidth()) { content() }
+    val resolvedIsTelevision = isTelevision ?: LocalIsTelevision.current
+    CompositionLocalProvider(LocalIsTelevision provides resolvedIsTelevision) {
+        AFinityTheme(darkTheme = darkTheme, dynamicColor = false) {
+            CompositionLocalProvider(
+                LocalPlayerOffset provides playerOffset,
+                LocalAsyncImagePreviewHandler provides imageHandler,
+            ) {
+                Surface(modifier = modifier, color = MaterialTheme.colorScheme.background) {
+                    Box(modifier = Modifier.fillMaxWidth()) { content() }
+                }
             }
         }
     }

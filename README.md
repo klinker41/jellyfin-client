@@ -20,19 +20,44 @@
 
 ## Overview
 
-AFinity is a native Android client for Jellyfin. It plays your movies, shows, music and live TV, and opens your books, comics and photos. It can also request new titles through Seerr, play audiobooks and podcasts from Audiobookshelf, show ratings and awards from outside sources, find missing subtitles, and run your Jellyfin server from your phone.
+AFinity is a native Jellyfin client for Android phones, tablets and TVs. It plays your movies, shows, music and live TV, and opens your books, comics and photos. It can also request new titles through Seerr, play audiobooks and podcasts from Audiobookshelf, show ratings and awards from outside sources, find missing subtitles, and run your Jellyfin server from your phone.
 
 Everything beyond Jellyfin is optional and switched on per server and profile under **Settings > Connect Services**.
 
 > [!IMPORTANT]
-> **Requires Jellyfin 12.0 or newer and Android 15 or newer.** On Jellyfin 10.x, stay on [v0.10.10-beta](https://github.com/MakD/AFinity/releases/tag/v0.10.10-beta) until you upgrade.
+> **Requires Jellyfin 12.0 or newer and Android 14 or newer**, on phones, tablets, Android TV and Google TV. On Jellyfin 10.x, stay on [v0.10.10-beta](https://github.com/MakD/AFinity/releases/tag/v0.10.10-beta) until you upgrade.
 
 ## Highlights
 
+### On the big screen
+
+AFinity runs on Android TV and Google TV. It's the same app as on your phone, with screens made for the remote:
+
+- Home with your own rows, and tabs along the top.
+- Movies, shows, music with lyrics, Live TV with the full guide, Seerr requests and Audiobookshelf.
+- AFinity can be your TV's home screen, with your apps, HDMI inputs and the weather.
+
+See [Install on a TV](#install-on-a-tv).
+
+<p align="center">
+  <img src="screenshots/tv_home.webp" width="92%" alt="Home screen on a TV">
+</p>
+<p align="center">
+  <img src="screenshots/tv_movie_details.webp" width="48%" alt="Movie details on a TV">
+  &nbsp;
+  <img src="screenshots/tv_live_tv_guide.webp" width="48%" alt="TV guide on a TV">
+</p>
+<p align="center">
+  <img src="screenshots/tv_album.webp" width="48%" alt="Album page on a TV">
+  &nbsp;
+  <img src="screenshots/tv_music_player.webp" width="48%" alt="Music player with lyrics on a TV">
+</p>
+
 ### A home screen you build yourself
 
-Reorder, hide and add rows, or build your own from a library, genre, studio, collection, playlist or filter. Seasonal rows appear only within their date window. Ready-made rows include:
+Reorder, hide and add rows, or build your own from a library, genre, studio, collection, playlist or filter. Seasonal rows appear only within their date window. Your rows are saved to your Jellyfin account, so they also appear on your other phones, tablets and TVs. Ready-made rows include:
 
+- **Watch Paths**: watch orders for 25 franchises, such as Marvel, the Arrowverse and The Matrix. Follow one in release order, chronologically or by a shorter route, and see what's next and what your library is missing.
 - **Universes & Sagas**: your movies and shows grouped into franchises, such as every Marvel or Star Wars title you own (needs Wikidata turned on).
 - **All-Time Greats** and **Legendary Series**: the IMDb Top 250 movies and series in your library, in ranked order.
 - **Popular Right Now** and **What Everyone's Bingeing**: titles trending worldwide that you already have.
@@ -48,7 +73,7 @@ Reorder, hide and add rows, or build your own from a library, genre, studio, col
 
 ### Two players: MPV and ExoPlayer
 
-Switch between LibMPV and ExoPlayer. MPV supports Vulkan with HDR passthrough (experimental), and both render ASS/SSA subtitles natively. Both players support:
+Switch between LibMPV and ExoPlayer. MPV sends video straight to the screen by default, with HDR when your display supports it, and both render ASS/SSA subtitles natively. Both players support:
 
 - Trickplay previews and chapters.
 - Skip buttons for intros, outros, recaps, previews and commercials, with countdown, cancel and undo.
@@ -250,8 +275,8 @@ Tap a section to expand it.
 <summary><b>Video playback</b></summary>
 
 - Two switchable backends: LibMPV and ExoPlayer (with FFmpeg audio decoder)
-- MPV with Vulkan and HDR passthrough after a per-device compatibility check (experimental)
-- MPV options for hardware decoding, video and audio output, GPU API, tone mapping and HDR peak detection; in-app `mpv.conf` and `input.conf` editors
+- MPV with direct video output and HDR passthrough, or GPU output for shaders and tone mapping
+- MPV options for hardware decoding, video and audio output, HDR output, tone mapping and HDR peak detection; in-app `mpv.conf` and `input.conf` editors
 - Streaming quality with separate Wi-Fi and mobile limits, changeable mid-video, with the transcode reason shown
 - Multiple audio, subtitle and version selection with language flags; preferred languages, optionally following your server settings
 - Trickplay previews matched to the version you're playing
@@ -373,6 +398,8 @@ Tap a section to expand it.
 <summary><b>Home screen</b></summary>
 
 - Reorder, hide and add rows; custom rows from a source with extra filters; seasonal rows
+- Custom rows, hidden rows and Discovery settings sync between your devices through your Jellyfin account; TVs can turn rows on and off, and you edit them on your phone
+- Watch Paths for 25 franchises: several watch orders, your progress, the characters you've met, requests for missing titles through Seerr, and saving a path as a playlist
 - Universes & Sagas, All-Time Greats, Legendary Series, Popular Right Now, What Everyone's Bingeing
 - Watch Again, Because You Liked, highest rated, popular studios, box set highlights
 - Continue Reading, Continue Listening, Latest Books and Latest Audiobooks, plus rows for new home videos and music videos
@@ -475,7 +502,59 @@ Tap a section to expand it.
   <a href="https://github.com/MakD/AFinity/releases/latest"><img src="https://img.shields.io/badge/Get%20it%20on-GitHub-181717?style=for-the-badge&logo=github&labelColor=000000" alt="Get it on GitHub"></a>&nbsp;<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.makd.afinity%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FMakD%2FAFinity%22%2C%22author%22%3A%22MakD%22%2C%22name%22%3A%22AFinity%22%2C%22supportFixedAPKURL%22%3Afalse%7D"><img src="https://img.shields.io/badge/Get%20it%20on-Obtainium-4A148C?style=for-the-badge&logo=obtainium&logoColor=white&labelColor=000000" alt="Get it on Obtainium"></a>
 </p>
 
-#### Build from source
+### Which file?
+
+Each [release](https://github.com/MakD/AFinity/releases/latest) has two AFinity files, and the right one depends on your device. Check it with a device info app (look for ABI or instruction sets), or with [ADB](https://developer.android.com/tools/adb):
+
+```bash
+adb shell getprop ro.product.cpu.abilist
+```
+
+| Your device shows | File to download |
+| --- | --- |
+| A list that includes `arm64-v8a` | `afinity-v<version>-arm64-v8a-release.apk` |
+| Only `armeabi-v7a` and `armeabi` | `afinity-v<version>-armeabi-v7a-release.apk` |
+
+Can't check? Try one. If your device says the app isn't compatible or can't be installed, use the other.
+
+### Install on a phone or tablet
+
+Download the file from GitHub and open it, or add AFinity to Obtainium with the button above.
+
+### Install on a TV
+
+You need Android TV or Google TV with **Android 14 or newer**. AFinity isn't on the Play Store, so you install it from a file. Pick one of these ways:
+
+**From your phone**
+
+1. Install [Send files to TV](https://play.google.com/store/apps/details?id=com.yablio.sendfilestotv) from the Play Store on your phone and on your TV. Both need to be on the same network.
+2. Download the AFinity file on your phone.
+3. Open Send files to TV on the TV and choose **Receive**. On the phone, choose **Send**, then the file and your TV.
+4. Open the file on the TV. If the TV asks, allow the app to install unknown apps, then open the file again.
+
+**With the Downloader app**
+
+1. Install [Downloader by AFTVnews](https://play.google.com/store/apps/details?id=com.esaba.downloader) from the Play Store on your TV.
+2. On a phone or computer, copy the link of the AFinity file and paste it at [go.aftvnews.com](https://go.aftvnews.com/). You get a short number.
+3. Enter that number in Downloader, then choose **Install** when the download is done.
+
+**From a computer with ADB**
+
+Turn on **Wireless debugging** in the TV's developer options and choose **Pair device with pairing code**. The TV shows the addresses and the code.
+
+```bash
+adb pair <TV address>:<pairing port>
+adb connect <TV address>:<port>
+adb install --user 0 afinity-v<version>-<arm64-v8a or armeabi-v7a>-release.apk
+```
+
+`--user 0` installs AFinity only for the TV's main profile. Without it, a TV with several profiles gets a copy on each one, and AFinity may not be able to install its own updates.
+
+For updates, choose **Settings > Check for Updates** in AFinity. You don't need to repeat these steps.
+
+To open AFinity with the Home button, see [AFinity as the home screen on Android TV](#afinity-as-the-home-screen-on-android-tv).
+
+### Build from source
 
 ```bash
 git clone https://github.com/MakD/AFinity.git
@@ -493,6 +572,55 @@ AFinity uses a custom `.afinityignore` file for Git ignore patterns. `setup-git.
 1. Open AFinity. Servers on your network appear automatically, or enter your server's address.
 2. Sign in with your Jellyfin account or Quick Connect.
 3. The **Connect Services** screen offers Seerr, Audiobookshelf, API keys (TMDB, MDBList, OMDb, Last.fm), Wikidata and TheSubtitleDB. All of them are optional, and you can come back to them anytime under **Settings > Connect Services**.
+
+### AFinity as the home screen on Android TV
+
+On a TV, AFinity can open when you press Home. You find both ways under **Settings > AFinity as home screen**.
+
+**The easy way (recommended).** This needs AFinity Home Button, a separate small app, so AFinity itself installs on phones without Play Protect blocking it. Download `afinity-home-button-v<version>-release.apk` from the same [release](https://github.com/MakD/AFinity/releases/latest) as AFinity and open it with a file manager on your TV, or install it from a computer with [ADB](https://developer.android.com/tools/adb):
+
+```bash
+adb install --user 0 afinity-home-button-v<version>-release.apk
+```
+
+Then turn AFinity Home Button on under Accessibility in the TV's settings, and switch it on in AFinity. The TV's own home stays installed and working, so the buttons on your remote keep working too. You may see it for a moment before AFinity opens. If the switch under Accessibility turns itself off again, run this once:
+
+```bash
+adb shell appops set com.makd.afinity.homebutton ACCESS_RESTRICTED_SETTINGS allow
+```
+
+Updates of AFinity don't touch AFinity Home Button, so it stays on.
+
+<details>
+<summary><b>For advanced users: replace the TV's own home</b></summary>
+
+This turns the TV's own home off, so it never shows up. You need a computer with ADB. First switch on **Replace the TV's own home** in AFinity. It shows the right commands for your TV. On Google TV they look like this:
+
+```bash
+# Choose Jellyfin, then press Home
+adb shell cmd package set-home-activity --user 0 xyz.klinker.jellyfin/com.makd.afinity.TvLauncherAlias
+
+# Only if the TV's own home still opens
+adb shell pm disable-user --user 0 com.google.android.apps.tv.launcherx
+adb shell pm disable-user --user 0 com.google.android.tungsten.setupwraith
+```
+
+The way back. Always run this before you uninstall AFinity, or your TV has no home screen left:
+
+```bash
+adb shell pm enable --user 0 com.google.android.apps.tv.launcherx
+adb shell pm enable --user 0 com.google.android.tungsten.setupwraith
+```
+
+While the TV's own home is off, some things can stop working:
+
+- **Buttons on the remote**, such as Netflix, YouTube, settings and inputs. You may need to remap them with an app such as [Button Mapper](https://play.google.com/store/apps/details?id=flar2.homebutton). HDMI inputs and the TV's settings are also in AFinity's top bar.
+- Casting to the TV, and switching between Google accounts.
+- On some Philips TVs the screen stays black and the TV restarts. Use the easy way there.
+
+You do this at your own risk.
+
+</details>
 
 ## Privacy
 
@@ -513,7 +641,7 @@ AFinity uses a custom `.afinityignore` file for Git ignore patterns. `setup-git.
 
 <div align="center">
 
-![Android 15+](https://img.shields.io/badge/Platform-Android%2015+-3DDC84?style=for-the-badge&labelColor=000000&logo=android&logoColor=white)
+![Android 14+](https://img.shields.io/badge/Platform-Android%2014+-3DDC84?style=for-the-badge&labelColor=000000&logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Language-Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white&labelColor=000000)
 ![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-3899EC?style=for-the-badge&logo=jetpackcompose&logoColor=white&labelColor=000000)
 ![Material 3](https://img.shields.io/badge/Design-Material%203-7F8CAA?style=for-the-badge&logo=materialdesign&logoColor=white&labelColor=000000)
@@ -589,10 +717,14 @@ AFinity stands on the shoulders of giants. Special thanks to:
 
 - [Jellyfin](https://jellyfin.org/): the open source media server that makes it all possible
 - [MPV](https://mpv.io/) and [mpv-build](https://github.com/edde746/mpv-build) by edde746 (Plezy)
+- [Findroid](https://github.com/jarnedemeulemeester/findroid) and [libmpv-android](https://github.com/jarnedemeulemeester/libmpv-android) by Jarne Demeulemeester
+- [jellyfin-client](https://github.com/klinker41/jellyfin-client) by Jake Klinker: the AFinity fork that added Android TV support
 - [libass](https://github.com/libass/libass): subtitle rendering
 - [Seerr](https://github.com/seerr-team/seerr): media discovery and requests
 - [Audiobookshelf](https://github.com/advplyr/audiobookshelf): self-hosted audiobooks and podcasts
 - [TMDB](https://www.themoviedb.org/), [MDBList](https://mdblist.com/), [OMDb](https://www.omdbapi.com/), [Wikidata](https://www.wikidata.org/), [Last.fm](https://www.last.fm/), [Audnexus](https://audnex.us/) and [TheSubtitleDB](https://thesubtitledb.org/): ratings, awards, popularity and subtitles
+- [jellyfin-doomsday](https://github.com/tjklint/jellyfin-doomsday) by tjklint: the watch orders behind Watch Paths
+- [Open-Meteo](https://open-meteo.com/): weather data for the TV home screen
 
 ## Disclaimer
 

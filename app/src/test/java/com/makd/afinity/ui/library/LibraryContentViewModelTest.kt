@@ -3,6 +3,7 @@ package com.makd.afinity.ui.library
 import android.content.Context
 import com.makd.afinity.data.manager.AdminChange
 import com.makd.afinity.data.manager.AdminChangeBroadcaster
+import com.makd.afinity.data.manager.DeviceFeatures
 import com.makd.afinity.data.manager.DownloadPermissions
 import com.makd.afinity.data.manager.ItemDeletedEvent
 import com.makd.afinity.data.manager.LibraryContentChangeEvent
@@ -141,6 +142,7 @@ class LibraryContentViewModelTest {
                 userDataRepository = userDataRepository,
                 itemUserDataDelegate = itemUserDataDelegate,
                 downloadPermissions = downloadPermissions,
+                deviceFeatures = DeviceFeatures(context),
                 itemStore = itemStore,
                 navKey = navKey,
             )

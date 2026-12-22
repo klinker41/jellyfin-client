@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -18,16 +17,15 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -38,15 +36,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.audiobook.BookChapter
-import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.formatClockSeconds
 import com.makd.afinity.ui.components.formatRuntimeSeconds
-import com.makd.afinity.ui.components.rememberAfinitySheetState
-import com.makd.afinity.ui.theme.PauseFocusPulseWhileScrolling
-import com.makd.afinity.ui.theme.focusOutline
-import com.makd.afinity.ui.utils.rememberTvInitialFocusRequester
+import com.makd.afinity.ui.player.components.PlayerSheet
+import com.makd.afinity.ui.utils.LocalIsTelevision
+import com.makd.afinity.ui.utils.takeFocusOnTv
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChapterSelector(
     chapters: List<BookChapter>,
@@ -55,16 +50,8 @@ fun ChapterSelector(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val sheetState = rememberAfinitySheetState()
-    val listState =
-        rememberLazyListState(
-            initialFirstVisibleItemIndex =
-                if (currentChapterIndex in chapters.indices) {
-                    (currentChapterIndex - 3).coerceAtLeast(0)
-                } else {
-                    0
-                },
-        )
+    val listState = rememberLazyListState()
+    val firstSelectedIndex = remember { currentChapterIndex }
 
     LaunchedEffect(currentChapterIndex) {
         if (currentChapterIndex >= 0 && currentChapterIndex < chapters.size) {
@@ -72,17 +59,16 @@ fun ChapterSelector(
         }
     }
 
-    AfinityModalBottomSheet(
+    PlayerSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
+        title = stringResource(R.string.abs_chapters_header),
         modifier = modifier,
+        takesFocus = firstSelectedIndex !in chapters.indices,
     ) {
-        val initialFocusRequester =
-            rememberTvInitialFocusRequester(enabled = chapters.isNotEmpty(), key = "chapters")
-        val initialFocusIndex = currentChapterIndex.takeIf { it in chapters.indices } ?: 0
-        PauseFocusPulseWhileScrolling(listState)
-
-        Column(modifier = Modifier.fillMaxWidth().fillMaxHeight(0.85f)) {
+        Column(
+            modifier =
+                Modifier.fillMaxWidth().fillMaxHeight(if (LocalIsTelevision.current) 1f else 0.85f),
+        ) {
             Text(
                 text = stringResource(R.string.abs_chapters_header),
                 style = MaterialTheme.typography.labelMedium,
@@ -97,7 +83,7 @@ fun ChapterSelector(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(top = 6.dp, bottom = 32.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp),
             ) {
                 itemsIndexed(chapters, key = { _, chapter -> chapter.id }) { index, chapter ->
                     val isCurrent = index == currentChapterIndex
@@ -106,12 +92,7 @@ fun ChapterSelector(
                         index = index + 1,
                         isCurrent = isCurrent,
                         onClick = { onChapterSelected(index) },
-                        modifier =
-                            if (index == initialFocusIndex && initialFocusRequester != null) {
-                                Modifier.focusRequester(initialFocusRequester)
-                            } else {
-                                Modifier
-                            },
+                        modifier = Modifier.takeFocusOnTv(enabled = index == firstSelectedIndex),
                     )
                 }
             }
@@ -129,17 +110,14 @@ private fun ChapterRow(
 ) {
     Row(
         modifier =
-            Modifier.fillMaxWidth()
-                .padding(horizontal = 12.dp)
-                .then(modifier)
-                .focusOutline(RoundedCornerShape(12.dp), focusedScale = 1.02f)
-                .clip(RoundedCornerShape(12.dp))
+            modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onClick)
                 .background(
                     if (isCurrent) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                     else MaterialTheme.colorScheme.surface,
                 )
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = 12.dp, vertical = 16.dp),
+                .padding(horizontal = 24.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(

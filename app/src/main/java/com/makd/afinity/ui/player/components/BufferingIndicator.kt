@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -24,9 +23,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -35,7 +36,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
-import com.makd.afinity.ui.theme.focusOutline
 
 @Composable
 fun BufferingIndicator(
@@ -67,11 +67,7 @@ fun ErrorIndicator(
     onCloseClick: (() -> Unit)? = null,
 ) {
     BackHandler(enabled = isVisible && onCloseClick != null) { onCloseClick?.invoke() }
-    val primaryActionFocusRequester =
-        rememberPlayerOverlayInitialFocusRequester(
-            key = canPlayAnyway,
-            enabled = isVisible,
-        )
+    val primaryActionFocusRequester = remember { FocusRequester() }
 
     AnimatedVisibility(
         visible = isVisible,
@@ -107,9 +103,7 @@ fun ErrorIndicator(
                 if (canPlayAnyway) {
                     Button(
                         onClick = onPlayAnywayClick,
-                        modifier =
-                            Modifier.focusRequester(primaryActionFocusRequester)
-                                .focusOutline(CircleShape),
+                        modifier = Modifier.focusRequester(primaryActionFocusRequester),
                         colors =
                             ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primary,
@@ -123,13 +117,12 @@ fun ErrorIndicator(
                     onClick = onRetryClick,
                     modifier =
                         Modifier.then(
-                                if (!canPlayAnyway) {
-                                    Modifier.focusRequester(primaryActionFocusRequester)
-                                } else {
-                                    Modifier
-                                },
-                            )
-                            .focusOutline(CircleShape),
+                            if (!canPlayAnyway) {
+                                Modifier.focusRequester(primaryActionFocusRequester)
+                            } else {
+                                Modifier
+                            },
+                        ),
                     colors =
                         if (canPlayAnyway) {
                             ButtonDefaults.buttonColors(
@@ -147,10 +140,7 @@ fun ErrorIndicator(
                 }
 
                 if (onCloseClick != null) {
-                    TextButton(
-                        onClick = onCloseClick,
-                        modifier = Modifier.focusOutline(CircleShape),
-                    ) {
+                    TextButton(onClick = onCloseClick) {
                         Text(
                             text = stringResource(R.string.cd_close),
                             color = Color.White.copy(alpha = 0.8f),

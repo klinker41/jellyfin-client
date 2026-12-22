@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.ui.theme.isDarkSurface
@@ -16,8 +17,16 @@ import com.makd.afinity.ui.theme.isDarkSurface
 private val WatchedLight = Color(0xFF2E7D32)
 private val WatchedDark = Color(0xFF81C784)
 
+@Composable internal fun watchedColor(): Color = if (isDarkSurface()) WatchedDark else WatchedLight
+
 @Composable
-fun FavoriteToggleButton(isFavorite: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun FavoriteToggleButton(
+    isFavorite: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    favoriteColor: Color = MaterialTheme.colorScheme.error,
+    iconSize: Dp = 28.dp,
+) {
     IconButton(onClick = onClick, modifier = modifier) {
         Icon(
             painter =
@@ -26,10 +35,8 @@ fun FavoriteToggleButton(isFavorite: Boolean, onClick: () -> Unit, modifier: Mod
             contentDescription =
                 if (isFavorite) stringResource(R.string.cd_favorite_remove)
                 else stringResource(R.string.cd_favorite_add),
-            tint =
-                if (isFavorite) MaterialTheme.colorScheme.error
-                else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(28.dp),
+            tint = if (isFavorite) favoriteColor else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(iconSize),
         )
     }
 }

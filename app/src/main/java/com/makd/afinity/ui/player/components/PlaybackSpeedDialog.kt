@@ -21,7 +21,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,14 +30,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -48,10 +41,13 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.makd.afinity.R
+import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinitySlider
 import com.makd.afinity.ui.components.isLandscapeWindow
-import com.makd.afinity.ui.theme.focusOutline
 import kotlin.math.absoluteValue
+
+private const val DISABLED_ALPHA = 0.38f
+private val SpeedPresets = listOf(0.25f, 0.5f, 1f, 1.5f, 2f)
 
 @Composable
 fun PlaybackSpeedDialog(
@@ -69,10 +65,9 @@ fun PlaybackSpeedDialog(
     ) {
         Box(
             modifier =
-                Modifier.fillMaxSize()
-                    .padding(16.dp)
-                    .focusProperties { canFocus = false }
-                    .pointerInput(Unit) { detectTapGestures(onTap = { onDismiss() }) },
+                Modifier.fillMaxSize().padding(16.dp).pointerInput(Unit) {
+                    detectTapGestures(onTap = { onDismiss() })
+                },
             contentAlignment = Alignment.BottomCenter,
         ) {
             PlaybackSpeedPanel(
@@ -91,12 +86,9 @@ fun PlaybackSpeedPanel(
     onSpeedChange: (Float) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     var sliderSpeed by remember(currentSpeed) { mutableFloatStateOf(currentSpeed) }
-    val presets = remember { listOf(0.25f, 0.50f, 1.00f, 1.50f, 2.00f) }
-    val initialFocusSpeed =
-        presets.firstOrNull { (currentSpeed - it).absoluteValue < 0.01f } ?: 1.00f
-    val initialFocusRequester = rememberPlayerOverlayInitialFocusRequester("speed_panel")
     val selectPreset: (Float) -> Unit = { speed ->
         sliderSpeed = speed
         onSpeedChange(speed)
@@ -104,10 +96,7 @@ fun PlaybackSpeedPanel(
     }
 
     Card(
-        modifier =
-            modifier.pointerInput(Unit) {
-                detectTapGestures(onTap = { /* Consume tap - prevent dismissal */ })
-            },
+        modifier = modifier.panelSurface(focusKey = enabled),
         shape = RoundedCornerShape(16.dp),
         colors =
             CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -121,10 +110,20 @@ fun PlaybackSpeedPanel(
                 onClose = onDismiss,
             )
 
+            if (!enabled) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.player_speed_passthrough_note),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
             Spacer(modifier = Modifier.height(16.dp))
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().alpha(if (enabled) 1f else DISABLED_ALPHA),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -133,9 +132,9 @@ fun PlaybackSpeedPanel(
                         sliderSpeed = (sliderSpeed - 0.25f).coerceIn(0.25f, 2.0f)
                         onSpeedChange(sliderSpeed)
                     },
+                    enabled = enabled,
                     modifier =
                         Modifier.size(48.dp)
-                            .focusOutline(CircleShape)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.surfaceVariant),
                 ) {
@@ -155,39 +154,8 @@ fun PlaybackSpeedPanel(
                     },
                     valueRange = 0.25f..2.0f,
                     steps = 6,
-                    modifier =
-                        Modifier.weight(1f)
-                            .padding(horizontal = 16.dp)
-                            .focusOutline(RoundedCornerShape(8.dp), focusedScale = 1.0f)
-                            .onPreviewKeyEvent { keyEvent ->
-                                when (keyEvent.key) {
-                                    Key.DirectionLeft,
-                                    Key.DirectionRight -> {
-                                        if (keyEvent.type == KeyEventType.KeyDown) {
-                                            val delta =
-                                                if (keyEvent.key == Key.DirectionRight) 0.25f
-                                                else -0.25f
-                                            sliderSpeed =
-                                                (sliderSpeed + delta).coerceIn(0.25f, 2.0f)
-                                            onSpeedChange(sliderSpeed)
-                                        }
-                                        keyEvent.type == KeyEventType.KeyDown ||
-                                            keyEvent.type == KeyEventType.KeyUp
-                                    }
-
-                                    Key.DirectionCenter,
-                                    Key.Enter,
-                                    Key.NumPadEnter -> {
-                                        if (keyEvent.type == KeyEventType.KeyDown) {
-                                            onDismiss()
-                                        }
-                                        keyEvent.type == KeyEventType.KeyDown ||
-                                            keyEvent.type == KeyEventType.KeyUp
-                                    }
-
-                                    else -> false
-                                }
-                            },
+                    enabled = enabled,
+                    modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
                 )
 
                 IconButton(
@@ -195,9 +163,9 @@ fun PlaybackSpeedPanel(
                         sliderSpeed = (sliderSpeed + 0.25f).coerceIn(0.25f, 2.0f)
                         onSpeedChange(sliderSpeed)
                     },
+                    enabled = enabled,
                     modifier =
                         Modifier.size(48.dp)
-                            .focusOutline(CircleShape)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.surfaceVariant),
                 ) {
@@ -215,17 +183,12 @@ fun PlaybackSpeedPanel(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
             ) {
-                presets.forEach { preset ->
+                SpeedPresets.forEach { preset ->
                     SpeedChip(
                         speed = preset,
                         isSelected = (sliderSpeed - preset).absoluteValue < 0.01f,
+                        enabled = enabled,
                         onClick = { selectPreset(preset) },
-                        modifier =
-                            if ((preset - initialFocusSpeed).absoluteValue < 0.01f) {
-                                Modifier.focusRequester(initialFocusRequester)
-                            } else {
-                                Modifier
-                            },
                     )
                 }
             }
@@ -234,15 +197,11 @@ fun PlaybackSpeedPanel(
 }
 
 @Composable
-private fun SpeedChip(
-    speed: Float,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+private fun SpeedChip(speed: Float, isSelected: Boolean, enabled: Boolean, onClick: () -> Unit) {
     Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 36.dp).focusOutline(RoundedCornerShape(20.dp)),
+        enabled = enabled,
+        modifier = Modifier.heightIn(min = 36.dp),
         shape = RoundedCornerShape(20.dp),
         colors =
             ButtonDefaults.buttonColors(

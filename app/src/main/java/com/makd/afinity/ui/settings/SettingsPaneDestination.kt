@@ -15,4 +15,6 @@ sealed interface SettingsPaneDestination {
     @Serializable data object SessionSwitcher : SettingsPaneDestination
 
     @Serializable data object QuickConnect : SettingsPaneDestination
+
+    @Serializable data object HomeButton : SettingsPaneDestination
 }

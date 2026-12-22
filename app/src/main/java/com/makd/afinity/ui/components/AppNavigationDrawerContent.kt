@@ -70,7 +70,6 @@ import com.makd.afinity.ui.settings.ServerSessionGroupItem
 import com.makd.afinity.ui.settings.SessionSwitcherState
 import com.makd.afinity.ui.settings.SessionSwitcherViewModel
 import com.makd.afinity.ui.settings.UserSession
-import com.makd.afinity.ui.theme.focusOutline
 import java.util.UUID
 
 @Composable
@@ -207,7 +206,6 @@ fun AppNavigationDrawerContent(
                     modifier =
                         Modifier.fillMaxWidth()
                             .padding(horizontal = if (isPinned) 12.dp else 16.dp)
-                            .focusOutline(RoundedCornerShape(16.dp))
                             .clip(RoundedCornerShape(16.dp))
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
@@ -380,10 +378,9 @@ fun AppNavigationDrawerContent(
                             colors = drawerItemColors,
                             modifier =
                                 Modifier.padding(
-                                        horizontal = itemHorizontalPadding,
-                                        vertical = 2.dp,
-                                    )
-                                    .focusOutline(RoundedCornerShape(16.dp)),
+                                    horizontal = itemHorizontalPadding,
+                                    vertical = 2.dp,
+                                ),
                             shape = RoundedCornerShape(16.dp),
                         )
 
@@ -409,10 +406,9 @@ fun AppNavigationDrawerContent(
                                     colors = drawerItemColors,
                                     modifier =
                                         Modifier.padding(
-                                                horizontal = itemHorizontalPadding,
-                                                vertical = 2.dp,
-                                            )
-                                            .focusOutline(RoundedCornerShape(16.dp)),
+                                            horizontal = itemHorizontalPadding,
+                                            vertical = 2.dp,
+                                        ),
                                     shape = RoundedCornerShape(16.dp),
                                 )
                             }
@@ -442,10 +438,9 @@ fun AppNavigationDrawerContent(
                         colors = drawerItemColors,
                         modifier =
                             Modifier.padding(
-                                    horizontal = itemHorizontalPadding,
-                                    vertical = 2.dp,
-                                )
-                                .focusOutline(RoundedCornerShape(16.dp)),
+                                horizontal = itemHorizontalPadding,
+                                vertical = 2.dp,
+                            ),
                         shape = RoundedCornerShape(16.dp),
                     )
 
@@ -453,7 +448,7 @@ fun AppNavigationDrawerContent(
                         NavigationDrawerItem(
                             label = {
                                 Text(
-                                    text = stringResource(R.string.tv_launcher_system_settings),
+                                    text = stringResource(R.string.tv_system_title),
                                     style = MaterialTheme.typography.labelLarge,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -464,17 +459,15 @@ fun AppNavigationDrawerContent(
                             icon = {
                                 Icon(
                                     painter = painterResource(id = R.drawable.ic_tv),
-                                    contentDescription =
-                                        stringResource(R.string.tv_launcher_system_settings),
+                                    contentDescription = stringResource(R.string.tv_system_title),
                                 )
                             },
                             colors = drawerItemColors,
                             modifier =
                                 Modifier.padding(
-                                        horizontal = itemHorizontalPadding,
-                                        vertical = 2.dp,
-                                    )
-                                    .focusOutline(RoundedCornerShape(16.dp)),
+                                    horizontal = itemHorizontalPadding,
+                                    vertical = 2.dp,
+                                ),
                             shape = RoundedCornerShape(16.dp),
                         )
                     }

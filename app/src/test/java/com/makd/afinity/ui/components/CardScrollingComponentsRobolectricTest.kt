@@ -54,10 +54,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.makd.afinity.R
-import com.makd.afinity.ui.home.HERO_CAROUSEL_ROW_KEY
-import com.makd.afinity.ui.home.HomeTvFocusState
-import com.makd.afinity.ui.home.HomeTvHeroFocusScrollBridge
-import com.makd.afinity.ui.home.rememberHomeTvFocusState
 import com.makd.afinity.ui.preview.PreviewHost
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import kotlinx.coroutines.CoroutineScope
@@ -580,71 +576,5 @@ class CardScrollingComponentsRobolectricTest {
         assertEquals(IntSize(expectedLargePx, expectedLargePx), largeSize)
         composeTestRule.onNodeWithContentDescription("Small Badge").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("Large Badge").assertIsDisplayed()
-    }
-
-    @Test
-    fun `HomeTvHeroFocusScrollBridge scrolls to hero on TV only`() {
-        lateinit var tvListState: LazyListState
-        lateinit var phoneListState: LazyListState
-        lateinit var tvFocus: HomeTvFocusState
-        lateinit var phoneFocus: HomeTvFocusState
-        lateinit var scope: CoroutineScope
-
-        composeTestRule.setContent {
-            PreviewHost(darkTheme = true) {
-                scope = rememberCoroutineScope()
-                Column(modifier = Modifier.fillMaxSize()) {
-                    CompositionLocalProvider(LocalIsTelevision provides true) {
-                        tvListState = rememberHomeListState()
-                        tvFocus = rememberHomeTvFocusState(target = null)
-                        HomeTvHeroFocusScrollBridge(tvFocus = tvFocus, lazyListState = tvListState)
-                        LazyColumn(
-                            state = tvListState,
-                            modifier = Modifier.fillMaxWidth().height(200.dp),
-                        ) {
-                            items(20) { index ->
-                                Text("TV $index", modifier = Modifier.height(60.dp))
-                            }
-                        }
-                    }
-                    CompositionLocalProvider(LocalIsTelevision provides false) {
-                        phoneListState = rememberHomeListState()
-                        phoneFocus = rememberHomeTvFocusState(target = null)
-                        HomeTvHeroFocusScrollBridge(
-                            tvFocus = phoneFocus,
-                            lazyListState = phoneListState,
-                        )
-                        LazyColumn(
-                            state = phoneListState,
-                            modifier = Modifier.fillMaxWidth().height(200.dp),
-                        ) {
-                            items(20) { index ->
-                                Text("Phone $index", modifier = Modifier.height(60.dp))
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        composeTestRule.waitForIdle()
-        composeTestRule.runOnIdle {
-            scope.launch {
-                tvListState.scrollToItem(10)
-                phoneListState.scrollToItem(10)
-            }
-        }
-        composeTestRule.waitForIdle()
-        assertEquals(10, tvListState.firstVisibleItemIndex)
-        assertEquals(10, phoneListState.firstVisibleItemIndex)
-
-        composeTestRule.runOnIdle {
-            tvFocus.onRowFocused(HERO_CAROUSEL_ROW_KEY)
-            phoneFocus.onRowFocused(HERO_CAROUSEL_ROW_KEY)
-        }
-        composeTestRule.waitForIdle()
-        assertEquals(0, tvListState.firstVisibleItemIndex)
-        assertEquals(0, tvListState.firstVisibleItemScrollOffset)
-        assertEquals(10, phoneListState.firstVisibleItemIndex)
     }
 }

@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -103,6 +104,7 @@ import com.makd.afinity.ui.livetv.components.rememberProgramTimeFormatter
 import com.makd.afinity.ui.player.PlayerLauncher
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.landscapeWidth
+import com.makd.afinity.ui.utils.rememberTopBarOpacity
 import com.makd.afinity.util.DateSkeleton
 import com.makd.afinity.util.localizedDateFormatter
 import java.time.Duration
@@ -130,12 +132,14 @@ fun LiveTvProgramScreen(
     val context = LocalContext.current
     val isLandscape = isLandscapeWindow()
     val lazyListState = rememberLazyListState()
+    val topBarOpacity by rememberTopBarOpacity(lazyListState)
     val topBarBlurState = rememberDetailTopBarBlurState(lazyListState, hasHeroSlot = !isLandscape)
     val program = uiState.program
     val busyIds by viewModel.recorder.busyIds.collectAsStateWithLifecycle()
     val prompt by viewModel.recorder.prompt.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val bottomClearance = bottomClearance()
+    val buttonsFocus = remember { FocusRequester() }
 
     RecordingEventsSnackbar(viewModel.recorder.events, snackbarHostState)
 
@@ -153,6 +157,13 @@ fun LiveTvProgramScreen(
         topBarBlurState = topBarBlurState,
         topBarBlurContainerColor =
             if (isLandscape) Color.Black else MaterialTheme.colorScheme.background,
+        scrollOpacity = { topBarOpacity },
+        preferredFocus = {
+            val expectsButtons =
+                uiState.isLoading ||
+                    program != null && (canManageLiveTv || program.isCurrentlyAiring())
+            if (expectsButtons && lazyListState.firstVisibleItemIndex == 0) buttonsFocus else null
+        },
     ) {
         when {
             uiState.isLoading -> FullScreenLoading()
@@ -180,6 +191,7 @@ fun LiveTvProgramScreen(
                             onRowRecord = viewModel.recorder::onRowRecordClick,
                         ),
                     lazyListState = lazyListState,
+                    buttonsFocus = buttonsFocus,
                     widthSizeClass = widthSizeClass,
                     onWatchLive = {
                         PlayerLauncher.launchLiveChannel(
@@ -251,6 +263,7 @@ private fun ProgramDetailContent(
     indicators: Set<GuideIndicator>,
     recording: RecordingActions,
     lazyListState: LazyListState,
+    buttonsFocus: FocusRequester,
     widthSizeClass: WindowWidthSizeClass,
     onWatchLive: () -> Unit,
     onChannelClick: () -> Unit,
@@ -278,6 +291,7 @@ private fun ProgramDetailContent(
                 recording = recording,
                 now = now,
                 isLandscape = isLandscape,
+                buttonsFocus = buttonsFocus,
                 onWatchLive = onWatchLive,
                 onChannelClick = onChannelClick,
             )
@@ -305,6 +319,7 @@ private fun ColumnScope.ProgramHeader(
     recording: RecordingActions,
     now: LocalDateTime,
     isLandscape: Boolean,
+    buttonsFocus: FocusRequester,
     onWatchLive: () -> Unit,
     onChannelClick: () -> Unit,
 ) {
@@ -378,6 +393,7 @@ private fun ColumnScope.ProgramHeader(
         program = program,
         isAiring = isAiring,
         recording = recording,
+        buttonsFocus = buttonsFocus,
         onWatchLive = onWatchLive,
         modifier = if (isLandscape) Modifier.widthIn(max = 480.dp) else Modifier,
     )
@@ -388,6 +404,7 @@ private fun ProgramActionGroup(
     program: AfinityProgram,
     isAiring: Boolean,
     recording: RecordingActions,
+    buttonsFocus: FocusRequester,
     onWatchLive: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -453,7 +470,11 @@ private fun ProgramActionGroup(
         }
     }
 
-    ConnectedButtonGroup(buttons = buttons, modifier = modifier)
+    ConnectedButtonGroup(
+        buttons = buttons,
+        modifier = modifier,
+        firstButtonFocus = buttonsFocus,
+    )
 }
 
 @Composable

@@ -13,6 +13,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -88,8 +89,6 @@ import coil3.request.crossfade
 import com.makd.afinity.R
 import com.makd.afinity.data.models.server.Server
 import com.makd.afinity.data.models.user.User
-import com.makd.afinity.tvlauncher.LocalTvLauncherStatus
-import com.makd.afinity.tvlauncher.ui.TvLauncherLoginBar
 import com.makd.afinity.ui.components.AfinityBackButton
 import com.makd.afinity.ui.components.AfinityPasswordField
 import com.makd.afinity.ui.components.AfinitySegmentedTabs
@@ -100,7 +99,7 @@ import com.makd.afinity.ui.components.LoadingButton
 import com.makd.afinity.ui.components.LocalNetworkPermissionCard
 import com.makd.afinity.ui.components.SegmentedTab
 import com.makd.afinity.ui.components.isLandscapeWindow
-import com.makd.afinity.ui.utils.LocalIsTelevision
+import com.makd.afinity.ui.utils.tvFocusRing
 import com.makd.afinity.util.isInsecurePublicUrl
 
 enum class LoginMethod {
@@ -415,18 +414,12 @@ fun LoginScreen(
                     Spacer(modifier = Modifier.height(bottomSpacerHeight))
                 }
             }
-
-            if (LocalIsTelevision.current && LocalTvLauncherStatus.current.isLauncherUiActive) {
-                TvLauncherLoginBar(
-                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 16.dp),
-                )
-            }
         }
     }
 }
 
 @Composable
-private fun LoginErrorBanner(error: String?) {
+internal fun LoginErrorBanner(error: String?) {
     AnimatedVisibility(
         visible = error != null,
         enter = fadeIn() + expandVertically(expandFrom = Alignment.Top),
@@ -461,7 +454,7 @@ private fun LoginErrorBanner(error: String?) {
 }
 
 @Composable
-private fun InsecureConnectionBanner(serverUrl: String) {
+internal fun InsecureConnectionBanner(serverUrl: String) {
     val showWarning = remember(serverUrl) { isInsecurePublicUrl(serverUrl) }
 
     AnimatedVisibility(
@@ -909,12 +902,13 @@ private fun UserAvatarItem(
             "$serverUrl/Users/${user.id}/Images/Primary?tag=$it&maxWidth=252"
         }
 
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier =
             Modifier.width(84.dp)
                 .combinedClickable(
-                    interactionSource = null,
+                    interactionSource = interactionSource,
                     indication = null,
                     onClick = onClick,
                     onLongClick = onLongClick,
@@ -923,6 +917,7 @@ private fun UserAvatarItem(
         Box(
             modifier =
                 Modifier.size(if (isSelected) 84.dp else 72.dp)
+                    .tvFocusRing(interactionSource, CircleShape)
                     .border(
                         width = if (isSelected) 3.dp else 0.dp,
                         color =

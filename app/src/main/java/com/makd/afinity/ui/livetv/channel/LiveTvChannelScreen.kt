@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -61,6 +62,7 @@ import com.makd.afinity.ui.livetv.components.TimelineRecording
 import com.makd.afinity.ui.livetv.components.programTimelineItems
 import com.makd.afinity.ui.livetv.components.rememberCurrentTime
 import com.makd.afinity.ui.player.PlayerLauncher
+import com.makd.afinity.ui.utils.rememberTopBarOpacity
 
 @Composable
 fun LiveTvChannelScreen(
@@ -77,10 +79,12 @@ fun LiveTvChannelScreen(
     val context = LocalContext.current
     val isLandscape = isLandscapeWindow()
     val lazyListState = rememberLazyListState()
+    val topBarOpacity by rememberTopBarOpacity(lazyListState)
     val topBarBlurState = rememberDetailTopBarBlurState(lazyListState, hasHeroSlot = !isLandscape)
     val channel = uiState.channel
     val snackbarHostState = remember { SnackbarHostState() }
     val bottomClearance = bottomClearance()
+    val buttonsFocus = remember { FocusRequester() }
 
     RecordingEventsSnackbar(viewModel.recorder.events, snackbarHostState)
 
@@ -98,6 +102,11 @@ fun LiveTvChannelScreen(
         topBarBlurState = topBarBlurState,
         topBarBlurContainerColor =
             if (isLandscape) Color.Black else MaterialTheme.colorScheme.background,
+        scrollOpacity = { topBarOpacity },
+        preferredFocus = {
+            val expectsButtons = uiState.isLoading || channel != null
+            if (expectsButtons && lazyListState.firstVisibleItemIndex == 0) buttonsFocus else null
+        },
     ) {
         when {
             uiState.isLoading -> FullScreenLoading()
@@ -114,6 +123,7 @@ fun LiveTvChannelScreen(
                     channel = channel,
                     uiState = uiState,
                     lazyListState = lazyListState,
+                    buttonsFocus = buttonsFocus,
                     onWatchLive = {
                         PlayerLauncher.launchLiveChannel(
                             context = context,
@@ -155,6 +165,7 @@ private fun ChannelDetailContent(
     channel: AfinityChannel,
     uiState: LiveTvChannelUiState,
     lazyListState: LazyListState,
+    buttonsFocus: FocusRequester,
     onWatchLive: () -> Unit,
     onFavoriteClick: () -> Unit,
     onProgramClick: (AfinityProgram) -> Unit,
@@ -193,6 +204,7 @@ private fun ChannelDetailContent(
             ChannelHeader(
                 channel = channel,
                 isLandscape = isLandscape,
+                buttonsFocus = buttonsFocus,
                 onWatchLive = onWatchLive,
                 onFavoriteClick = onFavoriteClick,
             )
@@ -247,6 +259,7 @@ private fun ChannelDetailContent(
 private fun ColumnScope.ChannelHeader(
     channel: AfinityChannel,
     isLandscape: Boolean,
+    buttonsFocus: FocusRequester,
     onWatchLive: () -> Unit,
     onFavoriteClick: () -> Unit,
 ) {
@@ -298,6 +311,7 @@ private fun ColumnScope.ChannelHeader(
                 ),
             ),
         modifier = if (isLandscape) Modifier.widthIn(max = 480.dp) else Modifier,
+        firstButtonFocus = buttonsFocus,
     )
 }
 

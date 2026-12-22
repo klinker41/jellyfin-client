@@ -1,6 +1,7 @@
 package com.makd.afinity.ui.item.components.shared
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -36,7 +38,7 @@ import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.LocalDetailEdgePadding
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.landscapeWidth
-import com.makd.afinity.ui.theme.focusOutline
+import com.makd.afinity.ui.utils.tvFocusRing
 import org.jellyfin.sdk.model.api.ExtraType
 
 @Composable
@@ -78,11 +80,15 @@ fun SpecialFeaturesSection(
 
 @Composable
 private fun SpecialFeatureCard(feature: AfinityItem, onClick: () -> Unit, cardWidth: Dp) {
+    val interactionSource = remember { MutableInteractionSource() }
     Column(modifier = Modifier.width(cardWidth)) {
         Card(
             onClick = onClick,
+            interactionSource = interactionSource,
             modifier =
-                Modifier.fillMaxWidth().aspectRatio(16f / 9f).focusOutline(CardDefaults.shape),
+                Modifier.fillMaxWidth()
+                    .aspectRatio(16f / 9f)
+                    .tvFocusRing(interactionSource, CardDefaults.shape),
             colors =
                 CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),

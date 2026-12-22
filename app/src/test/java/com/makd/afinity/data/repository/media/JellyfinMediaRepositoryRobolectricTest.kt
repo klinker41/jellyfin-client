@@ -2,6 +2,7 @@ package com.makd.afinity.data.repository.media
 
 import android.app.Application
 import com.makd.afinity.data.manager.ConnectionFailureSignal
+import com.makd.afinity.data.manager.DeviceFeatures
 import com.makd.afinity.data.manager.Session
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.common.CollectionType
@@ -70,6 +71,8 @@ class JellyfinMediaRepositoryRobolectricTest {
         val storageLocationProvider: StorageLocationProvider = mockk(relaxed = true)
         val apiInvoker = JellyfinApiInvoker(sessionManager, ConnectionFailureSignal())
         val homeCacheRepository: HomeCacheRepository = mockk(relaxed = true)
+        val deviceFeatures =
+            DeviceFeatures(androidx.test.core.app.ApplicationProvider.getApplicationContext())
         val scope = CoroutineScope(SupervisorJob() + mainDispatcherRule.testDispatcher)
 
         fun createRepository(): JellyfinMediaRepository =
@@ -80,6 +83,7 @@ class JellyfinMediaRepositoryRobolectricTest {
                 storageLocationProvider = storageLocationProvider,
                 apiInvoker = apiInvoker,
                 homeCacheRepository = homeCacheRepository,
+                deviceFeatures = deviceFeatures,
                 scope = scope,
             )
 

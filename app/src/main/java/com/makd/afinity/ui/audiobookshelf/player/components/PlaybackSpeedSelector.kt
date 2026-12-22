@@ -18,11 +18,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +31,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -43,14 +40,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
-import com.makd.afinity.ui.components.AfinityModalBottomSheet
+import com.makd.afinity.ui.components.AfinityIconButton as FilledIconButton
 import com.makd.afinity.ui.components.AfinitySlider
 import com.makd.afinity.ui.components.rememberAfinitySheetState
-import com.makd.afinity.ui.theme.PauseFocusPulseWhileScrolling
-import com.makd.afinity.ui.theme.focusOutline
-import com.makd.afinity.ui.utils.rememberTvInitialFocusRequester
+import com.makd.afinity.ui.player.components.PlayerSheet
+import com.makd.afinity.ui.utils.LocalIsTelevision
+import com.makd.afinity.ui.utils.skipFocusOnTv
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
+
+private const val SPEED_STEPS_PER_UNIT = 20f
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,24 +61,26 @@ fun PlaybackSpeedSelector(
 ) {
     val sheetState = rememberAfinitySheetState()
     val coroutineScope = rememberCoroutineScope()
+    val isTelevision = LocalIsTelevision.current
     val hideSheet: () -> Unit = {
-        coroutineScope.launch {
-            sheetState.hide()
+        if (isTelevision) {
             onDismiss()
+        } else {
+            coroutineScope.launch {
+                sheetState.hide()
+                onDismiss()
+            }
         }
     }
 
     val presets = listOf(0.5f, 0.75f, 1.0f, 1.1f, 1.25f, 1.5f, 1.75f, 2.0f, 2.5f, 3.0f)
-    val initialSelectedIndex =
-        presets
-            .indexOfFirst { it == currentSpeed }
-            .let { idx ->
-                if (idx != -1) idx else presets.indexOf(1.0f).coerceAtLeast(0)
-            }
-    val listState =
-        rememberLazyListState(
-            initialFirstVisibleItemIndex = (initialSelectedIndex - 1).coerceAtLeast(0),
+    val changeByStep: (Int) -> Unit = { direction ->
+        val steps = (currentSpeed * SPEED_STEPS_PER_UNIT).roundToInt() + direction
+        onSpeedSelected(
+            (steps / SPEED_STEPS_PER_UNIT).coerceIn(presets.first(), presets.last()),
         )
+    }
+    val listState = rememberLazyListState()
 
     LaunchedEffect(Unit) {
         val index = presets.indexOfFirst { it == currentSpeed }
@@ -88,21 +89,16 @@ fun PlaybackSpeedSelector(
         }
     }
 
-    AfinityModalBottomSheet(
+    PlayerSheet(
         onDismissRequest = onDismiss,
+        title = stringResource(R.string.abs_playback_speed_label),
         sheetState = sheetState,
         modifier = modifier,
     ) {
-        val initialFocusRequester = rememberTvInitialFocusRequester(key = "playback_speed")
-        val initialFocusSpeed = presets.firstOrNull { it == currentSpeed } ?: 1.0f
-        val scrollState = rememberScrollState()
-        PauseFocusPulseWhileScrolling(scrollState)
-        PauseFocusPulseWhileScrolling(listState)
-
         Column(
             modifier =
                 Modifier.fillMaxWidth()
-                    .verticalScroll(scrollState)
+                    .verticalScroll(rememberScrollState())
                     .padding(start = 24.dp, end = 24.dp, bottom = 48.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -131,16 +127,20 @@ fun PlaybackSpeedSelector(
             ) {
                 FilledIconButton(
                     onClick = {
-                        val prev =
-                            presets.lastOrNull { it < currentSpeed - 0.01f } ?: presets.first()
-                        onSpeedSelected(prev)
+                        if (isTelevision) {
+                            changeByStep(-1)
+                        } else {
+                            val prev =
+                                presets.lastOrNull { it < currentSpeed - 0.01f } ?: presets.first()
+                            onSpeedSelected(prev)
+                        }
                     },
                     colors =
                         IconButtonDefaults.filledIconButtonColors(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant,
                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         ),
-                    modifier = Modifier.size(48.dp).focusOutline(CircleShape),
+                    modifier = Modifier.size(48.dp),
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_minus),
@@ -151,28 +151,31 @@ fun PlaybackSpeedSelector(
                 AfinitySlider(
                     value = currentSpeed,
                     onValueChange = { value ->
-                        val snapped = (value * 20).roundToInt() / 20f
+                        val snapped =
+                            (value * SPEED_STEPS_PER_UNIT).roundToInt() / SPEED_STEPS_PER_UNIT
                         onSpeedSelected(snapped)
                     },
                     onValueChangeFinished = hideSheet,
                     valueRange = presets.first()..presets.last(),
-                    modifier =
-                        Modifier.weight(1f)
-                            .focusOutline(RoundedCornerShape(8.dp), focusedScale = 1.0f),
+                    modifier = Modifier.weight(1f).skipFocusOnTv(),
                 )
 
                 FilledIconButton(
                     onClick = {
-                        val next =
-                            presets.firstOrNull { it > currentSpeed + 0.01f } ?: presets.last()
-                        onSpeedSelected(next)
+                        if (isTelevision) {
+                            changeByStep(1)
+                        } else {
+                            val next =
+                                presets.firstOrNull { it > currentSpeed + 0.01f } ?: presets.last()
+                            onSpeedSelected(next)
+                        }
                     },
                     colors =
                         IconButtonDefaults.filledIconButtonColors(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant,
                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         ),
-                    modifier = Modifier.size(48.dp).focusOutline(CircleShape),
+                    modifier = Modifier.size(48.dp),
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_plus),
@@ -185,7 +188,7 @@ fun PlaybackSpeedSelector(
 
             LazyRow(
                 state = listState,
-                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                contentPadding = PaddingValues(horizontal = 0.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -197,12 +200,6 @@ fun PlaybackSpeedSelector(
                             onSpeedSelected(speed)
                             hideSheet()
                         },
-                        modifier =
-                            if (speed == initialFocusSpeed && initialFocusRequester != null) {
-                                Modifier.focusRequester(initialFocusRequester)
-                            } else {
-                                Modifier
-                            },
                     )
                 }
             }
@@ -211,18 +208,11 @@ fun PlaybackSpeedSelector(
 }
 
 @Composable
-private fun PresetSpeedItem(
-    speed: Float,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+private fun PresetSpeedItem(speed: Float, isSelected: Boolean, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier =
-                modifier
-                    .focusOutline(RoundedCornerShape(50))
-                    .clip(RoundedCornerShape(50))
+                Modifier.clip(RoundedCornerShape(50))
                     .background(
                         if (isSelected) MaterialTheme.colorScheme.primaryContainer
                         else Color.Transparent,

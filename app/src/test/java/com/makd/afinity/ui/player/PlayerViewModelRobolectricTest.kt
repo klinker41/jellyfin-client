@@ -18,6 +18,7 @@ import com.makd.afinity.R
 import com.makd.afinity.cast.CastEvent
 import com.makd.afinity.cast.CastManager
 import com.makd.afinity.cast.CastSessionState
+import com.makd.afinity.data.manager.DeviceFeatures
 import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.manager.PlaybackStateManager
 import com.makd.afinity.data.manager.RemoteMessage
@@ -215,6 +216,7 @@ class PlayerViewModelRobolectricTest {
                             preferencesRepository = preferencesRepository,
                             playlistManager = playlistManager,
                             downloadRepository = downloadRepository,
+                            deviceFeatures = DeviceFeatures(context),
                             appDataRepository = appDataRepository,
                             apiClient = apiClient,
                             audiobookshelfPlayer = audiobookshelfPlayer,

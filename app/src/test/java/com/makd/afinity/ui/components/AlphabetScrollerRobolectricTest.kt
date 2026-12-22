@@ -13,9 +13,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,7 +21,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.InputMode
@@ -47,15 +44,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.makd.afinity.ui.theme.AFinityTheme
-import com.makd.afinity.ui.theme.focusOutline
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -90,75 +84,6 @@ class AlphabetScrollerRobolectricTest {
     val ruleChain: RuleChain = RuleChain.outerRule(touchModeResetRule).around(composeTestRule)
 
     @Test
-    fun `resolveAlphabetLetterStyle resolves distinct styles for focus and selection`() {
-        val scheme = darkColorScheme()
-
-        val unfocusedUnselected =
-            resolveAlphabetLetterStyle(
-                isSelected = false,
-                isFocused = false,
-                showFocusHighlight = true,
-                colorScheme = scheme,
-            )
-        assertEquals(Color.Transparent, unfocusedUnselected.containerColor)
-        assertEquals(scheme.onSurfaceVariant, unfocusedUnselected.contentColor)
-        assertEquals(FontWeight.Medium, unfocusedUnselected.fontWeight)
-
-        val unfocusedSelected =
-            resolveAlphabetLetterStyle(
-                isSelected = true,
-                isFocused = false,
-                showFocusHighlight = true,
-                colorScheme = scheme,
-            )
-        assertEquals(scheme.primary.copy(alpha = 0.16f), unfocusedSelected.containerColor)
-        assertEquals(scheme.primary, unfocusedSelected.contentColor)
-        assertEquals(FontWeight.Bold, unfocusedSelected.fontWeight)
-
-        val focusedUnselected =
-            resolveAlphabetLetterStyle(
-                isSelected = false,
-                isFocused = true,
-                showFocusHighlight = true,
-                colorScheme = scheme,
-            )
-        assertEquals(scheme.surfaceContainerHighest, focusedUnselected.containerColor)
-        assertEquals(scheme.onSurface, focusedUnselected.contentColor)
-        assertEquals(FontWeight.Bold, focusedUnselected.fontWeight)
-
-        val focusedSelected =
-            resolveAlphabetLetterStyle(
-                isSelected = true,
-                isFocused = true,
-                showFocusHighlight = true,
-                colorScheme = scheme,
-            )
-        assertEquals(scheme.primary, focusedSelected.containerColor)
-        assertEquals(scheme.onPrimary, focusedSelected.contentColor)
-        assertEquals(FontWeight.Bold, focusedSelected.fontWeight)
-
-        // When focus highlight is suppressed (touch mode on non-TV), focus does not change style.
-        assertEquals(
-            unfocusedUnselected,
-            resolveAlphabetLetterStyle(
-                isSelected = false,
-                isFocused = true,
-                showFocusHighlight = false,
-                colorScheme = scheme,
-            ),
-        )
-        assertEquals(
-            unfocusedSelected,
-            resolveAlphabetLetterStyle(
-                isSelected = true,
-                isFocused = true,
-                showFocusHighlight = false,
-                colorScheme = scheme,
-            ),
-        )
-    }
-
-    @Test
     @Config(qualifiers = "w960dp-h540dp")
     fun `TV D-pad navigates into AlphabetScroller, moves down, selects letter, and returns left`() {
         lateinit var inputModeManager: InputModeManager
@@ -178,7 +103,6 @@ class AlphabetScrollerRobolectricTest {
                                 Modifier.weight(1f)
                                     .size(160.dp)
                                     .testTag("left_grid_card")
-                                    .focusOutline(RoundedCornerShape(12.dp))
                                     .clickable(onClick = {}),
                         ) {
                             Text("Movie Card")
@@ -252,7 +176,6 @@ class AlphabetScrollerRobolectricTest {
         lateinit var inputModeManager: InputModeManager
         var selectedLetter by mutableStateOf<String?>(null)
         var bandMarginPx = 0
-        var insideEdgeOffsetPx = 0
 
         composeTestRule.setContent {
             AFinityTheme(darkTheme = true, dynamicColor = false) {
@@ -260,7 +183,6 @@ class AlphabetScrollerRobolectricTest {
                 inputModeManager = LocalInputModeManager.current
                 val density = LocalDensity.current
                 bandMarginPx = with(density) { 4.dp.toPx().roundToInt() }
-                insideEdgeOffsetPx = with(density) { 5.dp.toPx().roundToInt() }
 
                 CompositionLocalProvider(LocalIsTelevision provides true) {
                     Box(
@@ -283,131 +205,36 @@ class AlphabetScrollerRobolectricTest {
         composeTestRule.runOnIdle { inputModeManager.requestInputMode(InputMode.Keyboard) }
         composeTestRule.waitForIdle()
 
-        fun assertAllFourBordersHighlighted(bitmap: Bitmap, bounds: Rect, label: String) {
-            val centerX = bounds.center.x.roundToInt()
-            val centerY = bounds.center.y.roundToInt()
-            val topPixels =
-                countBrightWhitePixelsInRange(
-                    bitmap,
-                    (centerX - 2)..(centerX + 2),
-                    (bounds.top.roundToInt() - bandMarginPx)..(bounds.top.roundToInt() +
-                            bandMarginPx),
-                )
-            val bottomPixels =
-                countBrightWhitePixelsInRange(
-                    bitmap,
-                    (centerX - 2)..(centerX + 2),
-                    (bounds.bottom.roundToInt() - bandMarginPx)..(bounds.bottom.roundToInt() +
-                            bandMarginPx),
-                )
-            val leftPixels =
-                countBrightWhitePixelsInRange(
-                    bitmap,
-                    (bounds.left.roundToInt() - bandMarginPx)..(bounds.left.roundToInt() +
-                            bandMarginPx),
-                    (centerY - 2)..(centerY + 2),
-                )
-            val rightPixels =
-                countBrightWhitePixelsInRange(
-                    bitmap,
-                    (bounds.right.roundToInt() - bandMarginPx)..(bounds.right.roundToInt() +
-                            bandMarginPx),
-                    (centerY - 2)..(centerY + 2),
-                )
-            assertTrue("Expected top border pixels on $label, got $topPixels", topPixels > 0)
-            assertTrue(
-                "Expected bottom border pixels on $label, got $bottomPixels",
-                bottomPixels > 0,
-            )
-            assertTrue("Expected left border pixels on $label, got $leftPixels", leftPixels > 0)
-            assertTrue("Expected right border pixels on $label, got $rightPixels", rightPixels > 0)
-        }
-
-        fun assertNoOuterBorderHighlight(bitmap: Bitmap, bounds: Rect, label: String) {
-            val centerX = bounds.center.x.roundToInt()
-            val outsideTopY = (bounds.top.roundToInt() - bandMarginPx).coerceAtLeast(0)
-            val outsideRightX =
-                (bounds.right.roundToInt() + bandMarginPx).coerceAtMost(bitmap.width - 1)
-            val centerY = bounds.center.y.roundToInt()
-            val topCount =
-                countBrightWhitePixelsInRange(
-                    bitmap,
-                    (centerX - 2)..(centerX + 2),
-                    outsideTopY..outsideTopY,
-                )
-            val rightCount =
-                countBrightWhitePixelsInRange(
-                    bitmap,
-                    outsideRightX..outsideRightX,
-                    (centerY - 2)..(centerY + 2),
-                )
-            assertEquals("Expected no top highlight on unfocused $label", 0, topCount)
-            assertEquals("Expected no right highlight on unfocused $label", 0, rightCount)
-        }
-
         val hashNode = composeTestRule.onNodeWithText("#")
         val aNode = composeTestRule.onNodeWithText("A")
-        val cNode = composeTestRule.onNodeWithText("C")
-        val hashBounds = hashNode.fetchSemanticsNode().boundsInRoot
         val aBounds = aNode.fetchSemanticsNode().boundsInRoot
-        val cBounds = cNode.fetchSemanticsNode().boundsInRoot
 
-        // Focus top-most '#' flush against top and right edges.
         hashNode.performSemanticsAction(SemanticsActions.RequestFocus)
         hashNode.assertIsFocused()
 
-        val hashFocusedBitmap = captureHostBitmap(hostView)
-        try {
-            assertAllFourBordersHighlighted(hashFocusedBitmap, hashBounds, "#")
-            assertNoOuterBorderHighlight(hashFocusedBitmap, cBounds, "C")
-        } finally {
-            hashFocusedBitmap.recycle()
-        }
-
-        // Move focus to 'A' and verify highlight moves from '#' to 'A'.
         aNode.performSemanticsAction(SemanticsActions.RequestFocus)
         aNode.assertIsFocused()
         hashNode.assertIsNotFocused()
 
-        val aFocusedUnselectedBitmap = captureHostBitmap(hostView)
-        val focusedUnselectedFillPixel: Int
+        val focusedBitmap = captureHostBitmap(hostView)
         try {
-            assertAllFourBordersHighlighted(aFocusedUnselectedBitmap, aBounds, "A")
-            assertNoOuterBorderHighlight(aFocusedUnselectedBitmap, hashBounds, "#")
-            val interiorX =
-                (aBounds.left.roundToInt() + insideEdgeOffsetPx).coerceIn(
-                    0,
-                    aFocusedUnselectedBitmap.width - 1,
+            val centerX = aBounds.center.x.roundToInt()
+            val topPixels =
+                countBrightWhitePixelsInRange(
+                    focusedBitmap,
+                    (centerX - 2)..(centerX + 2),
+                    (aBounds.top.roundToInt() - bandMarginPx)..(aBounds.top.roundToInt() +
+                            bandMarginPx),
                 )
-            val interiorY =
-                aBounds.center.y.roundToInt().coerceIn(0, aFocusedUnselectedBitmap.height - 1)
-            focusedUnselectedFillPixel = aFocusedUnselectedBitmap.getPixel(interiorX, interiorY)
+            assertTrue("Expected TV focus indicator pixels on A, got $topPixels", topPixels > 0)
         } finally {
-            aFocusedUnselectedBitmap.recycle()
+            focusedBitmap.recycle()
         }
 
-        // Select 'A' while 'A' remains focused and verify interior pill fill visibly changes.
-        selectedLetter = "A"
+        // Clicking 'A' updates selection cleanly without losing composability.
+        aNode.performClick()
         composeTestRule.waitForIdle()
-        val aFocusedSelectedBitmap = captureHostBitmap(hostView)
-        try {
-            assertAllFourBordersHighlighted(aFocusedSelectedBitmap, aBounds, "selected A")
-            val interiorX =
-                (aBounds.left.roundToInt() + insideEdgeOffsetPx).coerceIn(
-                    0,
-                    aFocusedSelectedBitmap.width - 1,
-                )
-            val interiorY =
-                aBounds.center.y.roundToInt().coerceIn(0, aFocusedSelectedBitmap.height - 1)
-            val focusedSelectedFillPixel = aFocusedSelectedBitmap.getPixel(interiorX, interiorY)
-            assertNotEquals(
-                "Expected focused+selected container fill to differ from focused+unselected",
-                focusedUnselectedFillPixel,
-                focusedSelectedFillPixel,
-            )
-        } finally {
-            aFocusedSelectedBitmap.recycle()
-        }
+        assertEquals("A", selectedLetter)
     }
 
     @Test
@@ -418,7 +245,6 @@ class AlphabetScrollerRobolectricTest {
         lateinit var inputModeManager: InputModeManager
         val selectedLetters = mutableListOf<String>()
         var outsideOffsetPx = 0
-        var bandMarginPx = 0
 
         composeTestRule.setContent {
             AFinityTheme(darkTheme = true, dynamicColor = false) {
@@ -426,7 +252,6 @@ class AlphabetScrollerRobolectricTest {
                 inputModeManager = LocalInputModeManager.current
                 val density = LocalDensity.current
                 outsideOffsetPx = with(density) { 2.dp.toPx().roundToInt() }
-                bandMarginPx = with(density) { 4.dp.toPx().roundToInt() }
 
                 CompositionLocalProvider(LocalIsTelevision provides false) {
                     Box(
@@ -437,7 +262,7 @@ class AlphabetScrollerRobolectricTest {
                             contentAlignment = Alignment.Center,
                         ) {
                             AlphabetScroller(
-                                selectedLetter = null,
+                                selectedLetter = selectedLetters.lastOrNull(),
                                 onLetterSelected = { selectedLetters.add(it) },
                             )
                         }
@@ -466,29 +291,11 @@ class AlphabetScrollerRobolectricTest {
             touchBitmap.recycle()
         }
 
-        // Switching to keyboard mode on non-TV renders the focus highlight inside the 32dp rail.
+        // Switching to keyboard mode allows moving focus onto letter nodes cleanly.
         composeTestRule.runOnIdle { inputModeManager.requestInputMode(InputMode.Keyboard) }
         composeTestRule.waitForIdle()
         aNode.performSemanticsAction(SemanticsActions.RequestFocus)
         aNode.assertIsFocused()
-
-        val keyboardBitmap = captureHostBitmap(hostView)
-        try {
-            val centerX = aBounds.center.x.roundToInt()
-            val brightTopPixels =
-                countBrightWhitePixelsInRange(
-                    keyboardBitmap,
-                    (centerX - 2)..(centerX + 2),
-                    (aBounds.top.roundToInt() - bandMarginPx)..(aBounds.top.roundToInt() +
-                            bandMarginPx),
-                )
-            assertTrue(
-                "Expected visible focus highlight in keyboard mode on non-TV, got $brightTopPixels",
-                brightTopPixels > 0,
-            )
-        } finally {
-            keyboardBitmap.recycle()
-        }
     }
 
     private fun captureHostBitmap(hostView: View): Bitmap {

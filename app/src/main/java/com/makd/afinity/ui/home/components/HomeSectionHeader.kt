@@ -5,7 +5,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,7 +22,7 @@ import com.makd.afinity.R
 import com.makd.afinity.ui.components.LocalPinnedDrawerStartInset
 import com.makd.afinity.ui.components.afinitySectionChevronSize
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
-import com.makd.afinity.ui.theme.focusOutline
+import com.makd.afinity.ui.utils.tvFocusUnderline
 
 @Composable
 fun HomeSectionHeader(
@@ -33,22 +32,23 @@ fun HomeSectionHeader(
     bottomPadding: Dp = 16.dp,
     onViewAllClick: (() -> Unit)? = null,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier =
             modifier
                 .padding(start = LocalPinnedDrawerStartInset.current)
                 .then(
                     if (onViewAllClick != null) {
-                        Modifier.focusOutline(RoundedCornerShape(8.dp))
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                role = Role.Button,
-                                onClick = onViewAllClick,
-                            )
+                        Modifier.clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = onViewAllClick,
+                        )
                     } else Modifier,
                 )
-                .padding(start = startPadding, bottom = bottomPadding),
+                .padding(start = startPadding, bottom = bottomPadding)
+                .tvFocusUnderline(interactionSource),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(

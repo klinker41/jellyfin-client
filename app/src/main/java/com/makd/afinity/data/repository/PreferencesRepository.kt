@@ -1,6 +1,7 @@
 package com.makd.afinity.data.repository
 
 import com.makd.afinity.data.models.livetv.LiveTvViewOptions
+import com.makd.afinity.data.models.player.SurroundPassthrough
 import kotlinx.coroutines.flow.Flow
 
 interface PreferencesRepository {
@@ -80,6 +81,10 @@ interface PreferencesRepository {
     suspend fun getPreferredAudioLanguage(): String
 
     fun getPreferredAudioLanguageFlow(): Flow<String>
+
+    suspend fun setSurroundPassthrough(mode: SurroundPassthrough)
+
+    fun getSurroundPassthroughFlow(): Flow<SurroundPassthrough>
 
     suspend fun setPreferredSubtitleLanguage(language: String)
 

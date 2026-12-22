@@ -63,6 +63,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.data.models.player.MusicQuality
+import com.makd.afinity.data.models.player.SurroundPassthrough
 import com.makd.afinity.data.models.player.VideoQuality
 import com.makd.afinity.navigation.LocalPlayerOffset
 import com.makd.afinity.ui.components.AfinityBackButton
@@ -82,12 +83,13 @@ import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.player.components.musicQualityLabel
 import com.makd.afinity.ui.player.components.settingsQualityLabel
 import com.makd.afinity.ui.settings.SettingsViewModel
+import com.makd.afinity.ui.utils.LocalIsTelevision
 import kotlin.coroutines.cancellation.CancellationException
 import org.jellyfin.sdk.model.api.SubtitlePlaybackMode
 
 private const val SECTION_FADE_MILLIS = 700
 
-private enum class PlaybackSection {
+internal enum class PlaybackSection {
     VideoQuality,
     MusicQuality,
     Tracks,
@@ -176,6 +178,7 @@ fun PlayerOptionsScreen(
                     fadeOut(animationSpec = tween(SECTION_FADE_MILLIS))
             },
         ) { section ->
+            val isTelevision = LocalIsTelevision.current
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding =
@@ -260,7 +263,7 @@ fun PlayerOptionsScreen(
                         }
                     }
 
-                if (section == PlaybackSection.Advanced)
+                if (section == PlaybackSection.Advanced) {
                     item {
                         SettingsGroup(title = stringResource(R.string.pref_group_engine)) {
                             BufferSizeSelectorItem(
@@ -269,6 +272,25 @@ fun PlayerOptionsScreen(
                             )
                         }
                     }
+                    if (isTelevision) {
+                        item {
+                            SettingsGroup(
+                                title = stringResource(R.string.tv_settings_group_audio),
+                            ) {
+                                SubtitleDropdownItem(
+                                    title =
+                                        stringResource(R.string.pref_surround_passthrough_title),
+                                    selectedOption = uiState.surroundPassthrough,
+                                    options = SurroundPassthrough.entries.toList(),
+                                    onValueChange = viewModel::setSurroundPassthrough,
+                                    labelProvider = { stringResource(it.labelRes) },
+                                    icon = painterResource(id = R.drawable.ic_speaker),
+                                    hint = stringResource(R.string.pref_surround_passthrough_hint),
+                                )
+                            }
+                        }
+                    }
+                }
 
                 if (section == PlaybackSection.Tracks)
                     item {
@@ -501,7 +523,7 @@ fun PlayerOptionsScreen(
 }
 
 @Composable
-private fun ClearPlayHistoryDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun ClearPlayHistoryDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         properties = afinityDialogProperties(),
         onDismissRequest = onDismiss,
@@ -545,7 +567,7 @@ private fun ClearPlayHistoryDialog(onConfirm: () -> Unit, onDismiss: () -> Unit)
 }
 
 @Composable
-private fun SubtitleModeSelectorItem(
+internal fun SubtitleModeSelectorItem(
     icon: Painter,
     title: String,
     selectedMode: String,
@@ -674,7 +696,7 @@ private fun getSubtitleModeDescription(mode: String): String =
     }
 
 @Composable
-private fun BufferSizeSelectorItem(selectedSizeMb: Int, onSizeSelected: (Int) -> Unit) {
+internal fun BufferSizeSelectorItem(selectedSizeMb: Int, onSizeSelected: (Int) -> Unit) {
     val options =
         listOf(
             Triple(
@@ -778,7 +800,7 @@ private fun BufferSizeSelectorItem(selectedSizeMb: Int, onSizeSelected: (Int) ->
 }
 
 @Composable
-private fun VideoQualitySelectorItem(
+internal fun VideoQualitySelectorItem(
     icon: Painter,
     title: String,
     selectedBitrate: Int,
@@ -1011,7 +1033,7 @@ internal fun <T> SubtitleDropdownItem(
 }
 
 @Composable
-private fun LanguageSelectorItem(
+internal fun LanguageSelectorItem(
     title: String,
     subtitle: String,
     selectedCode: String,

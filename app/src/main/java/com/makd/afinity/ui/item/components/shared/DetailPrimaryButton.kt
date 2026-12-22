@@ -2,6 +2,7 @@ package com.makd.afinity.ui.item.components.shared
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -17,17 +18,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.ui.preview.FontScalePreviews
 import com.makd.afinity.ui.preview.PreviewHost
 import com.makd.afinity.ui.preview.StressPreviews
-import com.makd.afinity.ui.theme.focusOutline
-import com.makd.afinity.ui.utils.rememberTvInitialFocusRequester
+
+private val CompactContentPadding = PaddingValues(start = 16.dp, end = 20.dp)
 
 @Composable
 fun DetailPrimaryButton(
@@ -37,28 +38,17 @@ fun DetailPrimaryButton(
     icon: Painter? = null,
     enabled: Boolean = true,
     isLoading: Boolean = false,
-    requestInitialTvFocus: Boolean = true,
-    initialFocusKey: Any? = Unit,
+    compactHeight: Dp? = null,
 ) {
-    val tvFocusRequester =
-        rememberTvInitialFocusRequester(
-            enabled = requestInitialTvFocus && enabled,
-            key = initialFocusKey,
-        )
-    val buttonShape = RoundedCornerShape(28.dp)
     Button(
         onClick = onClick,
         enabled = enabled,
         modifier =
-            modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .then(
-                    if (tvFocusRequester != null) Modifier.focusRequester(tvFocusRequester)
-                    else Modifier,
-                )
-                .focusOutline(buttonShape),
-        shape = buttonShape,
+            if (compactHeight != null) modifier.heightIn(min = compactHeight)
+            else modifier.fillMaxWidth().heightIn(min = 56.dp),
+        shape = RoundedCornerShape(28.dp),
+        contentPadding =
+            if (compactHeight != null) CompactContentPadding else ButtonDefaults.ContentPadding,
         colors =
             ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
@@ -72,7 +62,11 @@ fun DetailPrimaryButton(
             if (isLoading) {
                 CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
             } else if (icon != null) {
-                Icon(painter = icon, contentDescription = null)
+                Icon(
+                    painter = icon,
+                    contentDescription = null,
+                    modifier = if (compactHeight != null) Modifier.size(20.dp) else Modifier,
+                )
             }
             Text(text = text, style = MaterialTheme.typography.labelLarge)
         }

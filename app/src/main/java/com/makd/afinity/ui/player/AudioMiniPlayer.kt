@@ -33,6 +33,7 @@ import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -54,9 +55,17 @@ import com.makd.afinity.data.models.player.SeekStep
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.player.components.BufferingIndicator
 import com.makd.afinity.ui.player.components.rememberDominantColor
-import com.makd.afinity.ui.theme.focusOutline
 import kotlinx.coroutines.flow.collectLatest
 import timber.log.Timber
+
+@Stable
+class AudioMiniPlayerActions(
+    val onPlayPause: () -> Unit,
+    val onBackward: () -> Unit,
+    val onForward: () -> Unit,
+    val onStop: () -> Unit,
+    val onOpen: () -> Unit,
+)
 
 @Immutable
 sealed class AudioMiniPlayerState {
@@ -144,7 +153,6 @@ fun SharedTransitionScope.AudioMiniPlayer(
         Surface(
             modifier =
                 Modifier.fillMaxWidth()
-                    .focusOutline(RoundedCornerShape(32.dp), focusedScale = 1.02f)
                     .clip(RoundedCornerShape(32.dp))
                     .clickable(onClick = onClick),
             color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.95f),
@@ -212,7 +220,7 @@ fun SharedTransitionScope.AudioMiniPlayer(
                     }
                 }
 
-                IconButton(onClick = onBackward, modifier = Modifier.focusOutline(CircleShape)) {
+                IconButton(onClick = onBackward) {
                     Icon(
                         painter =
                             painterResource(
@@ -236,10 +244,7 @@ fun SharedTransitionScope.AudioMiniPlayer(
                     )
                 }
 
-                IconButton(
-                    onClick = onPlayPauseClick,
-                    modifier = Modifier.focusOutline(CircleShape),
-                ) {
+                IconButton(onClick = onPlayPauseClick) {
                     if (state.isBuffering && state.isPlaying) {
                         BufferingIndicator(
                             size = 22.dp,
@@ -263,7 +268,7 @@ fun SharedTransitionScope.AudioMiniPlayer(
                     }
                 }
 
-                IconButton(onClick = onForward, modifier = Modifier.focusOutline(CircleShape)) {
+                IconButton(onClick = onForward) {
                     Icon(
                         painter =
                             painterResource(

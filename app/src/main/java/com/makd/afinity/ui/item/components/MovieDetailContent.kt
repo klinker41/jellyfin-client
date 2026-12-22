@@ -51,7 +51,6 @@ import com.makd.afinity.ui.item.components.shared.baseMediaDetailItems
 import com.makd.afinity.ui.item.components.shared.detailRowItem
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.landscapeWidth
-import com.makd.afinity.ui.theme.focusOutline
 import java.util.UUID
 
 fun LazyListScope.movieDetailItems(
@@ -128,7 +127,7 @@ fun LazyListScope.movieDetailItems(
 }
 
 @Composable
-private fun PartsSection(
+internal fun PartsSection(
     parts: List<AfinityItem>,
     onPartClick: (AfinityItem) -> Unit,
     widthSizeClass: WindowWidthSizeClass,
@@ -231,10 +230,7 @@ private fun MediaThumbnailCard(
     Column(modifier = Modifier.width(cardWidth), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Card(
             onClick = onClick,
-            modifier =
-                Modifier.fillMaxWidth()
-                    .aspectRatio(16f / 9f)
-                    .focusOutline(RoundedCornerShape(8.dp)),
+            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
             shape = RoundedCornerShape(8.dp),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         ) {

@@ -11,6 +11,7 @@ import com.makd.afinity.data.models.livetv.GuideIndicator
 import com.makd.afinity.data.models.livetv.LiveTvViewOptions
 import com.makd.afinity.data.models.livetv.ProgramCategory
 import com.makd.afinity.data.models.player.MusicQuality
+import com.makd.afinity.data.models.player.SurroundPassthrough
 import com.makd.afinity.data.models.player.VideoQuality
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.di.AppPreferences
@@ -63,6 +64,7 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
 
         val OFFLINE_MODE = booleanPreferencesKey("offline_mode")
 
+        val SURROUND_PASSTHROUGH = stringPreferencesKey("surround_passthrough")
         val PREFERRED_AUDIO_LANGUAGE = stringPreferencesKey("preferred_audio_language")
         val PREFERRED_SUBTITLE_LANGUAGE = stringPreferencesKey("preferred_subtitle_language")
         val SUBTITLE_MODE_OVERRIDE = stringPreferencesKey("subtitle_mode_override")
@@ -385,6 +387,17 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
     override fun getPreferredAudioLanguageFlow(): Flow<String> {
         return dataStore.data.map { preferences ->
             preferences[Keys.PREFERRED_AUDIO_LANGUAGE] ?: TrackSelection.FOLLOW_SERVER_LANGUAGE
+        }
+    }
+
+    override suspend fun setSurroundPassthrough(mode: SurroundPassthrough) {
+        dataStore.edit { preferences -> preferences[Keys.SURROUND_PASSTHROUGH] = mode.value }
+    }
+
+    override fun getSurroundPassthroughFlow(): Flow<SurroundPassthrough> {
+        return dataStore.data.map { preferences ->
+            preferences[Keys.SURROUND_PASSTHROUGH]?.let { SurroundPassthrough.fromValue(it) }
+                ?: SurroundPassthrough.default
         }
     }
 

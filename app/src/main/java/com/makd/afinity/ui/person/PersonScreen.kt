@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -30,6 +31,7 @@ import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.rememberDetailTopBarBlurState
 import com.makd.afinity.ui.person.components.PersonDetailContent
+import com.makd.afinity.ui.utils.rememberTopBarOpacity
 
 @Composable
 fun PersonScreen(
@@ -59,6 +61,8 @@ fun PersonScreen(
     val isLandscape = isLandscapeWindow()
     val lazyListState = rememberLazyListState()
     val topBarBlurState = rememberDetailTopBarBlurState(lazyListState, hasHeroSlot = !isLandscape)
+    val topBarOpacity by rememberTopBarOpacity(lazyListState)
+    val titlesFocus = remember { FocusRequester() }
 
     AfinityScreen(
         topBar = { backgroundOpacity ->
@@ -74,6 +78,18 @@ fun PersonScreen(
         topBarBlurState = topBarBlurState,
         topBarBlurContainerColor =
             if (isLandscape) Color.Black else MaterialTheme.colorScheme.background,
+        scrollOpacity = { topBarOpacity },
+        preferredFocus = {
+            val person = uiState.person
+            val hasTitles =
+                uiState.movies.isNotEmpty() ||
+                    uiState.shows.isNotEmpty() ||
+                    uiState.books.isNotEmpty() ||
+                    uiState.audiobooks.isNotEmpty() ||
+                    uiState.musicVideos.isNotEmpty()
+            val expectsTitles = person == null && uiState.error == null || hasTitles
+            if (expectsTitles) titlesFocus else null
+        },
     ) {
         when {
             uiState.person != null -> {
