@@ -151,7 +151,7 @@ object CardDimensions {
     private fun defaultPosterWidth(): Dp {
         val widthBased = lerp(PosterWidthMin, PosterWidthMax, widthGrowth(windowWidthDp()))
         val heightCap = windowHeightDp() * POSTER_MAX_HEIGHT_FRACTION * ASPECT_RATIO_PORTRAIT
-        return minOf(widthBased, heightCap)
+        return resolveTvScaledCardWidth(minOf(widthBased, heightCap), LocalIsTelevision.current)
     }
 
     @Composable
@@ -173,7 +173,9 @@ object CardDimensions {
         @Composable @ReadOnlyComposable get() = landscapeWidthFor(posterCardWidth)
 
     val tvCompactPosterWidth: Dp
-        @Composable @ReadOnlyComposable get() = TvGridPosterWidth
+        @Composable
+        @ReadOnlyComposable
+        get() = resolveTvCappedPosterWidth(TvGridPosterWidth, posterCardWidth)
 
     val tvCompactLandscapeWidth: Dp
         @Composable @ReadOnlyComposable get() = landscapeWidthFor(tvCompactPosterWidth)
@@ -216,7 +218,12 @@ object CardDimensions {
     @ReadOnlyComposable
     fun gridCells(): GridCells =
         SteppedGridCells(
-            baseCardWidth = if (LocalIsTelevision.current) TvGridPosterWidth else gridPosterWidth(),
+            baseCardWidth =
+                if (LocalIsTelevision.current) {
+                    resolveTvCappedPosterWidth(TvGridPosterWidth, gridPosterWidth())
+                } else {
+                    gridPosterWidth()
+                },
             minCount = 2,
             minCardWidth = 56.dp,
         )

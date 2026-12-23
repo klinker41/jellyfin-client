@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -19,6 +21,7 @@ import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityScreenMode
 import com.makd.afinity.ui.components.AfinityTopBar
 import com.makd.afinity.ui.components.LocalTvTopTabs
+import com.makd.afinity.ui.components.MediaItemGridCard
 import com.makd.afinity.ui.components.TvTopTab
 import com.makd.afinity.ui.components.TvTopTabs
 import com.makd.afinity.ui.components.TvTopTabsRow
@@ -30,6 +33,7 @@ import com.makd.afinity.ui.preview.ScreenshotPreviewFixtures
 import com.makd.afinity.ui.preview.ScreenshotPreviewHost
 import com.makd.afinity.ui.preview.ScreenshotTvPreview
 import com.makd.afinity.ui.preview.previewWidthSizeClass
+import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.tv.home.TvHeroCarousel
 
 @PreviewTest
@@ -164,6 +168,25 @@ fun HomeTvRowsScreenshotTest() {
                     onEpisodeClick = {},
                     widthSizeClass = widthClass,
                 )
+            }
+        }
+    }
+}
+
+@PreviewTest
+@ScreenshotTvPreview
+@Composable
+fun HomeTvGridScreenshotTest() {
+    ScreenshotPreviewHost(modifier = Modifier.fillMaxSize(), isTelevision = true) {
+        LazyVerticalGrid(
+            columns = CardDimensions.gridCells(),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = CardDimensions.RowGutter, vertical = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
+            verticalArrangement = Arrangement.spacedBy(CardDimensions.GridRowGap),
+        ) {
+            items(PreviewData.posterRow + PreviewData.posterRow) { item ->
+                MediaItemGridCard(item = item, onClick = {})
             }
         }
     }
