@@ -61,6 +61,7 @@ import com.makd.afinity.data.manager.Connectivity
 import com.makd.afinity.data.manager.UnreachableReason
 import com.makd.afinity.data.models.server.ConnectionType
 import com.makd.afinity.navigation.LocalPlayerOffset
+import com.makd.afinity.navigation.LocalSettingsListReturns
 import com.makd.afinity.navigation.LocalSettingsTwoPane
 import com.makd.afinity.navigation.settingsDetailInsets
 import com.makd.afinity.ui.components.AfinityBackButton
@@ -153,6 +154,7 @@ fun SettingsScreen(
                 backgroundOpacity = backgroundOpacity,
             )
         },
+        tvFocusKey = LocalSettingsListReturns.current,
         containerColor = MaterialTheme.colorScheme.surface,
     ) { innerPadding ->
         val layoutDirection = LocalLayoutDirection.current

@@ -68,6 +68,8 @@
     <string name="tv_system_network_none">Not connected</string>
     <string name="tv_system_settings">TV settings</string>
     <string name="tv_system_own_home">The TV\'s own home</string>
+    <string name="tv_profile_switch_offline">You can switch when the server is back.</string>
+    <string name="tv_profile_switch_failed_fmt">Couldn\'t switch to %1$s. Try again, or sign in to that account again.</string>
     <string name="home_button_title">Jellyfin as home screen</string>
     <string name="home_button_summary_on">The Home button opens Jellyfin</string>
     <string name="home_button_summary_off">The Home button opens your TV\'s own home</string>
@@ -165,6 +167,7 @@
     <string name="home_latest_movies">Latest Movies</string>
     <string name="home_latest_tv_series">Latest TV Series</string>
     <string name="home_next_up">Next Up</string>
+    <string name="action_details">Details</string>
     <string name="custom_sections_new">New section</string>
     <string name="pref_clear_cache">Clear cached data</string>
     <string name="pref_clear_cache_summary">Home rows, genres and artwork lists will be fetched again</string>
@@ -804,6 +807,10 @@
     <string name="player_resume">Resume</string>
     <string name="player_time_left">%1$s left</string>
     <string name="cd_aspect_ratio">Aspect Ratio</string>
+    <string name="player_picture_mode_fmt">Picture: %1$s</string>
+    <string name="zoom_fit">Fit</string>
+    <string name="zoom_zoom">Zoom</string>
+    <string name="zoom_stretch">Stretch</string>
     <string name="cd_screen_rotation">Screen rotation</string>
 
     <string name="player_sleep_timer_title">Sleep timer</string>

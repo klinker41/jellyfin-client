@@ -27,13 +27,14 @@ import androidx.compose.ui.unit.dp
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.LocalTvRowFocus
 import com.makd.afinity.ui.utils.TvRowFocusMemory
+import com.makd.afinity.ui.utils.horizontalBleed
 import java.util.UUID
 
 @Composable
 fun CardRow(
     modifier: Modifier = Modifier,
     state: LazyListState = rememberCardRowListState(),
-    contentPadding: PaddingValues = PaddingValues(0.dp),
+    contentPadding: PaddingValues? = null,
     content: LazyListScope.() -> Unit,
 ) {
     val rowFocus = LocalTvRowFocus.current
@@ -50,7 +51,7 @@ fun CardRow(
     LazyRow(
         modifier = modifier,
         state = state,
-        contentPadding = contentPadding,
+        contentPadding = contentPadding ?: PaddingValues(0.dp),
         horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
         content = content,
     )
@@ -61,7 +62,7 @@ private fun TvCardRow(
     rowFocus: TvRowFocusMemory,
     modifier: Modifier,
     state: LazyListState,
-    contentPadding: PaddingValues,
+    contentPadding: PaddingValues?,
     content: LazyListScope.() -> Unit,
 ) {
     val rowId = rememberSaveable { UUID.randomUUID().toString() }
@@ -74,6 +75,7 @@ private fun TvCardRow(
         onDispose { rowFocus.unregister(rowId, rowRequester) }
     }
 
+    val useTvBleed = contentPadding == null
     LazyRow(
         modifier =
             modifier
@@ -86,9 +88,13 @@ private fun TvCardRow(
                         }
                     }
                 }
-                .focusGroup(),
+                .focusGroup()
+                .then(
+                    if (useTvBleed) Modifier.horizontalBleed(CardDimensions.RowGutter)
+                    else Modifier,
+                ),
         state = state,
-        contentPadding = contentPadding,
+        contentPadding = contentPadding ?: PaddingValues(horizontal = CardDimensions.RowGutter),
         horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
         content = { TvCardRowScope(this, lastIndex, cardRequesters).content() },
     )

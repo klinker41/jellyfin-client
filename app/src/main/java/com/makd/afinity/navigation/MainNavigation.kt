@@ -158,6 +158,8 @@ import com.makd.afinity.ui.tv.apps.TvAllAppsScreen
 import com.makd.afinity.ui.tv.audio.LocalTvNowPlaying
 import com.makd.afinity.ui.tv.audio.TvAudiobookPlayerScreen
 import com.makd.afinity.ui.tv.audio.TvMusicPlayerScreen
+import com.makd.afinity.ui.tv.components.LocalTvCardActions
+import com.makd.afinity.ui.tv.components.rememberTvCardActions
 import com.makd.afinity.ui.tv.home.TvHomeScreen
 import com.makd.afinity.ui.tv.item.TvItemDetailScreen
 import com.makd.afinity.ui.tv.livetv.TvGuideScreen
@@ -364,6 +366,7 @@ fun MainNavigation(
                     navigator = navigator,
                 )
             } else null
+        val tvCardActions = rememberTvCardActions { navigator.navigateToSeries(it) }
         var miniPlayerCardHeight by remember { mutableStateOf(80.dp) }
         val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val targetOffset =
@@ -382,6 +385,7 @@ fun MainNavigation(
                 LocalPlayerOffset provides globalPlayerOffset,
                 LocalPinnedDrawerStartInset provides pinnedDrawerStartInset,
                 LocalTvNowPlaying provides tvNowPlaying,
+                LocalTvCardActions provides tvCardActions,
                 LocalSideSheetEnabled provides true,
             ) {
                 SharedTransitionLayout {
@@ -1530,7 +1534,8 @@ fun MainNavigation(
                             predictivePopTransitionSpec = { navigationFade(isTelevision) },
                             onBack = {
                                 if (
-                                    settingsSceneStrategy.twoPane &&
+                                    isTelevision &&
+                                        settingsSceneStrategy.listFocus.hasFocus &&
                                         navigator.currentKey is SettingsSectionKey
                                 ) {
                                     navigator.closeSettings()
@@ -1632,6 +1637,9 @@ fun MainNavigation(
                         else -> navigator.navigate(key)
                     }
                     true
+                },
+                onAddAccount = { server ->
+                    navigator.navigate(LoginKey(serverUrl = server.address))
                 },
                 modifier = Modifier.fillMaxSize(),
             ) {

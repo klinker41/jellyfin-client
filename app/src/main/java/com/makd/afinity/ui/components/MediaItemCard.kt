@@ -76,7 +76,8 @@ fun MediaItemCard(
         if (item is AfinityVideoPlaylist) CardDimensions.ASPECT_RATIO_SQUARE else aspectRatio
 
     Column(modifier = modifier.width(cardWidth)) {
-        MediaCardContainer(
+        ItemCard(
+            item = item,
             onClick = onClick,
             shape = CardDefaults.shape,
             containerColor = MaterialTheme.colorScheme.surfaceVariant,

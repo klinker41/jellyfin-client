@@ -57,6 +57,7 @@ import com.makd.afinity.ui.preview.PreviewHost
 import com.makd.afinity.ui.preview.StressPreviews
 import com.makd.afinity.ui.preview.WidthPreviews
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.tv.components.LocalTvCardActions
 import com.makd.afinity.ui.utils.episodeDesignatorWithTitle
 import com.makd.afinity.util.formatOneDecimal
 
@@ -75,8 +76,10 @@ fun ContinueWatchingCard(
         modifier =
             modifier.then(if (fillWidth) Modifier.fillMaxWidth() else Modifier.width(cardWidth)),
     ) {
-        MediaCardContainer(
+        ItemCard(
+            item = item,
             onClick = onClick,
+            onDetailsClick = onMoreClick ?: onClick,
             shape = CardDefaults.shape,
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
             modifier = Modifier.fillMaxWidth().aspectRatio(CardDimensions.ASPECT_RATIO_LANDSCAPE),
@@ -289,7 +292,7 @@ fun ContinueWatchingCard(
                 }
             }
 
-            if (onMoreClick != null) {
+            if (onMoreClick != null && LocalTvCardActions.current == null) {
                 val moreInteractionSource = remember { MutableInteractionSource() }
                 Icon(
                     painter = painterResource(id = R.drawable.ic_dots_vertical),

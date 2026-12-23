@@ -66,6 +66,8 @@ fun LandscapeDetailLayout(
     listVerticalArrangement: Arrangement.Vertical = Arrangement.Top,
     edgeToEdgeItems: Boolean = false,
     contentTop: Dp = afinityTopAppBarHeight(),
+    paneVerticalArrangement: Arrangement.Vertical = Arrangement.Top,
+    customBackdrop: (@Composable () -> Unit)? = null,
     pane: @Composable ColumnScope.() -> Unit = {},
 ) {
     if (backdropStyle == BackdropStyle.BlurredCover) {
@@ -80,6 +82,8 @@ fun LandscapeDetailLayout(
             listVerticalArrangement,
             edgeToEdgeItems,
             contentTop,
+            paneVerticalArrangement,
+            customBackdrop,
             pane,
         )
     } else {
@@ -95,6 +99,8 @@ fun LandscapeDetailLayout(
                 listVerticalArrangement,
                 edgeToEdgeItems,
                 contentTop,
+                paneVerticalArrangement,
+                customBackdrop,
                 pane,
             )
         }
@@ -113,6 +119,8 @@ private fun LandscapeDetailBody(
     listVerticalArrangement: Arrangement.Vertical,
     edgeToEdgeItems: Boolean,
     contentTop: Dp,
+    paneVerticalArrangement: Arrangement.Vertical,
+    customBackdrop: (@Composable () -> Unit)?,
     pane: @Composable ColumnScope.() -> Unit,
 ) {
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -132,7 +140,8 @@ private fun LandscapeDetailBody(
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
 
     Box(modifier = modifier.fillMaxSize()) {
-        DetailBackdrop(backdropStyle, backdrop, backdropDescription)
+        if (customBackdrop != null) customBackdrop()
+        else DetailBackdrop(backdropStyle, backdrop, backdropDescription)
 
         when (arrangement) {
             LandscapeDetailArrangement.Single -> {
@@ -192,6 +201,7 @@ private fun LandscapeDetailBody(
                                         end = DetailGutter,
                                         bottom = bottom,
                                     ),
+                            verticalArrangement = paneVerticalArrangement,
                             horizontalAlignment = Alignment.CenterHorizontally,
                             content = pane,
                         )
@@ -209,7 +219,8 @@ private fun LandscapeDetailBody(
                 }
             }
 
-            is LandscapeDetailArrangement.Sidebar ->
+            is LandscapeDetailArrangement.Sidebar -> {
+                val listEndInset = if (LocalIsTelevision.current) DetailGutter else 0.dp
                 CompositionLocalProvider(
                     LocalDetailEdgePadding provides DetailEdgePadding.Zero,
                     LocalPinnedDrawerStartInset provides 0.dp,
@@ -218,7 +229,7 @@ private fun LandscapeDetailBody(
                         modifier =
                             horizontalSafeViewport
                                 .padding(start = drawerStartInset)
-                                .padding(horizontal = DetailGutter),
+                                .padding(start = DetailGutter, end = DetailGutter - listEndInset),
                         horizontalArrangement = Arrangement.spacedBy(24.dp),
                     ) {
                         Column(
@@ -233,12 +244,14 @@ private fun LandscapeDetailBody(
                         LazyColumn(
                             state = listState,
                             modifier = Modifier.weight(1f).fillMaxHeight(),
-                            contentPadding = PaddingValues(top = top, bottom = bottom),
+                            contentPadding =
+                                PaddingValues(top = top, end = listEndInset, bottom = bottom),
                             verticalArrangement = listVerticalArrangement,
                             content = items,
                         )
                     }
                 }
+            }
         }
     }
 }

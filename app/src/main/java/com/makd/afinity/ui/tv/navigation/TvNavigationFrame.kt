@@ -13,7 +13,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation3.runtime.NavKey
+import com.makd.afinity.data.models.server.Server
 import com.makd.afinity.ui.components.LocalTvTopTabs
 import com.makd.afinity.ui.components.TvTopTab
 import com.makd.afinity.ui.components.TvTopTabs
@@ -25,6 +27,7 @@ fun TvNavigationFrame(
     tabs: List<TvTopTab>,
     selectedKey: NavKey,
     onTabClick: (TvTopTab) -> Boolean,
+    onAddAccount: (Server) -> Unit,
     modifier: Modifier = Modifier,
     homeButtonViewModel: TvHomeButtonViewModel = hiltViewModel(),
     content: @Composable () -> Unit,
@@ -43,6 +46,16 @@ fun TvNavigationFrame(
             )
         }
 
+    val viewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current)
+    val profileMenuHost =
+        remember(viewModelStoreOwner, onAddAccount) {
+            TvProfileMenuHost(
+                viewModelStoreOwner = viewModelStoreOwner,
+                onAddAccount = onAddAccount,
+            )
+        }
+    TvAccountSwitchMessages(profileMenuHost)
+
     Surface(
         modifier = modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.surface,
@@ -51,6 +64,7 @@ fun TvNavigationFrame(
         CompositionLocalProvider(
             LocalTvTopTabs provides tvTopTabs,
             LocalIsTvHomeScreen provides homeButton.isHomeScreen,
+            LocalTvProfileMenuHost provides profileMenuHost,
             content = content,
         )
     }

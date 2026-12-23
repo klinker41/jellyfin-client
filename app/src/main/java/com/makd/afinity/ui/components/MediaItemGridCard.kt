@@ -103,7 +103,8 @@ fun MediaItemGridCard(
         }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        MediaCardContainer(
+        ItemCard(
+            item = item,
             onClick = onClick,
             shape = GridCardShape,
             containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,

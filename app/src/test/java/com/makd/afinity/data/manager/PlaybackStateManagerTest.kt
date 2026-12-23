@@ -77,7 +77,7 @@ class PlaybackStateManagerTest {
                         runtimeTicks = 90_000_000L,
                         isEnded = true,
                     )
-                    assertEquals(PlaybackEvent.Stopped(episodeId, 45_000_000L), awaitItem())
+                    assertEquals(PlaybackEvent.Stopped(episodeId, 0L, true), awaitItem())
                 }
                 assertEquals(RefreshTrigger.USER_DATA_CHANGED, awaitItem())
             }

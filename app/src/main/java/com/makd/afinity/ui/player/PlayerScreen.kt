@@ -323,6 +323,7 @@ fun PlayerScreen(
                     playbackProgress = playbackProgress,
                     player = viewModel.player,
                     onPlayerEvent = viewModel::handlePlayerEvent,
+                    onShowControls = viewModel::showControls,
                     onHideControls = viewModel::hideControls,
                     onNextClick = viewModel::onNextEpisode,
                     onPreviousClick = viewModel::onPreviousEpisode,

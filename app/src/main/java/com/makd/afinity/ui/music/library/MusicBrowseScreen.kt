@@ -14,6 +14,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -28,6 +29,7 @@ import com.makd.afinity.data.models.music.RadioSeed
 import com.makd.afinity.data.podcasts.isPodcastLibraryName
 import com.makd.afinity.ui.components.AFinitySnackbar
 import com.makd.afinity.ui.components.AfinityScreen
+import com.makd.afinity.ui.components.AfinityScreenMode
 import com.makd.afinity.ui.components.AfinityTopAppBar
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AppBarProfile
@@ -50,6 +52,7 @@ import com.makd.afinity.ui.music.components.musicFiltersSummary
 import com.makd.afinity.ui.music.components.musicSortSummary
 import com.makd.afinity.ui.music.components.rememberTrackAdminActions
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
+import com.makd.afinity.ui.utils.rememberTopBarOpacity
 import java.util.UUID
 import kotlinx.coroutines.launch
 
@@ -131,8 +134,14 @@ fun MusicBrowseScreen(
     val allArtistsGridState = rememberLazyGridState()
     val playlistsGridState = rememberLazyGridState()
     val genresGridState = rememberLazyGridState()
+    val playFocus = remember { FocusRequester() }
+    val showsTracks = tab == LibraryFilter.Tracks
+    val tracksBarOpacity by rememberTopBarOpacity(tracksListState)
 
     AfinityScreen(
+        mode = if (showsTracks) AfinityScreenMode.Hero else AfinityScreenMode.Standard,
+        scrollOpacity = { if (showsTracks) tracksBarOpacity else 0f },
+        preferredFocus = { playFocus.takeIf { showsTracks } },
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState, snackbar = { AFinitySnackbar(it) })
         },
@@ -329,7 +338,11 @@ fun MusicBrowseScreen(
                     isDownloadEnabled = canDownloadOnNetwork,
                     trackDownloadInfos =
                         viewModel.trackDownloadInfos.collectAsStateWithLifecycle().value,
-                    modifier = Modifier.fillMaxSize().padding(innerPadding),
+                    wallCoverUrls =
+                        if (isOffline) emptyList()
+                        else viewModel.wallCoverUrls.collectAsStateWithLifecycle().value,
+                    playFocusRequester = playFocus,
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
             LibraryFilter.Genres ->

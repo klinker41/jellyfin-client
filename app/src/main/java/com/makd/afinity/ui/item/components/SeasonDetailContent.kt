@@ -2,13 +2,24 @@ package com.makd.afinity.ui.item.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -21,13 +32,18 @@ import com.makd.afinity.data.models.media.AfinityBoxSet
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinitySeason
+import com.makd.afinity.ui.components.CardRow
+import com.makd.afinity.ui.components.ContinueWatchingCard
 import com.makd.afinity.ui.components.EpisodeListCard
 import com.makd.afinity.ui.components.EpisodeListCardSkeleton
+import com.makd.afinity.ui.home.components.MediaRowSkeleton
 import com.makd.afinity.ui.item.components.shared.DetailItemBox
 import com.makd.afinity.ui.item.components.shared.DetailSectionTitle
 import com.makd.afinity.ui.item.components.shared.baseMediaDetailItems
 import com.makd.afinity.ui.item.components.shared.detailItem
+import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.scaledLandscapeWidth
+import com.makd.afinity.ui.utils.bringIntoViewWithContentAboveOnTv
 import java.util.UUID
 
 fun LazyListScope.seasonDetailItems(
@@ -81,6 +97,8 @@ internal fun LazyListScope.episodesItems(
     widthSizeClass: WindowWidthSizeClass,
     horizontalPadding: Dp,
     startEpisodeId: UUID? = null,
+    horizontal: Boolean = false,
+    onEpisodeFocusChange: ((AfinityEpisode?) -> Unit)? = null,
 ) {
     detailItem("episodes_header", horizontalPadding) {
         DetailSectionTitle(text = stringResource(R.string.season_episodes_title))
@@ -88,6 +106,33 @@ internal fun LazyListScope.episodesItems(
 
     val showSkeleton =
         lazyEpisodeItems.loadState.refresh is LoadState.Loading && lazyEpisodeItems.itemCount == 0
+
+    if (horizontal) {
+        detailItem("episodes_row", horizontalPadding, gap = EpisodesInnerGap) {
+            val cardWidth = widthSizeClass.scaledLandscapeWidth
+            if (showSkeleton) {
+                MediaRowSkeleton(
+                    cardWidth = cardWidth,
+                    height =
+                        CardDimensions.rowHeight(
+                            cardWidth,
+                            CardDimensions.ASPECT_RATIO_LANDSCAPE,
+                        ),
+                    itemCount = skeletonCount,
+                    aspectRatio = CardDimensions.ASPECT_RATIO_LANDSCAPE,
+                )
+            } else {
+                HorizontalEpisodesList(
+                    lazyEpisodeItems = lazyEpisodeItems,
+                    onEpisodeClick = onEpisodeClick,
+                    cardWidth = cardWidth,
+                    startEpisodeId = startEpisodeId,
+                    onEpisodeFocusChange = onEpisodeFocusChange,
+                )
+            }
+        }
+        return
+    }
 
     if (showSkeleton) {
         items(
@@ -134,4 +179,65 @@ internal fun LazyListScope.episodesItems(
             }
         }
     }
+}
+
+@Composable
+private fun HorizontalEpisodesList(
+    lazyEpisodeItems: LazyPagingItems<AfinityEpisode>,
+    onEpisodeClick: (AfinityEpisode) -> Unit,
+    cardWidth: Dp,
+    startEpisodeId: UUID?,
+    onEpisodeFocusChange: ((AfinityEpisode?) -> Unit)?,
+) {
+    val fixedRowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_LANDSCAPE)
+    val rowState = rememberLazyListState()
+    var isAtStartEpisode by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(startEpisodeId, lazyEpisodeItems.itemCount) {
+        if (isAtStartEpisode || startEpisodeId == null) return@LaunchedEffect
+        val index = lazyEpisodeItems.itemSnapshotList.indexOfFirst { it?.id == startEpisodeId }
+        if (index < 0) return@LaunchedEffect
+        if (!rowState.canScrollBackward) rowState.scrollToItem(index)
+        isAtStartEpisode = true
+    }
+
+    val rowModifier =
+        if (onEpisodeFocusChange == null) {
+            Modifier
+        } else {
+            Modifier.bringIntoViewWithContentAboveOnTv().onFocusChanged {
+                if (!it.hasFocus) onEpisodeFocusChange(null)
+            }
+        }
+
+    CardRow(modifier = rowModifier.height(fixedRowHeight), state = rowState) {
+        items(
+            count = lazyEpisodeItems.itemCount,
+            key = lazyEpisodeItems.itemKey { it.id },
+        ) { index ->
+            lazyEpisodeItems[index]?.let { episode ->
+                ContinueWatchingCard(
+                    item = episode,
+                    onClick = { onEpisodeClick(episode) },
+                    modifier =
+                        if (onEpisodeFocusChange == null) {
+                            Modifier.width(cardWidth)
+                        } else {
+                            Modifier.width(cardWidth).reportFocus(episode, onEpisodeFocusChange)
+                        },
+                    cardWidth = cardWidth,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Modifier.reportFocus(
+    episode: AfinityEpisode,
+    onEpisodeFocusChange: (AfinityEpisode?) -> Unit,
+): Modifier {
+    var hasFocus by remember { mutableStateOf(false) }
+    LaunchedEffect(hasFocus, episode) { if (hasFocus) onEpisodeFocusChange(episode) }
+    return onFocusChanged { hasFocus = it.hasFocus }
 }

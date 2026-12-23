@@ -12,6 +12,7 @@ import com.makd.afinity.data.models.music.MusicFilters
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
+import com.makd.afinity.data.repository.music.CoverWallCache
 import com.makd.afinity.data.repository.music.MadeForYouCache
 import com.makd.afinity.data.repository.music.MusicRepository
 import com.makd.afinity.data.store.ItemStore
@@ -80,6 +81,7 @@ class MusicLibraryViewModelTest {
             mockk(relaxed = true) { coEvery { getStringPreference(any()) } returns null }
         val adminChangeBroadcaster = AdminChangeBroadcaster()
         val madeForYouCache: MadeForYouCache = mockk(relaxed = true)
+        val coverWallCache: CoverWallCache = mockk(relaxed = true)
         val downloadPermissions: DownloadPermissions = mockk {
             every { isAllowedByServer } returns MutableStateFlow(true)
             every { isAllowedOnNetwork } returns MutableStateFlow(true)
@@ -99,6 +101,7 @@ class MusicLibraryViewModelTest {
                             preferencesRepository = preferencesRepository,
                             adminChangeBroadcaster = adminChangeBroadcaster,
                             madeForYouCache = madeForYouCache,
+                            coverWallCache = coverWallCache,
                             downloadPermissions = downloadPermissions,
                             itemStore = itemStore,
                             navKey =
