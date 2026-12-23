@@ -29,9 +29,11 @@ paths (via `git rm -f`) rather than reviving them:
   `data/websocket/AudiobookshelfSocketManager.kt`,
   `data/workers/AbsMediaDownloadWorker.kt`,
   `data/workers/AbsProgressSyncWorker.kt`, external metadata/ratings/awards/
-  franchises/Last.fm/SubtitleDB (`Tmdb*`, `Omdb*`, `MdbList*`, `Wikidata*`,
-  `LastFm*`, `HotTracks*`, `SubtitleDb*`, `ui/franchise/`,
-  `SubtitleSearchPanel.kt`), `retrofit` / `socketio`.
+  franchises/curated lists/Last.fm/SubtitleDB (`Tmdb*`, `Omdb*`, `MdbList*`,
+  `Wikidata*`, `LastFm*`, `HotTracks*`, `SubtitleDb*`, `ui/franchise/`,
+  `data/{models,repository}/curated/`, `ui/curated/`,
+  `res/drawable-nodpi/cover_*.webp`, `SubtitleSearchPanel.kt`), `retrofit` /
+  `socketio`.
 - **Removed features:** Server Admin Control Panel (`ui/admin/` except item
   refresh, `ServerAdminRepository*`, `ControlPanel*`, `ScheduledTasks*`),
   In-App Log Viewer & File Logger (`ui/settings/logs/`, `util/logging/` except
