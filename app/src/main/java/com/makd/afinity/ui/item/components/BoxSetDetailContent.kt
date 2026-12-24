@@ -44,6 +44,7 @@ import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.ContinueWatchingCard
 import com.makd.afinity.ui.components.LocalDetailEdgePadding
 import com.makd.afinity.ui.components.MediaItemCard
+import com.makd.afinity.ui.components.mediaItemRowHeight
 import com.makd.afinity.ui.favorites.FavoriteTrackCard
 import com.makd.afinity.ui.item.BoxSetLoad
 import com.makd.afinity.ui.item.components.shared.DetailSectionTitle
@@ -52,6 +53,7 @@ import com.makd.afinity.ui.item.components.shared.detailItem
 import com.makd.afinity.ui.item.components.shared.detailRowItem
 import com.makd.afinity.ui.music.components.MusicAlbumCard
 import com.makd.afinity.ui.music.components.MusicArtistCard
+import com.makd.afinity.ui.music.components.musicArtistRowHeight
 import com.makd.afinity.ui.music.library.startMusicService
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
 import com.makd.afinity.ui.theme.CardDimensions
@@ -278,10 +280,10 @@ private fun BoxSetTypeSection(
     cardWidth: Dp,
     aspectRatio: Float = CardDimensions.ASPECT_RATIO_PORTRAIT,
 ) {
-    val fixedRowHeight = CardDimensions.rowHeight(cardWidth, aspectRatio)
+    val fixedRowHeight = mediaItemRowHeight(items, cardWidth, aspectRatio)
     val edgePadding = LocalDetailEdgePadding.current
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap)) {
         DetailSectionTitle(
             text = title,
             modifier = Modifier.padding(start = edgePadding.start, end = edgePadding.end),
@@ -317,7 +319,7 @@ private fun BoxSetEpisodesSection(
     val fixedRowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_LANDSCAPE)
     val edgePadding = LocalDetailEdgePadding.current
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap)) {
         DetailSectionTitle(
             text = title,
             modifier = Modifier.padding(start = edgePadding.start, end = edgePadding.end),
@@ -345,16 +347,17 @@ private fun BoxSetEpisodesSection(
 @Composable
 private fun BoxSetAlbumsSection(albums: List<AfinityAlbum>, onAlbumClick: (AfinityAlbum) -> Unit) {
     val cardWidth = CardDimensions.posterCardWidth
+    val fixedRowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_SQUARE)
     val edgePadding = LocalDetailEdgePadding.current
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap)) {
         DetailSectionTitle(
             text = stringResource(R.string.section_albums),
             modifier = Modifier.padding(start = edgePadding.start, end = edgePadding.end),
         )
 
         CardRow(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(fixedRowHeight),
             contentPadding = edgePadding.asPaddingValues(),
         ) {
             items(albums, key = { it.id.toString() }) { album ->
@@ -373,16 +376,17 @@ private fun BoxSetArtistsSection(
     artists: List<AfinityArtist>,
     onArtistClick: (AfinityArtist) -> Unit,
 ) {
+    val cardWidth = CardDimensions.posterCardWidth
     val edgePadding = LocalDetailEdgePadding.current
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap)) {
         DetailSectionTitle(
             text = stringResource(R.string.section_artists),
             modifier = Modifier.padding(start = edgePadding.start, end = edgePadding.end),
         )
 
         CardRow(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(musicArtistRowHeight(cardWidth)),
             contentPadding = edgePadding.asPaddingValues(),
         ) {
             items(artists, key = { it.id.toString() }) { artist ->
@@ -391,7 +395,7 @@ private fun BoxSetArtistsSection(
                     imageUrl = artist.images.primary?.toString(),
                     blurHash = artist.images.primaryImageBlurHash,
                     onClick = { onArtistClick(artist) },
-                    size = CardDimensions.posterCardWidth,
+                    size = cardWidth,
                 )
             }
         }
@@ -410,7 +414,7 @@ private fun BoxSetTracksSection(
         CardDimensions.rowHeight(CardDimensions.posterCardWidth, CardDimensions.ASPECT_RATIO_SQUARE)
     val edgePadding = LocalDetailEdgePadding.current
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap)) {
         DetailSectionTitle(
             text = stringResource(R.string.section_songs),
             modifier = Modifier.padding(start = edgePadding.start, end = edgePadding.end),

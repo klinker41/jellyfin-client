@@ -22,6 +22,7 @@ import com.makd.afinity.R
 import com.makd.afinity.ui.components.LocalPinnedDrawerStartInset
 import com.makd.afinity.ui.components.afinitySectionChevronSize
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
+import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.tvFocusUnderline
 
 @Composable
@@ -29,7 +30,7 @@ fun HomeSectionHeader(
     title: String,
     modifier: Modifier = Modifier,
     startPadding: Dp = 0.dp,
-    bottomPadding: Dp = 16.dp,
+    bottomPadding: Dp = CardDimensions.RowTitleGap,
     onViewAllClick: (() -> Unit)? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }

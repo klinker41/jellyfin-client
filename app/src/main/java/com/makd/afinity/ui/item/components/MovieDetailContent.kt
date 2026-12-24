@@ -143,7 +143,7 @@ internal fun PartsSection(
 
     val edgePadding = LocalDetailEdgePadding.current
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap)) {
         DetailSectionTitle(
             text = stringResource(R.string.parts_title),
             modifier = Modifier.padding(start = edgePadding.start, end = edgePadding.end),
@@ -281,7 +281,7 @@ internal fun ChaptersSection(
 
     val edgePadding = LocalDetailEdgePadding.current
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap)) {
         DetailSectionTitle(
             text = stringResource(R.string.chapters_title),
             modifier = Modifier.padding(start = edgePadding.start, end = edgePadding.end),

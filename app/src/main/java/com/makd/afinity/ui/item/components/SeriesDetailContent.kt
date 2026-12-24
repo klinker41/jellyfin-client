@@ -109,7 +109,7 @@ internal fun SeasonsSection(
 ) {
     val edgePadding = LocalDetailEdgePadding.current
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap)) {
         DetailSectionTitle(
             text = stringResource(R.string.seasons_title),
             modifier = Modifier.padding(start = edgePadding.start, end = edgePadding.end),
@@ -117,7 +117,11 @@ internal fun SeasonsSection(
 
         val cardWidth = widthSizeClass.portraitWidth
         val fixedRowHeight =
-            CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_PORTRAIT)
+            CardDimensions.rowHeight(
+                cardWidth,
+                CardDimensions.ASPECT_RATIO_PORTRAIT,
+                titleHeight = CardDimensions.textHeight(MaterialTheme.typography.bodySmall),
+            )
 
         CardRow(
             modifier = Modifier.fillMaxWidth().height(fixedRowHeight),

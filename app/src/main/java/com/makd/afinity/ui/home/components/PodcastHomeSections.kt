@@ -53,12 +53,7 @@ fun ContinueListeningRowSection(
     modifier: Modifier = Modifier,
 ) {
     val cardWidth = widthSizeClass.portraitWidth
-    val fixedRowHeight =
-        CardDimensions.rowHeight(
-            cardWidth,
-            CardDimensions.ASPECT_RATIO_SQUARE,
-            metadataHeight = CardDimensions.subtitleLine,
-        )
+    val fixedRowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_SQUARE)
 
     Column(modifier = modifier) {
         HomeSectionHeader(
@@ -139,12 +134,7 @@ fun LatestPodcastRowSection(
     modifier: Modifier = Modifier,
 ) {
     val cardWidth = widthSizeClass.portraitWidth
-    val fixedRowHeight =
-        CardDimensions.rowHeight(
-            cardWidth,
-            CardDimensions.ASPECT_RATIO_SQUARE,
-            metadataHeight = CardDimensions.subtitleLine,
-        )
+    val fixedRowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_SQUARE)
 
     Column(modifier = modifier) {
         HomeSectionHeader(

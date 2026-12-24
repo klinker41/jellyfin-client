@@ -33,7 +33,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -92,8 +94,15 @@ import timber.log.Timber
 
 internal val SettingsPaneContentMaxWidth = 560.dp
 
+private val LocalOpenSettingsSection = compositionLocalOf<SettingsPaneDestination?> { null }
+
+@Composable
+internal fun isOpenSettingsSection(section: SettingsPaneDestination): Boolean =
+    LocalSettingsTwoPane.current && LocalOpenSettingsSection.current == section
+
 @Composable
 fun SettingsScreen(
+    openSection: SettingsPaneDestination?,
     onBackClick: () -> Unit,
     onSectionClick: (SettingsPaneDestination) -> Unit,
     modifier: Modifier = Modifier,
@@ -173,223 +182,237 @@ fun SettingsScreen(
                 CircularProgressIndicator()
             }
         } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding =
-                    PaddingValues(
-                        top = customPadding.calculateTopPadding() + 16.dp,
-                        start = customPadding.calculateStartPadding(layoutDirection),
-                        end = customPadding.calculateEndPadding(layoutDirection),
-                        bottom = customPadding.calculateBottomPadding() + 16.dp,
-                    ),
-                verticalArrangement = Arrangement.spacedBy(24.dp),
-            ) {
-                item(key = "profile") {
-                    ProfileHeader(
-                        userName =
-                            uiState.currentUser?.name ?: stringResource(R.string.unknown_user),
-                        serverName = uiState.serverName,
-                        serverUrl = uiState.serverUrl,
-                        serverVersion = uiState.serverVersion,
-                        userProfileImageUrl = uiState.userProfileImageUrl,
-                        connectionType = connectionType,
-                        modifier =
-                            Modifier.padding(
-                                start = 16.dp,
-                                end = listEndPadding,
-                                top = 8.dp,
-                                bottom = 8.dp,
-                            ),
-                    )
-                }
+            CompositionLocalProvider(LocalOpenSettingsSection provides openSection) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding =
+                        PaddingValues(
+                            top = customPadding.calculateTopPadding() + 16.dp,
+                            start = customPadding.calculateStartPadding(layoutDirection),
+                            end = customPadding.calculateEndPadding(layoutDirection),
+                            bottom = customPadding.calculateBottomPadding() + 16.dp,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(24.dp),
+                ) {
+                    item(key = "profile") {
+                        ProfileHeader(
+                            userName =
+                                uiState.currentUser?.name ?: stringResource(R.string.unknown_user),
+                            serverName = uiState.serverName,
+                            serverUrl = uiState.serverUrl,
+                            serverVersion = uiState.serverVersion,
+                            userProfileImageUrl = uiState.userProfileImageUrl,
+                            connectionType = connectionType,
+                            modifier =
+                                Modifier.padding(
+                                    start = 16.dp,
+                                    end = listEndPadding,
+                                    top = 8.dp,
+                                    bottom = 8.dp,
+                                ),
+                        )
+                    }
 
-                yourYearMenuYear?.let { year ->
-                    item(key = "your_year") {
-                        SettingsGroup(endPadding = listEndPadding) {
-                            SettingsItem(
-                                icon = painterResource(id = R.drawable.ic_tabler_history),
-                                title = stringResource(R.string.rewind_title_fmt, year),
-                                subtitle = uiState.serverName,
-                                onClick = { onOpenYourYear(year) },
+                    yourYearMenuYear?.let { year ->
+                        item(key = "your_year") {
+                            SettingsGroup(endPadding = listEndPadding) {
+                                SettingsItem(
+                                    icon = painterResource(id = R.drawable.ic_tabler_history),
+                                    title = stringResource(R.string.rewind_title_fmt, year),
+                                    subtitle = uiState.serverName,
+                                    onClick = { onOpenYourYear(year) },
+                                )
+                            }
+                        }
+                    }
+
+                    item {
+                        SettingsGroup(
+                            title = stringResource(R.string.pref_group_general),
+                            endPadding = listEndPadding,
+                        ) {
+                            SettingsSwitchItem(
+                                icon = painterResource(id = R.drawable.ic_cloud_off),
+                                title = stringResource(R.string.pref_offline_mode),
+                                subtitle =
+                                    if (!isNetworkAvailable)
+                                        stringResource(R.string.offline_mode_no_connection)
+                                    else if (manualOfflineMode)
+                                        stringResource(R.string.offline_mode_manual)
+                                    else if (unreachableReason != null)
+                                        stringResource(
+                                            if (unreachableReason == UnreachableReason.NO_ROUTE)
+                                                R.string.offline_mode_no_route
+                                            else R.string.offline_mode_unreachable,
+                                        )
+                                    else stringResource(R.string.offline_mode_force),
+                                checked = effectiveOfflineMode,
+                                onCheckedChange = viewModel::toggleOfflineMode,
+                                enabled = isNetworkAvailable,
                             )
                         }
                     }
-                }
 
-                item {
-                    SettingsGroup(
-                        title = stringResource(R.string.pref_group_general),
-                        endPadding = listEndPadding,
-                    ) {
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_cloud_off),
-                            title = stringResource(R.string.pref_offline_mode),
-                            subtitle =
-                                if (!isNetworkAvailable)
-                                    stringResource(R.string.offline_mode_no_connection)
-                                else if (manualOfflineMode)
-                                    stringResource(R.string.offline_mode_manual)
-                                else if (unreachableReason != null)
-                                    stringResource(
-                                        if (unreachableReason == UnreachableReason.NO_ROUTE)
-                                            R.string.offline_mode_no_route
-                                        else R.string.offline_mode_unreachable,
-                                    )
-                                else stringResource(R.string.offline_mode_force),
-                            checked = effectiveOfflineMode,
-                            onCheckedChange = viewModel::toggleOfflineMode,
-                            enabled = isNetworkAvailable,
-                        )
-                    }
-                }
-
-                item {
-                    SettingsGroup(
-                        title = stringResource(R.string.pref_group_playback_downloads),
-                        endPadding = listEndPadding,
-                    ) {
-                        SettingsItem(
-                            icon = painterResource(id = R.drawable.ic_playback_settings),
-                            title = stringResource(R.string.pref_playback),
-                            subtitle = stringResource(R.string.pref_playback_summary),
-                            onClick = { onSectionClick(SettingsPaneDestination.Player) },
-                        )
-                        SettingsDivider()
-                        SettingsItem(
-                            icon = painterResource(id = R.drawable.ic_database),
-                            title = stringResource(R.string.pref_downloads_and_storage),
-                            subtitle =
-                                stringResource(
-                                    R.string.pref_downloads_and_storage_summary,
-                                ),
-                            onClick = {
-                                onSectionClick(SettingsPaneDestination.StorageSettings)
-                            },
-                        )
-                        if (hasOfflineMedia) {
+                    item {
+                        SettingsGroup(
+                            title = stringResource(R.string.pref_group_playback_downloads),
+                            endPadding = listEndPadding,
+                        ) {
+                            SettingsItem(
+                                icon = painterResource(id = R.drawable.ic_playback_settings),
+                                title = stringResource(R.string.pref_playback),
+                                subtitle = stringResource(R.string.pref_playback_summary),
+                                onClick = { onSectionClick(SettingsPaneDestination.Player) },
+                                isOpen = isOpenSettingsSection(SettingsPaneDestination.Player),
+                            )
                             SettingsDivider()
                             SettingsItem(
-                                icon = painterResource(id = R.drawable.ic_download),
-                                title = stringResource(R.string.pref_offline_media),
-                                subtitle = stringResource(R.string.pref_offline_media_summary),
+                                icon = painterResource(id = R.drawable.ic_database),
+                                title = stringResource(R.string.pref_downloads_and_storage),
+                                subtitle =
+                                    stringResource(
+                                        R.string.pref_downloads_and_storage_summary,
+                                    ),
                                 onClick = {
-                                    onSectionClick(SettingsPaneDestination.Downloads)
+                                    onSectionClick(SettingsPaneDestination.StorageSettings)
                                 },
+                                isOpen =
+                                    isOpenSettingsSection(SettingsPaneDestination.StorageSettings),
+                            )
+                            if (hasOfflineMedia) {
+                                SettingsDivider()
+                                SettingsItem(
+                                    icon = painterResource(id = R.drawable.ic_download),
+                                    title = stringResource(R.string.pref_offline_media),
+                                    subtitle = stringResource(R.string.pref_offline_media_summary),
+                                    onClick = {
+                                        onSectionClick(SettingsPaneDestination.Downloads)
+                                    },
+                                    isOpen =
+                                        isOpenSettingsSection(SettingsPaneDestination.Downloads),
+                                )
+                            }
+                        }
+                    }
+
+                    item {
+                        SettingsGroup(
+                            title = stringResource(R.string.pref_group_account),
+                            endPadding = listEndPadding,
+                        ) {
+                            SettingsItem(
+                                icon = painterResource(id = R.drawable.ic_user),
+                                title = stringResource(R.string.pref_switch_session),
+                                subtitle = stringResource(R.string.pref_switch_session_summary),
+                                onClick =
+                                    if (!effectiveOfflineMode) {
+                                        {
+                                            onSectionClick(
+                                                SettingsPaneDestination.SessionSwitcher,
+                                            )
+                                        }
+                                    } else null,
+                                isOpen =
+                                    isOpenSettingsSection(SettingsPaneDestination.SessionSwitcher),
+                            )
+                            SettingsDivider()
+                            SettingsItem(
+                                icon = painterResource(id = R.drawable.ic_server),
+                                title = stringResource(R.string.pref_manage_servers),
+                                subtitle = stringResource(R.string.pref_manage_servers_summary),
+                                onClick = {
+                                    onSectionClick(SettingsPaneDestination.ServerManagement)
+                                },
+                                isOpen =
+                                    isOpenSettingsSection(SettingsPaneDestination.ServerManagement),
+                            )
+                            SettingsDivider()
+                            SettingsItem(
+                                icon = painterResource(id = R.drawable.ic_quickconnect),
+                                title = stringResource(R.string.pref_authorize_quickconnect),
+                                subtitle =
+                                    stringResource(
+                                        R.string.pref_authorize_quickconnect_summary,
+                                    ),
+                                onClick =
+                                    if (!effectiveOfflineMode) {
+                                        {
+                                            onSectionClick(
+                                                SettingsPaneDestination.QuickConnect,
+                                            )
+                                        }
+                                    } else null,
+                                isOpen =
+                                    isOpenSettingsSection(SettingsPaneDestination.QuickConnect),
                             )
                         }
                     }
-                }
 
-                item {
-                    SettingsGroup(
-                        title = stringResource(R.string.pref_group_account),
-                        endPadding = listEndPadding,
-                    ) {
-                        SettingsItem(
-                            icon = painterResource(id = R.drawable.ic_user),
-                            title = stringResource(R.string.pref_switch_session),
-                            subtitle = stringResource(R.string.pref_switch_session_summary),
-                            onClick =
-                                if (!effectiveOfflineMode) {
-                                    {
-                                        onSectionClick(
-                                            SettingsPaneDestination.SessionSwitcher,
-                                        )
-                                    }
-                                } else null,
-                        )
-                        SettingsDivider()
-                        SettingsItem(
-                            icon = painterResource(id = R.drawable.ic_server),
-                            title = stringResource(R.string.pref_manage_servers),
-                            subtitle = stringResource(R.string.pref_manage_servers_summary),
-                            onClick = {
-                                onSectionClick(SettingsPaneDestination.ServerManagement)
-                            },
-                        )
-                        SettingsDivider()
-                        SettingsItem(
-                            icon = painterResource(id = R.drawable.ic_quickconnect),
-                            title = stringResource(R.string.pref_authorize_quickconnect),
-                            subtitle =
-                                stringResource(
-                                    R.string.pref_authorize_quickconnect_summary,
-                                ),
-                            onClick =
-                                if (!effectiveOfflineMode) {
-                                    {
-                                        onSectionClick(
-                                            SettingsPaneDestination.QuickConnect,
-                                        )
-                                    }
-                                } else null,
-                        )
-                    }
-                }
-
-                item {
-                    SettingsGroup(
-                        title = stringResource(R.string.pref_group_about),
-                        endPadding = listEndPadding,
-                    ) {
-                        val buildType =
-                            when {
-                                AppConstants.IS_DEBUG -> stringResource(R.string.build_debug)
-                                AppConstants.IS_NIGHTLY -> stringResource(R.string.build_nightly)
-                                else -> stringResource(R.string.build_release)
-                            }
-                        SettingsItem(
-                            icon = painterResource(id = R.drawable.ic_source_code),
-                            title = stringResource(R.string.pref_about_app),
-                            subtitle =
-                                stringResource(
-                                    R.string.version_fmt,
-                                    AppConstants.VERSION_NAME,
-                                    buildType,
-                                ),
-                            onClick = null,
-                        )
-                    }
-                }
-
-                item {
-                    Box(
-                        modifier =
-                            Modifier.fillMaxWidth()
-                                .padding(start = 24.dp, end = logoutEndPadding)
-                                .padding(bottom = 32.dp),
-                    ) {
-                        Button(
-                            onClick = { showLogoutDialog = true },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                            colors =
-                                ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                                ),
-                            shape = RoundedCornerShape(16.dp),
-                            enabled = !uiState.isLoggingOut,
+                    item {
+                        SettingsGroup(
+                            title = stringResource(R.string.pref_group_about),
+                            endPadding = listEndPadding,
                         ) {
-                            if (uiState.isLoggingOut) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(20.dp),
-                                    color = MaterialTheme.colorScheme.onErrorContainer,
-                                    strokeWidth = 2.dp,
-                                )
-                            } else {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_logout),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = stringResource(R.string.action_logout),
-                                    style =
-                                        MaterialTheme.typography.labelLarge.copy(
-                                            fontWeight = FontWeight.Bold,
-                                        ),
-                                )
+                            val buildType =
+                                when {
+                                    AppConstants.IS_DEBUG -> stringResource(R.string.build_debug)
+                                    AppConstants.IS_NIGHTLY ->
+                                        stringResource(R.string.build_nightly)
+                                    else -> stringResource(R.string.build_release)
+                                }
+                            SettingsItem(
+                                icon = painterResource(id = R.drawable.ic_source_code),
+                                title = stringResource(R.string.pref_about_app),
+                                subtitle =
+                                    stringResource(
+                                        R.string.version_fmt,
+                                        AppConstants.VERSION_NAME,
+                                        buildType,
+                                    ),
+                                onClick = null,
+                            )
+                        }
+                    }
+
+                    item {
+                        Box(
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .padding(start = 24.dp, end = logoutEndPadding)
+                                    .padding(bottom = 32.dp),
+                        ) {
+                            Button(
+                                onClick = { showLogoutDialog = true },
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                                colors =
+                                    ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                    ),
+                                shape = RoundedCornerShape(16.dp),
+                                enabled = !uiState.isLoggingOut,
+                            ) {
+                                if (uiState.isLoggingOut) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(20.dp),
+                                        color = MaterialTheme.colorScheme.onErrorContainer,
+                                        strokeWidth = 2.dp,
+                                    )
+                                } else {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.ic_logout),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = stringResource(R.string.action_logout),
+                                        style =
+                                            MaterialTheme.typography.labelLarge.copy(
+                                                fontWeight = FontWeight.Bold,
+                                            ),
+                                    )
+                                }
                             }
                         }
                     }
@@ -716,6 +739,7 @@ private fun QuickConnectPane(
 
 @Composable
 internal fun SettingsListLayout(
+    openSection: SettingsPaneDestination?,
     onBackClick: () -> Unit,
     onSectionClick: (SettingsPaneDestination) -> Unit,
     modifier: Modifier = Modifier,
@@ -738,21 +762,23 @@ internal fun SettingsListLayout(
         containerColor = MaterialTheme.colorScheme.surface,
     ) { innerPadding ->
         val layoutDirection = LocalLayoutDirection.current
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding =
-                PaddingValues(
-                    top = innerPadding.calculateTopPadding() + 16.dp,
-                    start = innerPadding.calculateStartPadding(layoutDirection),
-                    end = innerPadding.calculateEndPadding(layoutDirection),
-                    bottom = max(innerPadding.calculateBottomPadding(), playerOffset) + 16.dp,
-                ),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
-        ) {
-            content(listEndPadding)
-            if (uiState.isLoggingOut) {
-                item(key = "logout_progress") {
-                    CircularProgressIndicator(modifier = Modifier.padding(24.dp))
+        CompositionLocalProvider(LocalOpenSettingsSection provides openSection) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding =
+                    PaddingValues(
+                        top = innerPadding.calculateTopPadding() + 16.dp,
+                        start = innerPadding.calculateStartPadding(layoutDirection),
+                        end = innerPadding.calculateEndPadding(layoutDirection),
+                        bottom = max(innerPadding.calculateBottomPadding(), playerOffset) + 16.dp,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                content(listEndPadding)
+                if (uiState.isLoggingOut) {
+                    item(key = "logout_progress") {
+                        CircularProgressIndicator(modifier = Modifier.padding(24.dp))
+                    }
                 }
             }
         }
@@ -766,6 +792,7 @@ internal fun PlaybackItem(onSectionClick: (SettingsPaneDestination) -> Unit) {
         title = stringResource(R.string.pref_playback),
         subtitle = stringResource(R.string.pref_playback_summary),
         onClick = { onSectionClick(SettingsPaneDestination.Player) },
+        isOpen = isOpenSettingsSection(SettingsPaneDestination.Player),
     )
 }
 
@@ -782,6 +809,7 @@ internal fun AccountItems(
             if (!isOffline) {
                 { onSectionClick(SettingsPaneDestination.SessionSwitcher) }
             } else null,
+        isOpen = isOpenSettingsSection(SettingsPaneDestination.SessionSwitcher),
     )
     SettingsDivider()
     SettingsItem(
@@ -789,6 +817,7 @@ internal fun AccountItems(
         title = stringResource(R.string.pref_manage_servers),
         subtitle = stringResource(R.string.pref_manage_servers_summary),
         onClick = { onSectionClick(SettingsPaneDestination.ServerManagement) },
+        isOpen = isOpenSettingsSection(SettingsPaneDestination.ServerManagement),
     )
 }
 

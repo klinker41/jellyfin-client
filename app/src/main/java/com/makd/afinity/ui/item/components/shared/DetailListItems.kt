@@ -16,9 +16,10 @@ import com.makd.afinity.ui.components.DetailEdgePadding
 import com.makd.afinity.ui.components.LocalDetailEdgePadding
 import com.makd.afinity.ui.components.LocalPinnedDrawerStartInset
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
+import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.gapIfNotEmpty
 
-val DetailSectionGap = 16.dp
+val DetailSectionGap = CardDimensions.RowSectionGap
 
 fun LazyListScope.detailItem(
     key: Any,

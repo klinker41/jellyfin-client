@@ -20,12 +20,7 @@ fun MusicVideoCardRow(
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val cardWidth = CardDimensions.landscapeCardWidth
-    val rowHeight =
-        CardDimensions.rowHeight(
-            cardWidth,
-            CardDimensions.ASPECT_RATIO_LANDSCAPE,
-            metadataHeight = CardDimensions.subtitleLine,
-        )
+    val rowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_LANDSCAPE)
     CardRow(
         modifier = modifier.fillMaxWidth().height(rowHeight),
         contentPadding = contentPadding,

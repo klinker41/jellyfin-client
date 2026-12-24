@@ -572,7 +572,7 @@ internal fun LazyListScope.homeRows(
             Box(
                 modifier =
                     baseModifier
-                        .padding(top = 24.dp)
+                        .padding(top = CardDimensions.RowSectionGap)
                         .padding(horizontal = CardDimensions.RowGutter),
             ) {
                 RewindBanner(
@@ -588,7 +588,7 @@ internal fun LazyListScope.homeRows(
     }
     if (showContinueWatching) {
         item(key = "continue_watching", contentType = "landscape_media_row") {
-            Box(modifier = baseModifier.padding(top = 24.dp)) {
+            Box(modifier = baseModifier.padding(top = CardDimensions.RowSectionGap)) {
                 if (continueWatchingItems.isNotEmpty()) {
                     OptimizedContinueWatchingSection(
                         items = continueWatchingItems,
@@ -615,7 +615,7 @@ internal fun LazyListScope.homeRows(
 
     if (showContinueReadingSlot) {
         item(key = "continue_reading", contentType = "portrait_media_row") {
-            Box(modifier = baseModifier.padding(top = 24.dp)) {
+            Box(modifier = baseModifier.padding(top = CardDimensions.RowSectionGap)) {
                 if (uiState.continueReading.isNotEmpty()) {
                     ContinueReadingSection(
                         books = uiState.continueReading,
@@ -627,7 +627,6 @@ internal fun LazyListScope.homeRows(
                         title = stringResource(R.string.home_continue_reading),
                         cardWidth = widthSizeClass.portraitWidth,
                         aspectRatio = CardDimensions.ASPECT_RATIO_PORTRAIT,
-                        metadataHeight = CardDimensions.subtitleLine,
                     )
                 }
             }
@@ -636,7 +635,7 @@ internal fun LazyListScope.homeRows(
 
     if (showContinueListeningSlot) {
         item(key = "continue_listening", contentType = "square_media_row") {
-            Box(modifier = baseModifier.padding(top = 24.dp)) {
+            Box(modifier = baseModifier.padding(top = CardDimensions.RowSectionGap)) {
                 if (continueListeningEntries.isNotEmpty()) {
                     ContinueListeningRowSection(
                         title = stringResource(R.string.home_continue_listening),
@@ -668,7 +667,6 @@ internal fun LazyListScope.homeRows(
                         title = stringResource(R.string.home_continue_listening),
                         cardWidth = widthSizeClass.portraitWidth,
                         aspectRatio = CardDimensions.ASPECT_RATIO_SQUARE,
-                        metadataHeight = CardDimensions.subtitleLine,
                     )
                 }
             }
@@ -677,7 +675,7 @@ internal fun LazyListScope.homeRows(
 
     if (uiState.isOffline && uiState.offlineNextUp.isNotEmpty()) {
         item(key = "offline_next_up", contentType = "landscape_media_row") {
-            Box(modifier = baseModifier.padding(top = 24.dp)) {
+            Box(modifier = baseModifier.padding(top = CardDimensions.RowSectionGap)) {
                 NextUpSection(
                     episodes = uiState.offlineNextUp,
                     onEpisodeClick = { episode ->
@@ -694,7 +692,7 @@ internal fun LazyListScope.homeRows(
             key = "offline_continue_reading",
             contentType = "portrait_media_row",
         ) {
-            Box(modifier = baseModifier.padding(top = 24.dp)) {
+            Box(modifier = baseModifier.padding(top = CardDimensions.RowSectionGap)) {
                 ContinueReadingSection(
                     books = uiState.offlineContinueReading,
                     onBookClick = onItemClick,
@@ -709,7 +707,7 @@ internal fun LazyListScope.homeRows(
             key = "offline_continue_listening",
             contentType = "square_media_row",
         ) {
-            Box(modifier = baseModifier.padding(top = 24.dp)) {
+            Box(modifier = baseModifier.padding(top = CardDimensions.RowSectionGap)) {
                 AudiobookRowSection(
                     title = stringResource(R.string.home_continue_listening),
                     books = uiState.offlineContinueListening,
@@ -733,7 +731,7 @@ internal fun LazyListScope.homeRows(
 
     if (uiState.isOffline && uiState.downloadedMovies.isNotEmpty()) {
         item(key = "downloaded_movies", contentType = "portrait_media_row") {
-            Box(modifier = baseModifier.padding(top = 24.dp)) {
+            Box(modifier = baseModifier.padding(top = CardDimensions.RowSectionGap)) {
                 OptimizedLatestTvSeriesSection(
                     title = stringResource(R.string.home_downloaded_movies),
                     items = uiState.downloadedMovies,
@@ -750,7 +748,7 @@ internal fun LazyListScope.homeRows(
 
     if (uiState.isOffline && uiState.downloadedShows.isNotEmpty()) {
         item(key = "downloaded_shows", contentType = "portrait_media_row") {
-            Box(modifier = baseModifier.padding(top = 24.dp)) {
+            Box(modifier = baseModifier.padding(top = CardDimensions.RowSectionGap)) {
                 OptimizedLatestTvSeriesSection(
                     title = stringResource(R.string.home_downloaded_shows),
                     items = uiState.downloadedShows,
@@ -768,7 +766,7 @@ internal fun LazyListScope.homeRows(
 
     if (uiState.isOffline && uiState.downloadedVideos.isNotEmpty()) {
         item(key = "downloaded_videos", contentType = "landscape_media_row") {
-            Box(modifier = baseModifier.padding(top = 24.dp)) {
+            Box(modifier = baseModifier.padding(top = CardDimensions.RowSectionGap)) {
                 OptimizedLatestTvSeriesSection(
                     title = stringResource(R.string.home_downloaded_videos),
                     items = uiState.downloadedVideos,
@@ -785,7 +783,7 @@ internal fun LazyListScope.homeRows(
 
     if (uiState.isOffline && uiState.downloadedBooks.isNotEmpty()) {
         item(key = "downloaded_books", contentType = "portrait_media_row") {
-            Box(modifier = baseModifier.padding(top = 24.dp)) {
+            Box(modifier = baseModifier.padding(top = CardDimensions.RowSectionGap)) {
                 OptimizedLatestTvSeriesSection(
                     title = stringResource(R.string.home_downloaded_books),
                     items = uiState.downloadedBooks,
@@ -804,7 +802,7 @@ internal fun LazyListScope.homeRows(
             key = "downloaded_jellyfin_audiobooks",
             contentType = "square_media_row",
         ) {
-            Box(modifier = baseModifier.padding(top = 24.dp)) {
+            Box(modifier = baseModifier.padding(top = CardDimensions.RowSectionGap)) {
                 AudiobookRowSection(
                     title = stringResource(R.string.home_downloaded_audiobooks),
                     books = uiState.downloadedJellyfinAudiobooks,
@@ -826,7 +824,7 @@ internal fun LazyListScope.homeRows(
             key = "downloaded_music_albums",
             contentType = "square_media_row",
         ) {
-            Box(modifier = baseModifier.padding(top = 24.dp)) {
+            Box(modifier = baseModifier.padding(top = CardDimensions.RowSectionGap)) {
                 DownloadedMusicAlbumsSection(
                     title = stringResource(R.string.home_downloaded_albums),
                     albums = uiState.downloadedMusicAlbums,
@@ -846,7 +844,7 @@ internal fun LazyListScope.homeRows(
             key = "downloaded_music_tracks",
             contentType = "square_media_row",
         ) {
-            Box(modifier = baseModifier.padding(top = 24.dp)) {
+            Box(modifier = baseModifier.padding(top = CardDimensions.RowSectionGap)) {
                 DownloadedMusicTracksSection(
                     title = stringResource(R.string.home_downloaded_tracks),
                     tracks = uiState.downloadedMusicTracks,
@@ -867,7 +865,7 @@ internal fun LazyListScope.homeRows(
 
     if (showNextUpSlot) {
         item(key = "next_up", contentType = "landscape_media_row") {
-            Box(modifier = baseModifier.padding(top = 24.dp)) {
+            Box(modifier = baseModifier.padding(top = CardDimensions.RowSectionGap)) {
                 if (uiState.nextUp.isNotEmpty()) {
                     NextUpSection(
                         episodes = uiState.nextUp,
@@ -906,7 +904,7 @@ internal fun LazyListScope.homeRows(
                         is LatestLibraryRow.Shows -> "tv_lib_${row.library.id}"
                         is LatestLibraryRow.Mixed -> "mixed_lib_${row.library.id}"
                     }
-                Box(modifier = baseModifier.padding(top = 24.dp)) {
+                Box(modifier = baseModifier.padding(top = CardDimensions.RowSectionGap)) {
                     when (row) {
                         is LatestLibraryRow.Movies ->
                             OptimizedLatestMoviesSection(
@@ -944,7 +942,7 @@ internal fun LazyListScope.homeRows(
                     key = "latest_movies_combined",
                     contentType = "portrait_media_row",
                 ) {
-                    Box(modifier = baseModifier.padding(top = 24.dp)) {
+                    Box(modifier = baseModifier.padding(top = CardDimensions.RowSectionGap)) {
                         OptimizedLatestMoviesSection(
                             items = uiState.latestMovies,
                             onItemClick = onItemClick,
@@ -960,7 +958,7 @@ internal fun LazyListScope.homeRows(
                     key = "latest_tv_combined",
                     contentType = "portrait_media_row",
                 ) {
-                    Box(modifier = baseModifier.padding(top = 24.dp)) {
+                    Box(modifier = baseModifier.padding(top = CardDimensions.RowSectionGap)) {
                         OptimizedLatestTvSeriesSection(
                             items = uiState.latestTvSeries,
                             onItemClick = onItemClick,
@@ -979,7 +977,7 @@ internal fun LazyListScope.homeRows(
             key = { (library, _) -> "book_lib_${library.id}" },
             contentType = { "book_library_row" },
         ) { (library, books) ->
-            Box(modifier = baseModifier.padding(top = 24.dp)) {
+            Box(modifier = baseModifier.padding(top = CardDimensions.RowSectionGap)) {
                 OptimizedLatestTvSeriesSection(
                     title = library.name,
                     items = books,
@@ -998,7 +996,7 @@ internal fun LazyListScope.homeRows(
             contentType = { "audiobook_library_row" },
         ) { (library, books) ->
             val alsoHasBooks = library.id in uiState.bookLibraryIds
-            Box(modifier = baseModifier.padding(top = 24.dp)) {
+            Box(modifier = baseModifier.padding(top = CardDimensions.RowSectionGap)) {
                 AudiobookRowSection(
                     title =
                         if (alsoHasBooks)
@@ -1024,7 +1022,7 @@ internal fun LazyListScope.homeRows(
         ) { (library, episodes) ->
             val unplayed = remember(episodes) { episodes.filter { !it.played } }
             if (unplayed.isNotEmpty()) {
-                Box(modifier = baseModifier.padding(top = 24.dp)) {
+                Box(modifier = baseModifier.padding(top = CardDimensions.RowSectionGap)) {
                     LatestPodcastRowSection(
                         title = library.name,
                         episodes = unplayed,
@@ -1046,7 +1044,7 @@ internal fun LazyListScope.homeRows(
         ) { (library, entries) ->
             val unplayed = remember(entries) { entries.filter { !it.played } }
             if (unplayed.isNotEmpty()) {
-                Box(modifier = baseModifier.padding(top = 24.dp)) {
+                Box(modifier = baseModifier.padding(top = CardDimensions.RowSectionGap)) {
                     LatestGalleryRowSection(
                         title = library.name,
                         items = unplayed,
@@ -1064,7 +1062,7 @@ internal fun LazyListScope.homeRows(
             key = { (library, _) -> "music_video_lib_${library.id}" },
             contentType = { "music_video_library_row" },
         ) { (library, videos) ->
-            Box(modifier = baseModifier.padding(top = 24.dp)) {
+            Box(modifier = baseModifier.padding(top = CardDimensions.RowSectionGap)) {
                 LatestMusicVideoRowSection(
                     title = library.name,
                     videos = videos,

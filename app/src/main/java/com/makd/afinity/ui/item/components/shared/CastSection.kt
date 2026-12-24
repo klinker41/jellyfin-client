@@ -131,7 +131,7 @@ private fun PeopleRow(
     val shownWidth = cardWidth ?: widthSizeClass.portraitWidth
     val edgePadding = LocalDetailEdgePadding.current
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap)) {
         DetailSectionTitle(
             text = title,
             modifier = Modifier.padding(start = edgePadding.start, end = edgePadding.end),

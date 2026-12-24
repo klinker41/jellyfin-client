@@ -1056,11 +1056,17 @@ fun MainNavigation(
                             }
 
                             entry<SettingsKey>(metadata = settingsListPane()) {
+                                val openSection =
+                                    navigator.visibleKeys
+                                        .filterIsInstance<SettingsSectionKey>()
+                                        .lastOrNull()
+                                        ?.section
                                 PinnedDrawerContentContainer(
                                     backgroundColor = MaterialTheme.colorScheme.surface,
                                 ) {
                                     if (isTelevision) {
                                         TvSettingsScreen(
+                                            openSection = openSection,
                                             onBackClick =
                                                 dropUnlessResumed { navigator.closeSettings() },
                                             onSectionClick = { section ->
@@ -1069,6 +1075,7 @@ fun MainNavigation(
                                         )
                                     } else {
                                         SettingsScreen(
+                                            openSection = openSection,
                                             onBackClick =
                                                 dropUnlessResumed { navigator.closeSettings() },
                                             onSectionClick = { section ->

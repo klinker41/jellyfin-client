@@ -2,6 +2,7 @@ package com.makd.afinity.ui.livetv.components
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -33,7 +34,7 @@ fun ProgramCategoryRow(
         )
 
         CardRow(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(programCardRowHeight(cardWidth)),
             contentPadding = CardDimensions.RowContentPadding,
         ) {
             items(items = programs, key = { it.id }) { program ->

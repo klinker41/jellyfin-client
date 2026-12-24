@@ -280,6 +280,7 @@ constructor(
                     userId = userId,
                     positionTicks = userData.playbackPositionTicks,
                     lastPlayedAtMillis = userData.lastPlayedAt,
+                    played = true.takeIf { userData.played },
                 )
             }
             Timber.d("Synced item ${userData.itemId} (played=${userData.played})")

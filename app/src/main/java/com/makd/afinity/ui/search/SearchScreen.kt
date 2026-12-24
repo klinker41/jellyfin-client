@@ -8,6 +8,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,12 +62,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -126,6 +131,7 @@ import com.makd.afinity.ui.music.library.startMusicService
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.episodeDesignator
+import com.makd.afinity.ui.utils.rememberHideKeyboard
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
@@ -176,7 +182,6 @@ fun SearchScreen(
 
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
-    LocalFocusManager.current
 
     var autoFocusDone by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -215,7 +220,7 @@ fun SearchScreen(
             )
         }
 
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize().hideKeyboardOnTouch()) {
             val isAllMode = uiState.selectedLibrary == null
             val allLoading =
                 if (isAllMode) {
@@ -351,6 +356,23 @@ fun SearchScreen(
             onNavigateToSeries = actions.onSeriesClick,
             onNavigateToPerson = actions.onPersonClick,
         )
+    }
+}
+
+@Composable
+private fun Modifier.hideKeyboardOnTouch(): Modifier {
+    val hideKeyboard = rememberHideKeyboard()
+    val hideOnScroll =
+        remember(hideKeyboard) {
+            object : NestedScrollConnection {
+                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                    if (source == NestedScrollSource.UserInput) hideKeyboard()
+                    return Offset.Zero
+                }
+            }
+        }
+    return nestedScroll(hideOnScroll).pointerInput(hideKeyboard) {
+        detectTapGestures { hideKeyboard() }
     }
 }
 

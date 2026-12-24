@@ -320,7 +320,7 @@ private fun plainOverview(overview: String): String =
     }
 
 @Composable
-internal fun TvOverview(overview: String) {
+internal fun TvOverview(overview: String, modifier: Modifier = Modifier) {
     val fullText = plainOverview(overview)
     val seeMore = stringResource(R.string.action_see_more)
     val seeLess = stringResource(R.string.action_see_less)
@@ -382,6 +382,6 @@ internal fun TvOverview(overview: String) {
         maxLines = if (isExpanded) Int.MAX_VALUE else OVERVIEW_LINES,
         overflow = TextOverflow.Ellipsis,
         onTextLayout = onTextLayout,
-        modifier = Modifier.widthIn(max = OverviewMaxWidth).then(expandModifier),
+        modifier = modifier.widthIn(max = OverviewMaxWidth).then(expandModifier),
     )
 }

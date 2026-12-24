@@ -17,6 +17,7 @@ import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -37,6 +38,7 @@ class ServerAddressResolverTest {
         }
         val serverRepository: ServerRepository = mockk {
             coEvery { pingServer(any(), any()) } returns false
+            coEvery { fetchServerId(any(), any()) } returns "srv-1"
         }
         val networkConnectivityMonitor: NetworkConnectivityMonitor = mockk {
             every { isOnLocalNetwork() } returns onLocalNetwork
@@ -137,9 +139,30 @@ class ServerAddressResolverTest {
             )
 
             val failedHarness = Harness(onLocalNetwork = false, permissionExplainsFailure = false)
+            coEvery { failedHarness.serverRepository.fetchServerId(any(), any()) } returns null
             assertEquals(
                 AddressResolutionResult.AllFailed("srv-1", listOf("https://remote.example.com")),
                 failedHarness.resolver.resolveAddress("srv-1"),
             )
         }
+
+    @Test
+    fun `resolveAddress rejects address answering with a different server id`() = runTest {
+        val h = Harness(onLocalNetwork = false, permissionExplainsFailure = false)
+        coEvery { h.serverRepository.fetchServerId("https://remote.example.com", any()) } returns
+            "other-srv"
+
+        var validatorCalled = false
+        val result =
+            h.resolver.resolveAddress("srv-1") {
+                validatorCalled = true
+                true
+            }
+
+        assertEquals(
+            AddressResolutionResult.AllFailed("srv-1", listOf("https://remote.example.com")),
+            result,
+        )
+        assertFalse(validatorCalled)
+    }
 }

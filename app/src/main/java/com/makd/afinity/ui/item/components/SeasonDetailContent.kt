@@ -83,7 +83,6 @@ fun LazyListScope.seasonDetailItems(
     }
 }
 
-private val EpisodesInnerGap = 12.dp
 private const val MaxEpisodeSkeletons = 10
 private const val DefaultEpisodeSkeletons = 6
 
@@ -108,7 +107,7 @@ internal fun LazyListScope.episodesItems(
         lazyEpisodeItems.loadState.refresh is LoadState.Loading && lazyEpisodeItems.itemCount == 0
 
     if (horizontal) {
-        detailItem("episodes_row", horizontalPadding, gap = EpisodesInnerGap) {
+        detailItem("episodes_row", horizontalPadding, gap = CardDimensions.RowTitleGap) {
             val cardWidth = widthSizeClass.scaledLandscapeWidth
             if (showSkeleton) {
                 MediaRowSkeleton(
@@ -142,7 +141,7 @@ internal fun LazyListScope.episodesItems(
         ) { index ->
             DetailItemBox(
                 horizontalPadding = horizontalPadding,
-                gap = if (index == 0) EpisodesInnerGap else 0.dp,
+                gap = if (index == 0) CardDimensions.RowTitleGap else 0.dp,
             ) {
                 EpisodeListCardSkeleton(
                     thumbnailWidth = widthSizeClass.scaledLandscapeWidth,
@@ -157,7 +156,7 @@ internal fun LazyListScope.episodesItems(
     ) { index ->
         DetailItemBox(
             horizontalPadding = horizontalPadding,
-            gap = if (index == 0) EpisodesInnerGap else 0.dp,
+            gap = if (index == 0) CardDimensions.RowTitleGap else 0.dp,
         ) {
             lazyEpisodeItems[index]?.let { episode ->
                 EpisodeListCard(
@@ -170,7 +169,7 @@ internal fun LazyListScope.episodesItems(
     }
 
     if (lazyEpisodeItems.loadState.append is LoadState.Loading) {
-        detailItem("episodes_loading", horizontalPadding, gap = EpisodesInnerGap) {
+        detailItem("episodes_loading", horizontalPadding, gap = CardDimensions.RowTitleGap) {
             Box(
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
                 contentAlignment = Alignment.Center,

@@ -6,7 +6,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,7 +40,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -118,6 +118,8 @@ fun EpisodeSwitcher(
             initialFirstVisibleItemIndex = (activeEpisodeIndex - 1).coerceAtLeast(0),
         )
 
+    val currentFocus = remember { FocusRequester() }
+
     LaunchedEffect(activeEpisodeIndex) {
         if (activeEpisodeIndex >= 0) {
             listState.animateScrollToItem((activeEpisodeIndex - 1).coerceAtLeast(0))
@@ -136,17 +138,15 @@ fun EpisodeSwitcher(
             Surface(
                 modifier =
                     Modifier.fillMaxHeight()
-                        .panelSurface()
                         .playerOverlayInsets()
                         .padding(start = 32.dp, end = 16.dp, top = 16.dp, bottom = 16.dp)
                         .widthIn(max = 450.dp)
-                        .focusProperties { canFocus = false }
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) {
-                            /* Consume clicks */
-                        },
+                        .panelSurface(
+                            startFocus =
+                                currentFocus.takeIf {
+                                    activeEpisodeIndex in displayEpisodes.indices
+                                },
+                        ),
                 shape = RoundedCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 1.dp,
@@ -208,6 +208,10 @@ fun EpisodeSwitcher(
                                             )
                                     } else null,
                                 onClick = { onEpisodeClick(item.id) },
+                                modifier =
+                                    if (index == activeEpisodeIndex)
+                                        Modifier.focusRequester(currentFocus)
+                                    else Modifier,
                             )
                         }
                     }

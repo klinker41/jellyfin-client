@@ -199,9 +199,9 @@ class SessionManagerTest {
 
             coEvery { anyConstructed<UserApi>().getCurrentUser() } throws
                 InvalidStatusException(401, null)
-            coEvery { h.serverAddressResolver.resolveAddress("srv-1", any()) } coAnswers
+            coEvery { h.serverAddressResolver.resolveAddress("srv-1", any(), any()) } coAnswers
                 {
-                    val validator = secondArg<suspend (String) -> Boolean>()
+                    val validator = thirdArg<suspend (String) -> Boolean>()
                     assertFalse(validator("https://jf.example.com"))
                     AddressResolutionResult.AllFailed("srv-1", listOf("https://jf.example.com"))
                 }
@@ -217,7 +217,7 @@ class SessionManagerTest {
             assertTrue(rejected.exceptionOrNull() is InvalidStatusException)
 
             // When permission missing without 401, starts offline and sets permission flag.
-            coEvery { h.serverAddressResolver.resolveAddress("srv-1", any()) } returns
+            coEvery { h.serverAddressResolver.resolveAddress("srv-1", any(), any()) } returns
                 AddressResolutionResult.PermissionRequired("srv-1", listOf("http://192.168.1.2"))
 
             val offline =
@@ -250,7 +250,7 @@ class SessionManagerTest {
                 }
             coEvery { anyConstructed<UserApi>().getCurrentUser() } returns
                 Response(userDto, 200, emptyMap())
-            coEvery { h.serverAddressResolver.resolveAddress("srv-1", any()) } returns
+            coEvery { h.serverAddressResolver.resolveAddress("srv-1", any(), any()) } returns
                 AddressResolutionResult.Success("https://alt.example.com", "srv-1")
 
             h.manager.startSession("https://jf.example.com", "srv-1", h.userId, "tok-1", true)
@@ -313,7 +313,7 @@ class SessionManagerTest {
                 }
             coEvery { anyConstructed<UserApi>().getCurrentUser() } returns
                 Response(userDto, 200, emptyMap())
-            coEvery { h.serverAddressResolver.resolveAddress("srv-1", any()) } coAnswers
+            coEvery { h.serverAddressResolver.resolveAddress("srv-1", any(), any()) } coAnswers
                 {
                     gate.await()
                     AddressResolutionResult.Success("https://alt.example.com", "srv-1")
@@ -367,9 +367,9 @@ class SessionManagerTest {
             val gate401 = CompletableDeferred<Unit>()
             coEvery { anyConstructed<UserApi>().getCurrentUser() } throws
                 InvalidStatusException(401, null)
-            coEvery { h.serverAddressResolver.resolveAddress("srv-1", any()) } coAnswers
+            coEvery { h.serverAddressResolver.resolveAddress("srv-1", any(), any()) } coAnswers
                 {
-                    val validator = secondArg<suspend (String) -> Boolean>()
+                    val validator = thirdArg<suspend (String) -> Boolean>()
                     gate401.await()
                     assertFalse(validator("https://jf.example.com"))
                     AddressResolutionResult.AllFailed("srv-1", listOf("https://jf.example.com"))
@@ -393,7 +393,7 @@ class SessionManagerTest {
 
             // Unreachable without 401 keeps session active in offline mode.
             val h2 = Harness(backgroundScope)
-            coEvery { h2.serverAddressResolver.resolveAddress("srv-1", any()) } returns
+            coEvery { h2.serverAddressResolver.resolveAddress("srv-1", any(), any()) } returns
                 AddressResolutionResult.AllFailed("srv-1", listOf("https://jf.example.com"))
 
             val res2 =
@@ -417,7 +417,7 @@ class SessionManagerTest {
             val h3 = Harness(backgroundScope)
             val suspendGate = CompletableDeferred<Unit>()
             var validationCancelled = false
-            coEvery { h3.serverAddressResolver.resolveAddress("srv-1", any()) } coAnswers
+            coEvery { h3.serverAddressResolver.resolveAddress("srv-1", any(), any()) } coAnswers
                 {
                     try {
                         suspendGate.await()

@@ -9,8 +9,10 @@ import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -43,9 +46,11 @@ import com.makd.afinity.ui.player.cast.CastRemoteControllerScreen
 import com.makd.afinity.ui.player.components.BufferingIndicator
 import com.makd.afinity.ui.player.components.DoubleTapSeekOverlay
 import com.makd.afinity.ui.player.components.ErrorIndicator
+import com.makd.afinity.ui.player.components.ExoSubtitleRaise
 import com.makd.afinity.ui.player.components.GestureHandler
 import com.makd.afinity.ui.player.components.PlaybackStatsOverlay
 import com.makd.afinity.ui.player.components.PlayerControls
+import com.makd.afinity.ui.player.components.PlayerControlsClearance
 import com.makd.afinity.ui.player.components.PlayerIndicators
 import com.makd.afinity.ui.player.components.SeekBarAnchor
 import com.makd.afinity.ui.player.components.TrickplayPreview
@@ -58,6 +63,7 @@ import com.makd.afinity.ui.player.utils.PlayerSystemBarsController
 import com.makd.afinity.ui.player.utils.ScreenBrightnessController
 import com.makd.afinity.ui.tv.player.TvPlaybackStats
 import com.makd.afinity.ui.tv.player.TvPlayerControls
+import com.makd.afinity.ui.tv.player.TvPlayerControlsClearance
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import java.util.UUID
 import timber.log.Timber
@@ -187,6 +193,8 @@ fun PlayerScreen(
         }
     }
 
+    val subtitleClearance = controlBarClearance(uiState)
+
     Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
         if (!uiState.isPlayerReady) {
             BufferingIndicator(modifier = Modifier.align(Alignment.Center))
@@ -278,6 +286,7 @@ fun PlayerScreen(
             ) {
                 (viewModel.player as? ExoPlayer)?.let { exoPlayer ->
                     val resizeMode = uiState.videoZoomMode.toExoPlayerResizeMode()
+                    val subtitleRaise = remember { ExoSubtitleRaise() }
                     Box(modifier = Modifier.fillMaxSize()) {
                         AndroidView(
                             factory = { ctx ->
@@ -296,20 +305,24 @@ fun PlayerScreen(
                                                 Typeface.SANS_SERIF,
                                             ),
                                         )
-                                        setFractionalTextSize(0.0625f)
+                                        setFractionalTextSize(0.0625f, true)
                                     }
                                     this.player = exoPlayer
                                     (videoSurfaceView as? SurfaceView)?.let(
                                         viewModel::attachVideoSurface,
                                     )
+                                    subtitleRaise.attach(this, exoPlayer)
                                     addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
                                         (v as PlayerView).fitSubtitlesToScreen()
+                                        v.post { subtitleRaise.apply() }
                                     }
                                 }
                             },
+                            onRelease = { subtitleRaise.detach() },
                             update = { view ->
                                 view.resizeMode = resizeMode
                                 view.fitSubtitlesToScreen()
+                                subtitleRaise.clearance = subtitleClearance
                             },
                             modifier = Modifier.fillMaxSize(),
                         )
@@ -422,6 +435,23 @@ fun PlayerScreen(
     ScreenBrightnessController(brightness = uiState.brightnessLevel)
     KeepScreenOn(keepOn = uiState.isPlaying)
     PlayerSystemBarsController()
+}
+
+@UnstableApi
+@Composable
+private fun controlBarClearance(uiState: PlayerViewModel.PlayerUiState): Int {
+    val isTelevision = LocalIsTelevision.current
+    val density = LocalDensity.current
+    val showsControlBar =
+        uiState.showControls &&
+            !uiState.isInPictureInPictureMode &&
+            !uiState.isControlsLocked &&
+            !(isTelevision && uiState.showPlaybackStats)
+    if (!showsControlBar) return 0
+    return with(density) {
+        if (isTelevision) TvPlayerControlsClearance.roundToPx()
+        else PlayerControlsClearance.roundToPx() + WindowInsets.safeDrawing.getBottom(this)
+    }
 }
 
 @UnstableApi

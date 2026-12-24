@@ -76,6 +76,7 @@ import com.makd.afinity.ui.music.components.MusicArtistCard
 import com.makd.afinity.ui.music.components.MusicTrackRow
 import com.makd.afinity.ui.music.components.RadioModeBottomSheet
 import com.makd.afinity.ui.music.components.musicAdminMenuActions
+import com.makd.afinity.ui.music.components.musicArtistRowHeight
 import com.makd.afinity.ui.music.components.rememberTrackAdminActions
 import com.makd.afinity.ui.music.library.startMusicService
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
@@ -102,13 +103,7 @@ fun MusicGenreScreen(
     val resources = LocalResources.current
     val isLandscape = isLandscapeWindow()
     val relatedCardWidth = CardDimensions.posterCardWidth
-    val artistRowHeight =
-        CardDimensions.rowHeight(
-            relatedCardWidth * 0.86f,
-            CardDimensions.ASPECT_RATIO_SQUARE,
-            titleHeight = CardDimensions.titleLine,
-            metadataHeight = 0.dp,
-        )
+    val artistRowHeight = musicArtistRowHeight(relatedCardWidth)
     val albumRowHeight =
         CardDimensions.rowHeight(relatedCardWidth, CardDimensions.ASPECT_RATIO_SQUARE)
     val listState = rememberLazyListState()
@@ -253,7 +248,11 @@ fun MusicGenreScreen(
                         text = stringResource(R.string.music_tab_artists),
                         style = afinitySectionTitleStyle(),
                         color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(top = 24.dp, bottom = 12.dp),
+                        modifier =
+                            Modifier.padding(
+                                top = CardDimensions.RowSectionGap,
+                                bottom = CardDimensions.RowTitleGap,
+                            ),
                     )
                     CardRow(modifier = Modifier.fillMaxWidth().height(artistRowHeight)) {
                         items(uiState.artists, key = { it.id }) { artist ->
@@ -277,7 +276,11 @@ fun MusicGenreScreen(
                         text = stringResource(R.string.music_section_albums),
                         style = afinitySectionTitleStyle(),
                         color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(top = 32.dp, bottom = 16.dp),
+                        modifier =
+                            Modifier.padding(
+                                top = CardDimensions.RowSectionGap,
+                                bottom = CardDimensions.RowTitleGap,
+                            ),
                     )
                     CardRow(modifier = Modifier.fillMaxWidth().height(albumRowHeight)) {
                         items(uiState.albums, key = { it.id }) { album ->
@@ -300,7 +303,11 @@ fun MusicGenreScreen(
                         text = stringResource(R.string.music_section_recently_added),
                         style = afinitySectionTitleStyle(),
                         color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(top = 32.dp, bottom = 16.dp),
+                        modifier =
+                            Modifier.padding(
+                                top = CardDimensions.RowSectionGap,
+                                bottom = CardDimensions.RowTitleGap,
+                            ),
                     )
                     CardRow(modifier = Modifier.fillMaxWidth().height(albumRowHeight)) {
                         items(uiState.recentlyAdded, key = { it.id }) { album ->
@@ -326,7 +333,12 @@ fun MusicGenreScreen(
                     text = stringResource(R.string.music_section_popular),
                     style = afinitySectionTitleStyle(),
                     color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.padding(start = DetailGutter, top = 24.dp, bottom = 12.dp),
+                    modifier =
+                        Modifier.padding(
+                            start = DetailGutter,
+                            top = CardDimensions.RowSectionGap,
+                            bottom = CardDimensions.RowTitleGap,
+                        ),
                 )
             }
 

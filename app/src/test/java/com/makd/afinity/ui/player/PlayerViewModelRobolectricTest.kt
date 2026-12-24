@@ -765,7 +765,7 @@ class PlayerViewModelRobolectricTest {
         }
 
     @Test
-    fun `showPlayButton stays visible across seek buffering, unlock, and open overlay panels`() =
+    fun `controls stay visible across seek buffering, lock toggle, and open overlay panels`() =
         runTest(mainDispatcherRule.testDispatcher, timeout = 30.seconds) {
             val h = Harness()
             val vm = createReadyViewModel(h)
@@ -791,7 +791,7 @@ class PlayerViewModelRobolectricTest {
                 // Show controls and rewind 10s while buffering occurs
                 vm.showControls()
                 assertTrue(vm.uiState.value.showControls)
-                assertTrue(vm.uiState.value.showPlayButton)
+                assertFalse(vm.uiState.value.isControlsLocked)
 
                 vm.handlePlayerEvent(PlayerEvent.SeekRelative(-10_000L))
                 runCurrent()
@@ -801,24 +801,24 @@ class PlayerViewModelRobolectricTest {
                 mockPlaybackState = androidx.media3.common.Player.STATE_BUFFERING
                 vm.onPlaybackStateChanged(androidx.media3.common.Player.STATE_BUFFERING)
                 assertTrue(vm.uiState.value.isBuffering)
-                assertTrue(vm.uiState.value.showPlayButton)
+                assertTrue(vm.uiState.value.showControls)
 
                 mockIsPlaying = true
                 mockPlaybackState = androidx.media3.common.Player.STATE_READY
                 vm.onPlaybackStateChanged(androidx.media3.common.Player.STATE_READY)
                 assertFalse(vm.uiState.value.isBuffering)
-                assertTrue(vm.uiState.value.showPlayButton)
+                assertTrue(vm.uiState.value.showControls)
 
-                // Lock hides play button, unlock restores it when controls are visible
+                // Lock hides center controls via isControlsLocked; unlock restores them
                 vm.handlePlayerEvent(PlayerEvent.ToggleLock)
                 runCurrent()
                 assertTrue(vm.uiState.value.isControlsLocked)
-                assertFalse(vm.uiState.value.showPlayButton)
+                assertTrue(vm.uiState.value.showControls)
 
                 vm.handlePlayerEvent(PlayerEvent.ToggleLock)
                 runCurrent()
                 assertFalse(vm.uiState.value.isControlsLocked)
-                assertTrue(vm.uiState.value.showPlayButton)
+                assertTrue(vm.uiState.value.showControls)
 
                 // Controls do not auto-hide while an overlay panel is open
                 vm.isOverlayPanelOpen = true
@@ -831,7 +831,6 @@ class PlayerViewModelRobolectricTest {
                 advanceTimeBy(3_500L)
                 runCurrent()
                 assertFalse(vm.uiState.value.showControls)
-                assertFalse(vm.uiState.value.showPlayButton)
             } finally {
                 playerField.set(vm, realPlayer)
                 h.dispose()

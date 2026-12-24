@@ -50,11 +50,11 @@ fun LibraryShortcutsRow(
                 Modifier.padding(
                     start = CardDimensions.rowStartGutter,
                     end = CardDimensions.RowGutter,
-                    bottom = 12.dp,
+                    bottom = CardDimensions.RowTitleGap,
                 ),
         )
         CardRow(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(bottom = CardDimensions.PictureRowBottomGap),
             contentPadding = CardDimensions.RowContentPadding,
             content = content,
         )

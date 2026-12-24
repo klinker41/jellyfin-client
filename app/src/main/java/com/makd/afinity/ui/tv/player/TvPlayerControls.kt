@@ -41,6 +41,7 @@ import com.makd.afinity.ui.utils.requestFocusWhenReady
 import java.util.UUID
 
 internal val TvPlayerInset = 32.dp
+internal val TvPlayerControlsClearance = 134.dp
 private val VerticalInset = 20.dp
 
 internal enum class PanelButton {
@@ -119,6 +120,9 @@ internal fun TvPlayerControls(
     val showControls = uiState.showControls && !uiState.showPlaybackStats
     val isCoveredByOverlay = isVersionPickerOpen || uiState.showPlaybackStats
     BackHandler(enabled = showControls && !isCoveredByOverlay, onBack = onHideControls)
+    BackHandler(enabled = uiState.isSeeking && !isCoveredByOverlay) {
+        onPlayerEvent(PlayerEvent.OnSeekBarDragCancelled)
+    }
 
     val panelButtons = remember { PanelButtonFocus() }
     val isCovered = isPanelOpen || isCoveredByOverlay
@@ -137,7 +141,7 @@ internal fun TvPlayerControls(
 
     val promptBottomPadding =
         animateDpAsState(
-            targetValue = if (showControls) 134.dp else 32.dp,
+            targetValue = if (showControls) TvPlayerControlsClearance else 32.dp,
             animationSpec = tween(300),
             label = "promptBottomPadding",
         )

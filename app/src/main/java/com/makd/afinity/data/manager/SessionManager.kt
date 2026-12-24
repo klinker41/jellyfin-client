@@ -266,7 +266,12 @@ constructor(
         }
 
         return try {
-            val result = serverAddressResolver.resolveAddress(serverId, validator)
+            val result =
+                serverAddressResolver.resolveAddress(
+                    serverId = serverId,
+                    identityTimeoutMs = 3000L,
+                    validator = validator,
+                )
             if (result is AddressResolutionResult.Success) {
                 Timber.d("Resolved server address: ${result.address} (saved: $fallbackUrl)")
                 ProbeOutcome.Resolved(url = result.address, reachable = true)

@@ -91,7 +91,7 @@ class LoginViewModelTest {
                     }
             }
         val serverAddressResolver: ServerAddressResolver = mockk {
-            coEvery { resolveAddress(any()) } returns
+            coEvery { resolveAddress(any(), any(), any()) } returns
                 AddressResolutionResult.Success("https://jf.example.com", "srv-1")
         }
         val forgetUser: ForgetUserUseCase = mockk {

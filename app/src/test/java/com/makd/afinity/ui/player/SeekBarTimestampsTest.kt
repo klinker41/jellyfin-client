@@ -130,7 +130,6 @@ class SeekBarTimestampsTest {
             currentMediaSourceId = source.id,
             availableSources = listOf(source),
             showControls = true,
-            showPlayButton = true,
             isPlaying = true,
             playWhenReady = true,
             duration = durationMs,

@@ -104,6 +104,9 @@ object CardDimensions {
     val RowGap = 12.dp
     val GridRowGap = 16.dp
     internal val TvRowFocusVerticalPadding = 8.dp
+    val RowSectionGap = 16.dp
+    val RowTitleGap = 12.dp
+    val PictureRowBottomGap = 4.dp
 
     val CardTextSpacing = 8.dp
 
@@ -120,8 +123,8 @@ object CardDimensions {
     private val EpgHourWidthMin = 180.dp
     private val EpgHourWidthMax = 220.dp
 
-    private val MetadataLineSlack = 6.dp
-    private val SubtitleLineSlack = 2.dp
+    private val MetadataIconSize = 16.dp
+    private val SecondLineSlack = 4.dp
 
     private val InfoTilePadding = 16.dp
     private val RatingTileContentWidth = 124.dp
@@ -290,12 +293,9 @@ object CardDimensions {
     val metadataLine: Dp
         @Composable
         @ReadOnlyComposable
-        get() = textHeight(MaterialTheme.typography.bodySmall) + MetadataLineSlack
-
-    val subtitleLine: Dp
-        @Composable
-        @ReadOnlyComposable
-        get() = textHeight(MaterialTheme.typography.bodySmall) + SubtitleLineSlack
+        get() =
+            maxOf(textHeight(MaterialTheme.typography.bodySmall), MetadataIconSize) +
+                SecondLineSlack
 
     @Composable
     @ReadOnlyComposable
@@ -372,4 +372,7 @@ object CardDimensions {
             titleHeight +
             metadataHeight +
             if (LocalIsTelevision.current) TvRowFocusVerticalPadding * 2 else 0.dp
+
+    fun pictureRowHeight(cardWidth: Dp, aspectRatio: Float): Dp =
+        calculateHeight(cardWidth, aspectRatio) + PictureRowBottomGap
 }
