@@ -16,6 +16,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.sp
 import com.makd.afinity.ui.components.formatClock
 
@@ -56,7 +57,12 @@ internal fun SeekBarTimestamps(
     modifier: Modifier = Modifier,
 ) {
     val labels = formatSeekBarTimeLabels(positionMs, durationMs, showRemainingTime)
-    val timeLabelStyle = LocalTextStyle.current.copy(fontSize = 12.sp, fontFeatureSettings = "tnum")
+    val timeLabelStyle =
+        LocalTextStyle.current.copy(
+            fontSize = 12.sp,
+            fontFeatureSettings = "tnum",
+            textDirection = TextDirection.Ltr,
+        )
 
     Row(
         modifier = modifier.fillMaxWidth(),

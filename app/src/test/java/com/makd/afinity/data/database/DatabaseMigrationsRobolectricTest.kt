@@ -609,6 +609,8 @@ class DatabaseMigrationsRobolectricTest {
                 assertEquals("Dune", roomDb.bookDao().getBook(testUuid(40), serverId)?.name)
                 // v96 -> v97 ImageRefMigration clears stale raw-URL home_cache rows.
                 assertEquals(null, roomDb.homeCacheDao().get("latest_movies:srv-93"))
+                // v97 -> v98 clears stored user access tokens from Room.
+                assertEquals(null, roomDb.userDao().getUser(testUuid(1))?.accessToken)
 
                 val migratedDb = roomDb.openHelper.readableDatabase
                 migratedDb.query("PRAGMA integrity_check").use { c ->

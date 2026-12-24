@@ -524,7 +524,6 @@ constructor(
                         id = userDto.id,
                         name = userDto.name ?: "",
                         serverId = serverId,
-                        accessToken = accessToken,
                         primaryImageTag = userDto.primaryImageTag,
                         isAdmin = isAdmin,
                         canAccessLiveTv = canAccessLiveTv,

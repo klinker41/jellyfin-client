@@ -73,7 +73,9 @@ class RoomDaoRobolectricTest {
             userDao.insertUsers(listOf(user1, user2))
 
             assertEquals(2, userDao.getUsersForServer("srv-1").size)
-            assertEquals(user1, userDao.getCurrentUser())
+            assertEquals(user1, userDao.getUser(user1.id))
+            assertEquals(user2, userDao.getUserByName("Sam", "srv-1"))
+            assertEquals(2, userDao.getAllUsers().size)
 
             val relations = serverDao.getServerWithAddressesAndUsers("srv-1")
             assertNotNull(relations)

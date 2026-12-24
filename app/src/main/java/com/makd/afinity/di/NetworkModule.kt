@@ -6,7 +6,6 @@ import android.os.Build
 import androidx.core.content.edit
 import com.makd.afinity.BuildConfig
 import com.makd.afinity.core.AppConstants
-import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.util.NetworkConnectivityMonitor
 import com.makd.afinity.util.redactSecrets
 import dagger.Module
@@ -19,7 +18,6 @@ import java.net.Inet4Address
 import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Qualifier
 import javax.inject.Singleton
 import kotlin.time.Duration.Companion.milliseconds
@@ -28,7 +26,6 @@ import okhttp3.Cache
 import okhttp3.ConnectionPool
 import okhttp3.Dispatcher
 import okhttp3.Dns
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import org.jellyfin.sdk.Jellyfin
@@ -173,16 +170,12 @@ object NetworkModule {
     @Provides
     @Singleton
     @ImageClient
-    fun provideImageOkHttpClient(
-        baseOkHttpClient: OkHttpClient,
-        sessionManager: SessionManager,
-    ): OkHttpClient {
+    fun provideImageOkHttpClient(baseOkHttpClient: OkHttpClient): OkHttpClient {
         val dispatcher =
             Dispatcher().apply {
                 maxRequests = 32
                 maxRequestsPerHost = 10
             }
-        val cachedServerHost = AtomicReference<Pair<String, String>?>(null)
         return baseOkHttpClient
             .newBuilder()
             .dispatcher(dispatcher)
@@ -192,32 +185,6 @@ object NetworkModule {
                 val builder = request.newBuilder().header("User-Agent", imageUserAgent)
                 if (request.header("Accept") == null) builder.header("Accept", imageAcceptHeader)
                 chain.proceed(builder.build())
-            }
-            .addInterceptor { chain ->
-                val request = chain.request()
-                val session = sessionManager.currentSession.value
-                val token = session?.user?.accessToken
-                val serverUrl = session?.serverUrl
-                if (token != null && serverUrl != null) {
-                    val cached = cachedServerHost.get()
-                    val serverHost =
-                        if (cached != null && cached.first == serverUrl) {
-                            cached.second
-                        } else {
-                            serverUrl.toHttpUrlOrNull()?.host?.also { host ->
-                                cachedServerHost.set(serverUrl to host)
-                            }
-                        }
-                    if (serverHost != null && request.url.host == serverHost) {
-                        return@addInterceptor chain.proceed(
-                            request
-                                .newBuilder()
-                                .addHeader("Authorization", "MediaBrowser Token=$token")
-                                .build(),
-                        )
-                    }
-                }
-                chain.proceed(request)
             }
             .build()
     }

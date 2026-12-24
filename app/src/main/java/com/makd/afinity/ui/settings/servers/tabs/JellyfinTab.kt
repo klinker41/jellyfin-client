@@ -39,6 +39,7 @@ import com.makd.afinity.ui.settings.servers.components.LoadingState
 import com.makd.afinity.ui.settings.servers.components.SectionHeader
 import com.makd.afinity.ui.settings.servers.components.SelectableAddressRow
 import com.makd.afinity.ui.settings.servers.components.StatChip
+import com.makd.afinity.ui.utils.quietScrollStopOnTv
 import com.makd.afinity.util.formatFileSize
 import java.util.UUID
 import kotlin.math.roundToInt
@@ -141,7 +142,7 @@ private fun StorageDeviceCard(device: StorageDevice, modifier: Modifier = Modifi
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().quietScrollStopOnTv(RoundedCornerShape(16.dp)),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),

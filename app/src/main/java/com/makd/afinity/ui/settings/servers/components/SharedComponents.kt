@@ -62,6 +62,7 @@ import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.EmptyState
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.settings.servers.ServerWithUserCount
+import com.makd.afinity.ui.utils.quietScrollStopOnTv
 
 @Composable
 internal fun SectionHeader(title: String, modifier: Modifier = Modifier) {
@@ -128,7 +129,7 @@ internal fun StatChip(
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = modifier,
+        modifier = modifier.quietScrollStopOnTv(RoundedCornerShape(16.dp)),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
