@@ -591,13 +591,19 @@ class PlayerViewModelRobolectricTest {
 
                 // Outro skip advances to next episode when PlaylistManager has one
                 val nextEp = testEpisode(id = testUuid(21), name = "Next Ep")
+                val nextAdvanced = CompletableDeferred<Unit>()
                 every { h.playlistManager.canAutoAdvance() } returns true
                 every { h.playlistManager.getNextItem() } returns nextEp
+                every { h.playlistManager.next() } answers
+                    {
+                        nextAdvanced.complete(Unit)
+                        nextEp
+                    }
                 coEvery { h.mediaRepository.getItemById(nextEp.id) } returns nextEp
 
                 vm.handlePlayerEvent(PlayerEvent.SkipSegment(outro))
                 advanceTimeBy(300L)
-                runCurrent()
+                awaitOnMain(timeoutMs = 5_000L) { nextAdvanced.isCompleted }
 
                 verify { h.playlistManager.markCurrentItemAsPlayed() }
                 verify { h.playlistManager.next() }
