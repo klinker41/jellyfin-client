@@ -73,6 +73,7 @@ import com.makd.afinity.ui.components.BackdropStyle
 import com.makd.afinity.ui.components.DeleteItemDialog
 import com.makd.afinity.ui.components.DetailGutter
 import com.makd.afinity.ui.components.DownloadConfirmDialog
+import com.makd.afinity.ui.components.DownloadStatusLine
 import com.makd.afinity.ui.components.EpisodeOverlayHandler
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
@@ -900,6 +901,12 @@ private fun LandscapeItemDetailContent(
                 }
             }
 
+            if (isDownloadAllowedByServer && canPlayCollection) {
+                detailRowItem("download_status") {
+                    DownloadStatusLine(downloadInfo = downloadInfo)
+                }
+            }
+
             if (mediaSourceOptions.size > 1) {
                 detailRowItem("video_quality") {
                     VideoQualitySelection(
@@ -1073,54 +1080,63 @@ private fun PortraitItemDetailContent(
                 )
             }
 
-            ActionButtonsRow(
-                item = item,
-                hasTrailer = hasTrailer(item, localTrailers),
-                downloadInfo = downloadInfo,
-                hasPlayableItems = hasPlayableItems,
-                canPlayCollection = canPlayCollection,
-                onPlayTrailer = {
-                    playTrailer(item, localTrailers, context, viewModel, onShowSnackbar)
-                },
-                onShufflePlay = {
-                    if (item is AfinityBoxSet) viewModel.playCollection(shuffle = true)
-                    else shufflePlay(item, nextEpisode, context)
-                },
-                onToggleFavorite = { viewModel.toggleFavorite() },
-                onToggleWatched = { viewModel.toggleWatched() },
-                onDownloadClick = { viewModel.onDownloadClick() },
-                onPauseDownload = { viewModel.pauseDownload() },
-                onResumeDownload = { viewModel.resumeDownload() },
-                onCancelDownload = { viewModel.cancelDownload() },
-                isDownloadAllowedByServer = isDownloadAllowedByServer,
-                canDownloadOnNetwork = canDownloadOnNetwork,
-                isLandscape = false,
-                downloadUnavailable = downloadUnavailable,
-                isAdmin = isAdmin && !isOffline,
-                canDelete = !isOffline && item.id in deletableItemIds,
-                showUserDataToggles = !isOffline,
-                selectedSourceId = selectedMediaSource?.id,
-                onDownloadLongClick = { viewModel.onDownloadLongClick() },
-                onAddToPlaylist =
-                    if (
-                        !isOffline &&
-                            (item is AfinityMovie ||
-                                item is AfinityEpisode ||
-                                item is AfinityShow ||
-                                item is AfinitySeason)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                ActionButtonsRow(
+                    item = item,
+                    hasTrailer = hasTrailer(item, localTrailers),
+                    downloadInfo = downloadInfo,
+                    hasPlayableItems = hasPlayableItems,
+                    canPlayCollection = canPlayCollection,
+                    onPlayTrailer = {
+                        playTrailer(item, localTrailers, context, viewModel, onShowSnackbar)
+                    },
+                    onShufflePlay = {
+                        if (item is AfinityBoxSet) viewModel.playCollection(shuffle = true)
+                        else shufflePlay(item, nextEpisode, context)
+                    },
+                    onToggleFavorite = { viewModel.toggleFavorite() },
+                    onToggleWatched = { viewModel.toggleWatched() },
+                    onDownloadClick = { viewModel.onDownloadClick() },
+                    onPauseDownload = { viewModel.pauseDownload() },
+                    onResumeDownload = { viewModel.resumeDownload() },
+                    onCancelDownload = { viewModel.cancelDownload() },
+                    isDownloadAllowedByServer = isDownloadAllowedByServer,
+                    canDownloadOnNetwork = canDownloadOnNetwork,
+                    isLandscape = false,
+                    downloadUnavailable = downloadUnavailable,
+                    isAdmin = isAdmin && !isOffline,
+                    canDelete = !isOffline && item.id in deletableItemIds,
+                    showUserDataToggles = !isOffline,
+                    selectedSourceId = selectedMediaSource?.id,
+                    onDownloadLongClick = { viewModel.onDownloadLongClick() },
+                    onAddToPlaylist =
+                        if (
+                            !isOffline &&
+                                (item is AfinityMovie ||
+                                    item is AfinityEpisode ||
+                                    item is AfinityShow ||
+                                    item is AfinitySeason)
+                        )
+                            ({ showAddToPlaylist = true })
+                        else null,
+                    onAddToCollection = collectionActions.onAdd,
+                    onRemoveFromCollection = collectionActions.onRemove,
+                    onManageCollectionItems = collectionActions.onManage,
+                    onAdminAction = { action ->
+                        when (action) {
+                            AdminAction.Refresh -> showRefreshDialog = true
+                            AdminAction.Delete -> showDeleteDialog = true
+                        }
+                    },
+                )
+
+                if (isDownloadAllowedByServer && canPlayCollection) {
+                    DownloadStatusLine(
+                        downloadInfo = downloadInfo,
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     )
-                        ({ showAddToPlaylist = true })
-                    else null,
-                onAddToCollection = collectionActions.onAdd,
-                onRemoveFromCollection = collectionActions.onRemove,
-                onManageCollectionItems = collectionActions.onManage,
-                onAdminAction = { action ->
-                    when (action) {
-                        AdminAction.Refresh -> showRefreshDialog = true
-                        AdminAction.Delete -> showDeleteDialog = true
-                    }
-                },
-            )
+                }
+            }
 
             if (showRefreshDialog) {
                 val refreshQueuedMessage = stringResource(R.string.admin_refresh_queued)

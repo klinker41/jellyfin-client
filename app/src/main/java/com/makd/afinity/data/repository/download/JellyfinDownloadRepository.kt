@@ -10,7 +10,9 @@ import com.makd.afinity.data.audiobooks.JellyfinAudiobookLoader
 import com.makd.afinity.data.database.entities.DownloadDto
 import com.makd.afinity.data.database.entities.toDownloadInfo
 import com.makd.afinity.data.manager.DownloadNotificationManager
+import com.makd.afinity.data.manager.DownloadRateTracker
 import com.makd.afinity.data.manager.SessionManager
+import com.makd.afinity.data.manager.mapWithRates
 import com.makd.afinity.data.models.download.DownloadInfo
 import com.makd.afinity.data.models.download.DownloadQuality
 import com.makd.afinity.data.models.download.DownloadStatus
@@ -56,7 +58,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ItemFields
@@ -73,6 +74,7 @@ constructor(
     private val preferencesRepository: PreferencesRepository,
     private val storageLocationProvider: StorageLocationProvider,
     private val downloadNotificationManager: DownloadNotificationManager,
+    private val downloadRateTracker: DownloadRateTracker,
     private val workManager: WorkManager,
     private val audiobookLoader: dagger.Lazy<JellyfinAudiobookLoader>,
 ) : DownloadRepository {
@@ -825,7 +827,26 @@ constructor(
             .flatMapLatest { session ->
                 databaseRepository.getAllDownloadsFlowScoped(session.serverId, session.userId)
             }
-            .map { downloads -> downloads.map { it.toDownloadInfo() } }
+            .mapWithRates(
+                isDownloading = ::hasRunningDownload,
+                transform = { downloads -> downloads.map { it.toDownloadInfoWithRate() } },
+            )
+    }
+
+    private fun hasRunningDownload(downloads: List<DownloadDto>): Boolean = downloads.any {
+        it.status == DownloadStatus.DOWNLOADING
+    }
+
+    private fun DownloadDto.toDownloadInfoWithRate(): DownloadInfo {
+        val rate = downloadRateTracker.rateOf(id) ?: return toDownloadInfo()
+        return toDownloadInfo()
+            .copy(
+                rate = rate,
+                secondsLeft =
+                    if (status == DownloadStatus.DOWNLOADING) {
+                        rate.secondsFor(totalBytes - bytesDownloaded)
+                    } else null,
+            )
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -841,7 +862,15 @@ constructor(
                     session.userId,
                 )
             }
-            .map { downloads -> downloads.map { it.toDownloadInfo() } }
+            .mapWithRates(
+                isDownloading = ::hasRunningDownload,
+                transform = { downloads ->
+                    downloads.map {
+                        if (it.status == DownloadStatus.DOWNLOADING) it.toDownloadInfoWithRate()
+                        else it.toDownloadInfo()
+                    }
+                },
+            )
     }
 
     override fun getActiveDownloadsFlow(): Flow<List<DownloadInfo>> {

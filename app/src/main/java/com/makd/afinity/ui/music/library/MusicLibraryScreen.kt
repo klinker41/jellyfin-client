@@ -102,7 +102,6 @@ import com.makd.afinity.ui.components.LibraryShortcutCard
 import com.makd.afinity.ui.components.LibraryShortcutsRow
 import com.makd.afinity.ui.components.PortraitDetailLayout
 import com.makd.afinity.ui.components.PortraitHero
-import com.makd.afinity.ui.components.SectionRowHeader
 import com.makd.afinity.ui.components.TvGridCard
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.components.backdropChainOf
@@ -116,6 +115,7 @@ import com.makd.afinity.ui.components.tvGridFocus
 import com.makd.afinity.ui.components.windowHeightDp
 import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.home.components.ArtistAlbumsCarousel
+import com.makd.afinity.ui.home.components.HomeSectionHeader
 import com.makd.afinity.ui.home.components.LatestAlbumsSection
 import com.makd.afinity.ui.home.components.MostPlayedAlbumsSection
 import com.makd.afinity.ui.home.components.MusicAlbumRowSection
@@ -1329,30 +1329,12 @@ internal fun MusicArtistsRow(
 ) {
     val cardSize = CardDimensions.posterCardWidth
     Column(modifier = modifier) {
-        if (onViewAllClick != null) {
-            SectionRowHeader(
-                title = title,
-                modifier =
-                    Modifier.padding(
-                        start = CardDimensions.rowStartGutter,
-                        end = CardDimensions.RowGutter,
-                        bottom = CardDimensions.RowTitleGap,
-                    ),
-                onViewAllClick = onViewAllClick,
-            )
-        } else {
-            Text(
-                text = title,
-                style = afinitySectionTitleStyle(),
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier =
-                    Modifier.padding(
-                        start = CardDimensions.rowStartGutter,
-                        end = CardDimensions.RowGutter,
-                        bottom = CardDimensions.RowTitleGap,
-                    ),
-            )
-        }
+        HomeSectionHeader(
+            title = title,
+            modifier = Modifier.padding(end = CardDimensions.RowGutter),
+            startPadding = CardDimensions.RowGutter,
+            onViewAllClick = onViewAllClick,
+        )
         CardRow(
             modifier = Modifier.fillMaxWidth().height(musicArtistRowHeight(cardSize)),
             contentPadding = CardDimensions.RowContentPadding,

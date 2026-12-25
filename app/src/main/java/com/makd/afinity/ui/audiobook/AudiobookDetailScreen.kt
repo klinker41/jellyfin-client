@@ -56,6 +56,7 @@ import com.makd.afinity.ui.components.DetailCoverTitle
 import com.makd.afinity.ui.components.DetailGutter
 import com.makd.afinity.ui.components.DownloadConfirm
 import com.makd.afinity.ui.components.DownloadConfirmDialog
+import com.makd.afinity.ui.components.DownloadStatusLine
 import com.makd.afinity.ui.components.FavoriteToggleButton
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
@@ -406,6 +407,7 @@ private fun AudiobookActionRow(
         playbackEnabled = book.canPlay,
         playFocusRequester = playFocus,
         playContentDescription = stringResource(R.string.cd_play),
+        status = { DownloadStatusLine(downloadInfo) },
     ) {
         if (!isOffline) {
             WatchedToggleButton(isPlayed = book.played, onClick = onTogglePlayed)

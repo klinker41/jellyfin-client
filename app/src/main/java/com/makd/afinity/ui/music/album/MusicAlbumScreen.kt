@@ -60,6 +60,7 @@ import com.makd.afinity.ui.components.DetailStateScreen
 import com.makd.afinity.ui.components.DownloadConfirm
 import com.makd.afinity.ui.components.DownloadConfirmDialog
 import com.makd.afinity.ui.components.DownloadConfirmKind
+import com.makd.afinity.ui.components.DownloadStatusLine
 import com.makd.afinity.ui.components.FavoriteToggleButton
 import com.makd.afinity.ui.components.FullScreenEmpty
 import com.makd.afinity.ui.components.FullScreenError
@@ -207,6 +208,9 @@ fun MusicAlbumScreen(
                         playerViewModel.playQueue(uiState.tracks, 0, shuffle = true)
                     }
                 },
+            status = {
+                if (isDownloadAllowedByServer) DownloadStatusLine(uiState.albumDownloadInfo)
+            },
             onPlay = {
                 if (uiState.isPodcast) {
                     val target =

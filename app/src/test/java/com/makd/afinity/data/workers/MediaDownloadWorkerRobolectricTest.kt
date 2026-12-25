@@ -10,6 +10,7 @@ import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.workDataOf
 import com.makd.afinity.data.database.entities.DownloadDto
 import com.makd.afinity.data.manager.DownloadNotificationManager
+import com.makd.afinity.data.manager.DownloadRateTracker
 import com.makd.afinity.data.manager.DownloadSemaphoreManager
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.download.DownloadStatus
@@ -108,6 +109,7 @@ class MediaDownloadWorkerRobolectricTest {
                             downloadSemaphoreManager = semaphoreManager,
                             transcodePlanner = transcodePlanner,
                             downloadNotificationManager = notificationManager,
+                            downloadRateTracker = DownloadRateTracker(),
                             okHttpClient = okHttpClient,
                             localNetworkPermission = localNetworkPermission,
                             mediaRepository = mediaRepository,

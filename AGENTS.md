@@ -32,7 +32,9 @@ paths (via `git rm -f`) rather than reviving them:
   franchises/curated lists/Last.fm/SubtitleDB (`Tmdb*`, `Omdb*`, `MdbList*`,
   `Wikidata*`, `LastFm*`, `HotTracks*`, `SubtitleDb*`, `ui/franchise/`,
   `data/{models,repository}/curated/`, `ui/curated/`,
-  `res/drawable-nodpi/cover_*.webp`, `SubtitleSearchPanel.kt`), `retrofit` /
+  `res/drawable-nodpi/cover_*.webp`, `SubtitleSearchPanel.kt`,
+  `TvMazeApiService.kt`, `data/models/tvmaze/`,
+  `data/{models,repository}/calendar/`, `ui/calendar/`), `retrofit` /
   `socketio`.
 - **Removed features:** Server Admin Control Panel (`ui/admin/` except item
   refresh, `ServerAdminRepository*`, `ControlPanel*`, `ScheduledTasks*`),
@@ -46,10 +48,13 @@ paths (via `git rm -f`) rather than reviving them:
   Open-Meteo weather (`data/{models,repository}/weather/`,
   `OpenMeteoApiService.kt`, `ui/tv/weather/`, `ic_weather_*.xml`,
   `METEOCONS-LICENSE.txt`), `ui/tv/{requests,watchpath}/`,
-  `data/repository/home/HomeLayout*`, `TvAudiobookshelfSignIn.kt`,
-  `TvAppearanceSettingsScreen.kt`, `TvHomeRowsScreen.kt`, `TvLicenseWindow.kt`.
+  `ui/watchpath/`, `assets/watch_paths/`, `CoverLettering.kt`, `ui/lockdown/`,
+  `data/repository/home/HomeLayout*`, `HomeTheme*`, `ThemedRowLoader.kt`,
+  `TvAudiobookshelfSignIn.kt`, `TvAppearanceSettingsScreen.kt`,
+  `TvHomeRowsScreen.kt`, `TvLicenseWindow.kt`.
 - **Opinionated UX & Resources:** `AppearanceOptionsScreen.kt`,
-  `ui/settings/home/`, `EpisodeBlur.kt`, `HeroStyle` variants (locked to
+  `ui/settings/home/`, `FavoritesLayout` / `FavoritesChips.kt` /
+  `ui/favorites/chips/`, `EpisodeBlur.kt`, `HeroStyle` variants (locked to
   `FULL_BLEED`), `DetailLayout.CLASSIC` / `EpisodeLayout` (locked to `MODERN`),
   `CardSize` variants (locked to `DEFAULT`), `NavigationSuiteScaffold` /
   `NavigationSuiteState.kt` (drawer-only), `ThemeMode` / `AppFont` selectors

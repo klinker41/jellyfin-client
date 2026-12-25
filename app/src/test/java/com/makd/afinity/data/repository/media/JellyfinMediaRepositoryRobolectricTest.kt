@@ -610,4 +610,40 @@ class JellyfinMediaRepositoryRobolectricTest {
                 h.dispose()
             }
         }
+
+    @Test
+    fun `getItems maps DATE_PLAYED on series and SERIES_DATE_PLAYED to SeriesDatePlayed`() =
+        runTest(timeout = 30.seconds) {
+            val h = Harness()
+            try {
+                val repo = h.createRepository()
+                val capturedSortBy = mutableListOf<String>()
+                h.apiClient.onGet("/Items") { req ->
+                    capturedSortBy.add(req.queryParameters["sortBy"]?.toString().orEmpty())
+                    FakeApiClient.rawJsonResponse(
+                        """{"Items":[],"TotalRecordCount":0,"StartIndex":0}""",
+                    )
+                }
+
+                repo.getItemsResult(
+                    includeItemTypes = listOf("SERIES"),
+                    sortBy = SortBy.DATE_PLAYED,
+                )
+                repo.getItemsResult(
+                    includeItemTypes = listOf("MOVIE"),
+                    sortBy = SortBy.DATE_PLAYED,
+                )
+                repo.getItemsResult(
+                    includeItemTypes = listOf("EPISODE"),
+                    sortBy = SortBy.SERIES_DATE_PLAYED,
+                )
+
+                assertEquals(
+                    listOf("[SeriesDatePlayed]", "[DatePlayed]", "[SeriesDatePlayed]"),
+                    capturedSortBy,
+                )
+            } finally {
+                h.dispose()
+            }
+        }
 }

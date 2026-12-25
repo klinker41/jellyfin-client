@@ -7,6 +7,7 @@ import androidx.work.WorkManager
 import com.makd.afinity.data.audiobooks.JellyfinAudiobookLoader
 import com.makd.afinity.data.database.entities.DownloadDto
 import com.makd.afinity.data.manager.DownloadNotificationManager
+import com.makd.afinity.data.manager.DownloadRateTracker
 import com.makd.afinity.data.manager.Session
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.download.DownloadQuality
@@ -93,6 +94,7 @@ class JellyfinDownloadRepositoryRobolectricTest {
                 preferencesRepository = preferencesRepository,
                 storageLocationProvider = storageLocationProvider,
                 downloadNotificationManager = downloadNotificationManager,
+                downloadRateTracker = DownloadRateTracker(),
                 workManager = workManager,
                 audiobookLoader = dagger.Lazy { audiobookLoader },
             )

@@ -18,6 +18,7 @@ import com.makd.afinity.data.database.entities.AfinitySourceDto
 import com.makd.afinity.data.database.entities.DownloadDto
 import com.makd.afinity.data.image.ImageRef
 import com.makd.afinity.data.manager.DownloadNotificationManager
+import com.makd.afinity.data.manager.DownloadRateTracker
 import com.makd.afinity.data.manager.DownloadSemaphoreManager
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.download.DownloadStatus
@@ -51,6 +52,7 @@ import com.makd.afinity.data.repository.download.JellyfinDownloadRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.segments.SegmentsRepository
 import com.makd.afinity.di.DownloadClient
+import com.makd.afinity.ui.components.formatTimeLeftSeconds
 import com.makd.afinity.util.LocalNetworkPermission
 import com.makd.afinity.util.Mp4FragmentProbe
 import com.makd.afinity.util.SafePath
@@ -99,6 +101,7 @@ constructor(
     private val downloadSemaphoreManager: DownloadSemaphoreManager,
     private val transcodePlanner: DownloadTranscodePlanner,
     private val downloadNotificationManager: DownloadNotificationManager,
+    private val downloadRateTracker: DownloadRateTracker,
     @param:DownloadClient private val okHttpClient: OkHttpClient,
     private val localNetworkPermission: LocalNetworkPermission,
     private val mediaRepository: MediaRepository,
@@ -497,6 +500,7 @@ constructor(
                                     }
 
                                     val downloadedBytes = AtomicLong(resumeOffset)
+                                    downloadRateTracker.start(downloadId, resumeOffset)
                                     var stoppedByUser = false
 
                                     response.body.byteStream().use { input ->
@@ -514,6 +518,10 @@ constructor(
                                                                         .milliseconds,
                                                                 )
                                                                 val bytes = downloadedBytes.get()
+                                                                downloadRateTracker.record(
+                                                                    downloadId,
+                                                                    bytes,
+                                                                )
                                                                 val shownTotal =
                                                                     if (estimatedTotal != null) {
                                                                         maxOf(totalBytes, bytes)
@@ -587,6 +595,10 @@ constructor(
                                                 }
 
                                                 progressJob?.cancelAndJoin()
+                                                downloadRateTracker.record(
+                                                    downloadId,
+                                                    downloadedBytes.get(),
+                                                )
                                             }
                                         }
                                     }
@@ -1400,11 +1412,16 @@ constructor(
         val channelId = "download_channel"
 
         val converting = convertingText
+        val timeLeft =
+            downloadRateTracker.rateOf(downloadId)?.secondsFor(totalBytes - downloadedBytes)?.let {
+                formatTimeLeftSeconds(context, it)
+            }
         val progressText =
             when {
                 totalBytes > 0 && converting != null -> {
                     val percent = (downloadedBytes * 100 / totalBytes).coerceAtMost(99)
-                    "$converting • $percent% • " +
+                    val lead = timeLeft?.let { "~$it" } ?: converting
+                    "$lead • $percent% • " +
                         context.getString(
                             R.string.notif_download_progress_fmt,
                             formatFileSize(context, downloadedBytes),
@@ -1413,7 +1430,8 @@ constructor(
                 }
 
                 totalBytes > 0 ->
-                    "${downloadedBytes * 100 / totalBytes}% • " +
+                    timeLeft?.let { "$it • " }.orEmpty() +
+                        "${downloadedBytes * 100 / totalBytes}% • " +
                         context.getString(
                             R.string.notif_download_progress_fmt,
                             formatFileSize(context, downloadedBytes),

@@ -6,7 +6,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.R
 import com.makd.afinity.data.models.download.DownloadInfo
-import com.makd.afinity.data.models.download.DownloadStatus
 import com.makd.afinity.data.models.player.MusicQuality
 import com.makd.afinity.data.models.player.VideoQuality
 import com.makd.afinity.data.repository.CacheMaintenance
@@ -153,14 +152,6 @@ constructor(
             is DownloadCatalogRef.JellyfinSeries -> entry.childIds.forEach { deleteDownload(it) }
             is DownloadCatalogRef.MusicAlbum -> deleteMusicAlbum(ref.albumId)
         }
-    }
-
-    private data class SpeedSample(val bytes: Long, val timestampMs: Long, val speedBps: Long)
-
-    private val speedSamples = mutableMapOf<UUID, SpeedSample>()
-
-    private companion object {
-        const val STALL_THRESHOLD_MS = 3_000L
     }
 
     init {
@@ -328,17 +319,7 @@ constructor(
                     .getActiveDownloadsFlow()
                     .catch { e -> Timber.e(e, "Error observing active downloads") }
                     .collect { activeDownloads ->
-                        _uiState.value =
-                            _uiState.value.copy(
-                                activeDownloads = activeDownloads,
-                                downloadSpeeds =
-                                    computeSpeeds(
-                                        speedSamples,
-                                        activeDownloads
-                                            .filter { it.status == DownloadStatus.DOWNLOADING }
-                                            .map { it.id to it.bytesDownloaded },
-                                    ),
-                            )
+                        _uiState.value = _uiState.value.copy(activeDownloads = activeDownloads)
                     }
             } catch (e: CancellationException) {
                 throw e
@@ -362,39 +343,6 @@ constructor(
                 Timber.e(e, "Failed to observe completed downloads")
             }
         }
-    }
-
-    private fun computeSpeeds(
-        samples: MutableMap<UUID, SpeedSample>,
-        downloading: List<Pair<UUID, Long>>,
-    ): Map<UUID, Long> {
-        val now = System.currentTimeMillis()
-        val speeds = mutableMapOf<UUID, Long>()
-        samples.keys.retainAll(downloading.map { it.first }.toSet())
-        downloading.forEach { (id, bytesDownloaded) ->
-            val prev = samples[id]
-            if (prev == null) {
-                samples[id] = SpeedSample(bytesDownloaded, now, 0L)
-                return@forEach
-            }
-
-            val deltaBytes = bytesDownloaded - prev.bytes
-            val deltaMs = now - prev.timestampMs
-            when {
-                deltaBytes > 0 && deltaMs > 0 -> {
-                    val instant = deltaBytes * 1000 / deltaMs
-                    val smoothed =
-                        if (prev.speedBps == 0L) instant else (prev.speedBps * 7 + instant * 3) / 10
-                    samples[id] = SpeedSample(bytesDownloaded, now, smoothed)
-                    speeds[id] = smoothed
-                }
-                deltaMs > STALL_THRESHOLD_MS -> {
-                    samples[id] = SpeedSample(bytesDownloaded, now, 0L)
-                }
-                prev.speedBps > 0 -> speeds[id] = prev.speedBps
-            }
-        }
-        return speeds
     }
 
     private fun loadStorageInfo() {
@@ -677,5 +625,4 @@ data class DownloadsUiState(
     val defaultStorageVolumeId: String = StorageLocationProvider.PRIMARY_VOLUME_ID,
     val pendingUnavailableDelete: UUID? = null,
     val error: String? = null,
-    val downloadSpeeds: Map<UUID, Long> = emptyMap(),
 )
