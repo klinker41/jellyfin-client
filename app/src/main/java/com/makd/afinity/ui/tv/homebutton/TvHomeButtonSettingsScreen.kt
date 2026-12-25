@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -26,6 +27,8 @@ import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBar
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.SETTINGS_TEXT_START_PADDING
+import com.makd.afinity.ui.components.SettingsGroup
+import com.makd.afinity.ui.components.SettingsSwitchItem
 import com.makd.afinity.ui.components.afinityTopAppBarHeight
 import com.makd.afinity.ui.utils.scrollStopOnTv
 
@@ -47,6 +50,7 @@ fun TvHomeButtonSettingsScreen(
     viewModel: TvHomeButtonViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val backStartsScreensaver by viewModel.backStartsScreensaver.collectAsStateWithLifecycle()
 
     LifecycleResumeEffect(viewModel) {
         viewModel.checkTvSettings()
@@ -74,13 +78,23 @@ fun TvHomeButtonSettingsScreen(
                 ),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            item {
+            item(key = "replace") {
                 TvReplaceHomeGroup(
                     replacement = state.replacement,
                     setHomeCommand = viewModel.setHomeCommand,
                     onPrepare = viewModel::prepareReplacement,
                     onEnd = viewModel::endReplacement,
                 )
+            }
+            if (state.isHomeScreen) {
+                backStartsScreensaver?.let { isOn ->
+                    item(key = "screensaver") {
+                        ScreensaverGroup(
+                            isOn = isOn,
+                            onChange = viewModel::setBackStartsScreensaver,
+                        )
+                    }
+                }
             }
         }
     }
@@ -121,6 +135,19 @@ internal fun CommandText(command: String) {
             style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+        )
+    }
+}
+
+@Composable
+private fun ScreensaverGroup(isOn: Boolean, onChange: (Boolean) -> Unit) {
+    SettingsGroup(title = stringResource(R.string.home_screensaver_group)) {
+        SettingsSwitchItem(
+            icon = painterResource(R.drawable.ic_moon),
+            title = stringResource(R.string.home_screensaver_title),
+            subtitle = stringResource(R.string.home_screensaver_summary),
+            checked = isOn,
+            onCheckedChange = onChange,
         )
     }
 }

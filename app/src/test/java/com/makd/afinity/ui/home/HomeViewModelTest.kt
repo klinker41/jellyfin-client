@@ -21,6 +21,7 @@ import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.home.HomeShowSeasonCover
 import com.makd.afinity.data.repository.media.MediaRepository
+import com.makd.afinity.data.repository.server.ServerRepository
 import com.makd.afinity.data.storage.StorageLocationProvider
 import com.makd.afinity.data.store.ItemStore
 import com.makd.afinity.player.ContinueListeningQueue
@@ -33,6 +34,7 @@ import com.makd.afinity.testutil.TestMediaFixtures.testShow
 import com.makd.afinity.testutil.TestMediaFixtures.testTrack
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
 import com.makd.afinity.testutil.TestMediaFixtures.testVideo
+import com.makd.afinity.ui.item.delegates.RandomItemDelegate
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -183,6 +185,11 @@ class HomeViewModelTest {
                 bookMetadataStore = mockk(relaxed = true),
                 audiobookDownloadStore = mockk(relaxed = true),
                 continueListeningQueue = ContinueListeningQueue(),
+                randomItemDelegate = RandomItemDelegate(mediaRepository),
+                serverRepository =
+                    mockk<ServerRepository>(relaxed = true) {
+                        every { currentBaseUrl } returns MutableStateFlow("http://server")
+                    },
             )
     }
 
@@ -246,6 +253,7 @@ class HomeViewModelTest {
             assertNull(harness.viewModel.uiState.value.error)
             assertTrue(harness.viewModel.uiState.value.isOffline)
 
+            harness.heroItemsFlow.value = emptyList()
             harness.isInitialLoadedFlow.value = false
             advanceUntilIdle()
             assertTrue(harness.viewModel.uiState.value.heroCarouselItems.isEmpty())

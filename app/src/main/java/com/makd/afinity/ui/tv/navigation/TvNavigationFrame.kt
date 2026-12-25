@@ -1,6 +1,5 @@
 package com.makd.afinity.ui.tv.navigation
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -20,6 +19,7 @@ import com.makd.afinity.ui.components.LocalTvTopTabs
 import com.makd.afinity.ui.components.TvTopTab
 import com.makd.afinity.ui.components.TvTopTabs
 import com.makd.afinity.ui.tv.apps.LocalIsTvHomeScreen
+import com.makd.afinity.ui.tv.homebutton.TvHomeBackHandler
 import com.makd.afinity.ui.tv.homebutton.TvHomeButtonViewModel
 
 @Composable
@@ -28,16 +28,25 @@ fun TvNavigationFrame(
     selectedKey: NavKey,
     onTabClick: (TvTopTab) -> Boolean,
     onAddAccount: (Server) -> Unit,
+    accountKey: String?,
+    isHomeShown: () -> Boolean,
     modifier: Modifier = Modifier,
     homeButtonViewModel: TvHomeButtonViewModel = hiltViewModel(),
     content: @Composable () -> Unit,
 ) {
     val homeButton by homeButtonViewModel.state.collectAsStateWithLifecycle()
-    BackHandler(enabled = homeButton.opensAfinity) {}
+    val backStartsScreensaver by
+        homeButtonViewModel.backStartsScreensaver.collectAsStateWithLifecycle()
+    TvHomeBackHandler(
+        enabled = homeButton.opensAfinity,
+        startsScreensaver = backStartsScreensaver == true,
+        isHomeShown = isHomeShown,
+        onStartScreensaver = { homeButtonViewModel.startScreensaver() },
+    )
 
-    val tabFocusPending = rememberSaveable { mutableStateOf(true) }
+    val tabFocusPending = rememberSaveable(accountKey) { mutableStateOf(true) }
     val tvTopTabs =
-        remember(tabs, selectedKey, onTabClick) {
+        remember(tabs, selectedKey, onTabClick, tabFocusPending) {
             TvTopTabs(
                 tabs = tabs,
                 selected = tabs.find { it.key == selectedKey },
@@ -54,7 +63,6 @@ fun TvNavigationFrame(
                 onAddAccount = onAddAccount,
             )
         }
-    TvAccountSwitchMessages(profileMenuHost)
 
     Surface(
         modifier = modifier.fillMaxSize(),

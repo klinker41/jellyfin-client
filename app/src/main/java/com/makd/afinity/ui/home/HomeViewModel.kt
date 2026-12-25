@@ -18,9 +18,7 @@ import com.makd.afinity.data.manager.MediaChangeManager
 import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.manager.UnreachableReason
 import com.makd.afinity.data.manager.resolveTargetItem
-import com.makd.afinity.data.models.common.SortBy
 import com.makd.afinity.data.models.download.DownloadInfo
-import com.makd.afinity.data.models.extensions.toAfinityItem
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.AfinityBook
 import com.makd.afinity.data.models.media.AfinityCollection
@@ -31,7 +29,6 @@ import com.makd.afinity.data.models.media.AfinityMusicVideo
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinityVideo
-import com.makd.afinity.data.models.media.ItemFilterCriteria
 import com.makd.afinity.data.models.media.groupedIntoBooks
 import com.makd.afinity.data.models.music.AfinityAlbum
 import com.makd.afinity.data.models.music.AfinityTrack
@@ -46,6 +43,7 @@ import com.makd.afinity.data.repository.download.JellyfinDownloadRepository
 import com.makd.afinity.data.repository.home.HomeShowSeasonCover
 import com.makd.afinity.data.repository.home.resolveOfflineShowSeasonCovers
 import com.makd.afinity.data.repository.media.MediaRepository
+import com.makd.afinity.data.repository.server.ServerRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.storage.StorageLocationProvider
 import com.makd.afinity.data.store.ItemProjection
@@ -54,6 +52,7 @@ import com.makd.afinity.data.workers.HomeDataReloadWorker
 import com.makd.afinity.player.ContinueListeningQueue
 import com.makd.afinity.ui.components.EpisodeSelection
 import com.makd.afinity.ui.item.delegates.ItemUserDataDelegate
+import com.makd.afinity.ui.item.delegates.RandomItemDelegate
 import com.makd.afinity.ui.player.PlayerLauncher
 import com.makd.afinity.ui.utils.IntentUtils
 import com.makd.afinity.util.requireServerNetwork
@@ -69,13 +68,14 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -102,6 +102,8 @@ constructor(
     private val bookMetadataStore: BookMetadataStore,
     private val audiobookDownloadStore: AudiobookDownloadStore,
     private val continueListeningQueue: ContinueListeningQueue,
+    private val randomItemDelegate: RandomItemDelegate,
+    private val serverRepository: ServerRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -112,8 +114,8 @@ constructor(
 
     val uiState: StateFlow<HomeUiState> =
         itemStore.project(viewModelScope, _uiState) { state -> projectHome(state) }
-    private val _isFetchingRandomItem = MutableStateFlow(false)
-    val isFetchingRandomItem: StateFlow<Boolean> = _isFetchingRandomItem.asStateFlow()
+
+    val isFetchingRandomItem: StateFlow<Boolean> = randomItemDelegate.isFetching
 
     private var libraryContentReloadJob: Job? = null
     private var trailerJob: Job? = null
@@ -129,7 +131,14 @@ constructor(
                     Timber.d(
                         "Data cleared detected (Session Switch/Clear), resetting HomeViewModel UI state",
                     )
-                    _uiState.update { HomeUiState() }
+                    _uiState.update {
+                        HomeUiState(
+                            heroCarouselItems = appDataRepository.heroCarouselItems.value,
+                            heroLoaded = appDataRepository.heroLoaded.value,
+                            isOffline = it.isOffline,
+                            offlineReason = it.offlineReason,
+                        )
+                    }
                 } else {
                     hasEverLoaded = true
                     _uiState.update { it.copy(isLoading = false) }
@@ -307,7 +316,22 @@ constructor(
         }
 
         viewModelScope.launch {
-            var previousIsOffline: Boolean? = null
+            var wasOffline = false
+            offlineModeManager.connectivity
+                .map { it != Connectivity.Online }
+                .distinctUntilChanged()
+                .collectLatest { isOffline ->
+                    if (isOffline) {
+                        wasOffline = true
+                    } else if (wasOffline) {
+                        serverRepository.awaitSettledAddress()
+                        wasOffline = false
+                        scheduleHomeDataReload()
+                    }
+                }
+        }
+
+        viewModelScope.launch {
             offlineModeManager.connectivity.collect { connectivity ->
                 val isOffline = connectivity != Connectivity.Online
                 Timber.d("Offline mode changed: $isOffline")
@@ -318,11 +342,6 @@ constructor(
                         offlineContentLoaded = if (isOffline) it.offlineContentLoaded else false,
                     )
                 }
-
-                if (previousIsOffline == true && !isOffline) {
-                    scheduleHomeDataReload()
-                }
-                previousIsOffline = isOffline
             }
         }
         viewModelScope.launch {
@@ -633,29 +652,7 @@ constructor(
 
     fun clearSelectedEpisode() = episodeSelection.clear()
 
-    suspend fun getRandomUnwatchedItem(): AfinityItem? {
-        if (!_isFetchingRandomItem.compareAndSet(expect = false, update = true)) return null
-
-        return try {
-            mediaRepository
-                .getItems(
-                    includeItemTypes = listOf("Movie", "Series"),
-                    sortBy = SortBy.RANDOM,
-                    limit = 1,
-                    criteria = ItemFilterCriteria(isPlayed = false),
-                )
-                .items
-                .firstOrNull()
-                ?.toAfinityItem(mediaRepository.getBaseUrl())
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to fetch random unwatched item")
-            null
-        } finally {
-            _isFetchingRandomItem.value = false
-        }
-    }
+    suspend fun getRandomUnwatchedItem(): AfinityItem? = randomItemDelegate.getUnwatchedItem()
 
     fun toggleEpisodeFavorite(episode: AfinityEpisode) = episodeSelection.toggleFavorite(episode)
 

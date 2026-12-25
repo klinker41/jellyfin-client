@@ -129,6 +129,8 @@ class MainNavigationViewModelTest {
                 pendingNavigationManager = pendingNavigationManager,
                 continueListeningQueue = ContinueListeningQueue(),
                 serverRepository = serverRepository,
+                accountSwitchManager =
+                    mockk(relaxed = true) { every { current } returns MutableStateFlow(null) },
             )
     }
 
@@ -172,7 +174,7 @@ class MainNavigationViewModelTest {
             h.isAuthenticatedFlow.value = true
             advanceUntilIdle()
             coVerify(exactly = 3) { h.appDataRepository.loadInitialData() }
-            coVerify(exactly = 1) { h.appDataRepository.skipInitialDataLoad() }
+            coVerify(exactly = 1) { h.appDataRepository.giveUpInitialDataLoad() }
         }
 
     @Test
@@ -190,7 +192,7 @@ class MainNavigationViewModelTest {
             advanceUntilIdle()
 
             coVerify(exactly = 2) { h.appDataRepository.loadInitialData() }
-            coVerify(exactly = 0) { h.appDataRepository.skipInitialDataLoad() }
+            coVerify(exactly = 0) { h.appDataRepository.giveUpInitialDataLoad() }
         }
 
     @Test

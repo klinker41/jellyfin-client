@@ -450,6 +450,7 @@ internal fun AlbumsGrid(
                         album = album,
                         onClick = { onAlbumClick(album) },
                         artworkWidth = cellWidth.orElse(GridCardArtworkFallbackWidth),
+                        coverPlace = "music_albums",
                     )
                 }
             }
@@ -790,6 +791,7 @@ private fun MusicHomeContent(
                     title = stringResource(R.string.music_section_recently_played_albums),
                     albums = uiState.recentlyPlayedAlbums,
                     onAlbumClick = onAlbumClick,
+                    coverPlace = "music/recently_played",
                     modifier = Modifier.padding(bottom = CardDimensions.RowSectionGap),
                 )
             }
@@ -801,6 +803,7 @@ private fun MusicHomeContent(
                     title = stringResource(R.string.music_section_recently_added),
                     albums = uiState.latestAlbums,
                     onAlbumClick = onAlbumClick,
+                    coverPlace = "music/recently_added",
                     modifier = Modifier.padding(bottom = CardDimensions.RowSectionGap),
                 )
             }
@@ -822,6 +825,7 @@ private fun MusicHomeContent(
                     title = stringResource(R.string.favorites_title),
                     albums = uiState.favoriteAlbums,
                     onAlbumClick = onAlbumClick,
+                    coverPlace = "music/favorites",
                     modifier = Modifier.padding(bottom = CardDimensions.RowSectionGap),
                 )
             }
@@ -908,6 +912,7 @@ private fun MusicHomeContent(
                                 ),
                             albums = albums,
                             onAlbumClick = onAlbumClick,
+                            coverPlace = "music/new_in_genre/${row.index}",
                             modifier = m,
                         )
                     }

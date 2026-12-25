@@ -82,7 +82,7 @@ fun ServerManagementScreen(
             sessionGroup = group,
             onSessionClick = { session ->
                 viewModel.hideServerDetail()
-                sessionViewModel.switchSession(session.serverId, session.userId)
+                sessionViewModel.switchSession(session)
             },
             onForgetSession = { session -> sessionToForget = session },
             onAddAccountClick = {

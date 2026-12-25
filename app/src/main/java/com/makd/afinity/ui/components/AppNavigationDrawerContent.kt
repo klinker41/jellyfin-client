@@ -70,7 +70,6 @@ import com.makd.afinity.ui.settings.ServerSessionGroupItem
 import com.makd.afinity.ui.settings.SessionSwitcherState
 import com.makd.afinity.ui.settings.SessionSwitcherViewModel
 import com.makd.afinity.ui.settings.UserSession
-import java.util.UUID
 
 @Composable
 fun AppNavigationDrawerContent(
@@ -140,7 +139,7 @@ fun AppNavigationDrawerContent(
     onLibraryClick: (AfinityCollection) -> Unit,
     onSettingsClick: () -> Unit,
     onAddAccountClick: (Server) -> Unit,
-    onSwitchSession: (serverId: String, userId: UUID) -> Unit,
+    onSwitchSession: (UserSession) -> Unit,
     onForgetSession: (UserSession) -> Unit,
     onCloseDrawer: () -> Unit,
     modifier: Modifier = Modifier,
@@ -314,7 +313,7 @@ fun AppNavigationDrawerContent(
                             ServerSessionGroupItem(
                                 sessionGroup = sessionGroup,
                                 onSessionClick = { session ->
-                                    onSwitchSession(session.serverId, session.userId)
+                                    onSwitchSession(session)
                                     accountSwitcherExpanded = false
                                     onCloseDrawer()
                                 },

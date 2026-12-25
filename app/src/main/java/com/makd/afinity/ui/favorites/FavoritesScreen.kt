@@ -361,6 +361,7 @@ fun FavoritesScreen(
                                         onAlbumClick = { album ->
                                             onMusicAlbumClick(album.id.toString())
                                         },
+                                        coverPlace = "favorites/row",
                                         onViewAllClick = {
                                             onViewAllClick(FavoritesCategory.ALBUMS)
                                         },

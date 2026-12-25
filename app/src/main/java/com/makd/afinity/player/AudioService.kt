@@ -26,6 +26,7 @@ import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.HttpDataSource
+import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -168,6 +169,8 @@ class AudioService : MediaLibraryService() {
     @Inject lateinit var musicRepository: MusicRepository
     @Inject lateinit var castManager: CastManager
     @Inject lateinit var continueListeningQueue: ContinueListeningQueue
+    @Inject lateinit var streamAddresses: AudioStreamAddresses
+    @Inject lateinit var errorRecovery: AudioErrorRecovery
 
     private var mediaSession: MediaLibrarySession? = null
     private var exoPlayer: ExoPlayer? = null
@@ -339,7 +342,11 @@ class AudioService : MediaLibraryService() {
                 .setLoadControl(loadControl)
                 .setMediaSourceFactory(
                     DefaultMediaSourceFactory(
-                            DynamicDataSourceFactory(applicationContext, sessionManager),
+                            DynamicDataSourceFactory(
+                                applicationContext,
+                                sessionManager,
+                                streamAddresses,
+                            ),
                         )
                         .setLoadErrorHandlingPolicy(retryPolicy),
                 )
@@ -502,6 +509,7 @@ class AudioService : MediaLibraryService() {
         continueListeningAdvanceJob?.cancel()
         continueListeningQueue.clear()
         pendingMusicTransitionPositionMs = null
+        errorRecovery.cancel()
         if (activeEngine == ActiveEngine.MUSIC) {
             musicProgressReporter.onPlaybackStopped(currentMusicPositionMs())
         }
@@ -525,6 +533,7 @@ class AudioService : MediaLibraryService() {
     private class DynamicDataSourceFactory(
         private val context: Context,
         private val sessionManager: SessionManager,
+        private val streamAddresses: AudioStreamAddresses,
     ) : DataSource.Factory {
         override fun createDataSource(): DataSource {
             val token = sessionManager.getCurrentApiClient()?.accessToken ?: ""
@@ -535,7 +544,8 @@ class AudioService : MediaLibraryService() {
                     .setConnectTimeoutMs(15_000)
                     .setReadTimeoutMs(15_000)
                     .setDefaultRequestProperties(headers)
-            return DefaultDataSource.Factory(context, httpFactory).createDataSource()
+            val dataSource = DefaultDataSource.Factory(context, httpFactory).createDataSource()
+            return ResolvingDataSource(dataSource, streamAddresses)
         }
     }
 
@@ -596,7 +606,10 @@ class AudioService : MediaLibraryService() {
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
-                if (isPlaying) recordNowPlayingDisplay()
+                if (isPlaying) {
+                    errorRecovery.onPlaying()
+                    recordNowPlayingDisplay()
+                }
                 when (activeEngine) {
                     ActiveEngine.ABS -> {
                         absPlaybackManager.updatePlayingState(isPlaying)
@@ -770,14 +783,18 @@ class AudioService : MediaLibraryService() {
                         absPlaybackManager.updatePlayingState(false)
                         absPlaybackManager.updateBufferingState(false)
                         absPlaybackManager.updatePlayerError(error.message ?: "Playback failed")
+                        val player = exoPlayer ?: return
+                        errorRecovery.resumeWhenServerAnswers(serviceScope, player, error)
                     }
                     ActiveEngine.MUSIC -> {
                         Timber.e(error, "Music playback error")
                         musicPlaybackManager.updateBufferingState(false)
                         val player = exoPlayer ?: return
-                        if (player.hasNextMediaItem()) {
+                        if (errorRecovery.resumeWhenServerAnswers(serviceScope, player, error)) {
+                            musicPlaybackManager.updatePlayingState(false)
+                        } else if (player.hasNextMediaItem() && errorRecovery.canSkip()) {
                             player.seekToNextMediaItem()
-                            player.play()
+                            player.prepare()
                         } else {
                             musicPlaybackManager.updatePlayingState(false)
                         }

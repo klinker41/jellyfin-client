@@ -3,6 +3,7 @@ package com.makd.afinity.ui.login
 import android.content.Context
 import app.cash.turbine.test
 import com.makd.afinity.R
+import com.makd.afinity.data.manager.AccountSwitchManager
 import com.makd.afinity.data.manager.ForgetUserUseCase
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.server.Server
@@ -99,6 +100,14 @@ class LoginViewModelTest {
         }
         val localNetworkPermission: LocalNetworkPermission =
             mockk(relaxed = true) { every { isSatisfied() } returns true }
+        val accountSwitchManager: AccountSwitchManager =
+            mockk(relaxed = true) {
+                coEvery { signIn(any(), any()) } coAnswers
+                    {
+                        val start = secondArg<suspend (suspend () -> Unit) -> Result<Unit>>()
+                        start {}
+                    }
+            }
 
         fun createViewModel() =
             LoginViewModel(
@@ -112,6 +121,7 @@ class LoginViewModelTest {
                 serverAddressResolver = serverAddressResolver,
                 forgetUser = forgetUser,
                 localNetworkPermission = localNetworkPermission,
+                accountSwitchManager = accountSwitchManager,
             )
     }
 
@@ -269,6 +279,7 @@ class LoginViewModelTest {
                 "srv-1",
                 user.id,
                 "tok-saved",
+                any(),
                 any(),
                 any(),
             )

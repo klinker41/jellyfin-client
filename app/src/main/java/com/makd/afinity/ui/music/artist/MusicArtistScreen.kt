@@ -519,6 +519,7 @@ fun MusicArtistScreen(
                                 MusicAlbumCard(
                                     album = album,
                                     onClick = { onMusicAlbumClick(album.id.toString()) },
+                                    coverPlace = "artist/${viewModel.artistId}/albums",
                                 )
                             }
                         }
@@ -546,6 +547,7 @@ fun MusicArtistScreen(
                                 MusicAlbumCard(
                                     album = album,
                                     onClick = { onMusicAlbumClick(album.id.toString()) },
+                                    coverPlace = "artist/${viewModel.artistId}/appears_on",
                                 )
                             }
                         }

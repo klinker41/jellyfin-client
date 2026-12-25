@@ -1,6 +1,7 @@
 package com.makd.afinity.data.store
 
 import com.makd.afinity.data.models.media.AfinityItem
+import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinitySourceType
@@ -120,11 +121,12 @@ class ItemStore @Inject constructor() {
             val next = current.toMutableMap()
             items.forEach { item ->
                 val existing = next[item.id]
-                val chosen =
-                    chooseIncoming(existing, item, item.id in staleNow, preferIncoming = true)
-                if (chosen !== existing) {
+                val isStale = item.id in staleNow
+                val chosen = chooseIncoming(existing, item, isStale, preferIncoming = true)
+                val kept = if (isStale) chosen else chosen.withDetailsFrom(existing, item)
+                if (kept !== existing) {
                     next.remove(item.id)
-                    next[item.id] = chosen
+                    next[item.id] = kept
                     changed = true
                     changedIds += item.id
                     if (chosen === item) replaced += item.id
@@ -166,9 +168,10 @@ class ItemStore @Inject constructor() {
                 val existing = next[item.id]
                 val isStale = item.id in staleNow && item !in cachedNow
                 val chosen = chooseIncoming(existing, item, isStale, preferIncoming = false)
-                if (chosen !== existing) {
+                val kept = if (isStale) chosen else chosen.withDetailsFrom(existing, item)
+                if (kept !== existing) {
                     next.remove(item.id)
-                    next[item.id] = chosen
+                    next[item.id] = kept
                     changed = true
                     changedIds += item.id
                     if (chosen !== item) hasForeignMerge = true
@@ -647,6 +650,31 @@ private fun Map<UUID, AfinityUserDataOwner>.movedToEnd(
     LinkedHashMap(this).apply {
         remove(id)
         put(id, value)
+    }
+
+private fun AfinityUserDataOwner.withDetailsFrom(
+    vararg copies: AfinityUserDataOwner?,
+): AfinityUserDataOwner =
+    when (this) {
+        is AfinityMovie -> {
+            val others = copies.filterIsInstance<AfinityMovie>()
+            val ids = providerIds ?: others.firstNotNullOfOrNull { it.providerIds }
+            val names = genres.ifEmpty {
+                others.firstOrNull { it.genres.isNotEmpty() }?.genres.orEmpty()
+            }
+            if (ids === providerIds && names == genres) this
+            else copy(providerIds = ids, genres = names)
+        }
+        is AfinityShow -> {
+            val others = copies.filterIsInstance<AfinityShow>()
+            val ids = providerIds ?: others.firstNotNullOfOrNull { it.providerIds }
+            val names = genres.ifEmpty {
+                others.firstOrNull { it.genres.isNotEmpty() }?.genres.orEmpty()
+            }
+            if (ids === providerIds && names == genres) this
+            else copy(providerIds = ids, genres = names)
+        }
+        else -> this
     }
 
 internal fun AfinityItem.richness(): Int =

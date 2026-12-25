@@ -44,7 +44,7 @@ fun NavigationDrawerScreenshotTest() {
                     onLibraryClick = {},
                     onSettingsClick = {},
                     onAddAccountClick = {},
-                    onSwitchSession = { _, _ -> },
+                    onSwitchSession = {},
                     onForgetSession = {},
                     onCloseDrawer = {},
                     appVersionName = "0.12.10",

@@ -95,6 +95,10 @@ class AppDataRepositoryTest {
                 every { continueListeningPodcasts } returns MutableStateFlow(emptyList())
                 every { libraries } returns MutableStateFlow(emptyList())
                 coEvery { getFavoritesCountResult() } returns Result.success(0)
+                coEvery { getLatestDtosResult(any(), any(), any(), any(), any()) } returns
+                    Result.success(emptyList())
+                coEvery { getLatestMediaResult(any(), any(), any(), any(), any()) } returns
+                    Result.success(emptyList())
                 coEvery { getUserDataByIds(any()) } returns emptyList()
             }
         val preferencesRepository: PreferencesRepository = mockk(relaxed = true)
@@ -178,7 +182,7 @@ class AppDataRepositoryTest {
                 coEvery { h.mediaRepository.getLibrariesResult() } returns
                     Result.success(listOf(libMovies, libShows))
                 coEvery {
-                    h.mediaRepository.getLatestMedia(
+                    h.mediaRepository.getLatestMediaResult(
                         parentId = any(),
                         limit = any(),
                         fields = any(),
@@ -188,7 +192,9 @@ class AppDataRepositoryTest {
                 } answers
                     {
                         val parentId = firstArg<UUID?>()
-                        if (parentId == libMovies.id) listOf(movie1) else listOf(show1)
+                        Result.success(
+                            if (parentId == libMovies.id) listOf(movie1) else listOf(show1),
+                        )
                     }
                 coEvery { h.mediaRepository.getContinueWatching(any()) } returns listOf(ep1)
                 coEvery {
@@ -226,7 +232,7 @@ class AppDataRepositoryTest {
                 assertEquals(listOf(movie1), repo.latestMovies.value)
                 assertEquals(listOf(show1), repo.latestTvSeries.value)
 
-                repo.clearAllData(sessionEnded = true)
+                repo.clearAllData()
                 runCurrent()
 
                 assertFalse(repo.isInitialDataLoaded.value)
@@ -253,14 +259,14 @@ class AppDataRepositoryTest {
                     Result.success(listOf(libMovies))
                 coEvery { h.mediaRepository.getItemById(cachedMovie.id) } returns updatedMovie
                 coEvery {
-                    h.mediaRepository.getLatestMedia(
+                    h.mediaRepository.getLatestMediaResult(
                         parentId = any(),
                         limit = any(),
                         fields = any(),
                         groupItems = any(),
                         includeItemTypes = any(),
                     )
-                } returns listOf(cachedMovie)
+                } returns Result.success(listOf(cachedMovie))
 
                 val repo = h.createRepository()
                 runCurrent()
@@ -275,14 +281,14 @@ class AppDataRepositoryTest {
                 assertEquals("Fresh New Title", repo.latestMovies.value.firstOrNull()?.name)
 
                 coEvery {
-                    h.mediaRepository.getLatestMedia(
+                    h.mediaRepository.getLatestMediaResult(
                         parentId = any(),
                         limit = any(),
                         fields = any(),
                         groupItems = any(),
                         includeItemTypes = any(),
                     )
-                } returns emptyList()
+                } returns Result.success(emptyList())
                 repo.onItemDeleted(cachedMovie.id.toString())
                 runCurrent()
                 withContext(Dispatchers.Default) {
@@ -480,14 +486,14 @@ class AppDataRepositoryTest {
                         ),
                     )
                 coEvery {
-                    h.mediaRepository.getLatestDtos(
+                    h.mediaRepository.getLatestDtosResult(
                         parentId = bookLib.id,
                         limit = any(),
                         fields = any(),
                         groupItems = false,
                         includeItemTypes = listOf(BaseItemKind.AUDIO_BOOK),
                     )
-                } returns listOf(abOld, abNewPart1, abNewPart2)
+                } returns Result.success(listOf(abOld, abNewPart1, abNewPart2))
 
                 val repo = h.createRepository()
                 runCurrent()
@@ -649,23 +655,26 @@ class AppDataRepositoryTest {
                 coEvery { h.mediaRepository.getLibrariesResult() } returns
                     Result.success(listOf(photosLib, homeVideosLib, photoOnlyHomeVideosLib))
                 coEvery {
-                    h.mediaRepository.getLatestDtos(
+                    h.mediaRepository.getLatestDtosResult(
                         parentId = homeVideosLib.id,
                         limit = any(),
                         fields = any(),
                         groupItems = false,
                         includeItemTypes = listOf(BaseItemKind.VIDEO),
                     )
-                } returns listOf(unplayedVideo, playedVideo, photoItem, photoAlbumItem, folderItem)
+                } returns
+                    Result.success(
+                        listOf(unplayedVideo, playedVideo, photoItem, photoAlbumItem, folderItem),
+                    )
                 coEvery {
-                    h.mediaRepository.getLatestDtos(
+                    h.mediaRepository.getLatestDtosResult(
                         parentId = photoOnlyHomeVideosLib.id,
                         limit = any(),
                         fields = any(),
                         groupItems = false,
                         includeItemTypes = listOf(BaseItemKind.VIDEO),
                     )
-                } returns listOf(photoItem, playedVideo)
+                } returns Result.success(listOf(photoItem, playedVideo))
 
                 val repo = h.createRepository()
                 runCurrent()
@@ -677,7 +686,7 @@ class AppDataRepositoryTest {
                     repo.libraries.value,
                 )
                 coVerify(exactly = 0) {
-                    h.mediaRepository.getLatestDtos(
+                    h.mediaRepository.getLatestDtosResult(
                         parentId = photosLib.id,
                         limit = any(),
                         fields = any(),
@@ -686,7 +695,7 @@ class AppDataRepositoryTest {
                     )
                 }
                 coVerify(exactly = 1) {
-                    h.mediaRepository.getLatestDtos(
+                    h.mediaRepository.getLatestDtosResult(
                         parentId = homeVideosLib.id,
                         limit = any(),
                         fields = any(),
@@ -778,14 +787,14 @@ class AppDataRepositoryTest {
                         librariesDeferred.await()
                     }
                 coEvery {
-                    h.mediaRepository.getLatestDtos(
+                    h.mediaRepository.getLatestDtosResult(
                         parentId = homeVideosLib.id,
                         limit = any(),
                         fields = any(),
                         groupItems = false,
                         includeItemTypes = listOf(BaseItemKind.VIDEO),
                     )
-                } returns listOf(playedVideo)
+                } returns Result.success(listOf(playedVideo))
 
                 val repo = h.createRepository()
                 runCurrent()
@@ -839,14 +848,14 @@ class AppDataRepositoryTest {
                 coEvery { h.mediaRepository.getLibrariesResult() } returns
                     Result.success(listOf(homeVideosLib, musicVideosLib))
                 coEvery {
-                    h.mediaRepository.getLatestDtos(
+                    h.mediaRepository.getLatestDtosResult(
                         parentId = homeVideosLib.id,
                         limit = any(),
                         fields = any(),
                         groupItems = false,
                         includeItemTypes = listOf(BaseItemKind.VIDEO),
                     )
-                } returns listOf(videoDto)
+                } returns Result.success(listOf(videoDto))
 
                 val repo = h.createRepository()
                 runCurrent()
@@ -865,18 +874,18 @@ class AppDataRepositoryTest {
                 )
 
                 coEvery {
-                    h.mediaRepository.getLatestDtos(
+                    h.mediaRepository.getLatestDtosResult(
                         parentId = homeVideosLib.id,
                         limit = any(),
                         fields = any(),
                         groupItems = false,
                         includeItemTypes = listOf(BaseItemKind.VIDEO),
                     )
-                } returns listOf(updatedVideoDto)
+                } returns Result.success(listOf(updatedVideoDto))
                 repo.refreshPlaybackSections()
                 runCurrent()
                 coVerify(exactly = 2) {
-                    h.mediaRepository.getLatestDtos(
+                    h.mediaRepository.getLatestDtosResult(
                         parentId = homeVideosLib.id,
                         limit = any(),
                         fields = any(),
@@ -885,7 +894,7 @@ class AppDataRepositoryTest {
                     )
                 }
                 coVerify(exactly = 1) {
-                    h.mediaRepository.getLatestDtos(
+                    h.mediaRepository.getLatestDtosResult(
                         parentId = musicVideosLib.id,
                         limit = any(),
                         fields = any(),
@@ -895,14 +904,14 @@ class AppDataRepositoryTest {
                 }
 
                 coEvery {
-                    h.mediaRepository.getLatestDtos(
+                    h.mediaRepository.getLatestDtosResult(
                         parentId = homeVideosLib.id,
                         limit = any(),
                         fields = any(),
                         groupItems = false,
                         includeItemTypes = listOf(BaseItemKind.VIDEO),
                     )
-                } returns emptyList()
+                } returns Result.success(emptyList())
                 repo.onItemsDeleted(listOf(videoId.toString()))
                 runCurrent()
                 withContext(Dispatchers.Default) {
@@ -959,14 +968,14 @@ class AppDataRepositoryTest {
                 coEvery { h.mediaRepository.getLibrariesResult() } returns
                     Result.success(listOf(libShows))
                 coEvery {
-                    h.mediaRepository.getLatestMedia(
+                    h.mediaRepository.getLatestMediaResult(
                         parentId = any(),
                         limit = any(),
                         fields = any(),
                         groupItems = any(),
                         includeItemTypes = any(),
                     )
-                } returns listOf(show1)
+                } returns Result.success(listOf(show1))
                 coEvery { h.mediaRepository.getSeasons(show1.id, FieldSets.SEASON_CARDS) } returns
                     listOf(season1)
 
@@ -1008,7 +1017,7 @@ class AppDataRepositoryTest {
                                 HomeShowSeasonCover("https://jf.example.com/S1/Primary", "HASH_S1"),
                         ),
                     )
-                repo.clearAllData(sessionEnded = true)
+                repo.clearAllData()
                 runCurrent()
                 assertTrue(repo.showSeasonCovers.value.isEmpty())
 

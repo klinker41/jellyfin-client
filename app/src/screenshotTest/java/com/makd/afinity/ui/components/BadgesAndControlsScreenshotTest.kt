@@ -98,7 +98,12 @@ fun BadgesAndAvatarsScreenshotTest() {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ConnectionType.entries.forEach { type ->
-                    ConnectionIndicatorBadge(connectionType = type, size = 24.dp, iconSize = 14.dp)
+                    ConnectionIndicatorBadge(
+                        connectionType = type,
+                        pulse = rememberConnectionPulse(type),
+                        size = 24.dp,
+                        iconSize = 14.dp,
+                    )
                 }
             }
 

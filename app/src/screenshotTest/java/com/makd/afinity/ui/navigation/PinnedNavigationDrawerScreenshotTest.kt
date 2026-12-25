@@ -245,7 +245,7 @@ private fun PinnedDrawerHomeHarness(
                         onLibraryClick = {},
                         onSettingsClick = {},
                         onAddAccountClick = {},
-                        onSwitchSession = { _, _ -> },
+                        onSwitchSession = {},
                         onForgetSession = {},
                         onCloseDrawer = {},
                         isPinned = true,

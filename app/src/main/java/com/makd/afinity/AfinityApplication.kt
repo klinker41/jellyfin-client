@@ -258,7 +258,12 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
         return ImageLoader.Builder(context)
             .components {
                 add(OkHttpNetworkFetcherFactory(callFactory = { imageOkHttpClient.get() }))
-                add(ImageRefFetcher.Factory { imageUrlResolver.get().resolve(it) })
+                add(
+                    ImageRefFetcher.Factory(
+                        resolve = { imageUrlResolver.get().resolve(it) },
+                        awaitSettledAddress = { serverRepository.get().awaitSettledAddress() },
+                    ),
+                )
                 add(CancelledLoadInterceptor())
             }
             .memoryCache {

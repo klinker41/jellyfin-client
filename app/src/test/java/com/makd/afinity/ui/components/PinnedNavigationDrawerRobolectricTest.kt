@@ -587,7 +587,7 @@ class PinnedNavigationDrawerRobolectricTest {
                             onLibraryClick = {},
                             onSettingsClick = {},
                             onAddAccountClick = {},
-                            onSwitchSession = { _, _ -> },
+                            onSwitchSession = {},
                             onForgetSession = {},
                             onCloseDrawer = {},
                             modifier =

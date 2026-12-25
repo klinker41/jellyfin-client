@@ -73,6 +73,9 @@
     <string name="home_button_title">Jellyfin as home screen</string>
     <string name="home_button_summary_on">The Home button opens Jellyfin</string>
     <string name="home_button_summary_off">The Home button opens your TV\'s own home</string>
+    <string name="home_screensaver_group">Screensaver</string>
+    <string name="home_screensaver_title">Back starts the screensaver</string>
+    <string name="home_screensaver_summary">Press Back at the top of Home to start your TV\'s screensaver</string>
     <string name="home_replace_group">For advanced users</string>
     <string name="home_replace_title">Replace the TV\'s own home</string>
     <string name="home_replace_summary_off">The TV\'s own home never shows up anymore. Needs a computer, and some buttons on the remote can stop working.</string>
@@ -127,6 +130,7 @@
     <!--TopAppBar-->
     <string name="cd_search_icon">Search</string>
     <string name="cd_random_item">Play something random</string>
+    <string name="random_item_surprise">Surprise me</string>
     <string name="random_item_none">Nothing new to watch</string>
     <string name="cd_profile_icon">Profile</string>
     <string name="cd_offline_mode">Offline Mode</string>
@@ -1135,8 +1139,6 @@
 
     <string name="cd_user_avatar">User Avatar</string>
     <string name="cd_current_session">Current session</string>
-
-    <string name="error_switch_session_failed_fmt">Failed to switch session: %1$s</string>
 
     <string name="settings_title">Settings</string>
     <string name="settings_pick_section_title">Pick a Setting</string>

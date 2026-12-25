@@ -207,7 +207,8 @@ class JellyfinMediaRepositoryRobolectricTest {
                 assertEquals(true, repo.hasLiveTvLibrary.first())
                 coVerify { h.homeCacheRepository.putRaw(any(), any()) }
 
-                val latest = repo.getLatestMedia(parentId = movieLibId, limit = 10)
+                val latest =
+                    repo.getLatestMediaResult(parentId = movieLibId, limit = 10).getOrThrow()
                 assertEquals(1, latest.size)
                 assertEquals("Latest Movie", latest.first().name)
 

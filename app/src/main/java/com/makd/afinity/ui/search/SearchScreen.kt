@@ -14,14 +14,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -41,11 +44,13 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,6 +59,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -72,6 +78,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -136,6 +143,7 @@ import com.makd.afinity.ui.utils.rememberHideKeyboard
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -183,6 +191,23 @@ fun SearchScreen(
 
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
+
+    val isOffline by viewModel.isOffline.collectAsStateWithLifecycle()
+    val isFetchingRandomItem by viewModel.isFetchingRandomItem.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    val onSurpriseClick: () -> Unit = {
+        if (!isFetchingRandomItem) {
+            keyboardController?.hide()
+            scope.launch {
+                val item = viewModel.getRandomUnwatchedItem()
+                if (item != null) {
+                    actions.onItemClick(item)
+                } else {
+                    Toast.makeText(context, R.string.random_item_none, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
 
     var autoFocusDone by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -251,7 +276,19 @@ fun SearchScreen(
 
             when {
                 uiState.searchQuery.isEmpty() && !uiState.isSearching -> {
-                    SearchHomeContent(genres = uiState.genres, onGenreClick = actions.onGenreClick)
+                    val canSurprise = !isOffline && uiState.randomItemTypes.isNotEmpty()
+                    SearchHomeContent(
+                        genres = uiState.genres,
+                        onGenreClick = actions.onGenreClick,
+                        headerAction = {
+                            if (canSurprise) {
+                                SurpriseMeButton(
+                                    isLoading = isFetchingRandomItem,
+                                    onClick = onSurpriseClick,
+                                )
+                            }
+                        },
+                    )
                 }
 
                 allLoading -> {
@@ -653,17 +690,58 @@ private fun ScopeChip(
 }
 
 @Composable
-internal fun SearchHomeContent(genres: List<String>, onGenreClick: (String) -> Unit) {
+private fun SurpriseMeButton(isLoading: Boolean, onClick: () -> Unit) {
+    FilledTonalButton(
+        onClick = onClick,
+        modifier = Modifier.wrapContentHeight(unbounded = true).heightIn(min = 36.dp),
+        contentPadding = PaddingValues(start = 12.dp, top = 8.dp, end = 16.dp, bottom = 8.dp),
+    ) {
+        if (isLoading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(20.dp),
+                strokeWidth = 2.dp,
+                color = LocalContentColor.current,
+            )
+        } else {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_dice5),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(text = stringResource(R.string.random_item_surprise), maxLines = 1)
+    }
+}
+
+@Composable
+internal fun SearchHomeContent(
+    genres: List<String>,
+    onGenreClick: (String) -> Unit,
+    headerAction: @Composable () -> Unit = {},
+) {
     val playerClearance = playerClearance()
+    val titleStyle = afinitySectionTitleStyle()
+    val titleHeight = with(LocalDensity.current) { titleStyle.lineHeight.toDp() }
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(
-            text = stringResource(R.string.explore_genres),
-            style = afinitySectionTitleStyle(),
-            color = MaterialTheme.colorScheme.onBackground,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth().height(titleHeight),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.explore_genres),
+                style = titleStyle,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            headerAction()
+        }
 
         val gridState = rememberLazyGridState()
         val tvFocus = rememberTvGridFocus(gridState)

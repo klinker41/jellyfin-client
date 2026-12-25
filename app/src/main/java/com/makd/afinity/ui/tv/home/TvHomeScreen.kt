@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
@@ -42,6 +43,7 @@ import com.makd.afinity.ui.components.AfinityScreenMode
 import com.makd.afinity.ui.components.AfinityTopAppBar
 import com.makd.afinity.ui.components.AppBarProfile
 import com.makd.afinity.ui.components.FullScreenError
+import com.makd.afinity.ui.components.LocalHeroPictureShown
 import com.makd.afinity.ui.components.LocalTvTopTabs
 import com.makd.afinity.ui.components.afinityTopAppBarHeight
 import com.makd.afinity.ui.home.HomeActions
@@ -50,6 +52,7 @@ import com.makd.afinity.ui.home.HomeEpisodeOverlay
 import com.makd.afinity.ui.home.HomeScreenEffects
 import com.makd.afinity.ui.home.HomeViewModel
 import com.makd.afinity.ui.home.homeRows
+import com.makd.afinity.ui.home.rememberHomeReadiness
 import com.makd.afinity.ui.home.rememberHomeRowsState
 import com.makd.afinity.ui.main.MainUiState
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
@@ -104,7 +107,7 @@ fun TvHomeScreen(
     val contentFocusRequester = remember { FocusRequester() }
     val tabs = LocalTvTopTabs.current
     var topBarHasFocus by remember { mutableStateOf(tabs?.isFocusPending == true) }
-    var showsTopBarForBack by remember { mutableStateOf(false) }
+    var isGoingToTop by remember { mutableStateOf(false) }
     val appsRow: (@Composable () -> Unit)? =
         if (LocalIsTvHomeScreen.current) {
             { TvAppsRow(onAllAppsClick = onAllAppsClick) }
@@ -113,13 +116,14 @@ fun TvHomeScreen(
         }
 
     HomeScreenEffects(viewModel)
+    val onHeroShown = rememberHomeReadiness(uiState)
 
     var lastHandledHomeTrigger by rememberSaveable { mutableLongStateOf(scrollToTopTrigger) }
     LaunchedEffect(scrollToTopTrigger) {
         if (scrollToTopTrigger == lastHandledHomeTrigger) return@LaunchedEffect
         lastHandledHomeTrigger = scrollToTopTrigger
         try {
-            showsTopBarForBack = true
+            isGoingToTop = true
             if (listState.firstVisibleItemIndex > SMOOTH_SCROLL_ITEMS) {
                 listState.scrollToItem(SMOOTH_SCROLL_ITEMS)
             }
@@ -128,27 +132,34 @@ fun TvHomeScreen(
                 if (!playFocusRequester.requestFocus()) contentFocusRequester.requestFocus()
             }
         } finally {
-            showsTopBarForBack = false
+            isGoingToTop = false
         }
     }
 
-    BackHandler(enabled = isScrolledDown || (tabs != null && !topBarHasFocus)) {
-        scope.launch {
-            try {
-                showsTopBarForBack = true
-                val tabFocused = tabs != null && tabs.selectedFocus.requestFocusWhenReady()
-                if (listState.firstVisibleItemIndex > SMOOTH_SCROLL_ITEMS) {
-                    listState.scrollToItem(SMOOTH_SCROLL_ITEMS)
+    val goToTop: () -> Unit = {
+        if (!isGoingToTop) {
+            isGoingToTop = true
+            scope.launch {
+                try {
+                    val tabFocused = tabs != null && tabs.selectedFocus.requestFocusWhenReady()
+                    if (listState.firstVisibleItemIndex > SMOOTH_SCROLL_ITEMS) {
+                        listState.scrollToItem(SMOOTH_SCROLL_ITEMS)
+                    }
+                    listState.animateScrollToItem(0)
+                    if (!tabFocused && !playFocusRequester.requestFocus()) {
+                        contentFocusRequester.requestFocus()
+                    }
+                } finally {
+                    isGoingToTop = false
                 }
-                listState.animateScrollToItem(0)
-                if (!tabFocused && !playFocusRequester.requestFocus()) {
-                    contentFocusRequester.requestFocus()
-                }
-            } finally {
-                showsTopBarForBack = false
             }
         }
     }
+
+    BackHandler(
+        enabled = isScrolledDown || (tabs != null && !topBarHasFocus),
+        onBack = goToTop,
+    )
 
     AfinityScreen(
         topBar = { backgroundOpacity ->
@@ -184,8 +195,8 @@ fun TvHomeScreen(
         modifier = modifier,
         mode = AfinityScreenMode.Immersive,
         scrollOpacity = { topBarOpacity },
-        hideTopBarOnTv = { isScrolledDown && !showsTopBarForBack },
-        intendsTopBarFocusOnTv = { showsTopBarForBack },
+        hideTopBarOnTv = { isScrolledDown && !isGoingToTop },
+        intendsTopBarFocusOnTv = { isGoingToTop },
         preferredFocus = {
             if ((showHero || heroPending) && !isScrolledDown) playFocusRequester else null
         },
@@ -227,24 +238,26 @@ fun TvHomeScreen(
             ) {
                 item(key = "hero_carousel") {
                     if (showHero) {
-                        TvHeroCarousel(
-                            items = uiState.heroCarouselItems,
-                            onPlayClick = actions.onPlayClick,
-                            onPlayTrailerClick = { item ->
-                                viewModel.onPlayTrailerClick(context, item) { messageRes ->
-                                    scope.launch {
-                                        snackbarHostState.showSnackbar(
-                                            resources.getString(messageRes),
-                                        )
+                        CompositionLocalProvider(LocalHeroPictureShown provides onHeroShown) {
+                            TvHeroCarousel(
+                                items = uiState.heroCarouselItems,
+                                onPlayClick = actions.onPlayClick,
+                                onPlayTrailerClick = { item ->
+                                    viewModel.onPlayTrailerClick(context, item) { messageRes ->
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar(
+                                                resources.getString(messageRes),
+                                            )
+                                        }
                                     }
-                                }
-                            },
-                            onMoreInformationClick = actions.onItemClick,
-                            isScrolling = { listState.isScrollInProgress },
-                            isCalm = { topBarHasFocus },
-                            playFocusRequester = playFocusRequester,
-                            modifier = Modifier.forgetRowOnTvFocus().bringIntoViewFromTopOnTv(),
-                        )
+                                },
+                                onMoreInformationClick = actions.onItemClick,
+                                isScrolling = { listState.isScrollInProgress },
+                                isCalm = { topBarHasFocus },
+                                playFocusRequester = playFocusRequester,
+                                modifier = Modifier.forgetRowOnTvFocus().bringIntoViewFromTopOnTv(),
+                            )
+                        }
                     } else if (heroPending) {
                         Spacer(modifier = Modifier.fillMaxWidth().height(tvHeroLayoutHeight()))
                     }

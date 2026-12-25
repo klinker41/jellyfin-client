@@ -44,6 +44,8 @@ import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.homebutton.HomeButtonManager
 import com.makd.afinity.navigation.MainNavigation
 import com.makd.afinity.navigation.SettingsSectionKey
+import com.makd.afinity.ui.components.AccountSwitchMotion
+import com.makd.afinity.ui.components.LocalAccountSwitchMotion
 import com.makd.afinity.ui.components.LocalStatusBarIcons
 import com.makd.afinity.ui.components.RemoteMessagePill
 import com.makd.afinity.ui.components.StatusBarIconsEffect
@@ -117,12 +119,17 @@ class MainActivity : AppCompatActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    CompositionLocalProvider(LocalStatusBarIcons provides statusBarIcons) {
+                    val accountSwitchMotion = remember { AccountSwitchMotion() }
+                    CompositionLocalProvider(
+                        LocalStatusBarIcons provides statusBarIcons,
+                        LocalAccountSwitchMotion provides accountSwitchMotion,
+                    ) {
                         Box(modifier = Modifier.fillMaxSize()) {
                             MainContent(
                                 offlineModeManager = offlineModeManager,
                                 widthSizeClass = windowSize.widthSizeClass,
-                                modifier = Modifier.fillMaxSize(),
+                                modifier =
+                                    Modifier.fillMaxSize().then(accountSwitchMotion.screenFade),
                                 viewModel = authViewModel,
                             )
 

@@ -48,6 +48,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
@@ -106,10 +107,12 @@ import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.bottomOverlap
 import com.makd.afinity.util.formatOneDecimal
 import com.makd.afinity.util.perfTraceAsync
+import java.util.UUID
 import kotlin.math.max
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
@@ -166,6 +169,8 @@ internal val HeroFadeStops =
         Color.Black.copy(alpha = 0.02f),
         Color.Transparent,
     )
+
+internal val LocalHeroPictureShown = staticCompositionLocalOf<((UUID) -> Unit)?> { null }
 
 private val HeroFadeStopAlphas = FloatArray(HeroFadeStops.size) { HeroFadeStops[it].alpha }
 
@@ -682,18 +687,22 @@ internal fun HeroBackdrop(
         val slide = { pagerState.offsetFrom(page) * direction }
         val heldInPlace =
             Modifier.fillMaxSize().graphicsLayer { translationX = slide() * size.width }
+        val onLoaded = rememberHeroPictureLoaded(item.id, page, pagerState)
         if (isLandscape) {
             HeroSplitArtwork(
                 item = item,
                 width = heroSplitArtworkWidth(screenWidthDp),
                 height = height,
                 slide = slide,
+                onLoaded = onLoaded,
                 modifier = heldInPlace.wrapContentWidth(Alignment.End),
             )
         } else {
             AsyncImage(
                 imageUrl = item.images.backdropImageUrl ?: item.images.primaryImageUrl,
                 contentDescription = item.name,
+                onSuccess = onLoaded,
+                onError = onLoaded,
                 blurHash = item.images.backdropBlurHash ?: item.images.primaryBlurHash,
                 targetWidth = screenWidthDp,
                 targetHeight = height,
@@ -728,16 +737,35 @@ internal fun HeroBackdrop(
 }
 
 @Composable
+private fun rememberHeroPictureLoaded(
+    itemId: UUID,
+    page: Int,
+    pagerState: PagerState,
+): () -> Unit {
+    val onPictureShown = LocalHeroPictureShown.current
+    var isLoaded by remember(itemId) { mutableStateOf(false) }
+    LaunchedEffect(itemId, page, pagerState, onPictureShown) {
+        if (onPictureShown == null) return@LaunchedEffect
+        snapshotFlow { isLoaded && pagerState.currentPage == page }.first { it }
+        onPictureShown(itemId)
+    }
+    return remember(itemId) { { isLoaded = true } }
+}
+
+@Composable
 private fun HeroSplitArtwork(
     item: AfinityItem,
     width: Dp,
     height: Dp,
     slide: () -> Float,
+    onLoaded: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     AsyncImage(
         imageUrl = heroArtworkUrl(item),
         contentDescription = item.name,
+        onSuccess = onLoaded,
+        onError = onLoaded,
         blurHash = item.images.backdropBlurHash ?: item.images.primaryBlurHash,
         targetWidth = width,
         targetHeight = height,

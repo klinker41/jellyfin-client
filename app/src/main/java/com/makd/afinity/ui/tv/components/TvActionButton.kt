@@ -56,7 +56,9 @@ import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.ui.components.AfinityActionMenu
 import com.makd.afinity.ui.components.DetailMenuAction
+import com.makd.afinity.ui.components.TogglePop
 import com.makd.afinity.ui.components.favoriteOnFocusFillColor
+import com.makd.afinity.ui.components.rememberTogglePop
 import com.makd.afinity.ui.components.watchedColor
 import com.makd.afinity.ui.utils.tvFocusColors
 import com.makd.afinity.ui.utils.tvFocusFill
@@ -126,6 +128,7 @@ internal fun TvActionButton(
     enabled: Boolean = true,
     showsLabel: Boolean = true,
     focusedIconTint: Color = Color.Unspecified,
+    pop: TogglePop? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
@@ -160,7 +163,10 @@ internal fun TvActionButton(
                     indication = null,
                     enabled = enabled,
                     role = Role.Button,
-                    onClick = onClick,
+                    onClick = {
+                        pop?.onTap()
+                        onClick()
+                    },
                 )
                 .semantics { contentDescription = description }
                 .padding(horizontal = (size - IconSize) / 2),
@@ -170,7 +176,8 @@ internal fun TvActionButton(
             painter = painterResource(id = iconRes),
             contentDescription = null,
             tint = currentIconTint.copy(alpha = currentIconTint.alpha * contentAlpha),
-            modifier = Modifier.size(IconSize),
+            modifier =
+                (pop?.ring(currentIconTint, IconSize)?.then(pop.icon()) ?: Modifier).size(IconSize),
         )
         AnimatedVisibility(
             visible = isFocused && showsLabel,
@@ -204,6 +211,7 @@ internal fun TvFavoriteButton(isFavorite: Boolean, onClick: () -> Unit, size: Dp
             if (isFavorite) MaterialTheme.colorScheme.error
             else MaterialTheme.colorScheme.onSurface,
         focusedIconTint = if (isFavorite) favoriteOnFocusFillColor() else Color.Unspecified,
+        pop = rememberTogglePop(isFavorite),
     )
 }
 
@@ -226,6 +234,7 @@ internal fun TvWatchedButton(
         iconTint = if (isPlayed) watchedColor() else MaterialTheme.colorScheme.onSurface,
         enabled = enabled,
         focusedIconTint = if (isPlayed) watchedColor(isOnFocusFill = true) else Color.Unspecified,
+        pop = rememberTogglePop(isPlayed),
     )
 }
 

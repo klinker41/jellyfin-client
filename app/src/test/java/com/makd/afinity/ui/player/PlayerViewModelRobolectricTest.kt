@@ -44,6 +44,7 @@ import com.makd.afinity.data.repository.segments.SegmentsRepository
 import com.makd.afinity.data.repository.server.ServerRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.websocket.JellyfinWebSocketManager
+import com.makd.afinity.player.VideoPlayerPresence
 import com.makd.afinity.player.VideoStreamCache
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
 import com.makd.afinity.player.music.MusicPlaybackManager
@@ -190,6 +191,7 @@ class PlayerViewModelRobolectricTest {
             mockk(relaxed = true) { every { message } returns remoteMessageFlow }
         val networkMonitor: NetworkConnectivityMonitor = mockk {
             every { isNetworkAvailable } returns networkAvailableFlow
+            every { settledNetworkChanges } returns MutableSharedFlow()
             every { isOnWifi() } returns true
         }
         val serverRepository: ServerRepository =
@@ -230,6 +232,7 @@ class PlayerViewModelRobolectricTest {
                             adminRepository = adminRepository,
                             userDataRepository = userDataRepository,
                             videoSleepTimer = mockk(relaxed = true),
+                            videoPlayerPresence = VideoPlayerPresence(),
                         )
                             as T
                 }

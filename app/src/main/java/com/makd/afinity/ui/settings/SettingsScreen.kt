@@ -82,6 +82,8 @@ import com.makd.afinity.ui.components.SettingsSwitchItem
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.connectionIndicatorColor
 import com.makd.afinity.ui.components.connectionLabel
+import com.makd.afinity.ui.components.connectionPulseHost
+import com.makd.afinity.ui.components.rememberConnectionPulse
 import com.makd.afinity.ui.rewind.year.YourYearEntryViewModel
 import com.makd.afinity.ui.settings.downloads.DownloadSettingsScreen
 import com.makd.afinity.ui.settings.downloads.StorageSettingsScreen
@@ -528,13 +530,14 @@ fun ProfileHeader(
     userProfileImageUrl: String?,
     connectionType: ConnectionType,
 ) {
+    val connectionPulse = rememberConnectionPulse(connectionType)
     Column(
         modifier = modifier.fillMaxWidth().padding(top = 24.dp, bottom = 0.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             modifier =
-                Modifier.size(96.dp).graphicsLayer {
+                Modifier.size(96.dp).connectionPulseHost(connectionPulse).graphicsLayer {
                     compositingStrategy = CompositingStrategy.Offscreen
                 },
         ) {
@@ -565,6 +568,7 @@ fun ProfileHeader(
 
             ConnectionIndicatorBadge(
                 connectionType = connectionType,
+                pulse = connectionPulse,
                 modifier = Modifier.align(Alignment.BottomEnd),
                 size = 28.dp,
                 iconSize = 14.dp,

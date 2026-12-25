@@ -30,11 +30,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -42,7 +44,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -82,6 +83,10 @@ import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.HeroCarousel
 import com.makd.afinity.ui.components.JumpFab
+import com.makd.afinity.ui.components.LocalHeroPictureShown
+import com.makd.afinity.ui.components.ReportHomeReady
+import com.makd.afinity.ui.components.TopBarControlColor
+import com.makd.afinity.ui.components.TopBarControlSize
 import com.makd.afinity.ui.components.afinityTopAppBarHeight
 import com.makd.afinity.ui.components.heroCarouselLayoutHeight
 import com.makd.afinity.ui.components.rememberCardRowListState
@@ -113,6 +118,7 @@ import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
 import com.makd.afinity.ui.utils.rememberTopBarScrollProgress
 import com.makd.afinity.ui.utils.topBarScrollKey
 import com.makd.afinity.util.ReportHomeDrawn
+import java.util.UUID
 import kotlinx.coroutines.launch
 
 private const val YOUR_YEAR_BANNER_ROW_KEY = "your_year_banner"
@@ -132,11 +138,9 @@ fun HomeScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val yearBanner by yearEntryViewModel.banner.collectAsStateWithLifecycle()
-    val isFetchingRandom by viewModel.isFetchingRandomItem.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val resources = LocalResources.current
     val playerOffset = LocalPlayerOffset.current
-    val randomNoneMessage = stringResource(R.string.random_item_none)
 
     ReportHomeDrawn {
         !uiState.isLoading &&
@@ -195,6 +199,7 @@ fun HomeScreen(
 
     DisposableEffect(Unit) { onDispose { viewModel.clearSelectedEpisode() } }
     HomeScreenEffects(viewModel)
+    val onHeroShown = rememberHomeReadiness(uiState)
 
     AfinityScreen(
         topBar = { backgroundOpacity ->
@@ -203,15 +208,15 @@ fun HomeScreen(
                     if (onMenuClick == null && widthSizeClass == WindowWidthSizeClass.Compact) {
                         Box(
                             modifier =
-                                Modifier.size(32.dp)
-                                    .background(Color.Black.copy(alpha = 0.3f), CircleShape)
+                                Modifier.size(TopBarControlSize)
+                                    .background(TopBarControlColor, CircleShape)
                                     .clip(CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
                             Image(
                                 painter = painterResource(id = ic_launcher_monochrome),
                                 contentDescription = stringResource(R.string.cd_app_logo),
-                                modifier = Modifier.size(46.dp).fillMaxSize(),
+                                modifier = Modifier.fillMaxSize(),
                                 colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
                                 contentScale = ContentScale.Fit,
                             )
@@ -225,16 +230,6 @@ fun HomeScreen(
                     ),
                 onMenuClick = onMenuClick,
                 onSearchClick = actions.onSearchClick,
-                onRandomClick = {
-                    scrollToTopScope.launch {
-                        val item = viewModel.getRandomUnwatchedItem()
-                        if (item != null) {
-                            actions.onItemClick(item)
-                        } else {
-                            snackbarHostState.showSnackbar(randomNoneMessage)
-                        }
-                    }
-                },
                 profile =
                     AppBarProfile(
                         onClick = actions.onProfileClick,
@@ -242,7 +237,6 @@ fun HomeScreen(
                         imageUrl = mainUiState.userProfileImageUrl,
                     ),
                 backgroundOpacity = backgroundOpacity,
-                isFetchingRandom = isFetchingRandom,
             )
         },
         modifier = modifier,
@@ -279,21 +273,23 @@ fun HomeScreen(
                 ) {
                     item(key = "hero_carousel", contentType = "hero_carousel") {
                         if (showCarousel) {
-                            HeroCarousel(
-                                items = uiState.heroCarouselItems,
-                                isScrollingProvider = { lazyListState.isScrollInProgress },
-                                onWatchNowClick = actions.onPlayClick,
-                                onPlayTrailerClick = { item ->
-                                    viewModel.onPlayTrailerClick(context, item) { messageRes ->
-                                        scrollToTopScope.launch {
-                                            snackbarHostState.showSnackbar(
-                                                resources.getString(messageRes),
-                                            )
+                            CompositionLocalProvider(LocalHeroPictureShown provides onHeroShown) {
+                                HeroCarousel(
+                                    items = uiState.heroCarouselItems,
+                                    isScrollingProvider = { lazyListState.isScrollInProgress },
+                                    onWatchNowClick = actions.onPlayClick,
+                                    onPlayTrailerClick = { item ->
+                                        viewModel.onPlayTrailerClick(context, item) { messageRes ->
+                                            scrollToTopScope.launch {
+                                                snackbarHostState.showSnackbar(
+                                                    resources.getString(messageRes),
+                                                )
+                                            }
                                         }
-                                    }
-                                },
-                                onMoreInformationClick = actions.onItemClick,
-                            )
+                                    },
+                                    onMoreInformationClick = actions.onItemClick,
+                                )
+                            }
                         } else if (heroPending) {
                             Spacer(modifier = Modifier.fillMaxWidth().height(heroHeight))
                         }
@@ -415,6 +411,17 @@ internal fun rememberHomeRowsState(uiState: HomeUiState): HomeRowsState {
             showNextUpSlot = showNextUpSlot,
         )
     }
+}
+
+@Composable
+internal fun rememberHomeReadiness(uiState: HomeUiState): (UUID) -> Unit {
+    var shownHeroId by remember { mutableStateOf<UUID?>(null) }
+    val heroEnabled = !uiState.isOffline && uiState.error == null
+    val isHeroMissing =
+        if (uiState.heroCarouselItems.isEmpty()) !uiState.heroLoaded
+        else uiState.heroCarouselItems.none { it.id == shownHeroId }
+    ReportHomeReady(isReady = !uiState.isLoading && !(heroEnabled && isHeroMissing))
+    return remember { { heroId -> shownHeroId = heroId } }
 }
 
 @Composable

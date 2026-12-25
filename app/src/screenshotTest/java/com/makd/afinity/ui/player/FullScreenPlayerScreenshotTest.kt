@@ -27,6 +27,7 @@ import com.makd.afinity.ui.player.components.AudioPlayerLayout
 import com.makd.afinity.ui.player.components.AudioPlayerScaffold
 import com.makd.afinity.ui.player.components.AudioPlayerTitleBlock
 import com.makd.afinity.ui.player.components.AudioPlayerValueSlot
+import com.makd.afinity.ui.player.components.rememberPlayerSheetState
 import com.makd.afinity.ui.preview.ScreenshotFullScreenPreviews
 import com.makd.afinity.ui.preview.ScreenshotPreviewHost
 
@@ -38,6 +39,7 @@ fun MusicPlayerFullScreenScreenshotTest() {
         val accent = Color(0xFF7B5CFF)
         val isLandscape = isLandscapeWindow()
         AudioPlayerScaffold(
+            sheet = rememberPlayerSheetState(initiallyOpen = true),
             isLandscape = isLandscape,
             isCasting = false,
             accentColor = accent,
@@ -129,6 +131,7 @@ fun PodcastPlayerFullScreenScreenshotTest() {
         val accent = Color(0xFF8C7A5B)
         val isLandscape = isLandscapeWindow()
         AudioPlayerScaffold(
+            sheet = rememberPlayerSheetState(initiallyOpen = true),
             isLandscape = isLandscape,
             isCasting = false,
             accentColor = accent,

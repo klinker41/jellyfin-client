@@ -72,6 +72,7 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
 
         val NOTIFICATION_PERMISSION_DECLINED =
             booleanPreferencesKey("notification_permission_declined")
+        val BACK_STARTS_SCREENSAVER = booleanPreferencesKey("back_starts_screensaver")
 
         val CAST_HEVC_ENABLED = booleanPreferencesKey("cast_hevc_enabled")
         val CAST_MAX_BITRATE = intPreferencesKey("cast_max_bitrate")
@@ -337,6 +338,16 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
 
     override suspend fun getNotificationPermissionDeclined(): Boolean {
         return dataStore.data.first()[Keys.NOTIFICATION_PERMISSION_DECLINED] ?: false
+    }
+
+    override suspend fun setBackStartsScreensaver(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.BACK_STARTS_SCREENSAVER] = enabled }
+    }
+
+    override fun getBackStartsScreensaverFlow(): Flow<Boolean> {
+        return dataStore.data.map { preferences ->
+            preferences[Keys.BACK_STARTS_SCREENSAVER] ?: true
+        }
     }
 
     override suspend fun setCastHevcEnabled(enabled: Boolean) {

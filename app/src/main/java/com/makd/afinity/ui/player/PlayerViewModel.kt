@@ -54,6 +54,7 @@ import com.makd.afinity.data.manager.PlaybackStateManager
 import com.makd.afinity.data.manager.RemoteMessage
 import com.makd.afinity.data.manager.RemoteMessageManager
 import com.makd.afinity.data.manager.SessionManager
+import com.makd.afinity.data.manager.isConnectionFailure
 import com.makd.afinity.data.models.livetv.AfinityChannel
 import com.makd.afinity.data.models.livetv.ChannelType
 import com.makd.afinity.data.models.livetv.LiveTvPlaybackInfo
@@ -95,6 +96,7 @@ import com.makd.afinity.data.repository.segments.SegmentsRepository
 import com.makd.afinity.data.repository.server.ServerRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.websocket.JellyfinWebSocketManager
+import com.makd.afinity.player.VideoPlayerPresence
 import com.makd.afinity.player.VideoSleepTimerStore
 import com.makd.afinity.player.VideoStreamCache
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
@@ -134,6 +136,8 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -192,6 +196,7 @@ constructor(
     private val adminRepository: AdminRepository,
     private val userDataRepository: UserDataRepository,
     private val videoSleepTimer: VideoSleepTimerStore,
+    private val videoPlayerPresence: VideoPlayerPresence,
     private val deviceFeatures: DeviceFeatures,
 ) : ViewModel(), Player.Listener {
 
@@ -224,6 +229,9 @@ constructor(
     private var retryResumesCurrentItem = false
     private var autoRetryJob: Job? = null
     private var playbackErrorJob: Job? = null
+    private var connectionErrorShown = false
+    private val networkChangedAtMs = MutableStateFlow<Long?>(null)
+    private var retriedNetworkChangeMs: Long? = null
     private var currentSessionId: String? = null
     private var currentLivePlaybackInfo: LiveTvPlaybackInfo? = null
     private var liveFallbackRequested = false
@@ -327,7 +335,9 @@ constructor(
     private val UNDO_SKIP_TIMEOUT_MS = 5000L
 
     init {
+        videoPlayerPresence.opened()
         castManager.videoRemoteAttached = true
+        observeNetworkChanges()
         viewModelScope.launch {
             Timber.d("PlayerViewModel: starting async player init")
             initializePlayer()
@@ -360,6 +370,14 @@ constructor(
         }
     }
 
+    private fun observeNetworkChanges() {
+        viewModelScope.launch {
+            networkConnectivityMonitor.settledNetworkChanges.collect {
+                networkChangedAtMs.value = SystemClock.elapsedRealtime()
+            }
+        }
+    }
+
     private fun observeServerUrlChanges() {
         viewModelScope.launch {
             var previousKey: String? = null
@@ -382,9 +400,15 @@ constructor(
     }
 
     private suspend fun migrateStreamToNewUrl() {
-        val item = currentItem ?: return
+        if (castManager.isCasting) return
         val state = _uiState.value
-        if (state.isLiveChannel || castManager.isCasting) return
+        if (connectionErrorShown) {
+            Timber.d("Server URL changed while a connection error was shown, retrying playback")
+            retryLoad()
+            return
+        }
+        if (state.isLiveChannel) return
+        val item = currentItem ?: return
         val sourceId = state.currentMediaSourceId ?: return
         val source = item.sources.firstOrNull { it.id == sourceId } ?: return
         if (source.type == AfinitySourceType.LOCAL) return
@@ -880,10 +904,10 @@ constructor(
             showPlaybackError(context.getString(R.string.error_unexpected))
             return
         }
-        showStreamFailure(isLive)
+        showStreamFailure(isLive, connectionLost = isConnectionFailure(error))
     }
 
-    private fun showStreamFailure(isLive: Boolean) {
+    private fun showStreamFailure(isLive: Boolean, connectionLost: Boolean = false) {
         val isLocal =
             _uiState.value.currentItem
                 ?.sources
@@ -901,7 +925,10 @@ constructor(
                         else -> R.string.player_error_stream_failed
                     },
                 )
-            showPlaybackError(message)
+            showPlaybackError(
+                message = message,
+                isConnectionError = !isLocal && (connectionLost || !streamFailed),
+            )
             if (streamFailed) appendServerFailureReason(message, isLive)
         }
     }
@@ -938,7 +965,12 @@ constructor(
             error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
             error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
 
-    private fun showPlaybackError(message: String, canPlayAnyway: Boolean = false) {
+    private fun showPlaybackError(
+        message: String,
+        canPlayAnyway: Boolean = false,
+        isConnectionError: Boolean = false,
+    ) {
+        connectionErrorShown = isConnectionError
         updateUiState {
             it.copy(
                 isLoading = false,
@@ -947,14 +979,43 @@ constructor(
                 canPlayAnywayWithTranscoding = canPlayAnyway,
             )
         }
-        if (!canPlayAnyway) armAutoRetry()
+        when {
+            canPlayAnyway -> Unit
+            isConnectionError -> armConnectionRetry()
+            else -> armAutoRetry()
+        }
     }
 
     private fun clearPlaybackError() {
+        connectionErrorShown = false
         autoRetryJob?.cancel()
         playbackErrorJob?.cancel()
         updateUiState {
             it.copy(showError = false, errorMessage = null, canPlayAnywayWithTranscoding = false)
+        }
+    }
+
+    private fun armConnectionRetry() {
+        autoRetryJob?.cancel()
+        autoRetryJob = viewModelScope.launch {
+            networkChangedAtMs.filterNotNull().collectLatest { changedAt ->
+                val isRecent = SystemClock.elapsedRealtime() - changedAt < RECENT_NETWORK_CHANGE_MS
+                if (isRecent && changedAt != retriedNetworkChangeMs) {
+                    retryOnceServerAnswers(changedAt)
+                }
+            }
+        }
+    }
+
+    private suspend fun retryOnceServerAnswers(changedAt: Long) {
+        repeat(CONNECTION_RETRY_CHECKS) {
+            delay(AUTO_RETRY_SETTLE_MS.milliseconds)
+            if (isServerReachable()) {
+                Timber.d("Server answers after a network change, retrying playback")
+                retriedNetworkChangeMs = changedAt
+                retryLoad()
+                return
+            }
         }
     }
 
@@ -2346,7 +2407,10 @@ constructor(
                         showPlaybackError(directPlayBlockedMessage(reasons), canPlayAnyway = true)
                     } else {
                         Timber.e("Stream URL is null or empty")
-                        showPlaybackError(context.getString(R.string.error_load_stream))
+                        showPlaybackError(
+                            message = context.getString(R.string.error_load_stream),
+                            isConnectionError = !useLocalSource,
+                        )
                     }
                     return@coroutineScope
                 }
@@ -2559,7 +2623,10 @@ constructor(
             throw e
         } catch (e: Exception) {
             Timber.e(e, "Failed to load media")
-            showPlaybackError(context.getString(R.string.error_unexpected))
+            showPlaybackError(
+                message = context.getString(R.string.error_unexpected),
+                isConnectionError = e.isConnectionFailure(),
+            )
         }
         updateCurrentTrackSelections()
     }
@@ -2686,7 +2753,10 @@ constructor(
             throw e
         } catch (e: Exception) {
             Timber.e(e, "Failed to load live channel")
-            showPlaybackError(context.getString(R.string.error_load_live_channel))
+            showPlaybackError(
+                message = context.getString(R.string.error_load_live_channel),
+                isConnectionError = e.isConnectionFailure(),
+            )
         }
     }
 
@@ -3636,7 +3706,10 @@ constructor(
                     lastLoadAttempt = LoadAttempt(item, "", null, null, 0L)
                     lastLiveAttempt = null
                     retryResumesCurrentItem = false
-                    showPlaybackError(context.getString(R.string.player_error_connection))
+                    showPlaybackError(
+                        message = context.getString(R.string.player_error_connection),
+                        isConnectionError = true,
+                    )
                     return
                 }
                 playlistManager.replaceItem(fetched)
@@ -4075,6 +4148,7 @@ constructor(
     }
 
     override fun onCleared() {
+        videoPlayerPresence.closed()
         castManager.videoRemoteAttached = false
         val castState = castManager.castState.value
         if (!(castState.isConnected && castState.currentItem != null)) clearPlaylist()
@@ -4217,6 +4291,8 @@ constructor(
         const val SLEEP_TIMER_FADE_MS = 5_000L
         const val SLEEP_TIMER_FADE_STEPS = 20
         const val AUTO_RETRY_SETTLE_MS = 2_000L
+        const val CONNECTION_RETRY_CHECKS = 5
+        const val RECENT_NETWORK_CHANGE_MS = 30_000L
         const val SERVER_PING_TIMEOUT_MS = 2_000L
         const val FAILURE_REASON_TIMEOUT_MS = 5_000L
         const val FAILURE_LOG_WINDOW_MINUTES = 5L

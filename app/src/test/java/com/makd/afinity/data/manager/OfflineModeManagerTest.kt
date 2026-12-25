@@ -47,6 +47,7 @@ class OfflineModeManagerTest {
         var validatedInternet = true
         val networkMonitor: NetworkConnectivityMonitor = mockk {
             every { isNetworkAvailable } returns networkAvailableFlow
+            every { settledNetworkAvailability } returns networkAvailableFlow
             every { isCurrentlyConnected() } answers { networkAvailableFlow.value }
             coEvery { hasValidatedInternet() } answers { validatedInternet }
         }
