@@ -15,6 +15,7 @@ import com.makd.afinity.data.models.download.hasEstimatedTotal
 import com.makd.afinity.data.models.media.AfinityMusicVideo
 import com.makd.afinity.data.models.media.UserDataPatch
 import com.makd.afinity.data.models.music.AfinityAlbum
+import com.makd.afinity.data.models.music.AfinityArtist
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.models.player.MusicQuality
 import com.makd.afinity.data.podcasts.mergeLocalPodcastTrackAssets
@@ -52,6 +53,7 @@ import timber.log.Timber
 data class MusicAlbumUiState(
     val album: AfinityAlbum? = null,
     val tracks: List<AfinityTrack> = emptyList(),
+    val albumArtist: AfinityArtist? = null,
     val artistImageUrl: String? = null,
     val isLoading: Boolean = true,
     val loadFailed: Boolean = false,
@@ -261,7 +263,8 @@ constructor(
                     }
                     val tracks = tracksDeferred.await()
                     val isPodcast = isPodcastDeferred.await()
-                    val artistImageUrl = artistDeferred.await()?.images?.primary?.toString()
+                    val albumArtist = artistDeferred.await()
+                    val artistImageUrl = albumArtist?.images?.primary?.toString()
                     val hasInternet = offlineModeManager.isInternetAvailable()
                     val mergedAlbum = mergeLocalAlbumAssets(album, cachedAlbum)
                     val mergedTracks =
@@ -273,6 +276,7 @@ constructor(
                         it.copy(
                             album = resolvedAlbum,
                             tracks = resolvedTracks,
+                            albumArtist = albumArtist ?: it.albumArtist,
                             artistImageUrl =
                                 artistImageUrl ?: cachedArtistImage ?: it.artistImageUrl,
                             isLoading = false,

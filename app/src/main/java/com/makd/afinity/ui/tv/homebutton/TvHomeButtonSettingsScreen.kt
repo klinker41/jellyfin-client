@@ -30,7 +30,10 @@ import com.makd.afinity.ui.components.SETTINGS_TEXT_START_PADDING
 import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsSwitchItem
 import com.makd.afinity.ui.components.afinityTopAppBarHeight
+import com.makd.afinity.ui.tv.audio.TvOtherAppMusicViewModel
 import com.makd.afinity.ui.utils.scrollStopOnTv
+
+internal const val LONG_SUBTITLE_LINES = 4
 
 @Composable
 fun homeButtonSummary(state: HomeButtonState): String =
@@ -48,12 +51,16 @@ fun TvHomeButtonSettingsScreen(
     modifier: Modifier = Modifier,
     showBackButton: Boolean = true,
     viewModel: TvHomeButtonViewModel = hiltViewModel(),
+    otherMusicViewModel: TvOtherAppMusicViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val backStartsScreensaver by viewModel.backStartsScreensaver.collectAsStateWithLifecycle()
+    val isOtherMusicOn by otherMusicViewModel.isOn.collectAsStateWithLifecycle()
+    val isOtherMusicAllowed by otherMusicViewModel.isAllowed.collectAsStateWithLifecycle()
 
-    LifecycleResumeEffect(viewModel) {
+    LifecycleResumeEffect(viewModel, otherMusicViewModel) {
         viewModel.checkTvSettings()
+        otherMusicViewModel.checkAccess()
         onPauseOrDispose {}
     }
 
@@ -94,6 +101,14 @@ fun TvHomeButtonSettingsScreen(
                             onChange = viewModel::setBackStartsScreensaver,
                         )
                     }
+                }
+            }
+            item(key = "other_music") {
+                OtherAppMusicGroup(isOn = isOtherMusicOn, onChange = otherMusicViewModel::setOn)
+            }
+            if (isOtherMusicOn && !isOtherMusicAllowed) {
+                item(key = "other_music_allow") {
+                    OtherAppMusicAllowGroup(command = otherMusicViewModel.allowCommand)
                 }
             }
         }

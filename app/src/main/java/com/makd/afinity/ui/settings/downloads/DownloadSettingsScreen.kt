@@ -98,7 +98,9 @@ import com.makd.afinity.ui.components.DownloadProgressBar
 import com.makd.afinity.ui.components.EmptyState
 import com.makd.afinity.ui.components.LocalPaneSubPageHost
 import com.makd.afinity.ui.components.PaneSubPage
+import com.makd.afinity.ui.components.PlayPauseIcon
 import com.makd.afinity.ui.components.afinityDialogProperties
+import com.makd.afinity.ui.components.closesGap
 import com.makd.afinity.ui.components.downloadPercentText
 import com.makd.afinity.ui.components.downloadSizeText
 import com.makd.afinity.ui.components.downloadTimeLeftText
@@ -380,7 +382,7 @@ fun DownloadSettingsScreen(
                     SectionHeader(
                         title =
                             stringResource(R.string.active_downloads_header_fmt, allActiveCount),
-                        modifier = Modifier.padding(start = 8.dp),
+                        modifier = closesGap().padding(start = 8.dp),
                     )
                 }
 
@@ -395,6 +397,7 @@ fun DownloadSettingsScreen(
                         onResume = viewModel::resumeDownload,
                         onCancel = ::cancelActive,
                         formatSize = viewModel::formatStorageSize,
+                        modifier = closesGap(),
                     )
                 }
             }
@@ -795,35 +798,26 @@ fun ActiveDownloadCard(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (
+                        val canPause =
                             !download.isTranscoded &&
                                 (download.status == DownloadStatus.DOWNLOADING ||
                                     download.status == DownloadStatus.QUEUED)
-                        ) {
-                            IconButton(
-                                onClick = { onPause(download.id) },
-                                modifier = Modifier.size(36.dp),
-                            ) {
-                                Icon(
-                                    painter =
-                                        painterResource(id = R.drawable.ic_player_pause_filled),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        } else if (
+                        val canResume =
                             download.status == DownloadStatus.PAUSED ||
                                 download.status == DownloadStatus.FAILED
-                        ) {
+                        if (canPause || canResume) {
                             IconButton(
-                                onClick = { onResume(download.id) },
+                                onClick = {
+                                    if (canPause) onPause(download.id) else onResume(download.id)
+                                },
                                 modifier = Modifier.size(36.dp),
                             ) {
-                                Icon(
-                                    painter =
-                                        painterResource(id = R.drawable.ic_player_play_filled),
-                                    contentDescription = null,
+                                PlayPauseIcon(
+                                    isPlaying = canPause,
+                                    size = 24.dp,
                                     tint = MaterialTheme.colorScheme.primary,
+                                    playDescription = null,
+                                    pauseDescription = null,
                                 )
                             }
                         }

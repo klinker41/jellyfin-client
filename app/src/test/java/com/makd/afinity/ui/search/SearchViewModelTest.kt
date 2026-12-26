@@ -23,7 +23,6 @@ import com.makd.afinity.testutil.TestMediaFixtures.testEpisode
 import com.makd.afinity.testutil.TestMediaFixtures.testTrack
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
 import com.makd.afinity.ui.item.delegates.ItemUserDataDelegate
-import com.makd.afinity.ui.item.delegates.RandomItemDelegate
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -153,7 +152,6 @@ class SearchViewModelTest {
                 musicRepository = musicRepository,
                 downloadPermissions = downloadPermissions,
                 itemStore = itemStore,
-                randomItemDelegate = RandomItemDelegate(mediaRepository),
                 offlineModeManager = mockk { every { isOffline } returns MutableStateFlow(false) },
             )
     }
@@ -306,39 +304,5 @@ class SearchViewModelTest {
 
         harness.viewModel.clearSelectedEpisode()
         assertNull(harness.viewModel.selectedEpisode.value)
-    }
-
-    @Test
-    fun `randomItemTypes reflects selected library and filter`() {
-        val moviesLib = testCollection(testUuid(1), "Movies", CollectionType.Movies)
-        val showsLib = testCollection(testUuid(2), "Shows", CollectionType.TvShows)
-        val musicLib = testCollection(testUuid(3), "Music", CollectionType.Music)
-
-        assertEquals(
-            RandomItemDelegate.PLAYABLE_TYPES,
-            SearchUiState().randomItemTypes,
-        )
-        assertEquals(
-            listOf(RandomItemDelegate.MOVIE_TYPE),
-            SearchUiState(selectedLibrary = moviesLib).randomItemTypes,
-        )
-        assertEquals(
-            emptyList<String>(),
-            SearchUiState(selectedLibrary = moviesLib, selectedFilter = SearchFilter.TV_SHOWS)
-                .randomItemTypes,
-        )
-        assertEquals(
-            listOf(RandomItemDelegate.SERIES_TYPE),
-            SearchUiState(selectedLibrary = showsLib, selectedFilter = SearchFilter.ALL)
-                .randomItemTypes,
-        )
-        assertEquals(
-            emptyList<String>(),
-            SearchUiState(selectedLibrary = musicLib).randomItemTypes,
-        )
-        assertEquals(
-            emptyList<String>(),
-            SearchUiState(selectedFilter = SearchFilter.MUSIC).randomItemTypes,
-        )
     }
 }

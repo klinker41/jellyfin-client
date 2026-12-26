@@ -24,6 +24,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.makd.afinity.R
+import com.makd.afinity.data.models.music.AfinityArtist
 import com.makd.afinity.data.models.music.AfinityMusicGenre
 import com.makd.afinity.data.models.music.RadioSeed
 import com.makd.afinity.data.podcasts.isPodcastLibraryName
@@ -52,6 +53,9 @@ import com.makd.afinity.ui.music.components.musicFiltersSummary
 import com.makd.afinity.ui.music.components.musicSortSummary
 import com.makd.afinity.ui.music.components.rememberTrackAdminActions
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
+import com.makd.afinity.ui.surprise.SurpriseScope
+import com.makd.afinity.ui.surprise.SurpriseType
+import com.makd.afinity.ui.surprise.surpriseSheet
 import com.makd.afinity.ui.utils.rememberTopBarOpacity
 import java.util.UUID
 import kotlinx.coroutines.launch
@@ -63,7 +67,7 @@ fun MusicBrowseScreen(
     onProfileClick: () -> Unit,
     onSearchClick: () -> Unit,
     onMusicAlbumClick: (String) -> Unit,
-    onMusicArtistClick: (String) -> Unit,
+    onMusicArtistClick: (AfinityArtist) -> Unit,
     onMusicPlaylistClick: (String) -> Unit,
     onMusicGenreClick: (genre: AfinityMusicGenre, libraryId: UUID) -> Unit,
     onOpenMusicPlayer: () -> Unit,
@@ -121,6 +125,7 @@ fun MusicBrowseScreen(
 
     val bottomClearance = bottomClearance()
     val toolbarScroll = rememberFilterSortToolbarScrollBehavior()
+    val surprise = surpriseSheet(onAlbumClick = onMusicAlbumClick)
     val lazyGenres = viewModel.genresPagingFlow.collectAsLazyPagingItems()
 
     val lazyTracks = viewModel.tracksPagingFlow.collectAsLazyPagingItems()
@@ -228,7 +233,7 @@ fun MusicBrowseScreen(
                     artists = lazyArtists,
                     letterFilter = artistLetterFilter,
                     onLetterSelected = viewModel::filterArtistsByLetter,
-                    onArtistClick = { artist -> onMusicArtistClick(artist.id.toString()) },
+                    onArtistClick = onMusicArtistClick,
                     modifier = Modifier.fillMaxSize().padding(innerPadding),
                 )
             LibraryFilter.Artists ->
@@ -237,7 +242,7 @@ fun MusicBrowseScreen(
                     artists = lazyAllArtists,
                     letterFilter = allArtistLetterFilter,
                     onLetterSelected = viewModel::filterAllArtistsByLetter,
-                    onArtistClick = { artist -> onMusicArtistClick(artist.id.toString()) },
+                    onArtistClick = onMusicArtistClick,
                     modifier = Modifier.fillMaxSize().padding(innerPadding),
                 )
             LibraryFilter.Tracks -> {
@@ -365,6 +370,20 @@ fun MusicBrowseScreen(
                     filterActive = albumFilters.isActive,
                     onSortClick = { showAlbumSortDialog = true },
                     scrollBehavior = toolbarScroll,
+                    onSurpriseClick =
+                        if (surprise.isAvailable) {
+                            {
+                                surprise.open(
+                                    SurpriseScope.JellyfinLibrary(
+                                        id = viewModel.libraryId,
+                                        name = viewModel.libraryName,
+                                        types = setOf(SurpriseType.ALBUM),
+                                    ),
+                                )
+                            }
+                        } else {
+                            null
+                        },
                 )
             LibraryFilter.AlbumArtists ->
                 FilterSortToolbar(

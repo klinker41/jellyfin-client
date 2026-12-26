@@ -108,6 +108,7 @@ import com.makd.afinity.ui.components.backdropChainOf
 import com.makd.afinity.ui.components.carouselItemClick
 import com.makd.afinity.ui.components.focalAlpha
 import com.makd.afinity.ui.components.isLandscapeWindow
+import com.makd.afinity.ui.components.loadingFade
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberGridCellWidth
 import com.makd.afinity.ui.components.rememberTvGridFocus
@@ -157,7 +158,7 @@ fun MusicLibraryScreen(
     onProfileClick: () -> Unit,
     onSearchClick: () -> Unit,
     onMusicAlbumClick: (String) -> Unit,
-    onMusicArtistClick: (String) -> Unit,
+    onMusicArtistClick: (AfinityArtist) -> Unit,
     onBrowseClick: (libraryId: String, libraryName: String, tab: String) -> Unit,
     onOpenMusicPlayer: () -> Unit,
     onPodcastEpisodeClick: (String) -> Unit = {},
@@ -241,7 +242,7 @@ fun MusicLibraryScreen(
                 onOpenMusicPlayer()
             },
             onAlbumClick = { album -> onMusicAlbumClick(album.id.toString()) },
-            onArtistClick = { artist -> onMusicArtistClick(artist.id.toString()) },
+            onArtistClick = onMusicArtistClick,
             onBrowse = { filter ->
                 onBrowseClick(viewModel.libraryId.toString(), viewModel.libraryName, filter.name)
             },
@@ -467,6 +468,27 @@ private fun <T : Any> LetterFilteredGrid(
     modifier: Modifier = Modifier,
     grid: @Composable () -> Unit,
 ) {
+    Box(modifier = Modifier.fillMaxSize().loadingFade()) {
+        LetterFilteredGridContent(
+            gridState = gridState,
+            items = items,
+            letterFilter = letterFilter,
+            onLetterSelected = onLetterSelected,
+            modifier = modifier,
+            grid = grid,
+        )
+    }
+}
+
+@Composable
+private fun <T : Any> LetterFilteredGridContent(
+    gridState: LazyGridState,
+    items: LazyPagingItems<T>,
+    letterFilter: String?,
+    onLetterSelected: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    grid: @Composable () -> Unit,
+) {
     val isTelevision = LocalIsTelevision.current
     val refreshState = items.loadState.refresh
     val isEmpty = items.itemCount == 0
@@ -486,7 +508,7 @@ private fun <T : Any> LetterFilteredGrid(
     }
 
     Row(modifier = modifier.fillMaxSize()) {
-        Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+        Box(modifier = Modifier.weight(1f).fillMaxHeight().loadingFade()) {
             when {
                 isLoading -> FullScreenLoading()
                 isEmpty && refreshState is LoadState.Error ->
@@ -1330,6 +1352,7 @@ internal fun MusicArtistsRow(
     artists: List<AfinityArtist>,
     onArtistClick: (AfinityArtist) -> Unit,
     modifier: Modifier = Modifier,
+    closesGaps: Boolean = false,
     onViewAllClick: (() -> Unit)? = null,
 ) {
     val cardSize = CardDimensions.posterCardWidth
@@ -1343,6 +1366,7 @@ internal fun MusicArtistsRow(
         CardRow(
             modifier = Modifier.fillMaxWidth().height(musicArtistRowHeight(cardSize)),
             contentPadding = CardDimensions.RowContentPadding,
+            closesGaps = closesGaps,
         ) {
             items(artists.take(15), key = { it.id }) { artist ->
                 MusicArtistCard(

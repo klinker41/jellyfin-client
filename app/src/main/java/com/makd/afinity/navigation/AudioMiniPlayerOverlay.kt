@@ -22,6 +22,7 @@ import com.makd.afinity.ui.player.audiobookMiniPlayerProgress
 import com.makd.afinity.ui.player.components.PlayerSheetState
 import com.makd.afinity.ui.player.musicMiniPlayerProgress
 import com.makd.afinity.ui.tv.audio.TvNowPlaying
+import com.makd.afinity.ui.tv.audio.rememberTvNowPlaying as rememberCombinedTvNowPlaying
 import timber.log.Timber
 
 private class AudioMiniPlayerController(
@@ -197,12 +198,15 @@ internal fun rememberTvNowPlaying(
             castManager = castManager,
             navigator = navigator,
         )
-    val currentState = controller.state ?: return null
-    return TvNowPlaying(
-        state = currentState,
-        actions = controller.actions,
-        progress = controller.progress,
-    )
+    val fromAfinity =
+        controller.state?.let {
+            TvNowPlaying.FromAfinity(
+                state = it,
+                actions = controller.actions,
+                progress = controller.progress,
+            )
+        }
+    return rememberCombinedTvNowPlaying(fromAfinity = fromAfinity)
 }
 
 /** Isolates high-frequency audio playback progress ticks from the root [MainNavigation] layout. */

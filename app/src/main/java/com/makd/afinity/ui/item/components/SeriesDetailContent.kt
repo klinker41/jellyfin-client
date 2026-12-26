@@ -34,6 +34,7 @@ import com.makd.afinity.data.models.extensions.showPrimaryImageUrl
 import com.makd.afinity.data.models.media.AfinityBoxSet
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
+import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.ui.components.AsyncImage
@@ -48,7 +49,6 @@ import com.makd.afinity.ui.item.components.shared.detailItem
 import com.makd.afinity.ui.item.components.shared.detailRowItem
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
-import java.util.UUID
 
 fun LazyListScope.seriesDetailItems(
     item: AfinityShow,
@@ -61,7 +61,7 @@ fun LazyListScope.seriesDetailItems(
     onSpecialFeatureClick: (AfinityItem) -> Unit,
     onItemClick: (AfinityItem) -> Unit,
     onSeasonClick: (AfinitySeason) -> Unit,
-    onPersonClick: ((String) -> Unit)?,
+    onPersonClick: ((AfinityPerson) -> Unit)?,
     widthSizeClass: WindowWidthSizeClass,
     horizontalPadding: Dp,
     showExternalLinks: Boolean = true,
@@ -73,8 +73,7 @@ fun LazyListScope.seriesDetailItems(
         containingBoxSets = containingBoxSets,
         onSpecialFeatureClick = onSpecialFeatureClick,
         onBoxSetClick = onItemClick,
-        onPersonClick =
-            onPersonClick?.let { click -> { personId: UUID -> click(personId.toString()) } },
+        onPersonClick = onPersonClick,
         widthSizeClass = widthSizeClass,
         horizontalPadding = horizontalPadding,
     ) {

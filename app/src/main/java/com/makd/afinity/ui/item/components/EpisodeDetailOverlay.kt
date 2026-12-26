@@ -48,6 +48,7 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.download.DownloadInfo
 import com.makd.afinity.data.models.download.DownloadStatus
 import com.makd.afinity.data.models.media.AfinityEpisode
+import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
@@ -83,7 +84,6 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Date
 import java.util.Locale
-import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -106,7 +106,7 @@ fun EpisodeDetailOverlay(
     canDelete: Boolean = false,
     showUserDataToggles: Boolean = true,
     onAdminAction: (AdminAction) -> Unit = {},
-    onPersonClick: ((UUID) -> Unit)? = null,
+    onPersonClick: ((AfinityPerson) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val isWide = shouldUseSideSheet()
@@ -514,9 +514,9 @@ fun EpisodeDetailOverlay(
             subtitle = episode.name,
             onPersonClick =
                 onPersonClick?.let { handler ->
-                    { personId: UUID ->
+                    { person: AfinityPerson ->
                         showPeopleDialog = false
-                        handler(personId)
+                        handler(person)
                     }
                 },
             onDismiss = { showPeopleDialog = false },

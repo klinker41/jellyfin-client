@@ -60,6 +60,7 @@ import com.makd.afinity.ui.components.EpisodeOverlayHandler
 import com.makd.afinity.ui.components.FullScreenEmpty
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
+import com.makd.afinity.ui.components.loadingFade
 import com.makd.afinity.ui.components.rememberSyncedTextFieldState
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
 import com.makd.afinity.ui.search.SearchActions
@@ -170,6 +171,7 @@ fun TvSearchScreen(
             Box(
                 modifier =
                     Modifier.fillMaxSize()
+                        .loadingFade()
                         .onFocusChanged { areResultsFocused = it.hasFocus }
                         .focusRequester(resultsFocus)
                         .focusGroup(),

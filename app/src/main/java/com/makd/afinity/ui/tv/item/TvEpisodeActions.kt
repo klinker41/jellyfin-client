@@ -18,6 +18,7 @@ import com.makd.afinity.ui.tv.components.TvMoreButton
 import com.makd.afinity.ui.tv.components.TvWatchedButton
 
 private val ButtonSize = 40.dp
+private val ButtonSpacing = 6.dp
 
 @Composable
 internal fun TvEpisodeActions(
@@ -29,7 +30,7 @@ internal fun TvEpisodeActions(
     onToggleFavorite: () -> Unit,
     onToggleWatched: () -> Unit,
 ) {
-    TvActionRow(spacing = 6.dp, modifier = Modifier.fillMaxWidth()) {
+    TvActionRow(spacing = ButtonSpacing, modifier = Modifier.fillMaxWidth()) {
         if (!episode.missing) {
             PlaybackSelectionButton(
                 item = episode,
@@ -41,6 +42,7 @@ internal fun TvEpisodeActions(
                 buttonIcon = painterResource(id = R.drawable.ic_player_play_filled),
                 onPlayClick = onPlayClick,
                 compactHeight = ButtonSize,
+                tvSpacing = ButtonSpacing,
             )
         }
         if (onGoToSeries != null) {

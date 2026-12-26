@@ -43,9 +43,11 @@ import com.makd.afinity.ui.components.AfinityScreenMode
 import com.makd.afinity.ui.components.AfinityTopAppBar
 import com.makd.afinity.ui.components.AppBarProfile
 import com.makd.afinity.ui.components.FullScreenError
+import com.makd.afinity.ui.components.LoadingArea
 import com.makd.afinity.ui.components.LocalHeroPictureShown
 import com.makd.afinity.ui.components.LocalTvTopTabs
 import com.makd.afinity.ui.components.afinityTopAppBarHeight
+import com.makd.afinity.ui.components.loadingFade
 import com.makd.afinity.ui.home.HomeActions
 import com.makd.afinity.ui.home.HomeContentState
 import com.makd.afinity.ui.home.HomeEpisodeOverlay
@@ -57,6 +59,8 @@ import com.makd.afinity.ui.home.rememberHomeRowsState
 import com.makd.afinity.ui.main.MainUiState
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
 import com.makd.afinity.ui.rewind.year.YourYearEntryViewModel
+import com.makd.afinity.ui.surprise.SurpriseScope
+import com.makd.afinity.ui.surprise.surpriseSheet
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.tv.apps.LocalIsTvHomeScreen
 import com.makd.afinity.ui.tv.apps.TvAppsRow
@@ -83,11 +87,14 @@ fun TvHomeScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val yearBanner by yearEntryViewModel.banner.collectAsStateWithLifecycle()
-    val isFetchingRandom by viewModel.isFetchingRandomItem.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val resources = LocalResources.current
     val playerOffset = LocalPlayerOffset.current
-    val randomNoneMessage = stringResource(R.string.random_item_none)
+    val surprise =
+        surpriseSheet(
+            onItemClick = actions.onItemClick,
+            onAlbumClick = actions.onMusicAlbumClick,
+        )
 
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
@@ -166,16 +173,7 @@ fun TvHomeScreen(
             AfinityTopAppBar(
                 title = {},
                 onSearchClick = actions.onSearchClick,
-                onRandomClick = {
-                    scope.launch {
-                        val item = viewModel.getRandomUnwatchedItem()
-                        if (item != null) {
-                            actions.onItemClick(item)
-                        } else {
-                            snackbarHostState.showSnackbar(randomNoneMessage)
-                        }
-                    }
-                },
+                onRandomClick = { surprise.open(SurpriseScope.Everything) },
                 profile =
                     AppBarProfile(
                         onClick = actions.onProfileClick,
@@ -183,7 +181,6 @@ fun TvHomeScreen(
                         imageUrl = mainUiState.userProfileImageUrl,
                     ),
                 backgroundOpacity = backgroundOpacity,
-                isFetchingRandom = isFetchingRandom,
                 isTopLevel = true,
                 modifier =
                     Modifier.onFocusChanged {
@@ -281,7 +278,7 @@ fun TvHomeScreen(
                     yearEntryViewModel = yearEntryViewModel,
                     widthSizeClass = widthSizeClass,
                     context = context,
-                    baseModifier = Modifier.fillMaxWidth(),
+                    baseModifier = Modifier.fillMaxWidth().loadingFade(LoadingArea.ROW),
                 )
             }
         }

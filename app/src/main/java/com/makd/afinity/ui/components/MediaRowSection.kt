@@ -58,6 +58,7 @@ fun MediaRowSection(
         CardRow(
             modifier = Modifier.fillMaxWidth().height(fixedRowHeight),
             contentPadding = CardDimensions.RowContentPadding,
+            closesGaps = true,
         ) {
             items(items, key = { it.id }) { item ->
                 if (item is AfinityEpisode) {

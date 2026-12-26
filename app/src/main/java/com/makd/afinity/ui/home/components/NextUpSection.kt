@@ -51,6 +51,7 @@ fun NextUpSection(
             state = scrollState,
             modifier = Modifier.fillMaxWidth().height(fixedRowHeight),
             contentPadding = CardDimensions.RowContentPadding,
+            closesGaps = true,
         ) {
             items(
                 items = episodes,

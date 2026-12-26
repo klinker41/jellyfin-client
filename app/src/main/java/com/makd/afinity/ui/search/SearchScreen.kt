@@ -50,7 +50,6 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,7 +58,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -109,6 +107,7 @@ import com.makd.afinity.data.models.media.AfinityPhoto
 import com.makd.afinity.data.models.media.AfinityPhotoAlbum
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinityVideo
+import com.makd.afinity.data.models.music.AfinityArtist
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.models.music.MusicSearchResults
 import com.makd.afinity.navigation.LocalShowRatings
@@ -124,6 +123,7 @@ import com.makd.afinity.ui.components.MetadataOverflowRow
 import com.makd.afinity.ui.components.TvGridCard
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.components.afinityTopAppBarHeight
+import com.makd.afinity.ui.components.loadingFade
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberRatingMetadataScale
 import com.makd.afinity.ui.components.rememberSyncedTextFieldState
@@ -137,13 +137,14 @@ import com.makd.afinity.ui.music.components.TrackAdminActions
 import com.makd.afinity.ui.music.components.rememberTrackAdminActions
 import com.makd.afinity.ui.music.library.startMusicService
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
+import com.makd.afinity.ui.surprise.SurpriseScope
+import com.makd.afinity.ui.surprise.surpriseSheet
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.episodeDesignator
 import com.makd.afinity.ui.utils.rememberHideKeyboard
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -193,19 +194,19 @@ fun SearchScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
 
     val isOffline by viewModel.isOffline.collectAsStateWithLifecycle()
-    val isFetchingRandomItem by viewModel.isFetchingRandomItem.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
-    val onSurpriseClick: () -> Unit = {
-        if (!isFetchingRandomItem) {
-            keyboardController?.hide()
-            scope.launch {
-                val item = viewModel.getRandomUnwatchedItem()
-                if (item != null) {
-                    actions.onItemClick(item)
-                } else {
-                    Toast.makeText(context, R.string.random_item_none, Toast.LENGTH_SHORT).show()
-                }
-            }
+    val surprise =
+        surpriseSheet(
+            onItemClick = actions.onItemClick,
+            onAlbumClick = actions.onMusicAlbumClick,
+        )
+    val surpriseButton: @Composable () -> Unit = {
+        if (!isOffline) {
+            SurpriseMeButton(
+                onClick = {
+                    keyboardController?.hide()
+                    surprise.open(SurpriseScope.Everything)
+                },
+            )
         }
     }
 
@@ -246,7 +247,7 @@ fun SearchScreen(
             )
         }
 
-        Box(modifier = Modifier.fillMaxSize().hideKeyboardOnTouch()) {
+        Box(modifier = Modifier.fillMaxSize().hideKeyboardOnTouch().loadingFade()) {
             val isAllMode = uiState.selectedLibrary == null
             val allLoading =
                 if (isAllMode) {
@@ -276,18 +277,10 @@ fun SearchScreen(
 
             when {
                 uiState.searchQuery.isEmpty() && !uiState.isSearching -> {
-                    val canSurprise = !isOffline && uiState.randomItemTypes.isNotEmpty()
                     SearchHomeContent(
                         genres = uiState.genres,
                         onGenreClick = actions.onGenreClick,
-                        headerAction = {
-                            if (canSurprise) {
-                                SurpriseMeButton(
-                                    isLoading = isFetchingRandomItem,
-                                    onClick = onSurpriseClick,
-                                )
-                            }
-                        },
+                        headerAction = surpriseButton,
                     )
                 }
 
@@ -690,25 +683,17 @@ private fun ScopeChip(
 }
 
 @Composable
-private fun SurpriseMeButton(isLoading: Boolean, onClick: () -> Unit) {
+private fun SurpriseMeButton(onClick: () -> Unit) {
     FilledTonalButton(
         onClick = onClick,
         modifier = Modifier.wrapContentHeight(unbounded = true).heightIn(min = 36.dp),
         contentPadding = PaddingValues(start = 12.dp, top = 8.dp, end = 16.dp, bottom = 8.dp),
     ) {
-        if (isLoading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(20.dp),
-                strokeWidth = 2.dp,
-                color = LocalContentColor.current,
-            )
-        } else {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_dice5),
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-            )
-        }
+        Icon(
+            painter = painterResource(id = R.drawable.ic_dice5),
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+        )
         Spacer(modifier = Modifier.width(8.dp))
         Text(text = stringResource(R.string.random_item_surprise), maxLines = 1)
     }
@@ -1125,7 +1110,7 @@ private fun CombinedSearchResultsContent(
     onEpisodeClick: (AfinityEpisode) -> Unit,
     onMusicTrackClick: (AfinityTrack, List<AfinityTrack>) -> Unit,
     onMusicAlbumClick: (String) -> Unit,
-    onMusicArtistClick: (String) -> Unit,
+    onMusicArtistClick: (AfinityArtist) -> Unit,
     onMusicInstantMix: (java.util.UUID) -> Unit,
     onMusicTrackFavorite: (java.util.UUID) -> Unit,
     trackAdminActions: TrackAdminActions? = null,
@@ -1358,7 +1343,7 @@ private fun CombinedSearchResultsContent(
                 Row(
                     modifier =
                         Modifier.fillMaxWidth()
-                            .clickable { onMusicArtistClick(artist.id.toString()) }
+                            .clickable { onMusicArtistClick(artist) }
                             .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -1388,7 +1373,7 @@ private fun MusicSearchResultsContent(
     isMusicSearching: Boolean,
     onTrackClick: (AfinityTrack, List<AfinityTrack>) -> Unit,
     onAlbumClick: (String) -> Unit,
-    onArtistClick: (String) -> Unit,
+    onArtistClick: (AfinityArtist) -> Unit,
     onPlaylistClick: (String) -> Unit,
     onInstantMix: (java.util.UUID) -> Unit,
     onAddNext: (AfinityTrack) -> Unit,
@@ -1470,7 +1455,7 @@ private fun MusicSearchResultsContent(
                 Row(
                     modifier =
                         Modifier.fillMaxWidth()
-                            .clickable { onArtistClick(artist.id.toString()) }
+                            .clickable { onArtistClick(artist) }
                             .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

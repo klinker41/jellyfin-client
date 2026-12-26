@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
@@ -52,6 +53,7 @@ import com.makd.afinity.ui.player.components.PlaybackStatsOverlay
 import com.makd.afinity.ui.player.components.PlayerControls
 import com.makd.afinity.ui.player.components.PlayerControlsClearance
 import com.makd.afinity.ui.player.components.PlayerIndicators
+import com.makd.afinity.ui.player.components.PlayerPanelVisibility
 import com.makd.afinity.ui.player.components.SeekBarAnchor
 import com.makd.afinity.ui.player.components.TrickplayPreview
 import com.makd.afinity.ui.player.components.VersionPickerSheet
@@ -400,7 +402,7 @@ fun PlayerScreen(
                 modifier = Modifier.align(Alignment.Center),
             )
 
-            if (uiState.showPlaybackStats) {
+            PlayerPanelVisibility(visible = uiState.showPlaybackStats) {
                 val closeStats = { viewModel.handlePlayerEvent(PlayerEvent.TogglePlaybackStats) }
                 if (LocalIsTelevision.current) {
                     TvPlaybackStats(stats = uiState.playbackStats, onClose = closeStats)
@@ -409,7 +411,10 @@ fun PlayerScreen(
                 }
             }
 
-            if (isVersionPickerOpen) {
+            PlayerPanelVisibility(
+                visible = isVersionPickerOpen,
+                transformOrigin = TransformOrigin(1f, 1f),
+            ) {
                 Box(modifier = Modifier.fillMaxSize().panelBackdrop { showVersionPicker = false }) {
                     Box(
                         modifier =

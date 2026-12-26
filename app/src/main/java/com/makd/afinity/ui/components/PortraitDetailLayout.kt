@@ -73,6 +73,8 @@ fun PortraitDetailLayout(
     modifier: Modifier = Modifier,
     listVerticalArrangement: Arrangement.Vertical = Arrangement.Top,
     edgeToEdgeItems: Boolean = false,
+    title: @Composable ColumnScope.() -> Unit = {},
+    isLoaded: Boolean = true,
     items: LazyListScope.() -> Unit,
 ) {
     val drawerStartInset = LocalPinnedDrawerStartInset.current
@@ -94,11 +96,18 @@ fun PortraitDetailLayout(
                 is PortraitHero.Image -> {
                     item(key = "hero") { ImageHero(hero) }
                     item(key = "header") {
-                        Column(
+                        DetailHeader(
+                            isLoaded = isLoaded,
+                            title = {
+                                CompositionLocalProvider(
+                                    LocalDetailEdgePadding provides DetailEdgePadding.Zero,
+                                    LocalPinnedDrawerStartInset provides 0.dp,
+                                ) {
+                                    title()
+                                }
+                            },
                             modifier =
-                                Modifier.fillMaxWidth()
-                                    .padding(start = edgePadding.start, end = edgePadding.end),
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                                Modifier.padding(start = edgePadding.start, end = edgePadding.end),
                         ) {
                             CompositionLocalProvider(
                                 LocalDetailEdgePadding provides DetailEdgePadding.Zero,

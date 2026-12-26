@@ -1315,7 +1315,7 @@ constructor(
         }
     }
 
-    override suspend fun getFavoriteArtists(limit: Int, parentId: UUID?): List<AfinityArtist> =
+    override suspend fun getFavoriteArtists(limit: Int?, parentId: UUID?): List<AfinityArtist> =
         apiCall(emptyList(), "Failed to fetch favorite artists") { apiClient, userId ->
             val baseUrl = getBaseUrlInternal()
 
@@ -1363,7 +1363,7 @@ constructor(
             }
         }
 
-    override suspend fun getFavoriteTracks(limit: Int): List<AfinityTrack> =
+    override suspend fun getFavoriteTracks(limit: Int?): List<AfinityTrack> =
         apiCall(emptyList(), "Failed to fetch favorite tracks") { apiClient, userId ->
             val baseUrl = getBaseUrlInternal()
             val response =
@@ -1384,7 +1384,7 @@ constructor(
             }
         }
 
-    override suspend fun getFavoriteAlbums(limit: Int): List<AfinityAlbum> =
+    override suspend fun getFavoriteAlbums(limit: Int?): List<AfinityAlbum> =
         apiCall(emptyList(), "Failed to fetch favorite albums") { apiClient, userId ->
             val baseUrl = getBaseUrlInternal()
             val response =
@@ -1393,7 +1393,10 @@ constructor(
                         userId = userId,
                         includeItemTypes = listOf(BaseItemKind.MUSIC_ALBUM),
                         filters = listOf(ItemFilter.IS_FAVORITE),
-                        sortBy = listOf(ItemSortBy.RANDOM),
+                        sortBy =
+                            listOf(
+                                if (limit == null) ItemSortBy.SORT_NAME else ItemSortBy.RANDOM,
+                            ),
                         limit = limit,
                         fields = FieldSets.MUSIC_ALBUM,
                         enableUserData = true,

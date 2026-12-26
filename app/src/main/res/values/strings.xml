@@ -112,6 +112,12 @@
     <string name="home_button_keep">Keep</string>
     <string name="home_button_go_back">Go back</string>
     <string name="tv_now_playing_stop">Stop</string>
+    <string name="home_button_allow_group">Next step</string>
+    <string name="home_button_allow_title">Allow it in the TV\'s settings</string>
+    <string name="tv_other_music_title">Music from other apps</string>
+    <string name="tv_other_music_summary">Show what other apps are playing in the top bar, and control it from there</string>
+    <string name="tv_other_music_allow_message">Under Notification access, choose Jellyfin and turn it on. Jellyfin only uses it to see what is playing. It doesn\'t read your notifications.</string>
+    <string name="tv_other_music_with_computer">Can\'t turn it on there? Android can block this for apps that were installed from a file. Run this line on a computer that is connected to the TV with ADB:</string>
     <string name="tv_podcast_show_description">Show description</string>
     <string name="tv_podcast_mark_finished">Mark as finished</string>
     <string name="tv_podcast_mark_unfinished">Mark as not finished</string>
@@ -129,9 +135,25 @@
 
     <!--TopAppBar-->
     <string name="cd_search_icon">Search</string>
-    <string name="cd_random_item">Play something random</string>
     <string name="random_item_surprise">Surprise me</string>
     <string name="random_item_none">Nothing new to watch</string>
+    <string name="random_item_none_here">Nothing new here</string>
+    <string name="surprise_from_fmt">From %1$s</string>
+    <string name="surprise_type_anything">Anything</string>
+    <string name="surprise_type_show">TV Show</string>
+    <string name="player_restart">Restart</string>
+    <string name="media_type_book">Book</string>
+    <string name="media_type_movie">Movie</string>
+    <string name="media_type_tv">TV</string>
+    <string name="label_role">Role</string>
+    <string name="notif_untitled_audiobook">Audiobook</string>
+    <string name="admin_person_type_actor">Actor</string>
+    <string name="admin_person_type_guest_star">Guest star</string>
+    <string name="admin_person_type_director">Director</string>
+    <string name="admin_person_type_writer">Writer</string>
+    <string name="admin_person_type_producer">Producer</string>
+    <string name="admin_person_type_composer">Composer</string>
+    <string name="admin_person_type_creator">Creator</string>
     <string name="cd_profile_icon">Profile</string>
     <string name="cd_offline_mode">Offline Mode</string>
     <string name="cd_local_connection">Local Connection</string>
@@ -385,6 +407,7 @@
     <string name="filter_format_photos">Photos</string>
     <string name="filter_format_albums">Albums</string>
     <string name="filter_format_videos">Videos</string>
+    <string name="filter_format_radio">Radio</string>
     <string name="photo_viewer_load_failed">Couldn\'t load these photos</string>
     <string name="photo_position_fmt">%1$d of %2$d</string>
     <string name="photo_action_info">Details</string>
@@ -2158,6 +2181,13 @@
     <string name="book_mark_read">Mark as read</string>
     <string name="book_mark_unread">Mark as unread</string>
     <string name="person_kind_author">Author</string>
+    <string name="person_kind_conductor">Conductor</string>
+    <string name="person_kind_lyricist">Lyricist</string>
+    <string name="person_kind_arranger">Arranger</string>
+    <string name="person_kind_engineer">Engineer</string>
+    <string name="person_kind_mixer">Mixer</string>
+    <string name="person_kind_remixer">Remixer</string>
+    <string name="person_kind_album_artist">Album artist</string>
     <string name="person_kind_narrator">Narrator</string>
     <string name="person_kind_writer">Writer</string>
     <string name="person_kind_illustrator">Illustrator</string>

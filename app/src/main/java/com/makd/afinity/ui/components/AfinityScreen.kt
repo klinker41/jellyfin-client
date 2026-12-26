@@ -154,6 +154,7 @@ fun AfinityScreen(
                 modifier =
                     Modifier.fillMaxSize()
                         .then(contentModifier)
+                        .loadingFade()
                         .then(tvFocus?.contentModifier ?: Modifier)
                         .focusRequester(contentFocusRequester)
                         .focusGroup()

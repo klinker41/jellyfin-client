@@ -77,6 +77,7 @@ fun OptimizedContinueWatchingSection(
             state = scrollState,
             modifier = Modifier.fillMaxWidth().height(fixedRowHeight),
             contentPadding = CardDimensions.RowContentPadding,
+            closesGaps = true,
         ) {
             items(
                 items = items,
@@ -126,6 +127,7 @@ fun ContinueReadingSection(
             state = scrollState,
             modifier = Modifier.fillMaxWidth().height(fixedRowHeight),
             contentPadding = CardDimensions.RowContentPadding,
+            closesGaps = true,
         ) {
             items(
                 items = books,
@@ -255,6 +257,7 @@ fun AudiobookRowSection(
             state = scrollState,
             modifier = Modifier.fillMaxWidth().height(fixedRowHeight),
             contentPadding = CardDimensions.RowContentPadding,
+            closesGaps = true,
         ) {
             items(
                 items = books,

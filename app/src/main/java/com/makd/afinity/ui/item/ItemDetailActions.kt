@@ -1,7 +1,9 @@
 package com.makd.afinity.ui.item
 
 import com.makd.afinity.data.models.media.AfinityItem
+import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.data.models.media.AfinitySeason
+import com.makd.afinity.data.models.music.AfinityArtist
 import com.makd.afinity.ui.item.components.shared.PlaybackSelection
 
 class ItemDetailActions(
@@ -9,8 +11,8 @@ class ItemDetailActions(
     val onItemClick: (AfinityItem) -> Unit,
     val onSeriesClick: (String) -> Unit,
     val onSeasonClick: (AfinitySeason) -> Unit,
-    val onPersonClick: (String) -> Unit,
-    val onMusicArtistClick: (String) -> Unit,
+    val onPersonClick: (AfinityPerson) -> Unit,
+    val onMusicArtistClick: (AfinityArtist) -> Unit,
     val onMusicAlbumClick: (String) -> Unit,
     val onItemDeleted: () -> Unit,
     val onShowSnackbar: (String) -> Unit,

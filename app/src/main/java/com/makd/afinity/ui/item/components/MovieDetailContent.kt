@@ -39,6 +39,7 @@ import com.makd.afinity.data.models.media.AfinityBoxSet
 import com.makd.afinity.data.models.media.AfinityChapter
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
+import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.data.models.media.getChapterImageUrl
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.CardRow
@@ -63,7 +64,7 @@ fun LazyListScope.movieDetailItems(
     onPlayClick: (AfinityMovie, PlaybackSelection) -> Unit,
     onPartClick: (AfinityItem) -> Unit = {},
     onItemClick: (AfinityItem) -> Unit,
-    onPersonClick: ((String) -> Unit)?,
+    onPersonClick: ((AfinityPerson) -> Unit)?,
     widthSizeClass: WindowWidthSizeClass,
     horizontalPadding: Dp,
     selectedSourceId: String? = null,
@@ -77,8 +78,7 @@ fun LazyListScope.movieDetailItems(
         containingBoxSets = containingBoxSets,
         onSpecialFeatureClick = onSpecialFeatureClick,
         onBoxSetClick = onItemClick,
-        onPersonClick =
-            onPersonClick?.let { click -> { personId: UUID -> click(personId.toString()) } },
+        onPersonClick = onPersonClick,
         widthSizeClass = widthSizeClass,
         horizontalPadding = horizontalPadding,
     ) {

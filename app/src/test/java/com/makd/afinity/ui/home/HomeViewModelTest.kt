@@ -34,7 +34,6 @@ import com.makd.afinity.testutil.TestMediaFixtures.testShow
 import com.makd.afinity.testutil.TestMediaFixtures.testTrack
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
 import com.makd.afinity.testutil.TestMediaFixtures.testVideo
-import com.makd.afinity.ui.item.delegates.RandomItemDelegate
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -185,7 +184,6 @@ class HomeViewModelTest {
                 bookMetadataStore = mockk(relaxed = true),
                 audiobookDownloadStore = mockk(relaxed = true),
                 continueListeningQueue = ContinueListeningQueue(),
-                randomItemDelegate = RandomItemDelegate(mediaRepository),
                 serverRepository =
                     mockk<ServerRepository>(relaxed = true) {
                         every { currentBaseUrl } returns MutableStateFlow("http://server")

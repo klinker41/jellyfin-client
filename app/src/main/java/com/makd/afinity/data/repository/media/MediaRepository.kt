@@ -24,6 +24,7 @@ import com.makd.afinity.data.models.media.ItemFilterCriteria
 import com.makd.afinity.data.models.media.LibraryFilterOptions
 import com.makd.afinity.data.models.media.LibraryFilters
 import com.makd.afinity.data.models.media.LibraryIndexEntry
+import com.makd.afinity.data.models.media.PersonRoleFilter
 import com.makd.afinity.data.models.music.AfinityPlaylistContents
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.repository.FieldSets
@@ -331,6 +332,10 @@ interface MediaRepository {
     suspend fun getFavoriteBoxSets(fields: List<ItemFields>? = null): List<AfinityBoxSet>
 
     suspend fun getFavoritePeople(fields: List<ItemFields>? = null): List<AfinityPersonDetail>
+
+    suspend fun getShowLanguagesResult(): Result<LibraryFilterOptions>
+
+    suspend fun getFavoritePeopleIdsResult(role: PersonRoleFilter): Result<Set<UUID>>
 
     suspend fun getFavoriteMedia(fields: List<ItemFields>? = null): List<AfinityItem>
 

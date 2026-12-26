@@ -215,6 +215,7 @@ class ItemDetailViewModelTest {
                 playlistManager = mockk(relaxed = true),
                 queryInvalidator = queryInvalidator,
                 navKey = navKey,
+                openedItem = null,
             )
     }
 

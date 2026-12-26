@@ -38,6 +38,7 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.common.CollectionType
 import com.makd.afinity.data.models.common.SortBy
 import com.makd.afinity.data.models.media.AfinityItem
+import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.data.models.media.AfinityPhoto
 import com.makd.afinity.data.models.media.BookLibraryComposition
 import com.makd.afinity.data.models.media.LibraryFilters
@@ -62,9 +63,13 @@ import com.makd.afinity.ui.components.MediaItemGridCardPlaceholder
 import com.makd.afinity.ui.components.PaginatedMediaGrid
 import com.makd.afinity.ui.components.SortOptionsDialog
 import com.makd.afinity.ui.components.bottomClearance
+import com.makd.afinity.ui.components.loadingFade
 import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
 import com.makd.afinity.ui.components.rememberGridCellWidth
 import com.makd.afinity.ui.components.rememberMediaGridState
+import com.makd.afinity.ui.surprise.SurpriseScope
+import com.makd.afinity.ui.surprise.SurpriseType
+import com.makd.afinity.ui.surprise.surpriseSheet
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.LocalIsTelevision
 
@@ -76,7 +81,7 @@ fun LibraryContentScreen(
     onSearchClick: () -> Unit,
     onFolderClick: (folder: AfinityItem, gallery: Boolean) -> Unit,
     onSeriesClick: (String) -> Unit,
-    onPersonClick: (String) -> Unit,
+    onPersonClick: (AfinityPerson) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LibraryContentViewModel,
     onMenuClick: (() -> Unit)? = null,
@@ -123,6 +128,8 @@ fun LibraryContentScreen(
     val canDownloadOnNetwork by viewModel.canDownloadOnNetwork.collectAsStateWithLifecycle()
     val bottomClearance = bottomClearance()
     val toolbarScroll = rememberFilterSortToolbarScrollBehavior()
+    val surprise = surpriseSheet(onItemClick = onItemClick)
+    val surpriseScope = uiState.surpriseScope().takeIf { surprise.isAvailable }
     val onGridItemClick: (AfinityItem) -> Unit =
         remember(viewModel, onItemClick, onFolderClick) {
             { item ->
@@ -162,6 +169,11 @@ fun LibraryContentScreen(
         val selectedLetter = uiState.selectedLetter
         val isEmpty = lazyPagingItems.itemCount == 0
         val refreshState = lazyPagingItems.loadState.refresh
+        val isWaitingForItems =
+            isEmpty &&
+                refreshState is LoadState.Loading &&
+                uiState.error == null &&
+                !uiState.booksUnsupported
         val listUnavailable =
             uiState.isLoading ||
                 uiState.error != null ||
@@ -183,16 +195,9 @@ fun LibraryContentScreen(
             }
 
         Row(modifier = Modifier.fillMaxSize().nestedScroll(toolbarScroll)) {
-            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+            Box(modifier = Modifier.weight(1f).fillMaxHeight().loadingFade()) {
                 when {
-                    uiState.isLoading -> {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            FullScreenLoading()
-                        }
-                    }
+                    uiState.isLoading -> Unit
 
                     uiState.error != null -> {
                         Box(
@@ -337,6 +342,7 @@ fun LibraryContentScreen(
                         }
                     }
                 }
+                if (uiState.isLoading || isWaitingForItems) FullScreenLoading()
 
                 val activeFilterCount = uiState.currentFilters.activeCount
                 if (!uiState.booksUnsupported) {
@@ -361,6 +367,7 @@ fun LibraryContentScreen(
                         scrollBehavior = toolbarScroll,
                         visible = !showSortDialog && !showFilterSheet,
                         sortLabel = stringResource(uiState.currentSortBy.labelRes),
+                        onSurpriseClick = surpriseScope?.let { { surprise.open(it) } },
                     )
                 }
             }
@@ -487,3 +494,25 @@ private fun librarySortOptions(
                 SortBy.RELEASE_DATE,
             )
     }
+
+private fun LibraryContentUiState.surpriseScope(): SurpriseScope? {
+    val id = libraryId ?: return null
+    if (filtersLocked) return null
+    val types =
+        when (libraryType) {
+            CollectionType.Movies -> setOf(SurpriseType.MOVIE)
+            CollectionType.TvShows -> setOf(SurpriseType.SHOW)
+            CollectionType.Mixed -> setOf(SurpriseType.MOVIE, SurpriseType.SHOW)
+            CollectionType.HomeVideos,
+            CollectionType.Photos,
+            CollectionType.MusicVideos -> setOf(SurpriseType.VIDEO)
+            CollectionType.Books ->
+                when (bookComposition) {
+                    BookLibraryComposition.AUDIOBOOKS -> setOf(SurpriseType.AUDIOBOOK)
+                    BookLibraryComposition.MIXED -> setOf(SurpriseType.BOOK, SurpriseType.AUDIOBOOK)
+                    else -> setOf(SurpriseType.BOOK)
+                }
+            else -> return null
+        }
+    return SurpriseScope.JellyfinLibrary(id, libraryName, types)
+}

@@ -13,9 +13,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.ui.components.DetailEdgePadding
+import com.makd.afinity.ui.components.LoadingArea
 import com.makd.afinity.ui.components.LocalDetailEdgePadding
 import com.makd.afinity.ui.components.LocalPinnedDrawerStartInset
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
+import com.makd.afinity.ui.components.detailReveal
+import com.makd.afinity.ui.components.loadingFade
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.gapIfNotEmpty
 
@@ -40,18 +43,34 @@ fun LazyListScope.detailRowItem(
     content: @Composable () -> Unit,
 ) {
     item(key = key, contentType = contentType) {
-        Box(modifier = Modifier.fillMaxWidth().gapIfNotEmpty(gap)) { content() }
+        Box(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .detailReveal()
+                    .loadingFade(LoadingArea.ROW)
+                    .gapIfNotEmpty(gap),
+        ) {
+            content()
+        }
     }
 }
 
 @Composable
-fun DetailItemBox(horizontalPadding: Dp, gap: Dp, content: @Composable () -> Unit) {
+fun DetailItemBox(
+    horizontalPadding: Dp,
+    gap: Dp,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
     val edgePadding = LocalDetailEdgePadding.current
     val startPadding = if (edgePadding.start > 0.dp) edgePadding.start else horizontalPadding
     val endPadding = if (edgePadding.end > 0.dp) edgePadding.end else horizontalPadding
     Box(
         modifier =
-            Modifier.fillMaxWidth()
+            modifier
+                .fillMaxWidth()
+                .detailReveal()
+                .loadingFade(LoadingArea.ROW)
                 .gapIfNotEmpty(gap)
                 .padding(start = startPadding, end = endPadding),
     ) {

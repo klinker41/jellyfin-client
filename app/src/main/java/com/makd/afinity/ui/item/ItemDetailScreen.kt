@@ -22,8 +22,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +59,7 @@ import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityMusicVideo
+import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinityVideo
@@ -72,6 +75,7 @@ import com.makd.afinity.ui.components.AfinityTopAppBar
 import com.makd.afinity.ui.components.BackdropStyle
 import com.makd.afinity.ui.components.DeleteItemDialog
 import com.makd.afinity.ui.components.DetailGutter
+import com.makd.afinity.ui.components.DetailHeader
 import com.makd.afinity.ui.components.DownloadConfirmDialog
 import com.makd.afinity.ui.components.DownloadStatusLine
 import com.makd.afinity.ui.components.EpisodeOverlayHandler
@@ -80,9 +84,11 @@ import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.ImageHeroKind
 import com.makd.afinity.ui.components.LandscapeDetailArrangement
 import com.makd.afinity.ui.components.LandscapeDetailLayout
+import com.makd.afinity.ui.components.LocalDetailReveal
 import com.makd.afinity.ui.components.PortraitDetailLayout
 import com.makd.afinity.ui.components.PortraitHero
 import com.makd.afinity.ui.components.isLandscapeWindow
+import com.makd.afinity.ui.components.rememberDetailReveal
 import com.makd.afinity.ui.components.rememberDetailTopBarBlurState
 import com.makd.afinity.ui.components.rememberDismissWhenCovered
 import com.makd.afinity.ui.item.collections.CollectionDialog
@@ -128,8 +134,8 @@ fun ItemDetailScreen(
     onItemClick: (AfinityItem) -> Unit,
     onSeriesClick: (String) -> Unit,
     onSeasonClick: (AfinitySeason) -> Unit,
-    onPersonClick: (String) -> Unit,
-    onMusicArtistClick: (String) -> Unit,
+    onPersonClick: (AfinityPerson) -> Unit,
+    onMusicArtistClick: (AfinityArtist) -> Unit,
     onMusicAlbumClick: (String) -> Unit,
     onItemDeleted: () -> Unit,
     onBackClick: () -> Unit,
@@ -175,7 +181,7 @@ fun ItemDetailScreen(
     var pendingPlaySelection by remember { mutableStateOf<PlaybackSelection?>(null) }
     var showVersionPickerForPlay by remember { mutableStateOf(false) }
     var pendingNavigationSeriesId by remember { mutableStateOf<String?>(null) }
-    var pendingNavigationPersonId by remember { mutableStateOf<String?>(null) }
+    var pendingPerson by remember { mutableStateOf<AfinityPerson?>(null) }
 
     val currentOnShowSnackbar by rememberUpdatedState(onShowSnackbar)
     val collectionPlayFailed = stringResource(R.string.collection_play_failed)
@@ -246,21 +252,26 @@ fun ItemDetailScreen(
             topBarBlurContainerColor =
                 if (isLandscape) Color.Black else MaterialTheme.colorScheme.background,
         ) {
+            val reveal = rememberDetailReveal(isLoaded = uiState.item != null)
+            val shownItem = uiState.item ?: uiState.preview
+            val error = uiState.error
             when {
-                uiState.isLoading -> {
-                    FullScreenLoading()
-                }
-                uiState.error != null -> {
+                error != null -> {
                     FullScreenError(
-                        message = uiState.error!!,
+                        message = error,
                         actionText = stringResource(R.string.action_retry),
                         onActionClick = { viewModel.loadItem() },
                     )
                 }
-                uiState.item != null -> {
-                    ReportDrawnAfterFirstFrame()
+                shownItem == null -> {
+                    if (uiState.isLoading) FullScreenLoading()
+                }
+                else -> {
+                    if (uiState.item != null) ReportDrawnAfterFirstFrame()
                     ItemDetailContent(
-                        item = uiState.item!!,
+                        reveal = reveal,
+                        item = shownItem,
+                        isPreview = uiState.item == null,
                         hasPlayableItems = uiState.hasPlayableItems,
                         canPlayCollection = uiState.canPlayCollection,
                         seasons = uiState.seasons,
@@ -382,9 +393,9 @@ fun ItemDetailScreen(
                 onPersonClick =
                     if (isOffline) null
                     else
-                        { personId ->
+                        { person ->
                             viewModel.clearSelectedEpisode()
-                            pendingNavigationPersonId = personId.toString()
+                            pendingPerson = person
                         },
             )
 
@@ -420,11 +431,12 @@ fun ItemDetailScreen(
             }
         }
 
-        LaunchedEffect(selectedEpisode, pendingNavigationPersonId) {
-            if (selectedEpisode == null && pendingNavigationPersonId != null) {
+        LaunchedEffect(selectedEpisode, pendingPerson) {
+            val person = pendingPerson
+            if (selectedEpisode == null && person != null) {
                 kotlinx.coroutines.delay(300.milliseconds)
-                onPersonClick(pendingNavigationPersonId!!)
-                pendingNavigationPersonId = null
+                onPersonClick(person)
+                pendingPerson = null
             }
         }
 
@@ -507,7 +519,9 @@ fun ItemDetailScreen(
 
 @Composable
 private fun ItemDetailContent(
+    reveal: State<Float>,
     item: AfinityItem,
+    isPreview: Boolean,
     hasPlayableItems: Boolean,
     canPlayCollection: Boolean,
     seasons: List<AfinitySeason>,
@@ -545,8 +559,8 @@ private fun ItemDetailContent(
     onItemClick: (AfinityItem) -> Unit,
     onSeriesClick: (String) -> Unit,
     onSeasonClick: (AfinitySeason) -> Unit,
-    onPersonClick: (String) -> Unit,
-    onMusicArtistClick: (String) -> Unit,
+    onPersonClick: (AfinityPerson) -> Unit,
+    onMusicArtistClick: (AfinityArtist) -> Unit,
     onMusicAlbumClick: (String) -> Unit,
     onItemDeleted: () -> Unit,
     onShowSnackbar: (String) -> Unit,
@@ -557,112 +571,117 @@ private fun ItemDetailContent(
 ) {
     val isLandscape = isLandscapeWindow()
 
-    if (isLandscape) {
-        LandscapeItemDetailContent(
-            item = item,
-            hasPlayableItems = hasPlayableItems,
-            canPlayCollection = canPlayCollection,
-            seasons = seasons,
-            boxSetItems = boxSetItems,
-            boxSetAlbums = boxSetAlbums,
-            boxSetArtists = boxSetArtists,
-            boxSetTracks = boxSetTracks,
-            boxSetLoad = boxSetLoad,
-            containingBoxSets = containingBoxSets,
-            similarItems = similarItems,
-            relatedRows = relatedRows,
-            nextEpisode = nextEpisode,
-            imageBase = imageBase,
-            specialFeatures = specialFeatures,
-            localTrailers = localTrailers,
-            versionPositions = versionPositions,
-            episodesPagingData = episodesPagingData,
-            downloadInfo = downloadInfo,
-            movieParts = movieParts,
-            isPlayLoading = isPlayLoading,
-            isStartingCollectionPlayback = isStartingCollectionPlayback,
-            downloadUnavailable = downloadUnavailable,
-            hasInternet = hasInternet,
-            isDownloadAllowedByServer = isDownloadAllowedByServer,
-            canDownloadOnNetwork = canDownloadOnNetwork,
-            isAdmin = isAdmin,
-            isOffline = isOffline,
-            mayDeleteMedia = mayDeleteMedia,
-            deletableItemIds = deletableItemIds,
-            canManageCollections = canManageCollections,
-            selectedMediaSource = selectedMediaSource,
-            onPlayClick = onPlayClick,
-            onBoxSetItemClick = onBoxSetItemClick,
-            onSpecialFeatureClick = onSpecialFeatureClick,
-            onItemClick = onItemClick,
-            onSeriesClick = onSeriesClick,
-            onSeasonClick = onSeasonClick,
-            onPersonClick = onPersonClick,
-            onMusicArtistClick = onMusicArtistClick,
-            onMusicAlbumClick = onMusicAlbumClick,
-            onItemDeleted = onItemDeleted,
-            onShowSnackbar = onShowSnackbar,
-            onCollectionCreated = onCollectionCreated,
-            viewModel = viewModel,
-            widthSizeClass = widthSizeClass,
-            lazyListState = lazyListState,
-        )
-    } else {
-        PortraitItemDetailContent(
-            item = item,
-            hasPlayableItems = hasPlayableItems,
-            canPlayCollection = canPlayCollection,
-            seasons = seasons,
-            boxSetItems = boxSetItems,
-            boxSetAlbums = boxSetAlbums,
-            boxSetArtists = boxSetArtists,
-            boxSetTracks = boxSetTracks,
-            boxSetLoad = boxSetLoad,
-            containingBoxSets = containingBoxSets,
-            similarItems = similarItems,
-            relatedRows = relatedRows,
-            nextEpisode = nextEpisode,
-            imageBase = imageBase,
-            specialFeatures = specialFeatures,
-            localTrailers = localTrailers,
-            versionPositions = versionPositions,
-            episodesPagingData = episodesPagingData,
-            downloadInfo = downloadInfo,
-            movieParts = movieParts,
-            isPlayLoading = isPlayLoading,
-            isStartingCollectionPlayback = isStartingCollectionPlayback,
-            downloadUnavailable = downloadUnavailable,
-            hasInternet = hasInternet,
-            isDownloadAllowedByServer = isDownloadAllowedByServer,
-            canDownloadOnNetwork = canDownloadOnNetwork,
-            isAdmin = isAdmin,
-            isOffline = isOffline,
-            mayDeleteMedia = mayDeleteMedia,
-            deletableItemIds = deletableItemIds,
-            canManageCollections = canManageCollections,
-            selectedMediaSource = selectedMediaSource,
-            onPlayClick = onPlayClick,
-            onBoxSetItemClick = onBoxSetItemClick,
-            onSpecialFeatureClick = onSpecialFeatureClick,
-            onItemClick = onItemClick,
-            onSeriesClick = onSeriesClick,
-            onSeasonClick = onSeasonClick,
-            onPersonClick = onPersonClick,
-            onMusicArtistClick = onMusicArtistClick,
-            onMusicAlbumClick = onMusicAlbumClick,
-            onItemDeleted = onItemDeleted,
-            onShowSnackbar = onShowSnackbar,
-            onCollectionCreated = onCollectionCreated,
-            viewModel = viewModel,
-            widthSizeClass = widthSizeClass,
-            lazyListState = lazyListState,
-        )
+    CompositionLocalProvider(LocalDetailReveal provides reveal) {
+        if (isLandscape) {
+            LandscapeItemDetailContent(
+                item = item,
+                isPreview = isPreview,
+                hasPlayableItems = hasPlayableItems,
+                canPlayCollection = canPlayCollection,
+                seasons = seasons,
+                boxSetItems = boxSetItems,
+                boxSetAlbums = boxSetAlbums,
+                boxSetArtists = boxSetArtists,
+                boxSetTracks = boxSetTracks,
+                boxSetLoad = boxSetLoad,
+                containingBoxSets = containingBoxSets,
+                similarItems = similarItems,
+                relatedRows = relatedRows,
+                nextEpisode = nextEpisode,
+                imageBase = imageBase,
+                specialFeatures = specialFeatures,
+                localTrailers = localTrailers,
+                versionPositions = versionPositions,
+                episodesPagingData = episodesPagingData,
+                downloadInfo = downloadInfo,
+                movieParts = movieParts,
+                isPlayLoading = isPlayLoading,
+                isStartingCollectionPlayback = isStartingCollectionPlayback,
+                downloadUnavailable = downloadUnavailable,
+                hasInternet = hasInternet,
+                isDownloadAllowedByServer = isDownloadAllowedByServer,
+                canDownloadOnNetwork = canDownloadOnNetwork,
+                isAdmin = isAdmin,
+                isOffline = isOffline,
+                mayDeleteMedia = mayDeleteMedia,
+                deletableItemIds = deletableItemIds,
+                canManageCollections = canManageCollections,
+                selectedMediaSource = selectedMediaSource,
+                onPlayClick = onPlayClick,
+                onBoxSetItemClick = onBoxSetItemClick,
+                onSpecialFeatureClick = onSpecialFeatureClick,
+                onItemClick = onItemClick,
+                onSeriesClick = onSeriesClick,
+                onSeasonClick = onSeasonClick,
+                onPersonClick = onPersonClick,
+                onMusicArtistClick = onMusicArtistClick,
+                onMusicAlbumClick = onMusicAlbumClick,
+                onItemDeleted = onItemDeleted,
+                onShowSnackbar = onShowSnackbar,
+                onCollectionCreated = onCollectionCreated,
+                viewModel = viewModel,
+                widthSizeClass = widthSizeClass,
+                lazyListState = lazyListState,
+            )
+        } else {
+            PortraitItemDetailContent(
+                item = item,
+                isPreview = isPreview,
+                hasPlayableItems = hasPlayableItems,
+                canPlayCollection = canPlayCollection,
+                seasons = seasons,
+                boxSetItems = boxSetItems,
+                boxSetAlbums = boxSetAlbums,
+                boxSetArtists = boxSetArtists,
+                boxSetTracks = boxSetTracks,
+                boxSetLoad = boxSetLoad,
+                containingBoxSets = containingBoxSets,
+                similarItems = similarItems,
+                relatedRows = relatedRows,
+                nextEpisode = nextEpisode,
+                imageBase = imageBase,
+                specialFeatures = specialFeatures,
+                localTrailers = localTrailers,
+                versionPositions = versionPositions,
+                episodesPagingData = episodesPagingData,
+                downloadInfo = downloadInfo,
+                movieParts = movieParts,
+                isPlayLoading = isPlayLoading,
+                isStartingCollectionPlayback = isStartingCollectionPlayback,
+                downloadUnavailable = downloadUnavailable,
+                hasInternet = hasInternet,
+                isDownloadAllowedByServer = isDownloadAllowedByServer,
+                canDownloadOnNetwork = canDownloadOnNetwork,
+                isAdmin = isAdmin,
+                isOffline = isOffline,
+                mayDeleteMedia = mayDeleteMedia,
+                deletableItemIds = deletableItemIds,
+                canManageCollections = canManageCollections,
+                selectedMediaSource = selectedMediaSource,
+                onPlayClick = onPlayClick,
+                onBoxSetItemClick = onBoxSetItemClick,
+                onSpecialFeatureClick = onSpecialFeatureClick,
+                onItemClick = onItemClick,
+                onSeriesClick = onSeriesClick,
+                onSeasonClick = onSeasonClick,
+                onPersonClick = onPersonClick,
+                onMusicArtistClick = onMusicArtistClick,
+                onMusicAlbumClick = onMusicAlbumClick,
+                onItemDeleted = onItemDeleted,
+                onShowSnackbar = onShowSnackbar,
+                onCollectionCreated = onCollectionCreated,
+                viewModel = viewModel,
+                widthSizeClass = widthSizeClass,
+                lazyListState = lazyListState,
+            )
+        }
     }
 }
 
 @Composable
 private fun LandscapeItemDetailContent(
     item: AfinityItem,
+    isPreview: Boolean,
     hasPlayableItems: Boolean,
     canPlayCollection: Boolean,
     seasons: List<AfinitySeason>,
@@ -700,8 +719,8 @@ private fun LandscapeItemDetailContent(
     onItemClick: (AfinityItem) -> Unit,
     onSeriesClick: (String) -> Unit,
     onSeasonClick: (AfinitySeason) -> Unit,
-    onPersonClick: (String) -> Unit,
-    onMusicArtistClick: (String) -> Unit,
+    onPersonClick: (AfinityPerson) -> Unit,
+    onMusicArtistClick: (AfinityArtist) -> Unit,
     onMusicAlbumClick: (String) -> Unit,
     onItemDeleted: () -> Unit,
     onShowSnackbar: (String) -> Unit,
@@ -725,36 +744,39 @@ private fun LandscapeItemDetailContent(
     val mediaSourceOptions = rememberMediaSourceOptions(item)
     val lazyEpisodeItems = episodesPagingData?.collectAsLazyPagingItems()
 
-    LaunchedEffect(mediaSourceOptions) {
-        if (selectedMediaSource == null && mediaSourceOptions.isNotEmpty()) {
+    LaunchedEffect(mediaSourceOptions, isPreview) {
+        if (!isPreview && selectedMediaSource == null && mediaSourceOptions.isNotEmpty()) {
             viewModel.selectMediaSource(mediaSourceOptions.first())
         }
     }
 
     LandscapeDetailLayout(
         backdropStyle = BackdropStyle.Cinematic,
-        backdrop = rememberItemBackdropChain(item),
+        backdrop = rememberItemBackdropChain(item, isPreview),
         listState = lazyListState,
         arrangement = LandscapeDetailArrangement.Single,
         backdropDescription = stringResource(R.string.cd_backdrop_fmt, item.name),
         edgeToEdgeItems = true,
         items = {
             detailItem(key = "header", horizontalPadding = DetailGutter, gap = 0.dp) {
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    MediaLogoHeader(
-                        item = item,
-                        isLandscape = true,
-                        showSeasonName = item !is AfinitySeason,
-                    )
-
-                    if (item is AfinitySeason) {
-                        ModernSeasonTitle(
-                            season = item,
+                DetailHeader(
+                    isLoaded = !isPreview,
+                    title = {
+                        MediaLogoHeader(
+                            item = item,
                             isLandscape = true,
-                            onSeriesClick = { onSeriesClick(item.seriesId.toString()) },
+                            showSeasonName = item !is AfinitySeason,
                         )
-                    }
 
+                        if (item is AfinitySeason) {
+                            ModernSeasonTitle(
+                                season = item,
+                                isLandscape = true,
+                                onSeriesClick = { onSeriesClick(item.seriesId.toString()) },
+                            )
+                        }
+                    },
+                ) {
                     MetadataRow(
                         item = item,
                         boxSetItems = boxSetItems,
@@ -901,6 +923,8 @@ private fun LandscapeItemDetailContent(
                 }
             }
 
+            if (isPreview) return@LandscapeDetailLayout
+
             if (isDownloadAllowedByServer && canPlayCollection) {
                 detailRowItem("download_status") {
                     DownloadStatusLine(downloadInfo = downloadInfo)
@@ -955,6 +979,7 @@ private fun LandscapeItemDetailContent(
 @Composable
 private fun PortraitItemDetailContent(
     item: AfinityItem,
+    isPreview: Boolean,
     hasPlayableItems: Boolean,
     canPlayCollection: Boolean,
     seasons: List<AfinitySeason>,
@@ -992,8 +1017,8 @@ private fun PortraitItemDetailContent(
     onItemClick: (AfinityItem) -> Unit,
     onSeriesClick: (String) -> Unit,
     onSeasonClick: (AfinitySeason) -> Unit,
-    onPersonClick: (String) -> Unit,
-    onMusicArtistClick: (String) -> Unit,
+    onPersonClick: (AfinityPerson) -> Unit,
+    onMusicArtistClick: (AfinityArtist) -> Unit,
     onMusicAlbumClick: (String) -> Unit,
     onItemDeleted: () -> Unit,
     onShowSnackbar: (String) -> Unit,
@@ -1017,8 +1042,8 @@ private fun PortraitItemDetailContent(
     val mediaSourceOptions = rememberMediaSourceOptions(item)
     val lazyEpisodeItems = episodesPagingData?.collectAsLazyPagingItems()
 
-    LaunchedEffect(mediaSourceOptions) {
-        if (selectedMediaSource == null && mediaSourceOptions.isNotEmpty()) {
+    LaunchedEffect(mediaSourceOptions, isPreview) {
+        if (!isPreview && selectedMediaSource == null && mediaSourceOptions.isNotEmpty()) {
             viewModel.selectMediaSource(mediaSourceOptions.first())
         }
     }
@@ -1027,11 +1052,12 @@ private fun PortraitItemDetailContent(
         hero =
             PortraitHero.Image(
                 kind = ImageHeroKind.Backdrop,
-                backdrop = rememberItemBackdropChain(item),
+                backdrop = rememberItemBackdropChain(item, isPreview),
             ),
         listState = lazyListState,
         edgeToEdgeItems = true,
-        header = {
+        isLoaded = !isPreview,
+        title = {
             MediaLogoHeader(
                 item = item,
                 isLandscape = false,
@@ -1045,7 +1071,8 @@ private fun PortraitItemDetailContent(
                     onSeriesClick = { onSeriesClick(item.seriesId.toString()) },
                 )
             }
-
+        },
+        header = {
             MetadataRow(
                 item = item,
                 boxSetItems = boxSetItems,
@@ -1183,6 +1210,8 @@ private fun PortraitItemDetailContent(
             }
         },
         items = {
+            if (isPreview) return@PortraitDetailLayout
+
             if (mediaSourceOptions.size > 1) {
                 detailRowItem("video_quality") {
                     VideoQualitySelection(
@@ -1292,8 +1321,8 @@ private fun LazyListScope.typeSpecificItems(
     onSpecialFeatureClick: (AfinityItem) -> Unit,
     onItemClick: (AfinityItem) -> Unit,
     onSeasonClick: (AfinitySeason) -> Unit,
-    onPersonClick: ((String) -> Unit)?,
-    onMusicArtistClick: ((String) -> Unit)?,
+    onPersonClick: ((AfinityPerson) -> Unit)?,
+    onMusicArtistClick: ((AfinityArtist) -> Unit)?,
     onMusicAlbumClick: ((String) -> Unit)?,
     viewModel: ItemDetailViewModel,
     context: Context,
@@ -1692,7 +1721,7 @@ internal fun ItemDetailHost(
     var pendingPlaySelection by remember { mutableStateOf<PlaybackSelection?>(null) }
     var showVersionPickerForPlay by remember { mutableStateOf(false) }
     var pendingNavigationSeriesId by remember { mutableStateOf<String?>(null) }
-    var pendingNavigationPersonId by remember { mutableStateOf<String?>(null) }
+    var pendingPerson by remember { mutableStateOf<AfinityPerson?>(null) }
 
     val currentOnShowSnackbar by rememberUpdatedState(actions.onShowSnackbar)
     val collectionPlayFailed = stringResource(R.string.collection_play_failed)
@@ -1772,8 +1801,8 @@ internal fun ItemDetailHost(
                         pendingNavigationSeriesId = null
                         actions.onSeriesClick(it)
                     }
-                    pendingNavigationPersonId?.let {
-                        pendingNavigationPersonId = null
+                    pendingPerson?.let {
+                        pendingPerson = null
                         actions.onPersonClick(it)
                     }
                 },
@@ -1783,8 +1812,8 @@ internal fun ItemDetailHost(
                     pendingNavigationSeriesId = seriesId
                     viewModel.clearSelectedEpisode()
                 },
-                onNavigateToPerson = { personId ->
-                    pendingNavigationPersonId = personId
+                onNavigateToPerson = { person ->
+                    pendingPerson = person
                     viewModel.clearSelectedEpisode()
                 },
                 isOffline = isOffline,

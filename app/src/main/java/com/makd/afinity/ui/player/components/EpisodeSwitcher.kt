@@ -1,8 +1,9 @@
 package com.makd.afinity.ui.player.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,11 +46,13 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
@@ -62,6 +65,7 @@ import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.components.AsyncImage
+import com.makd.afinity.ui.components.EmphasizedEasing
 import com.makd.afinity.ui.components.formatRuntimeTicks
 import com.makd.afinity.ui.components.rememberRatingMetadataScale
 import com.makd.afinity.ui.utils.episodeDesignator
@@ -71,7 +75,7 @@ import java.util.UUID
 private const val PLAYED_FRACTION = 0.9f
 
 @Composable
-fun EpisodeSwitcher(
+fun AnimatedVisibilityScope.EpisodeSwitcher(
     episodes: List<AfinityItem>,
     currentIndex: Int,
     isPlaying: Boolean,
@@ -119,6 +123,7 @@ fun EpisodeSwitcher(
         )
 
     val currentFocus = remember { FocusRequester() }
+    val towardsEnd = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
 
     LaunchedEffect(activeEpisodeIndex) {
         if (activeEpisodeIndex >= 0) {
@@ -130,90 +135,85 @@ fun EpisodeSwitcher(
         modifier = modifier.fillMaxSize().panelBackdrop(onDismiss),
         contentAlignment = Alignment.CenterEnd,
     ) {
-        AnimatedVisibility(
-            visible = true,
-            enter = slideInHorizontally { it } + fadeIn(),
-            modifier = Modifier.fillMaxHeight(),
-        ) {
-            Surface(
-                modifier =
-                    Modifier.fillMaxHeight()
-                        .playerOverlayInsets()
-                        .padding(start = 32.dp, end = 16.dp, top = 16.dp, bottom = 16.dp)
-                        .widthIn(max = 450.dp)
-                        .panelSurface(
-                            startFocus =
-                                currentFocus.takeIf {
-                                    activeEpisodeIndex in displayEpisodes.indices
-                                },
-                        ),
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 1.dp,
-                shadowElevation = 8.dp,
-            ) {
-                Column(modifier = Modifier.fillMaxSize()) {
-                    val currentSeason =
-                        (displayEpisodes.getOrNull(activeEpisodeIndex) as? AfinityEpisode)
-                            ?.parentIndexNumber
-                    PlayerPanelHeader(
-                        title =
-                            if (collectionName != null) {
-                                stringResource(R.string.player_collection_title)
-                            } else {
-                                stringResource(R.string.player_up_next)
+        Surface(
+            modifier =
+                Modifier.animateEnterExit(
+                        enter =
+                            slideInHorizontally(
+                                tween(DRAWER_ENTER_MILLIS, 0, EmphasizedEasing),
+                            ) {
+                                it * towardsEnd
                             },
-                        subtitle =
-                            collectionName
-                                ?: currentSeason?.let {
-                                    stringResource(R.string.player_season_fmt, it)
-                                },
-                        onClose = onDismiss,
-                        modifier =
-                            Modifier.padding(
-                                top = 16.dp,
-                                start = 24.dp,
-                                end = 12.dp,
-                                bottom = 8.dp,
-                            ),
+                        exit = slideOutHorizontally(tween(DRAWER_EXIT_MILLIS)) { it * towardsEnd },
                     )
+                    .fillMaxHeight()
+                    .playerOverlayInsets()
+                    .padding(start = 32.dp, end = 16.dp, top = 16.dp, bottom = 16.dp)
+                    .widthIn(max = 450.dp)
+                    .panelSurface(
+                        startFocus =
+                            currentFocus.takeIf { activeEpisodeIndex in displayEpisodes.indices },
+                    ),
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 1.dp,
+            shadowElevation = 8.dp,
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                val currentSeason =
+                    (displayEpisodes.getOrNull(activeEpisodeIndex) as? AfinityEpisode)
+                        ?.parentIndexNumber
+                PlayerPanelHeader(
+                    title =
+                        if (collectionName != null) {
+                            stringResource(R.string.player_collection_title)
+                        } else {
+                            stringResource(R.string.player_up_next)
+                        },
+                    subtitle =
+                        collectionName
+                            ?: currentSeason?.let {
+                                stringResource(R.string.player_season_fmt, it)
+                            },
+                    onClose = onDismiss,
+                    modifier =
+                        Modifier.padding(top = 16.dp, start = 24.dp, end = 12.dp, bottom = 8.dp),
+                )
 
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
-                    )
-                    LazyColumn(
-                        state = listState,
-                        contentPadding =
-                            PaddingValues(top = 16.dp, bottom = 24.dp, start = 12.dp, end = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        itemsIndexed(
-                            items = displayEpisodes,
-                            key = { index, item -> "$index:${item.id}" },
-                        ) { index, item ->
-                            EpisodeSwitcherCard(
-                                episode = item,
-                                parentItem = partInfoMap[index]?.first,
-                                partNumber = partInfoMap[index]?.second,
-                                isCurrentlyPlaying = index == activeEpisodeIndex,
-                                isPlaying = isPlaying,
-                                liveProgress =
-                                    if (index == activeEpisodeIndex && currentDurationMs > 0L) {
-                                        (currentPositionMs().toFloat() / currentDurationMs)
-                                            .coerceIn(
-                                                0f,
-                                                1f,
-                                            )
-                                    } else null,
-                                onClick = { onEpisodeClick(item.id) },
-                                modifier =
-                                    if (index == activeEpisodeIndex)
-                                        Modifier.focusRequester(currentFocus)
-                                    else Modifier,
-                            )
-                        }
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
+                )
+                LazyColumn(
+                    state = listState,
+                    contentPadding =
+                        PaddingValues(top = 16.dp, bottom = 24.dp, start = 12.dp, end = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    itemsIndexed(
+                        items = displayEpisodes,
+                        key = { index, item -> "$index:${item.id}" },
+                    ) { index, item ->
+                        EpisodeSwitcherCard(
+                            episode = item,
+                            parentItem = partInfoMap[index]?.first,
+                            partNumber = partInfoMap[index]?.second,
+                            isCurrentlyPlaying = index == activeEpisodeIndex,
+                            isPlaying = isPlaying,
+                            liveProgress =
+                                if (index == activeEpisodeIndex && currentDurationMs > 0L) {
+                                    (currentPositionMs().toFloat() / currentDurationMs).coerceIn(
+                                        0f,
+                                        1f,
+                                    )
+                                } else null,
+                            onClick = { onEpisodeClick(item.id) },
+                            modifier =
+                                if (index == activeEpisodeIndex)
+                                    Modifier.focusRequester(currentFocus)
+                                else Modifier,
+                        )
                     }
                 }
             }

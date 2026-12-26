@@ -33,6 +33,7 @@ import timber.log.Timber
 
 data class MusicArtistUiState(
     val artist: AfinityArtist? = null,
+    val preview: AfinityArtist? = null,
     val topTracks: List<AfinityTrack> = emptyList(),
     val albums: List<AfinityAlbum> = emptyList(),
     val appearsOn: List<AfinityAlbum> = emptyList(),
@@ -55,11 +56,12 @@ constructor(
     private val offlineModeManager: OfflineModeManager,
     private val mediaRepository: MediaRepository,
     @param:Assisted private val navKey: MusicArtistKey,
+    @Assisted openedArtist: AfinityArtist?,
 ) : ViewModel() {
 
     @AssistedFactory
     interface Factory {
-        fun create(navKey: MusicArtistKey): MusicArtistViewModel
+        fun create(navKey: MusicArtistKey, openedArtist: AfinityArtist?): MusicArtistViewModel
     }
 
     val artistId: UUID = UUID.fromString(navKey.artistId)
@@ -68,7 +70,14 @@ constructor(
 
     val canDownloadOnNetwork: StateFlow<Boolean> = downloadPermissions.isAllowedOnNetwork
 
-    private val _uiState = MutableStateFlow(MusicArtistUiState())
+    private val _uiState =
+        MutableStateFlow(
+            MusicArtistUiState(
+                preview =
+                    itemStore.getAs<AfinityArtist>(artistId)
+                        ?: openedArtist?.takeIf { it.name.isNotBlank() },
+            ),
+        )
     val uiState: StateFlow<MusicArtistUiState> =
         itemStore.project(viewModelScope, _uiState) { state ->
             val artist = state.artist?.let { liveOwner(it) }
