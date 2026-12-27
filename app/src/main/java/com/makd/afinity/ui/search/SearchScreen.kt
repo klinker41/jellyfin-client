@@ -14,22 +14,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -41,13 +34,7 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -69,14 +56,12 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -98,7 +83,6 @@ import com.makd.afinity.data.models.extensions.primaryImageUrl
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.AfinityBook
 import com.makd.afinity.data.models.media.AfinityBoxSet
-import com.makd.afinity.data.models.media.AfinityCollection
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
@@ -113,22 +97,17 @@ import com.makd.afinity.data.models.music.MusicSearchResults
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.book.seriesLine
 import com.makd.afinity.ui.components.AfinityBackButton
-import com.makd.afinity.ui.components.AfinitySelectableChip
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.EpisodeOverlayHandler
 import com.makd.afinity.ui.components.FullScreenEmpty
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.MetadataOverflowRow
-import com.makd.afinity.ui.components.TvGridCard
-import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.components.afinityTopAppBarHeight
 import com.makd.afinity.ui.components.loadingFade
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberRatingMetadataScale
 import com.makd.afinity.ui.components.rememberSyncedTextFieldState
-import com.makd.afinity.ui.components.rememberTvGridFocus
-import com.makd.afinity.ui.components.tvGridFocus
 import com.makd.afinity.ui.music.components.MusicAdminDialogs
 import com.makd.afinity.ui.music.components.MusicAdminRequest
 import com.makd.afinity.ui.music.components.MusicAdminViewModel
@@ -139,7 +118,6 @@ import com.makd.afinity.ui.music.library.startMusicService
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
 import com.makd.afinity.ui.surprise.SurpriseScope
 import com.makd.afinity.ui.surprise.surpriseSheet
-import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.episodeDesignator
 import com.makd.afinity.ui.utils.rememberHideKeyboard
 import java.time.format.DateTimeFormatter
@@ -199,16 +177,35 @@ fun SearchScreen(
             onItemClick = actions.onItemClick,
             onAlbumClick = actions.onMusicAlbumClick,
         )
-    val surpriseButton: @Composable () -> Unit = {
-        if (!isOffline) {
-            SurpriseMeButton(
-                onClick = {
+    val surpriseButton: (@Composable () -> Unit)? =
+        if (isOffline) {
+            null
+        } else {
+            {
+                SurpriseMeButton(
+                    onClick = {
+                        keyboardController?.hide()
+                        surprise.open(SurpriseScope.Everything)
+                    },
+                )
+            }
+        }
+
+    val recentQueries by viewModel.recentSearches.collectAsStateWithLifecycle()
+    val recentSearches =
+        remember(recentQueries, viewModel, keyboardController) {
+            RecentSearches(
+                queries = recentQueries,
+                onOpen = { query ->
                     keyboardController?.hide()
-                    surprise.open(SurpriseScope.Everything)
+                    viewModel.openRecentSearch(query)
                 },
+                onRemove = viewModel::removeRecentSearch,
+                onClear = viewModel::clearRecentSearches,
             )
         }
-    }
+    val resultActions =
+        remember(actions, viewModel) { actions.rememberingSearch(viewModel::rememberSearch) }
 
     var autoFocusDone by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -233,7 +230,7 @@ fun SearchScreen(
             focusRequester = focusRequester,
             onSearch = {
                 keyboardController?.hide()
-                viewModel.runSearchNow()
+                viewModel.submitSearch()
             },
         )
 
@@ -278,6 +275,7 @@ fun SearchScreen(
             when {
                 uiState.searchQuery.isEmpty() && !uiState.isSearching -> {
                     SearchHomeContent(
+                        recentSearches = recentSearches,
                         genres = uiState.genres,
                         onGenreClick = actions.onGenreClick,
                         headerAction = surpriseButton,
@@ -305,12 +303,13 @@ fun SearchScreen(
                         results = musicResults,
                         isMusicSearching = uiState.isMusicSearching,
                         onTrackClick = { track, tracks ->
+                            viewModel.rememberSearch()
                             startMusicService(context)
                             musicPlayerViewModel.playQueue(tracks, tracks.indexOf(track))
                         },
-                        onAlbumClick = actions.onMusicAlbumClick,
-                        onArtistClick = actions.onMusicArtistClick,
-                        onPlaylistClick = actions.onMusicPlaylistClick,
+                        onAlbumClick = resultActions.onMusicAlbumClick,
+                        onArtistClick = resultActions.onMusicArtistClick,
+                        onPlaylistClick = resultActions.onMusicPlaylistClick,
                         onInstantMix = musicPlayerViewModel::playInstantMix,
                         onAddNext = { track -> musicPlayerViewModel.addNext(listOf(track)) },
                         onAddLast = { track -> musicPlayerViewModel.addLast(listOf(track)) },
@@ -326,14 +325,15 @@ fun SearchScreen(
                         isEpisodeSearching = uiState.isEpisodeSearching,
                         musicResults = uiState.musicSearchResults,
                         isMusicSearching = uiState.isMusicSearching,
-                        onItemClick = actions.onItemClick,
+                        onItemClick = resultActions.onItemClick,
                         onEpisodeClick = { episode -> viewModel.selectEpisode(episode) },
                         onMusicTrackClick = { track, tracks ->
+                            viewModel.rememberSearch()
                             startMusicService(context)
                             musicPlayerViewModel.playQueue(tracks, tracks.indexOf(track))
                         },
-                        onMusicAlbumClick = actions.onMusicAlbumClick,
-                        onMusicArtistClick = actions.onMusicArtistClick,
+                        onMusicAlbumClick = resultActions.onMusicAlbumClick,
+                        onMusicArtistClick = resultActions.onMusicArtistClick,
                         onMusicInstantMix = musicPlayerViewModel::playInstantMix,
                         onMusicTrackFavorite = { trackId ->
                             viewModel.toggleTrackFavorite(trackId)
@@ -349,7 +349,7 @@ fun SearchScreen(
                         }
                     SearchResultsContent(
                         results = scopedResults,
-                        onItemClick = actions.onItemClick,
+                        onItemClick = resultActions.onItemClick,
                         onEpisodeClick = { episode -> viewModel.selectEpisode(episode) },
                     )
                 }
@@ -500,253 +500,6 @@ internal fun SearchTopBar(
     }
 }
 
-private data class ScopeOption(val id: String, val name: String)
-
-@Composable
-internal fun SearchFilterRow(
-    libraries: List<AfinityCollection>,
-    selectedLibrary: AfinityCollection?,
-    selectedFilter: SearchFilter,
-    onLibrarySelected: (AfinityCollection?) -> Unit,
-    onFilterSelected: (SearchFilter) -> Unit,
-) {
-    val hasMusicLibrary = remember(libraries) { libraries.any { it.type == CollectionType.Music } }
-    val hasBooksLibrary = remember(libraries) { libraries.any { it.type == CollectionType.Books } }
-    val hasVideosLibrary =
-        remember(libraries) {
-            libraries.any {
-                it.type == CollectionType.MusicVideos ||
-                    it.type == CollectionType.HomeVideos ||
-                    it.type == CollectionType.Photos
-            }
-        }
-
-    val scopeOptions =
-        remember(libraries) { libraries.map { ScopeOption(it.id.toString(), it.name) } }
-
-    val scopeAllLabel = R.string.filter_all_libraries
-
-    val scopeSelectedId = selectedLibrary?.id?.toString()
-
-    val onScopeSelected: (String?) -> Unit = { id ->
-        onLibrarySelected(libraries.firstOrNull { it.id.toString() == id })
-    }
-
-    val chips =
-        remember(selectedLibrary, hasMusicLibrary, hasBooksLibrary, hasVideosLibrary) {
-            buildList {
-                add(SearchFilter.ALL to R.string.filter_all)
-                when (selectedLibrary?.type) {
-                    CollectionType.Movies -> {
-                        add(SearchFilter.MOVIES to R.string.section_movies)
-                        add(SearchFilter.BOX_SETS to R.string.section_boxset)
-                    }
-                    CollectionType.TvShows -> {
-                        add(SearchFilter.TV_SHOWS to R.string.section_tv_shows)
-                        add(SearchFilter.EPISODES to R.string.section_episodes)
-                    }
-                    CollectionType.BoxSets -> add(SearchFilter.BOX_SETS to R.string.section_boxset)
-                    CollectionType.Books -> add(SearchFilter.BOOKS to R.string.section_books)
-                    CollectionType.MusicVideos,
-                    CollectionType.HomeVideos,
-                    CollectionType.Photos -> add(SearchFilter.VIDEOS to R.string.section_videos)
-                    CollectionType.Music -> add(SearchFilter.MUSIC to R.string.section_music)
-                    CollectionType.Mixed -> {
-                        add(SearchFilter.MOVIES to R.string.section_movies)
-                        add(SearchFilter.TV_SHOWS to R.string.section_tv_shows)
-                        add(SearchFilter.EPISODES to R.string.section_episodes)
-                    }
-                    else -> {
-                        add(SearchFilter.MOVIES to R.string.section_movies)
-                        add(SearchFilter.TV_SHOWS to R.string.section_tv_shows)
-                        add(SearchFilter.EPISODES to R.string.section_episodes)
-                        add(SearchFilter.BOX_SETS to R.string.section_boxset)
-                        if (hasBooksLibrary) add(SearchFilter.BOOKS to R.string.section_books)
-                        if (hasVideosLibrary) add(SearchFilter.VIDEOS to R.string.section_videos)
-                        if (hasMusicLibrary) add(SearchFilter.MUSIC to R.string.section_music)
-                    }
-                }
-            }
-        }
-
-    LazyRow(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(horizontal = 4.dp),
-    ) {
-        if (scopeOptions.size > 1) {
-            item(key = "library_scope") {
-                ScopeChip(
-                    allLabel = stringResource(scopeAllLabel),
-                    options = scopeOptions,
-                    selectedId = scopeSelectedId,
-                    onSelect = onScopeSelected,
-                )
-            }
-        }
-
-        items(chips, key = { it.first.name }) { (filter, labelRes) ->
-            AfinitySelectableChip(
-                text = stringResource(labelRes),
-                isSelected = selectedFilter == filter,
-                onClick = { onFilterSelected(filter) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun ScopeChip(
-    allLabel: String,
-    options: List<ScopeOption>,
-    selectedId: String?,
-    onSelect: (String?) -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    val selectedName = options.firstOrNull { it.id == selectedId }?.name
-
-    Box {
-        FilterChip(
-            onClick = { expanded = true },
-            label = {
-                Text(
-                    text = selectedName ?: allLabel,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.labelMedium,
-                )
-            },
-            selected = selectedName != null,
-            trailingIcon = {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_keyboard_arrow_down),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-            },
-            shape = RoundedCornerShape(20.dp),
-            colors =
-                FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    selectedTrailingIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                ),
-            border =
-                FilterChipDefaults.filterChipBorder(
-                    enabled = true,
-                    selected = selectedName != null,
-                    borderColor = MaterialTheme.colorScheme.outlineVariant,
-                    selectedBorderColor = Color.Transparent,
-                ),
-        )
-
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text(allLabel) },
-                onClick = {
-                    expanded = false
-                    onSelect(null)
-                },
-                trailingIcon = {
-                    if (selectedId == null) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_check),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                },
-            )
-
-            HorizontalDivider()
-
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(option.name) },
-                    onClick = {
-                        expanded = false
-                        onSelect(option.id)
-                    },
-                    trailingIcon = {
-                        if (selectedId == option.id) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_check),
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SurpriseMeButton(onClick: () -> Unit) {
-    FilledTonalButton(
-        onClick = onClick,
-        modifier = Modifier.wrapContentHeight(unbounded = true).heightIn(min = 36.dp),
-        contentPadding = PaddingValues(start = 12.dp, top = 8.dp, end = 16.dp, bottom = 8.dp),
-    ) {
-        Icon(
-            painter = painterResource(id = R.drawable.ic_dice5),
-            contentDescription = null,
-            modifier = Modifier.size(20.dp),
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(text = stringResource(R.string.random_item_surprise), maxLines = 1)
-    }
-}
-
-@Composable
-internal fun SearchHomeContent(
-    genres: List<String>,
-    onGenreClick: (String) -> Unit,
-    headerAction: @Composable () -> Unit = {},
-) {
-    val playerClearance = playerClearance()
-    val titleStyle = afinitySectionTitleStyle()
-    val titleHeight = with(LocalDensity.current) { titleStyle.lineHeight.toDp() }
-    Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().height(titleHeight),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.explore_genres),
-                style = titleStyle,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            headerAction()
-        }
-
-        val gridState = rememberLazyGridState()
-        val tvFocus = rememberTvGridFocus(gridState)
-        LazyVerticalGrid(
-            columns = CardDimensions.landscapeGridCells(),
-            modifier = Modifier.fillMaxSize().tvGridFocus(tvFocus),
-            state = gridState,
-            horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
-            verticalArrangement = Arrangement.spacedBy(CardDimensions.GridRowGap),
-            contentPadding = PaddingValues(bottom = 16.dp + playerClearance),
-        ) {
-            itemsIndexed(genres, key = { _, genre -> genre }) { index, genre ->
-                TvGridCard(tvFocus, index) {
-                    GenreCard(genre = genre, onClick = { onGenreClick(genre) })
-                }
-            }
-        }
-    }
-}
-
 @Composable
 internal fun SearchResultsContent(
     results: List<AfinityItem>,
@@ -790,40 +543,6 @@ internal fun SearchResultsContent(
                     }
                 },
             )
-        }
-    }
-}
-
-@Composable
-private fun GenreCard(genre: String, onClick: () -> Unit) {
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth().height(80.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-    ) {
-        Box(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Icon(
-                    painter = getGenreIcon(genre),
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    text = genre,
-                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                )
-            }
         }
     }
 }
@@ -1029,55 +748,6 @@ private fun SearchResultItem(item: AfinityItem, onClick: () -> Unit) {
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun getGenreIcon(genre: String): Painter {
-    val normalizedGenre = genre.lowercase()
-    return when {
-        normalizedGenre == "action" || normalizedGenre.startsWith("action") ->
-            painterResource(id = R.drawable.ic_boom)
-        normalizedGenre == "comedy" || normalizedGenre.contains("humor") ->
-            painterResource(id = R.drawable.ic_comedy)
-        normalizedGenre == "drama" -> painterResource(id = R.drawable.ic_theater)
-        normalizedGenre == "horror" -> painterResource(id = R.drawable.ic_horror)
-        normalizedGenre == "thriller" -> painterResource(id = R.drawable.ic_bolt)
-        normalizedGenre == "romance" || normalizedGenre.contains("romance") ->
-            painterResource(id = R.drawable.ic_favorite)
-        normalizedGenre == "sci-fi" ||
-            normalizedGenre == "science fiction" ||
-            normalizedGenre.contains("sci-fi") -> painterResource(id = R.drawable.ic_alien)
-        normalizedGenre == "fantasy" || normalizedGenre.startsWith("fantasy") ->
-            painterResource(id = R.drawable.ic_auto_awesome)
-        normalizedGenre == "documentary" -> painterResource(id = R.drawable.ic_article)
-        normalizedGenre == "animation" -> painterResource(id = R.drawable.ic_animation)
-        normalizedGenre == "family" || normalizedGenre.contains("family") ->
-            painterResource(id = R.drawable.ic_users_group)
-        normalizedGenre == "adventure" || normalizedGenre.contains("adventure") ->
-            painterResource(id = R.drawable.ic_adventure)
-        normalizedGenre == "crime" -> painterResource(id = R.drawable.ic_security)
-        normalizedGenre == "mystery" || normalizedGenre.contains("mystery") ->
-            painterResource(id = R.drawable.ic_mystery)
-        normalizedGenre == "western" -> painterResource(id = R.drawable.ic_cactus)
-        normalizedGenre == "war" || normalizedGenre.contains("military") ->
-            painterResource(id = R.drawable.ic_war)
-        normalizedGenre == "music" -> painterResource(id = R.drawable.ic_music_heart)
-        normalizedGenre == "sport" || normalizedGenre == "sports" ->
-            painterResource(id = R.drawable.ic_sports)
-        normalizedGenre == "biography" ||
-            normalizedGenre.contains("biograph") ||
-            normalizedGenre.contains("memoir") -> painterResource(id = R.drawable.ic_person_heart)
-        normalizedGenre == "history" || normalizedGenre.startsWith("history") ->
-            painterResource(id = R.drawable.ic_history)
-        normalizedGenre.contains("fiction") || normalizedGenre.contains("literary") ->
-            painterResource(id = R.drawable.ic_book_audio)
-        normalizedGenre.contains("children") || normalizedGenre.contains("young adult") ->
-            painterResource(id = R.drawable.ic_users_group)
-        normalizedGenre.contains("erotica") -> painterResource(id = R.drawable.ic_favorite)
-        normalizedGenre.contains("art") -> painterResource(id = R.drawable.ic_auto_awesome)
-        normalizedGenre.contains("entertainment") -> painterResource(id = R.drawable.ic_theater)
-        else -> painterResource(id = R.drawable.ic_movie)
     }
 }
 

@@ -26,6 +26,13 @@ fun SearchExploreFullScreenScreenshotTest() {
                 onSearch = {},
             )
             SearchHomeContent(
+                recentSearches =
+                    RecentSearches(
+                        queries = listOf("Dune", "Blade Runner", "Interstellar"),
+                        onOpen = {},
+                        onRemove = {},
+                        onClear = {},
+                    ),
                 genres =
                     listOf(
                         "Science Fiction",

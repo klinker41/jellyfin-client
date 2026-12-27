@@ -1,6 +1,7 @@
 package com.makd.afinity.ui.search
 
 import android.content.Context
+import androidx.lifecycle.viewModelScope
 import com.makd.afinity.data.manager.DownloadPermissions
 import com.makd.afinity.data.manager.MediaChangeManager
 import com.makd.afinity.data.models.common.CollectionType
@@ -13,6 +14,8 @@ import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.music.MusicRepository
+import com.makd.afinity.data.repository.search.SearchGenresRepository
+import com.makd.afinity.data.repository.search.SearchHistoryRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.store.ItemStore
 import com.makd.afinity.testutil.MainDispatcherRule
@@ -31,6 +34,7 @@ import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -70,7 +74,6 @@ class SearchViewModelTest {
         val mediaRepository: MediaRepository =
             mockk(relaxed = true) {
                 every { getBaseUrl() } returns "https://jf.example.com"
-                coEvery { getGenres(any(), any(), any()) } returns listOf("Action", "Sci-Fi")
                 coEvery { getItem(any(), any()) } returns null
                 coEvery {
                     getItemsResult(
@@ -137,6 +140,15 @@ class SearchViewModelTest {
             every { isAllowedByServer } returns MutableStateFlow(true)
             every { isAllowedOnNetwork } returns MutableStateFlow(true)
         }
+        val genreChangesFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
+        val recentSearchesFlow = MutableStateFlow<List<String>>(emptyList())
+        val searchGenresRepository: SearchGenresRepository =
+            mockk(relaxed = true) {
+                every { changes } returns genreChangesFlow
+                every { genres(any(), any()) } returns emptyList()
+            }
+        val searchHistoryRepository: SearchHistoryRepository =
+            mockk(relaxed = true) { every { recentSearches } returns recentSearchesFlow }
 
         val viewModel =
             SearchViewModel(
@@ -152,6 +164,8 @@ class SearchViewModelTest {
                 musicRepository = musicRepository,
                 downloadPermissions = downloadPermissions,
                 itemStore = itemStore,
+                searchGenresRepository = searchGenresRepository,
+                searchHistoryRepository = searchHistoryRepository,
                 offlineModeManager = mockk { every { isOffline } returns MutableStateFlow(false) },
             )
     }
@@ -304,5 +318,86 @@ class SearchViewModelTest {
 
         harness.viewModel.clearSelectedEpisode()
         assertNull(harness.viewModel.selectedEpisode.value)
+    }
+
+    @Test
+    fun `recent search actions delegate to history repository and submit triggers search`() =
+        runTest {
+            val harness = Harness()
+            try {
+                harness.viewModel.updateSearchQuery("Blade Runner")
+                harness.viewModel.submitSearch()
+                withContext(Dispatchers.Default) {
+                    withTimeout(2_000L) {
+                        while (
+                            harness.viewModel.uiState.value.isSearching ||
+                                harness.viewModel.uiState.value.isEpisodeSearching ||
+                                harness.viewModel.uiState.value.isMusicSearching
+                        ) {
+                            delay(5)
+                        }
+                    }
+                }
+                advanceUntilIdle()
+
+                io.mockk.verify(exactly = 1) {
+                    harness.searchHistoryRepository.add("Blade Runner")
+                }
+
+                harness.viewModel.openRecentSearch("Interstellar")
+                withContext(Dispatchers.Default) {
+                    withTimeout(2_000L) {
+                        while (
+                            harness.viewModel.uiState.value.isSearching ||
+                                harness.viewModel.uiState.value.isEpisodeSearching ||
+                                harness.viewModel.uiState.value.isMusicSearching
+                        ) {
+                            delay(5)
+                        }
+                    }
+                }
+                advanceUntilIdle()
+                assertEquals("Interstellar", harness.viewModel.uiState.value.searchQuery)
+                io.mockk.verify(exactly = 1) {
+                    harness.searchHistoryRepository.add("Interstellar")
+                }
+
+                harness.viewModel.removeRecentSearch("Interstellar")
+                harness.viewModel.clearRecentSearches()
+                io.mockk.verify(exactly = 1) {
+                    harness.searchHistoryRepository.remove("Interstellar")
+                }
+                io.mockk.verify(exactly = 1) { harness.searchHistoryRepository.clear() }
+            } finally {
+                harness.viewModel.viewModelScope.cancel()
+            }
+        }
+
+    @Test
+    fun `genres update from repository changes and filter by selected search filter`() = runTest {
+        val harness = Harness()
+        val moviesLib =
+            testCollection(id = testUuid(1), name = "Movies", type = CollectionType.Movies)
+        every {
+            harness.searchGenresRepository.genres(any(), any())
+        } returns
+            listOf(
+                com.makd.afinity.data.models.GenreCount("Sci-Fi", 12),
+                com.makd.afinity.data.models.GenreCount("Drama", 8),
+            )
+        harness.librariesFlow.value = listOf(moviesLib)
+        harness.isInitialLoadedFlow.value = true
+        advanceUntilIdle()
+
+        assertEquals(listOf("Sci-Fi", "Drama"), harness.viewModel.uiState.value.genres)
+
+        harness.viewModel.selectFilter(SearchFilter.MOVIES)
+        advanceUntilIdle()
+        io.mockk.verify {
+            harness.searchGenresRepository.genres(
+                listOf(moviesLib),
+                setOf(com.makd.afinity.data.repository.search.SearchGenreKind.MOVIES),
+            )
+        }
     }
 }

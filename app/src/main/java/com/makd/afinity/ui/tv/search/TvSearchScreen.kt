@@ -63,6 +63,7 @@ import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.loadingFade
 import com.makd.afinity.ui.components.rememberSyncedTextFieldState
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
+import com.makd.afinity.ui.search.RecentSearches
 import com.makd.afinity.ui.search.SearchActions
 import com.makd.afinity.ui.search.SearchFilterRow
 import com.makd.afinity.ui.search.SearchHomeContent
@@ -126,13 +127,36 @@ fun TvSearchScreen(
                 if (heard.length >= MIN_QUERY_LENGTH) {
                     scope.launch {
                         fieldFocus.requestFocusWhenReady()
-                        viewModel.runSearchNow()
+                        viewModel.submitSearch()
                         searchRun++
                         isJumpPending = true
                     }
                 }
             },
         )
+
+    val recentQueries by viewModel.recentSearches.collectAsStateWithLifecycle()
+    val recentSearches =
+        RecentSearches(
+            queries = recentQueries,
+            onOpen = { query ->
+                scope.launch {
+                    fieldFocus.requestFocusWhenReady()
+                    viewModel.openRecentSearch(query)
+                    searchRun++
+                    isJumpPending = true
+                }
+            },
+            onRemove = viewModel::removeRecentSearch,
+            onClear = {
+                scope.launch {
+                    fieldFocus.requestFocusWhenReady()
+                    viewModel.clearRecentSearches()
+                }
+            },
+        )
+    val resultActions =
+        remember(actions, viewModel) { actions.rememberingSearch(viewModel::rememberSearch) }
 
     AfinityScreen(
         topBar = {},
@@ -147,7 +171,7 @@ fun TvSearchScreen(
                 onSearch = {
                     hideKeyboard()
                     if (viewModel.uiState.value.hasSearchableQuery()) {
-                        viewModel.runSearchNow()
+                        viewModel.submitSearch()
                         searchRun++
                         isJumpPending = true
                     }
@@ -179,7 +203,11 @@ fun TvSearchScreen(
                 val results = remember(uiState) { uiState.tvSearchResults() }
                 when {
                     !uiState.hasSearchableQuery() ->
-                        TvSearchGenres(uiState = uiState, actions = actions)
+                        TvSearchHome(
+                            uiState = uiState,
+                            recentSearches = recentSearches,
+                            actions = actions,
+                        )
 
                     !results.isEmpty ->
                         TvSearchRows(
@@ -187,8 +215,9 @@ fun TvSearchScreen(
                             listState = listState,
                             searchRun = searchRun,
                             otherTitle = uiState.selectedLibrary?.name.orEmpty(),
-                            actions = actions,
+                            actions = resultActions,
                             onEpisodeClick = viewModel::selectEpisode,
+                            onTrackPlay = viewModel::rememberSearch,
                             onTrackFavorite = viewModel::toggleTrackFavorite,
                             playerViewModel = musicPlayerViewModel,
                         )
@@ -227,8 +256,16 @@ private fun SearchUiState.isReadyForJump(): Boolean =
     !isAnySearchRunning || (!isSearching && searchResults.isNotEmpty())
 
 @Composable
-private fun TvSearchGenres(uiState: SearchUiState, actions: SearchActions) {
-    SearchHomeContent(genres = uiState.genres, onGenreClick = actions.onGenreClick)
+private fun TvSearchHome(
+    uiState: SearchUiState,
+    recentSearches: RecentSearches,
+    actions: SearchActions,
+) {
+    SearchHomeContent(
+        recentSearches = recentSearches,
+        genres = uiState.genres,
+        onGenreClick = actions.onGenreClick,
+    )
 }
 
 @Composable

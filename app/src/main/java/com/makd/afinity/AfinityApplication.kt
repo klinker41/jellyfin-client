@@ -33,6 +33,8 @@ import com.makd.afinity.data.manager.ShownSeriesRefresher
 import com.makd.afinity.data.repository.CacheMaintenance
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.download.DownloadShowKeyBackfill
+import com.makd.afinity.data.repository.livetv.LiveTvWarmUp
+import com.makd.afinity.data.repository.search.SearchWarmUp
 import com.makd.afinity.data.repository.server.ServerRepository
 import com.makd.afinity.data.sync.PendingJellyfinSync
 import com.makd.afinity.di.ImageClient
@@ -93,6 +95,10 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
 
     @Inject lateinit var shownSeriesRefresher: dagger.Lazy<ShownSeriesRefresher>
 
+    @Inject lateinit var searchWarmUp: dagger.Lazy<SearchWarmUp>
+
+    @Inject lateinit var liveTvWarmUp: dagger.Lazy<LiveTvWarmUp>
+
     @Inject lateinit var downloadShowKeyBackfill: dagger.Lazy<DownloadShowKeyBackfill>
 
     @Inject lateinit var homeButtonManager: dagger.Lazy<HomeButtonManager>
@@ -139,6 +145,10 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
             applicationScope.launch(Dispatchers.IO) {
                 runCatching { shownSeriesRefresher.get().start() }
                     .onFailure { Timber.w(it, "Failed to start shown series refresher") }
+                runCatching { searchWarmUp.get().start() }
+                    .onFailure { Timber.w(it, "Failed to start the search warm-up") }
+                runCatching { liveTvWarmUp.get().start() }
+                    .onFailure { Timber.w(it, "Failed to start the Live TV warm-up") }
                 if (deviceFeatures.downloads) {
                     runCatching { downloadShowKeyBackfill.get().start() }
                         .onFailure { Timber.w(it, "Failed to start download show key backfill") }

@@ -71,13 +71,16 @@ import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
-import com.makd.afinity.ui.components.EndAlignedDropdownMenu
 import com.makd.afinity.ui.components.LocalPaneSubPageHost
 import com.makd.afinity.ui.components.PaneSubPage
+import com.makd.afinity.ui.components.RowDropdownMenu
 import com.makd.afinity.ui.components.SETTINGS_TEXT_START_PADDING
+import com.makd.afinity.ui.components.SelectedMenuCheck
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsItem
+import com.makd.afinity.ui.components.SettingsPickerArrow
+import com.makd.afinity.ui.components.SettingsPickerItem
 import com.makd.afinity.ui.components.SettingsSwitchItem
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.player.components.musicQualityLabel
@@ -277,7 +280,7 @@ fun PlayerOptionsScreen(
                             SettingsGroup(
                                 title = stringResource(R.string.tv_settings_group_audio),
                             ) {
-                                SubtitleDropdownItem(
+                                SettingsPickerItem(
                                     title =
                                         stringResource(R.string.pref_surround_passthrough_title),
                                     selectedOption = uiState.surroundPassthrough,
@@ -389,7 +392,7 @@ fun PlayerOptionsScreen(
                                     2 to stringResource(R.string.pref_transcode_channels_2),
                                 )
 
-                            SubtitleDropdownItem(
+                            SettingsPickerItem(
                                 title = stringResource(R.string.pref_transcode_channels_title),
                                 selectedOption = uiState.transcodeMaxAudioChannels,
                                 options = channelOptions.map { it.first },
@@ -438,7 +441,7 @@ fun PlayerOptionsScreen(
                                 it.maxBitrate to musicQualityLabel(it)
                             }
 
-                            SubtitleDropdownItem(
+                            SettingsPickerItem(
                                 title = stringResource(R.string.pref_music_quality_wifi_title),
                                 selectedOption = uiState.musicQualityWifi,
                                 options = musicOptions.map { it.maxBitrate },
@@ -454,7 +457,7 @@ fun PlayerOptionsScreen(
 
                             SettingsDivider()
 
-                            SubtitleDropdownItem(
+                            SettingsPickerItem(
                                 title = stringResource(R.string.pref_music_quality_cellular_title),
                                 selectedOption = uiState.musicQualityCellular,
                                 options = musicOptions.map { it.maxBitrate },
@@ -504,7 +507,7 @@ fun PlayerOptionsScreen(
                                     1_000_000 to stringResource(R.string.unit_mbps_fmt, 1),
                                 )
 
-                            SubtitleDropdownItem(
+                            SettingsPickerItem(
                                 title = stringResource(R.string.pref_cast_max_bitrate_title),
                                 selectedOption = uiState.castMaxBitrate,
                                 options = bitrateOptions.map { it.first },
@@ -744,21 +747,10 @@ internal fun BufferSizeSelectorItem(selectedSizeMb: Int, onSizeSelected: (Int) -
                 if (selectedIndex >= 3) MaterialTheme.colorScheme.error
                 else MaterialTheme.colorScheme.onSurfaceVariant,
             onClick = { expanded = true },
-            trailing = {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_keyboard_arrow_down),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
-                )
-            },
+            trailing = { SettingsPickerArrow() },
         )
 
-        EndAlignedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
+        RowDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEachIndexed { index, option ->
                 DropdownMenuItem(
                     text = {
@@ -785,13 +777,7 @@ internal fun BufferSizeSelectorItem(selectedSizeMb: Int, onSizeSelected: (Int) -
                     },
                     leadingIcon =
                         if (index == selectedIndex) {
-                            {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_check),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
+                            { SelectedMenuCheck() }
                         } else null,
                 )
             }
@@ -950,84 +936,6 @@ private fun VideoQualityOptions(
                     if (isSelected) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.onSurface,
             )
-        }
-    }
-}
-
-@Composable
-internal fun <T> SubtitleDropdownItem(
-    title: String,
-    selectedOption: T,
-    options: List<T>,
-    onValueChange: (T) -> Unit,
-    labelProvider: @Composable (T) -> String,
-    icon: Painter,
-    hint: String? = null,
-    enabled: Boolean = true,
-) {
-    var expanded by remember { mutableStateOf(false) }
-
-    Box {
-        Column {
-            SettingsItem(
-                icon = icon,
-                title = title,
-                subtitle = labelProvider(selectedOption),
-                onClick = { expanded = true },
-                enabled = enabled,
-                trailing = {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_keyboard_arrow_down),
-                        contentDescription = null,
-                        tint =
-                            MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                alpha = if (enabled) 1f else 0.38f,
-                            ),
-                    )
-                },
-            )
-            if (hint != null) {
-                Text(
-                    text = hint,
-                    style = MaterialTheme.typography.labelSmall,
-                    color =
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                            alpha = if (enabled) 0.7f else 0.38f,
-                        ),
-                    modifier =
-                        Modifier.padding(
-                            start = SETTINGS_TEXT_START_PADDING,
-                            end = 16.dp,
-                            bottom = 12.dp,
-                        ),
-                )
-            }
-        }
-
-        EndAlignedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(labelProvider(option)) },
-                    onClick = {
-                        onValueChange(option)
-                        expanded = false
-                    },
-                    leadingIcon =
-                        if (selectedOption == option) {
-                            {
-                                Icon(
-                                    painterResource(id = R.drawable.ic_check),
-                                    null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        } else null,
-                )
-            }
         }
     }
 }

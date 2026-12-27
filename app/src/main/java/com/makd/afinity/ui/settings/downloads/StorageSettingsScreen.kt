@@ -54,12 +54,12 @@ import com.makd.afinity.ui.components.AfinityTopBar
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsItem
+import com.makd.afinity.ui.components.SettingsPickerItem
 import com.makd.afinity.ui.components.SettingsSwitchItem
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.downloads.DownloadsViewModel
 import com.makd.afinity.ui.player.components.musicQualityLabel
 import com.makd.afinity.ui.player.components.settingsQualityLabel
-import com.makd.afinity.ui.settings.player.SubtitleDropdownItem
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -235,7 +235,7 @@ fun StorageSettingsScreen(
                     )
                     SettingsDivider()
                     val videoQualityOptions = VideoQuality.settingsLadder().filterNot { it.isAuto }
-                    SubtitleDropdownItem(
+                    SettingsPickerItem(
                         title = stringResource(R.string.pref_video_download_quality_title),
                         selectedOption = uiState.videoDownloadQuality,
                         options = videoQualityOptions.map { it.maxBitrate },
@@ -247,7 +247,7 @@ fun StorageSettingsScreen(
                         hint = stringResource(R.string.pref_download_quality_hint),
                     )
                     SettingsDivider()
-                    SubtitleDropdownItem(
+                    SettingsPickerItem(
                         title = stringResource(R.string.pref_music_download_quality_title),
                         selectedOption = uiState.musicDownloadQuality,
                         options = MusicQuality.options().map { it.maxBitrate },

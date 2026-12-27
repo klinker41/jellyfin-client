@@ -342,12 +342,24 @@ class JellyfinMediaRepositoryRobolectricTest {
                 assertEquals(ep2Id, nextEp?.id)
 
                 val genres =
-                    repo.getGenres(
-                        parentId = null,
-                        limit = null,
-                        includeItemTypes = listOf("MOVIE"),
-                    )
+                    repo
+                        .getGenresResult(
+                            parentId = null,
+                            limit = null,
+                            includeItemTypes = listOf("MOVIE"),
+                        )
+                        .getOrThrow()
                 assertEquals(listOf("Sci-Fi", "Action"), genres)
+
+                val genreCounts =
+                    repo
+                        .getGenreCountsResult(
+                            parentId = null,
+                            limit = null,
+                            includeItemTypes = listOf("MOVIE"),
+                        )
+                        .getOrThrow()
+                assertEquals(listOf("Sci-Fi", "Action"), genreCounts.map { it.name })
 
                 val studios =
                     repo.getStudios(

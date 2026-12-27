@@ -47,16 +47,20 @@ import kotlin.math.roundToInt
 @Composable
 fun PlayerIndicators(uiState: PlayerViewModel.PlayerUiState, modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxSize()) {
-        BrightnessIndicator(
+        LevelIndicator(
             show = uiState.showBrightnessIndicator,
+            icon = getBrightnessIcon(uiState.brightnessLevel),
+            description = stringResource(R.string.cd_brightness),
             level = uiState.brightnessLevel,
             onLeft = true,
             modifier = Modifier.align(sideAlignment(true)),
         )
 
-        VolumeIndicator(
+        LevelIndicator(
             show = uiState.showVolumeIndicator,
-            level = uiState.volumeLevel,
+            icon = getVolumeIcon(uiState.volumeLevel),
+            description = stringResource(R.string.cd_volume),
+            level = uiState.volumeLevel / 100f,
             onLeft = false,
             modifier = Modifier.align(sideAlignment(false)),
         )
@@ -77,8 +81,10 @@ private fun sideAlignment(onLeft: Boolean): Alignment =
     if (onLeft) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight
 
 @Composable
-private fun BrightnessIndicator(
+private fun LevelIndicator(
     show: Boolean,
+    icon: Painter,
+    description: String,
     level: Float,
     onLeft: Boolean,
     modifier: Modifier = Modifier,
@@ -108,8 +114,8 @@ private fun BrightnessIndicator(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Icon(
-                    painter = getBrightnessIcon(level),
-                    contentDescription = stringResource(R.string.cd_brightness),
+                    painter = icon,
+                    contentDescription = description,
                     tint = Color.White,
                     modifier = Modifier.size(24.dp),
                 )
@@ -131,70 +137,6 @@ private fun BrightnessIndicator(
 
                 Text(
                     text = stringResource(R.string.percent_fmt, (level * 100).roundToInt()),
-                    color = Color.White,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun VolumeIndicator(
-    show: Boolean,
-    level: Int,
-    onLeft: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val slideSign = if (onLeft) -1 else 1
-    AnimatedVisibility(
-        visible = show,
-        enter =
-            slideInHorizontally(
-                initialOffsetX = { it * slideSign },
-                animationSpec = tween(200),
-            ) + fadeIn(),
-        exit =
-            slideOutHorizontally(
-                targetOffsetX = { it * slideSign },
-                animationSpec = tween(200),
-            ) + fadeOut(),
-        modifier = modifier.padding(horizontal = 32.dp),
-    ) {
-        Card(
-            modifier = Modifier.width(80.dp).height(200.dp).clip(RoundedCornerShape(16.dp)),
-            colors = CardDefaults.cardColors(containerColor = Color.Black.copy(alpha = 0.8f)),
-        ) {
-            Column(
-                modifier = Modifier.fillMaxSize().padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Icon(
-                    painter = getVolumeIcon(level),
-                    contentDescription = stringResource(R.string.cd_volume),
-                    tint = Color.White,
-                    modifier = Modifier.size(24.dp),
-                )
-
-                Box(
-                    modifier =
-                        Modifier.width(6.dp)
-                            .weight(1f)
-                            .background(Color.White.copy(alpha = 0.3f), RoundedCornerShape(3.dp)),
-                ) {
-                    Box(
-                        modifier =
-                            Modifier.fillMaxWidth()
-                                .fillMaxHeight(level / 100f)
-                                .background(Color.White, RoundedCornerShape(3.dp))
-                                .align(Alignment.BottomCenter),
-                    )
-                }
-
-                Text(
-                    text = stringResource(R.string.percent_fmt, level),
                     color = Color.White,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,

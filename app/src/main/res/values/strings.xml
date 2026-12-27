@@ -927,7 +927,8 @@
     <string name="search_no_results">No results found</string>
     <string name="search_placeholder">Search</string>
     <string name="cd_clear">Clear</string>
-    <string name="explore_genres">Explore Genres</string>
+    <string name="search_recent">Recent</string>
+    <string name="search_type_everything">Everything</string>
     <plurals name="search_results_count_fmt">
         <item quantity="one">%1$d result found</item>
         <item quantity="other">%1$d results found</item>

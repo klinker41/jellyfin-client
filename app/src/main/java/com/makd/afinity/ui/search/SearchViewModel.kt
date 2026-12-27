@@ -34,6 +34,9 @@ import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.music.MusicRepository
+import com.makd.afinity.data.repository.search.SearchGenreKind
+import com.makd.afinity.data.repository.search.SearchGenresRepository
+import com.makd.afinity.data.repository.search.SearchHistoryRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.store.ItemStore
 import com.makd.afinity.ui.components.EpisodeSelection
@@ -42,13 +45,12 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -68,6 +70,8 @@ internal const val EPISODE_SEARCH_LIMIT = 20
 
 internal const val COMBINED_MUSIC_LIMIT = 5
 
+private val GENRES_MAX_AGE = 1.hours
+
 @OptIn(FlowPreview::class)
 @HiltViewModel
 class SearchViewModel
@@ -85,6 +89,8 @@ constructor(
     private val musicRepository: MusicRepository,
     private val downloadPermissions: DownloadPermissions,
     private val itemStore: ItemStore,
+    private val searchGenresRepository: SearchGenresRepository,
+    private val searchHistoryRepository: SearchHistoryRepository,
     offlineModeManager: OfflineModeManager,
 ) : ViewModel() {
 
@@ -101,6 +107,8 @@ constructor(
             if (results === state.searchResults && episodes === state.episodeResults) state
             else state.copy(searchResults = results, episodeResults = episodes)
         }
+
+    val recentSearches: StateFlow<List<String>> = searchHistoryRepository.recentSearches
 
     val isOffline: StateFlow<Boolean> = offlineModeManager.isOffline
     private val episodeSelection =
@@ -154,7 +162,8 @@ constructor(
             appDataRepository.isInitialDataLoaded.collect { isLoaded ->
                 if (isLoaded) {
                     loadLibraries()
-                    loadGenres()
+                    showGenres()
+                    refreshGenres()
                     if (_uiState.value.searchQuery.isNotEmpty()) {
                         searchQueryFlow.tryEmit(_uiState.value.searchQuery)
                     }
@@ -163,6 +172,8 @@ constructor(
                 }
             }
         }
+
+        viewModelScope.launch { searchGenresRepository.changes.collect { showGenres() } }
 
         viewModelScope.launch {
             mediaChangeManager.mediaChanges.collect { event ->
@@ -189,7 +200,10 @@ constructor(
         }
     }
 
-    fun selectEpisode(episode: AfinityEpisode) = episodeSelection.select(episode)
+    fun selectEpisode(episode: AfinityEpisode) {
+        rememberSearch()
+        episodeSelection.select(episode)
+    }
 
     fun clearSelectedEpisode() = episodeSelection.clear()
 
@@ -209,56 +223,48 @@ constructor(
         Timber.d("Loaded ${libraries.size} libraries")
     }
 
-    fun loadGenres() {
+    private fun showGenres() {
+        val state = _uiState.value
+        val libraries =
+            state.selectedLibrary?.let(::listOf)
+                ?: state.libraries.filter { it.type != CollectionType.MusicVideos }
+        val kinds =
+            when (state.selectedFilter) {
+                SearchFilter.MOVIES -> setOf(SearchGenreKind.MOVIES)
+                SearchFilter.TV_SHOWS,
+                SearchFilter.EPISODES -> setOf(SearchGenreKind.SHOWS)
+                SearchFilter.BOOKS -> setOf(SearchGenreKind.BOOKS)
+                else -> SearchGenreKind.entries.toSet()
+            }
+        val genres = searchGenresRepository.genres(libraries, kinds).map { it.name }
+        _uiState.update { it.copy(genres = genres) }
+    }
+
+    private fun refreshGenres() {
         genresJob?.cancel()
         genresJob = viewModelScope.launch {
-            try {
-                val selectedLibrary = _uiState.value.selectedLibrary
-                val targetLibraries =
-                    if (selectedLibrary != null) {
-                        listOf(selectedLibrary)
-                    } else {
-                        _uiState.value.libraries.filter {
-                            it.type == CollectionType.Movies ||
-                                it.type == CollectionType.TvShows ||
-                                it.type == CollectionType.BoxSets ||
-                                it.type == CollectionType.Books ||
-                                it.type == CollectionType.Mixed
-                        }
-                    }
-
-                if (targetLibraries.isEmpty()) {
-                    _uiState.value = _uiState.value.copy(genres = emptyList())
-                    return@launch
-                }
-
-                val genres =
-                    targetLibraries
-                        .map { library ->
-                            async {
-                                mediaRepository.getGenres(
-                                    parentId = library.id,
-                                    includeItemTypes = library.type.genreItemTypes(),
-                                )
-                            }
-                        }
-                        .awaitAll()
-                        .flatten()
-                        .distinct()
-                        .sorted()
-
-                _uiState.value = _uiState.value.copy(genres = genres)
-                Timber.d("Loaded ${genres.size} genres from ${targetLibraries.size} libraries")
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-
-                Timber.e(e, "Failed to load genres")
-                _uiState.value = _uiState.value.copy(genres = emptyList())
-            }
+            searchGenresRepository.refreshLibraries(
+                libraries = _uiState.value.libraries,
+                maxAge = GENRES_MAX_AGE,
+            )
         }
     }
+
+    fun submitSearch() {
+        rememberSearch()
+        runSearchNow()
+    }
+
+    fun rememberSearch() = searchHistoryRepository.add(_uiState.value.searchQuery)
+
+    fun openRecentSearch(query: String) {
+        _uiState.update { it.copy(searchQuery = query) }
+        submitSearch()
+    }
+
+    fun removeRecentSearch(query: String) = searchHistoryRepository.remove(query)
+
+    fun clearRecentSearches() = searchHistoryRepository.clear()
 
     fun refreshResults() {
         if (_uiState.value.searchQuery.trim().length < 2) return
@@ -304,7 +310,7 @@ constructor(
                 episodeResults = emptyList(),
             )
 
-        loadGenres()
+        showGenres()
 
         runSearchNow()
     }
@@ -530,16 +536,6 @@ constructor(
         return if (current in allowed) current else allowed.first()
     }
 
-    private fun CollectionType?.genreItemTypes(): List<String> =
-        when (this) {
-            CollectionType.Movies -> listOf("MOVIE", "BOX_SET")
-            CollectionType.TvShows -> listOf("SERIES")
-            CollectionType.BoxSets -> listOf("BOX_SET")
-            CollectionType.Books -> listOf("BOOK")
-            CollectionType.MusicVideos -> listOf("MUSIC_VIDEO")
-            else -> listOf("MOVIE", "SERIES", "BOX_SET")
-        }
-
     private fun <T : AfinityItem> List<T>.sortedByRelevance(query: String): List<T> {
         val queryLower = query.lowercase()
         return sortedBy { item ->
@@ -591,7 +587,7 @@ constructor(
             )
         }
 
-        loadGenres()
+        showGenres()
 
         runSearchNow()
     }
