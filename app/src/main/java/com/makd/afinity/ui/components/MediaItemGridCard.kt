@@ -78,8 +78,9 @@ fun MediaItemGridCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     audiobookFrame: AudiobookCardFrame = AudiobookCardFrame.SQUARE,
-    artworkWidth: Dp = GridCardArtworkFallbackWidth,
+    artworkWidth: Dp? = null,
 ) {
+    val imageWidth = artworkWidth ?: GridCardArtworkFallbackWidth
     val letterboxed = item is AfinityAudiobook && audiobookFrame == AudiobookCardFrame.LETTERBOX
     val aspectRatio =
         when {
@@ -113,18 +114,21 @@ fun MediaItemGridCard(
             if (letterboxed) {
                 LetterboxedCover(
                     item = item,
-                    artworkWidth = artworkWidth,
+                    artworkWidth = imageWidth,
                     modifier = Modifier.fillMaxSize(),
                 )
-                AudiobookBadge(modifier = Modifier.align(Alignment.TopStart))
+                AudiobookBadge(
+                    modifier = Modifier.align(Alignment.TopStart),
+                    cardWidth = artworkWidth,
+                )
             } else {
                 var imageFailed by remember(imageUrl) { mutableStateOf(false) }
                 AsyncImage(
                     imageUrl = imageUrl,
                     contentDescription = item.name,
                     blurHash = blurHash,
-                    targetWidth = artworkWidth,
-                    targetHeight = artworkWidth / aspectRatio,
+                    targetWidth = imageWidth,
+                    targetHeight = imageWidth / aspectRatio,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
                     onSuccess = { imageFailed = false },
@@ -154,7 +158,10 @@ fun MediaItemGridCard(
 
             when {
                 item.played -> {
-                    PlayedBadge(modifier = Modifier.align(Alignment.TopEnd))
+                    PlayedBadge(
+                        modifier = Modifier.align(Alignment.TopEnd),
+                        cardWidth = artworkWidth,
+                    )
                 }
 
                 item is AfinityShow -> {
@@ -180,6 +187,7 @@ fun MediaItemGridCard(
                                         text.toIntOrNull() ?: 0,
                                     ),
                             modifier = Modifier.align(Alignment.TopEnd),
+                            cardWidth = artworkWidth,
                         )
                     }
                 }
@@ -188,6 +196,7 @@ fun MediaItemGridCard(
                     MediaCountBadge(
                         text = "${item.mediaSourceCount}",
                         modifier = Modifier.align(Alignment.TopEnd),
+                        cardWidth = artworkWidth,
                     )
                 }
 
@@ -198,6 +207,7 @@ fun MediaItemGridCard(
                             MediaCountBadge(
                                 text = "$count",
                                 modifier = Modifier.align(Alignment.TopEnd),
+                                cardWidth = artworkWidth,
                             )
                         }
                     }
@@ -209,6 +219,7 @@ fun MediaItemGridCard(
                         MediaCountBadge(
                             text = "$unplayedCount",
                             modifier = Modifier.align(Alignment.TopEnd),
+                            cardWidth = artworkWidth,
                         )
                     }
                 }
@@ -220,6 +231,7 @@ fun MediaItemGridCard(
                             MediaCountBadge(
                                 text = "$count",
                                 modifier = Modifier.align(Alignment.TopEnd),
+                                cardWidth = artworkWidth,
                             )
                         }
                     }

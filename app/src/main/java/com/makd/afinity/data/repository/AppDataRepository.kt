@@ -115,7 +115,7 @@ import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ItemFields
 import timber.log.Timber
 
-@OptIn(FlowPreview::class)
+@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @Singleton
 class AppDataRepository
 @Inject
@@ -141,7 +141,6 @@ constructor(
     @ApplicationScope private val scope: CoroutineScope,
 ) {
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     val userDataOverlay: StateFlow<Map<UUID, AfinityUserDataDto>> =
         sessionManager.currentSession
             .flatMapLatest { session ->
@@ -1735,7 +1734,7 @@ constructor(
         return map { (library, items) -> library to (items ?: currentById[library.id].orEmpty()) }
     }
 
-    private suspend fun applyLatest(fetch: LatestFetch, targets: LatestTargets): LatestRows {
+    private fun applyLatest(fetch: LatestFetch, targets: LatestTargets): LatestRows {
         val fetchedMovies = fetch.movies.restrictTo(targets.movieLibraries)
         val fetchedShows = fetch.shows.restrictTo(targets.tvLibraries)
         val fetchedMixed = fetch.mixed.restrictTo(targets.mixedLibraries)

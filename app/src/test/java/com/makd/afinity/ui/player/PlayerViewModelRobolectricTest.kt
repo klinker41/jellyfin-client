@@ -533,6 +533,10 @@ class PlayerViewModelRobolectricTest {
     fun `segment monitoring supports button skip, undo skip, and outro next-episode advance`() =
         runTest(mainDispatcherRule.testDispatcher, timeout = 30.seconds) {
             val h = Harness()
+            val playerField =
+                PlayerViewModel::class.java.getDeclaredField("player").apply { isAccessible = true }
+            var vmForCleanup: PlayerViewModel? = null
+            var realPlayer: androidx.media3.common.Player? = null
             try {
                 val movieId = testUuid(20)
                 val intro =
@@ -551,6 +555,8 @@ class PlayerViewModelRobolectricTest {
                     }
 
                 val vm = createReadyViewModel(h)
+                vmForCleanup = vm
+                realPlayer = vm.player
 
                 val localFile = tempFolder.newFile("seg.mkv")
                 val ep =
@@ -570,6 +576,17 @@ class PlayerViewModelRobolectricTest {
                 )
                 runCurrent()
                 awaitOnMain { segmentsReady.isCompleted }
+                var mockPositionMs = 5_000L
+                val mockPlayer =
+                    mockk<androidx.media3.common.Player>(relaxed = true) {
+                        every { isPlaying } returns true
+                        every { playbackState } returns androidx.media3.common.Player.STATE_READY
+                        every { playWhenReady } returns true
+                        every { duration } returns 120_000L
+                        every { currentPosition } answers { mockPositionMs }
+                        every { seekTo(any<Long>()) } answers { mockPositionMs = firstArg() }
+                    }
+                playerField.set(vm, mockPlayer)
                 vm.onPlaybackStateChanged(androidx.media3.common.Player.STATE_READY)
 
                 // Advance virtual time in increments while pumping main/test dispatchers until
@@ -626,6 +643,9 @@ class PlayerViewModelRobolectricTest {
                 assertNull(vm.uiState.value.sleepTimerMode)
                 assertEquals(0L, vm.uiState.value.sleepTimerRemainingMs)
             } finally {
+                if (vmForCleanup != null && realPlayer != null) {
+                    playerField.set(vmForCleanup, realPlayer)
+                }
                 h.dispose()
             }
         }

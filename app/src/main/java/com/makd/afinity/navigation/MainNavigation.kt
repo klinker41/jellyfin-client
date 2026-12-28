@@ -1814,7 +1814,7 @@ fun MainNavigation(
             viewModel.unsupportedServerVersion.collectAsStateWithLifecycle()
 
         val onEscapeRoute =
-            currentKey?.isSettingsDetail() == true &&
+            currentKey.isSettingsDetail() &&
                 navigator.visibleKeys
                     .filterIsInstance<SettingsSectionKey>()
                     .lastOrNull()

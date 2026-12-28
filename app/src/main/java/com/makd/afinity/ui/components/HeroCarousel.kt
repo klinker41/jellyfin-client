@@ -90,6 +90,7 @@ import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import coil3.size.Precision
+import coil3.size.Scale
 import com.makd.afinity.R
 import com.makd.afinity.data.models.extensions.backdropBlurHash
 import com.makd.afinity.data.models.extensions.backdropImageUrl
@@ -658,6 +659,7 @@ internal fun HeroCarouselAutoScrollAndPrefetch(
                     ImageRequest.Builder(context)
                         .data(artworkData)
                         .size(artworkSize.width, artworkSize.height)
+                        .scale(Scale.FILL)
                         .precision(Precision.INEXACT)
                         .build()
                 context.imageLoader.enqueue(artworkRequest)

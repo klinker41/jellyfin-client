@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -41,13 +40,13 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -1735,7 +1734,15 @@ private fun TrackPanel(
         } else {
             null
         }
-    PlayerPanel(onDismiss = onDismiss, maxWidth = 560.dp, maxHeight = 440.dp) {
+    val selectedAudio = audioOptions.indexOfFirst { it.position == currentAudioIndex }
+    val selectedSubtitle = subtitleOptions.indexOfFirst { it.index == currentSubtitleIndex }
+    val selectedFocus = remember { FocusRequester() }
+    PlayerPanel(
+        onDismiss = onDismiss,
+        maxWidth = 560.dp,
+        maxHeight = 440.dp,
+        startFocus = selectedFocus.takeIf { selectedSubtitle >= 0 },
+    ) {
         Column(modifier = Modifier.padding(24.dp)) {
             PlayerPanelHeader(
                 title = stringResource(R.string.player_tracks_label),
@@ -1748,9 +1755,10 @@ private fun TrackPanel(
             ) {
                 TrackColumn(
                     title = stringResource(R.string.player_audio_title),
+                    selectedPosition = selectedAudio,
                     modifier = Modifier.weight(1f),
                 ) {
-                    audioOptions.forEach { option ->
+                    items(audioOptions) { option ->
                         TrackRow(
                             label = option.displayName,
                             selected = currentAudioIndex == option.position,
@@ -1764,9 +1772,10 @@ private fun TrackPanel(
                 }
                 TrackColumn(
                     title = stringResource(R.string.player_subtitle_title),
+                    selectedPosition = selectedSubtitle,
                     modifier = Modifier.weight(1f),
                 ) {
-                    subtitleOptions.forEach { option ->
+                    itemsIndexed(subtitleOptions) { position, option ->
                         val burnedIn =
                             uiState.burnedInSubtitleIndex != null &&
                                 uiState.burnedInSubtitleIndex == option.index
@@ -1777,6 +1786,12 @@ private fun TrackPanel(
                                 onSelectTrack(C.TRACK_TYPE_TEXT, option.index)
                                 onDismiss()
                             },
+                            modifier =
+                                if (position == selectedSubtitle) {
+                                    Modifier.focusRequester(selectedFocus)
+                                } else {
+                                    Modifier
+                                },
                             secondaryLabel =
                                 if (burnedIn) {
                                     stringResource(R.string.player_subtitle_burned_in)
@@ -1981,18 +1996,25 @@ private fun QualityOptionRow(
 @Composable
 private fun TrackColumn(
     title: String,
+    selectedPosition: Int,
     modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
+    content: LazyListScope.() -> Unit,
 ) {
+    val listState =
+        rememberLazyListState(
+            initialFirstVisibleItemIndex = (selectedPosition - 1).coerceAtLeast(0),
+        )
     Column(modifier = modifier) {
         Text(
             text = title,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 4.dp).padding(bottom = 8.dp),
         )
-        Column(
-            modifier = Modifier.verticalScroll(rememberScrollState()),
+        LazyColumn(
+            state = listState,
             verticalArrangement = Arrangement.spacedBy(2.dp),
             content = content,
         )
@@ -2004,11 +2026,13 @@ private fun TrackRow(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     secondaryLabel: String? = null,
 ) {
     Row(
         modifier =
-            Modifier.fillMaxWidth()
+            modifier
+                .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
                 .background(
                     if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
@@ -2048,50 +2072,6 @@ private fun TrackRow(
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(18.dp),
             )
-        }
-    }
-}
-
-@Composable
-private fun TrackActionRow(
-    iconRes: Int,
-    label: String,
-    secondaryLabel: String?,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            painter = painterResource(id = iconRes),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(20.dp),
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (!secondaryLabel.isNullOrBlank()) {
-                Text(
-                    text = secondaryLabel,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
         }
     }
 }
