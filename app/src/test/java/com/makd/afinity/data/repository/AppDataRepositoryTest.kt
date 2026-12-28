@@ -6,8 +6,10 @@ import androidx.test.core.app.ApplicationProvider
 import com.makd.afinity.data.database.dao.DeletedItemDao
 import com.makd.afinity.data.manager.AdminChangeBroadcaster
 import com.makd.afinity.data.manager.BackgroundWorkQueue
+import com.makd.afinity.data.manager.Connectivity
 import com.makd.afinity.data.manager.MediaChangeManager
 import com.makd.afinity.data.manager.MediaRefreshBus
+import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.manager.Session
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.manager.UserImageStore
@@ -81,8 +83,18 @@ class AppDataRepositoryTest {
         val serverId = "srv-1"
         val baseUrl = "https://jf.example.com"
         val sessionFlow = MutableStateFlow<Session?>(Session(serverId, userId, baseUrl))
+        val isServerReachableFlow = MutableStateFlow(true)
         val sessionManager: SessionManager =
-            mockk(relaxed = true) { every { currentSession } returns sessionFlow }
+            mockk(relaxed = true) {
+                every { currentSession } returns sessionFlow
+                every { isServerReachable } returns isServerReachableFlow
+            }
+        val connectivityFlow = MutableStateFlow<Connectivity>(Connectivity.Online)
+        val offlineModeManager: OfflineModeManager =
+            mockk(relaxed = true) {
+                every { connectivity } returns connectivityFlow
+                coEvery { isCurrentlyOffline() } returns false
+            }
 
         val mediaRepository: MediaRepository =
             mockk(relaxed = true) {
@@ -146,6 +158,7 @@ class AppDataRepositoryTest {
                 mediaRepository = mediaRepository,
                 preferencesRepository = preferencesRepository,
                 sessionManager = sessionManager,
+                offlineModeManager = offlineModeManager,
                 userImageStore = userImageStore,
                 jellyfinImageUrlBuilder = imageUrlBuilder,
                 liveTvRepository = liveTvRepository,
@@ -1033,6 +1046,56 @@ class AppDataRepositoryTest {
                 assertEquals(expectedCover, cachedRepo.showSeasonCovers.value)
             } finally {
                 h.dispose()
+            }
+        }
+
+    @Test
+    fun `skipInitialDataLoad retries when back online while reachable giveUpInitialDataLoad does not`() =
+        runTest(timeout = 30.seconds) {
+            val h = Harness()
+            val h2 = Harness()
+            try {
+                val libMovies = testCollection(testUuid(10), "Movies", CollectionType.Movies)
+                h.connectivityFlow.value = Connectivity.NoNetwork
+                h.isServerReachableFlow.value = false
+                coEvery { h.offlineModeManager.isCurrentlyOffline() } returns true
+                coEvery { h.homeCacheRepository.getLatestMovies(any()) } returns null
+                coEvery { h.mediaRepository.getLibrariesResult() } returns
+                    Result.success(listOf(libMovies))
+
+                val repo = h.createRepository()
+                runCurrent()
+                repo.skipInitialDataLoad()
+                runCurrent()
+
+                assertTrue(repo.isInitialDataLoaded.value)
+                assertTrue(repo.homeEssentialsReady.value)
+                assertTrue(repo.libraries.value.isEmpty())
+
+                h.isServerReachableFlow.value = true
+                coEvery { h.offlineModeManager.isCurrentlyOffline() } returns false
+                h.connectivityFlow.value = Connectivity.Online
+                runCurrent()
+
+                coVerify(exactly = 1) { h.serverRepository.awaitSettledAddress() }
+                assertEquals(listOf(libMovies), repo.libraries.value)
+
+                h2.isServerReachableFlow.value = true
+                h2.connectivityFlow.value = Connectivity.NoNetwork
+                val repo2 = h2.createRepository()
+                runCurrent()
+                repo2.giveUpInitialDataLoad()
+                runCurrent()
+
+                assertTrue(repo2.isInitialDataLoaded.value)
+                h2.connectivityFlow.value = Connectivity.Online
+                runCurrent()
+
+                coVerify(exactly = 0) { h2.serverRepository.awaitSettledAddress() }
+                coVerify(exactly = 0) { h2.mediaRepository.getLibrariesResult() }
+            } finally {
+                h.dispose()
+                h2.dispose()
             }
         }
 }

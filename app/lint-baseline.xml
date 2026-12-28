@@ -1504,7 +1504,7 @@
         errorLine2="                          ~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/CardRow.kt"
-            line="172"
+            line="191"
             column="27"/>
     </issue>
 
@@ -3835,6 +3835,17 @@
     <issue
         id="ComposeCompositionLocalUsage"
         message="`CompositionLocal`s are implicit dependencies and creating new ones should be avoided.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#compositionlocals for more information."
+        errorLine1="internal val LocalTvCardQueue = staticCompositionLocalOf&lt;TvCardQueue?> { null }"
+        errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/makd/afinity/ui/tv/components/TvCardQueue.kt"
+            line="43"
+            column="1"/>
+    </issue>
+
+    <issue
+        id="ComposeCompositionLocalUsage"
+        message="`CompositionLocal`s are implicit dependencies and creating new ones should be avoided.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#compositionlocals for more information."
         errorLine1="val LocalIsLeaving = compositionLocalOf { false }"
         errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
@@ -5005,7 +5016,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/CardRow.kt"
-            line="88"
+            line="91"
             column="5"/>
     </issue>
 
@@ -5291,7 +5302,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/CardRow.kt"
-            line="179"
+            line="198"
             column="21"/>
     </issue>
 

@@ -5,9 +5,11 @@ import com.makd.afinity.R
 import com.makd.afinity.data.manager.AdminChangeBroadcaster
 import com.makd.afinity.data.manager.AdminChangeKind
 import com.makd.afinity.data.manager.BackgroundWorkQueue
+import com.makd.afinity.data.manager.Connectivity
 import com.makd.afinity.data.manager.MediaChangeEvent
 import com.makd.afinity.data.manager.MediaChangeManager
 import com.makd.afinity.data.manager.MediaRefreshBus
+import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.manager.RefreshTrigger
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.manager.UserImageStore
@@ -90,10 +92,12 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -120,6 +124,7 @@ constructor(
     private val mediaRepository: MediaRepository,
     private val preferencesRepository: PreferencesRepository,
     private val sessionManager: SessionManager,
+    private val offlineModeManager: OfflineModeManager,
     private val userImageStore: UserImageStore,
     private val jellyfinImageUrlBuilder: JellyfinImageUrlBuilder,
     private val liveTvRepository: LiveTvRepository,
@@ -411,6 +416,8 @@ constructor(
     private val _homeEssentialsReady = MutableStateFlow(false)
     val homeEssentialsReady: StateFlow<Boolean> = _homeEssentialsReady.asStateFlow()
 
+    private val isInitialLoadSkipped = MutableStateFlow(false)
+
     private val _loadingProgress = MutableStateFlow(0f)
     val loadingProgress: StateFlow<Float> = _loadingProgress.asStateFlow()
 
@@ -481,6 +488,32 @@ constructor(
                         Timber.e(e, "Failed to refresh data after base URL change")
                     }
                 }
+        }
+
+        scope.launch {
+            isInitialLoadSkipped
+                .flatMapLatest { if (it) offlineModeManager.connectivity else emptyFlow() }
+                .collectLatest { connectivity ->
+                    if (connectivity != Connectivity.Online) return@collectLatest
+                    while (offlineModeManager.isCurrentlyOffline()) {
+                        delay(OFFLINE_RECHECK_MS.milliseconds)
+                    }
+                    serverRepository.awaitSettledAddress()
+                    scope.launch { loadAfterSkippedStart() }
+                }
+        }
+    }
+
+    private suspend fun loadAfterSkippedStart() {
+        if (!isInitialLoadSkipped.compareAndSet(expect = true, update = false)) return
+        Timber.d("Back online after a start without the server, loading everything now")
+        try {
+            reloadHomeData()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to load after a start without the server")
+            giveUpInitialDataLoad()
         }
     }
 
@@ -956,16 +989,22 @@ constructor(
 
     fun skipInitialDataLoad() {
         Timber.d("Skipping initial data load for offline mode")
+        finishWithoutLoading()
+        isInitialLoadSkipped.value = true
+    }
+
+    fun giveUpInitialDataLoad() {
+        _heroLoaded.value = true
+        finishWithoutLoading()
+        isInitialLoadSkipped.value = !sessionManager.isServerReachable.value
+    }
+
+    private fun finishWithoutLoading() {
         _loadingProgress.value = 1f
         _loadingPhase.value = context.getString(R.string.loading_phase_offline)
         _loadedPlaybackRows.value = PLAYBACK_ROWS
         markInitialDataLoaded(currentCacheKey())
         _homeEssentialsReady.value = true
-    }
-
-    fun giveUpInitialDataLoad() {
-        _heroLoaded.value = true
-        skipInitialDataLoad()
     }
 
     private fun markInitialDataLoaded(accountKey: String?) {
@@ -1006,6 +1045,7 @@ constructor(
     private suspend fun performInitialDataLoad() =
         perfTraceAsync("AppData.initialLoad") {
             if (_isInitialDataLoaded.value) return@perfTraceAsync
+            isInitialLoadSkipped.value = false
             _initialLoadFailed.value = false
 
             val session = sessionManager.currentSession.value
@@ -1281,7 +1321,7 @@ constructor(
                                     throw e
                                 } catch (e: Exception) {
                                     Timber.e(e, "Full reload after content resync failed")
-                                    skipInitialDataLoad()
+                                    giveUpInitialDataLoad()
                                 }
                             }
                         } else {
@@ -1355,9 +1395,15 @@ constructor(
     suspend fun reloadHomeData() {
         if (_isInitialDataLoaded.value && _libraries.value.isEmpty()) {
             Timber.d("Libraries empty (offline start detected), forcing full initial load...")
-            _isInitialDataLoaded.value = false
-            _homeEssentialsReady.value = false
-            loadInitialData()
+            val job = initialLoadMutex.withLock {
+                initialLoadJob?.takeIf { it.isActive }
+                    ?: run {
+                        _isInitialDataLoaded.value = false
+                        _homeEssentialsReady.value = false
+                        scope.async { performInitialDataLoad() }.also { initialLoadJob = it }
+                    }
+            }
+            job.await()
             return
         }
 
@@ -2300,6 +2346,7 @@ constructor(
         _loadedPlaybackRows.value = emptySet()
         _isInitialDataLoaded.value = false
         _loadedAccountKey.value = null
+        isInitialLoadSkipped.value = false
         _homeEssentialsReady.value = false
         _initialLoadFailed.value = false
         _loadingProgress.value = 0f
@@ -2328,6 +2375,7 @@ constructor(
         const val COMBINED_LATEST_FETCH = 60
         private const val DEFAULT_HERO_SLIDE_COUNT = 15
         private const val REINSERT_REFRESH_COOLDOWN_MS = 5_000L
+        private const val OFFLINE_RECHECK_MS = 1_000L
         private const val PLAYBACK_SECTIONS_COALESCE_MS = 5_000L
         private const val FAVORITES_RECOUNT_DEBOUNCE_MS = 2_000L
         private val PLAYBACK_ROWS = PlaybackRow.entries.toSet()

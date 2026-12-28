@@ -29,6 +29,7 @@ import org.jellyfin.sdk.api.client.ApiClientFactory
 import org.jellyfin.sdk.api.client.HttpClientOptions
 import org.jellyfin.sdk.api.client.Response
 import org.jellyfin.sdk.api.client.exception.InvalidStatusException
+import org.jellyfin.sdk.api.client.exception.TimeoutException
 import org.jellyfin.sdk.api.operations.LibraryApi
 import org.jellyfin.sdk.api.operations.UserApi
 import org.jellyfin.sdk.api.sockets.SocketConnectionFactory
@@ -438,5 +439,53 @@ class SessionManagerTest {
             h3.manager.logout()
             assertTrue(validationCancelled)
             assertNull(h3.manager.currentSession.value)
+        }
+
+    @Test
+    fun `startSession accepts slow server TimeoutException unless a prior probe returned 401`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val h = Harness(backgroundScope)
+            coEvery { anyConstructed<UserApi>().getCurrentUser() } throws TimeoutException("slow")
+            coEvery { h.serverAddressResolver.resolveAddress("srv-1", any(), any()) } coAnswers
+                {
+                    val validator = thirdArg<suspend (String) -> Boolean>()
+                    assertTrue(validator("https://jf.example.com"))
+                    AddressResolutionResult.Success("https://jf.example.com", "srv-1")
+                }
+
+            val slowResult =
+                h.manager.startSession(
+                    serverUrl = "https://jf.example.com",
+                    serverId = "srv-1",
+                    userId = h.userId,
+                    accessToken = "tok-1",
+                )
+            assertTrue(slowResult.isSuccess)
+            assertTrue(h.manager.isServerReachable.value)
+
+            val h2 = Harness(backgroundScope)
+            coEvery { anyConstructed<UserApi>().getCurrentUser() } throws
+                InvalidStatusException(401, null) andThenThrows
+                TimeoutException("slow")
+            coEvery { h2.serverAddressResolver.resolveAddress("srv-1", any(), any()) } coAnswers
+                {
+                    val validator = thirdArg<suspend (String) -> Boolean>()
+                    assertFalse(validator("https://a.example.com"))
+                    assertFalse(validator("https://b.example.com"))
+                    AddressResolutionResult.AllFailed(
+                        "srv-1",
+                        listOf("https://a.example.com", "https://b.example.com"),
+                    )
+                }
+
+            val unauthorizedResult =
+                h2.manager.startSession(
+                    serverUrl = "https://a.example.com",
+                    serverId = "srv-1",
+                    userId = h2.userId,
+                    accessToken = "expired",
+                )
+            assertTrue(unauthorizedResult.isFailure)
+            assertTrue(unauthorizedResult.exceptionOrNull() is InvalidStatusException)
         }
 }
