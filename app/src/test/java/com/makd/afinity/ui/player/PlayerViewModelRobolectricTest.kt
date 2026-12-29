@@ -39,6 +39,7 @@ import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.admin.AdminRepository
 import com.makd.afinity.data.repository.download.JellyfinDownloadRepository
 import com.makd.afinity.data.repository.media.MediaRepository
+import com.makd.afinity.data.repository.media.VersionDetailsLoader
 import com.makd.afinity.data.repository.playback.PlaybackRepository
 import com.makd.afinity.data.repository.segments.SegmentsRepository
 import com.makd.afinity.data.repository.server.ServerRepository
@@ -198,6 +199,7 @@ class PlayerViewModelRobolectricTest {
             mockk(relaxed = true) { coEvery { pingServer(any(), any()) } returns true }
         val adminRepository: AdminRepository = mockk(relaxed = true)
         val userDataRepository: UserDataRepository = mockk(relaxed = true)
+        val versionDetailsLoader: VersionDetailsLoader = mockk(relaxed = true)
 
         val store = ViewModelStore()
 
@@ -214,6 +216,7 @@ class PlayerViewModelRobolectricTest {
                             playbackStateManager = playbackStateManager,
                             castManager = castManager,
                             mediaRepository = mediaRepository,
+                            versionDetailsLoader = versionDetailsLoader,
                             segmentsRepository = segmentsRepository,
                             preferencesRepository = preferencesRepository,
                             playlistManager = playlistManager,

@@ -55,6 +55,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.makd.afinity.R
 import com.makd.afinity.data.models.download.DownloadInfo
 import com.makd.afinity.data.models.media.AfinityBoxSet
+import com.makd.afinity.data.models.media.AfinityChapter
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
@@ -64,6 +65,7 @@ import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinityVideo
 import com.makd.afinity.data.models.media.AfinityVideoPlaylist
+import com.makd.afinity.data.models.media.runtimeTicksFor
 import com.makd.afinity.data.models.music.AfinityAlbum
 import com.makd.afinity.data.models.music.AfinityArtist
 import com.makd.afinity.data.models.music.AfinityTrack
@@ -291,6 +293,7 @@ fun ItemDetailScreen(
                         episodesPagingData = uiState.episodesPagingData,
                         downloadInfo = uiState.downloadInfo,
                         movieParts = uiState.movieParts,
+                        chapters = uiState.chaptersFor(shownItem, selectedMediaSource?.id),
                         isPlayLoading = uiState.isLoading || uiState.isDetailLoading,
                         isStartingCollectionPlayback = uiState.isStartingCollectionPlayback,
                         downloadUnavailable = uiState.downloadUnavailable,
@@ -541,6 +544,7 @@ private fun ItemDetailContent(
     episodesPagingData: Flow<PagingData<AfinityEpisode>>?,
     downloadInfo: DownloadInfo?,
     movieParts: List<AfinityItem>,
+    chapters: List<AfinityChapter>,
     isPlayLoading: Boolean,
     isStartingCollectionPlayback: Boolean,
     downloadUnavailable: Boolean,
@@ -595,6 +599,7 @@ private fun ItemDetailContent(
                 episodesPagingData = episodesPagingData,
                 downloadInfo = downloadInfo,
                 movieParts = movieParts,
+                chapters = chapters,
                 isPlayLoading = isPlayLoading,
                 isStartingCollectionPlayback = isStartingCollectionPlayback,
                 downloadUnavailable = downloadUnavailable,
@@ -646,6 +651,7 @@ private fun ItemDetailContent(
                 episodesPagingData = episodesPagingData,
                 downloadInfo = downloadInfo,
                 movieParts = movieParts,
+                chapters = chapters,
                 isPlayLoading = isPlayLoading,
                 isStartingCollectionPlayback = isStartingCollectionPlayback,
                 downloadUnavailable = downloadUnavailable,
@@ -701,6 +707,7 @@ private fun LandscapeItemDetailContent(
     episodesPagingData: Flow<PagingData<AfinityEpisode>>?,
     downloadInfo: DownloadInfo?,
     movieParts: List<AfinityItem>,
+    chapters: List<AfinityChapter>,
     isPlayLoading: Boolean,
     isStartingCollectionPlayback: Boolean,
     downloadUnavailable: Boolean,
@@ -957,6 +964,7 @@ private fun LandscapeItemDetailContent(
                 specialFeatures = specialFeatures,
                 lazyEpisodeItems = lazyEpisodeItems,
                 movieParts = movieParts,
+                chapters = chapters,
                 selectedSourceId = selectedMediaSource?.id,
                 onPlayClick = onPlayClick,
                 onBoxSetItemClick = onBoxSetItemClick,
@@ -999,6 +1007,7 @@ private fun PortraitItemDetailContent(
     episodesPagingData: Flow<PagingData<AfinityEpisode>>?,
     downloadInfo: DownloadInfo?,
     movieParts: List<AfinityItem>,
+    chapters: List<AfinityChapter>,
     isPlayLoading: Boolean,
     isStartingCollectionPlayback: Boolean,
     downloadUnavailable: Boolean,
@@ -1238,6 +1247,7 @@ private fun PortraitItemDetailContent(
                 specialFeatures = specialFeatures,
                 lazyEpisodeItems = lazyEpisodeItems,
                 movieParts = movieParts,
+                chapters = chapters,
                 selectedSourceId = selectedMediaSource?.id,
                 onPlayClick = onPlayClick,
                 onBoxSetItemClick = onBoxSetItemClick,
@@ -1315,6 +1325,7 @@ private fun LazyListScope.typeSpecificItems(
     specialFeatures: List<AfinityItem>,
     lazyEpisodeItems: LazyPagingItems<AfinityEpisode>?,
     movieParts: List<AfinityItem>,
+    chapters: List<AfinityChapter>,
     selectedSourceId: String?,
     onPlayClick: (AfinityItem, PlaybackSelection?) -> Unit,
     onBoxSetItemClick: (AfinityItem) -> Unit,
@@ -1396,6 +1407,7 @@ private fun LazyListScope.typeSpecificItems(
         is AfinityMovie ->
             movieDetailItems(
                 item = item,
+                chapters = chapters,
                 imageBase = imageBase,
                 specialFeatures = specialFeatures,
                 containingBoxSets = containingBoxSets,
@@ -1414,6 +1426,7 @@ private fun LazyListScope.typeSpecificItems(
         is AfinityVideo ->
             videoDetailItems(
                 item = item,
+                chapters = chapters,
                 imageBase = imageBase,
                 specialFeatures = specialFeatures,
                 containingBoxSets = containingBoxSets,
@@ -1506,6 +1519,7 @@ internal fun rememberMediaSourceOptions(item: AfinityItem): List<MediaSourceOpti
                 codec = videoStream?.codec?.uppercase() ?: unknownCodec,
                 size = source.size,
                 isDefault = index == 0,
+                runtimeTicks = item.sources.runtimeTicksFor(source.id),
             )
         }
     }

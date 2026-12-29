@@ -60,8 +60,14 @@ class AfinityTypeConvertersTest {
 
     @Test
     fun collectionAndNestedModelConvertersRoundTripAndReturnNullOnMalformedJson() {
-        val chapters = listOf(AfinityChapter(1000L, "Opening", 0, "tag1"))
+        val chapters = listOf(AfinityChapter(1000L, "Opening", 0, "tag1", imageItemId = "ver-123"))
         assertEquals(chapters, converters.toChapterList(converters.fromChapterList(chapters)))
+        val legacyChapters =
+            converters.toChapterList(
+                """[{"startPosition":1000,"name":"Opening","imageIndex":0,"imageTag":"tag1"}]""",
+            )
+        assertEquals(listOf(AfinityChapter(1000L, "Opening", 0, "tag1")), legacyChapters)
+        assertNull(legacyChapters?.first()?.imageItemId)
         assertNull(converters.toChapterList("not-json"))
 
         val strings = listOf("Sci-Fi", "Thriller")

@@ -56,6 +56,7 @@ import java.util.UUID
 
 fun LazyListScope.movieDetailItems(
     item: AfinityMovie,
+    chapters: List<AfinityChapter>,
     imageBase: String,
     specialFeatures: List<AfinityItem>,
     containingBoxSets: List<AfinityBoxSet>,
@@ -92,22 +93,24 @@ fun LazyListScope.movieDetailItems(
             }
         }
 
-        if (item.chapters.isNotEmpty()) {
+        if (chapters.isNotEmpty()) {
             detailRowItem("chapters") {
                 ChaptersSection(
-                    chapters = item.chapters,
+                    chapters = chapters,
                     itemId = item.id,
                     imageBase = imageBase,
                     onChapterClick = { startPositionMs ->
+                        val source =
+                            item.sources.firstOrNull { it.id == selectedSourceId }
+                                ?: item.sources.firstOrNull()
                         onPlayClick(
                             item,
                             PlaybackSelection(
-                                mediaSourceId = item.sources.firstOrNull()?.id ?: "",
+                                mediaSourceId = source?.id ?: "",
                                 audioStreamIndex = null,
                                 subtitleStreamIndex = null,
                                 videoStreamIndex =
-                                    item.sources
-                                        .firstOrNull()
+                                    source
                                         ?.mediaStreams
                                         ?.firstOrNull {
                                             it.type ==

@@ -25,6 +25,7 @@ data class AfinitySource(
     val audioCodec: String? = null,
     val width: Int? = null,
     val height: Int? = null,
+    val runtimeTicks: Long? = null,
 )
 
 fun MediaSourceInfo.toAfinitySource(
@@ -46,6 +47,7 @@ fun MediaSourceInfo.toAfinitySource(
         audioCodec = audioStream?.codec,
         width = videoStream?.width,
         height = videoStream?.height,
+        runtimeTicks = runTimeTicks,
     )
 }
 
@@ -61,6 +63,7 @@ suspend fun AfinitySourceDto.toAfinitySource(serverDatabaseDao: ServerDatabaseDa
         downloadId = downloadId,
         bitrate = bitrate,
         container = container,
+        runtimeTicks = serverDatabaseDao.getDownloadRuntimeTicks(itemId, id.toServerSourceId()),
     )
 }
 
@@ -69,6 +72,9 @@ fun String.toServerSourceId(): String = removeSuffix(LOCAL_SOURCE_SUFFIX)
 fun List<AfinitySource>.forServerSource(serverSourceId: String?): AfinitySource? =
     firstOrNull { it.id == serverSourceId }
         ?: firstOrNull { it.id.toServerSourceId() == serverSourceId }
+
+fun List<AfinitySource>.runtimeTicksFor(sourceId: String?): Long? =
+    forServerSource(sourceId?.toServerSourceId())?.runtimeTicks?.takeIf { it > 0L }
 
 enum class AfinitySourceType {
     REMOTE,

@@ -7,6 +7,7 @@ import com.makd.afinity.data.manager.Connectivity
 import com.makd.afinity.data.manager.DownloadPermissions
 import com.makd.afinity.data.manager.MediaChangeEvent
 import com.makd.afinity.data.manager.MediaChangeManager
+import com.makd.afinity.data.manager.MediaChangeSource
 import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.manager.PlaybackEvent
 import com.makd.afinity.data.manager.PlaybackStateManager
@@ -16,6 +17,7 @@ import com.makd.afinity.data.models.admin.AdminPermissionDeniedException
 import com.makd.afinity.data.models.admin.AdminRequestStillRunningException
 import com.makd.afinity.data.models.download.DownloadInfo
 import com.makd.afinity.data.models.download.DownloadStatus
+import com.makd.afinity.data.models.media.AfinityChapter
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.server.Server
 import com.makd.afinity.data.models.user.AfinityUserDataDto
@@ -26,6 +28,8 @@ import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.admin.AdminRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.media.MediaRepository
+import com.makd.afinity.data.repository.media.VersionDetails
+import com.makd.afinity.data.repository.media.VersionDetailsLoader
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.storage.StorageLocationProvider
 import com.makd.afinity.data.store.ItemStore
@@ -33,6 +37,7 @@ import com.makd.afinity.data.store.QueryInvalidator
 import com.makd.afinity.data.store.QueryKey
 import com.makd.afinity.navigation.ItemDetailKey
 import com.makd.afinity.testutil.MainDispatcherRule
+import com.makd.afinity.testutil.TestMediaFixtures.mockUserItemDataDto
 import com.makd.afinity.testutil.TestMediaFixtures.testEpisode
 import com.makd.afinity.testutil.TestMediaFixtures.testMovie
 import com.makd.afinity.testutil.TestMediaFixtures.testSeason
@@ -144,9 +149,10 @@ class ItemDetailViewModelTest {
             every { itemDeleted } returns MutableSharedFlow()
         }
         val adminRepository: AdminRepository = mockk(relaxed = true)
+        val mediaChangesFlow = MutableSharedFlow<MediaChangeEvent>()
         val mediaChangeManager: MediaChangeManager =
             mockk(relaxed = true) {
-                every { mediaChanges } returns MutableSharedFlow<MediaChangeEvent>()
+                every { mediaChanges } returns mediaChangesFlow
                 every { batches } returns MutableSharedFlow()
             }
         val playbackStateManager: PlaybackStateManager = mockk {
@@ -156,6 +162,7 @@ class ItemDetailViewModelTest {
             mockk(relaxed = true) {
                 every { invalidations } returns MutableSharedFlow<Set<QueryKey>>()
             }
+        val versionDetailsLoader: VersionDetailsLoader = mockk(relaxed = true)
         val networkMonitor: NetworkConnectivityMonitor = mockk {
             every { isNetworkAvailable } returns isNetworkAvailableFlow
         }
@@ -213,6 +220,7 @@ class ItemDetailViewModelTest {
                 downloadPermissions = downloadPermissions,
                 itemStore = itemStore,
                 playlistManager = mockk(relaxed = true),
+                versionDetailsLoader = versionDetailsLoader,
                 queryInvalidator = queryInvalidator,
                 navKey = navKey,
                 openedItem = null,
@@ -544,5 +552,132 @@ class ItemDetailViewModelTest {
                     any(),
                 )
             }
+        }
+
+    @Test
+    fun `chaptersFor selects item chapters or version chapters based on source`() {
+        val primaryId = testUuid(1)
+        val altId = testUuid(2)
+        val primaryChapters = listOf(AfinityChapter(startPosition = 0L, name = "Primary"))
+        val altChapters =
+            listOf(
+                AfinityChapter(
+                    startPosition = 5_000L,
+                    name = "Alt",
+                    imageItemId = altId.toString(),
+                ),
+            )
+        val singleSourceMovie =
+            testMovie(id = primaryId)
+                .copy(
+                    sources = listOf(testSource(id = altId.toString())),
+                    chapters = primaryChapters,
+                )
+        val multiSourceMovie =
+            testMovie(id = primaryId)
+                .copy(
+                    sources =
+                        listOf(
+                            testSource(id = primaryId.toString()),
+                            testSource(id = altId.toString()),
+                        ),
+                    chapters = primaryChapters,
+                )
+        val state =
+            ItemDetailUiState(
+                item = multiSourceMovie,
+                versionChapters = mapOf(altId.toString() to altChapters),
+            )
+
+        assertEquals(primaryChapters, state.chaptersFor(singleSourceMovie, altId.toString()))
+        assertEquals(primaryChapters, state.chaptersFor(multiSourceMovie, primaryId.toString()))
+        assertEquals(altChapters, state.chaptersFor(multiSourceMovie, altId.toString()))
+        assertEquals(altChapters, state.chaptersFor(multiSourceMovie, "${altId}_local"))
+        assertEquals(
+            emptyList<AfinityChapter>(),
+            state
+                .copy(versionChapters = emptyMap())
+                .chaptersFor(multiSourceMovie, altId.toString()),
+        )
+    }
+
+    @Test
+    fun `refreshVersionPositions fetches details falls back to userData and refreshes on content change`() =
+        runTest {
+            val primaryId = testUuid(100)
+            val alt1Id = testUuid(101)
+            val alt2Id = testUuid(102)
+            val alt1ChaptersV1 =
+                listOf(
+                    AfinityChapter(
+                        startPosition = 1_000L,
+                        name = "V1",
+                        imageItemId = alt1Id.toString(),
+                    ),
+                )
+            val alt1ChaptersV2 =
+                listOf(
+                    AfinityChapter(
+                        startPosition = 2_000L,
+                        name = "V2",
+                        imageItemId = alt1Id.toString(),
+                    ),
+                )
+            val movie =
+                testMovie(id = primaryId)
+                    .copy(
+                        sources =
+                            listOf(
+                                testSource(id = primaryId.toString()),
+                                testSource(id = alt1Id.toString()),
+                                testSource(id = alt2Id.toString()),
+                            ),
+                    )
+            val harness = Harness(itemId = primaryId, offline = false)
+            harness.itemStore.put(movie)
+            coEvery { harness.versionDetailsLoader.fetch(alt1Id) } returnsMany
+                listOf(
+                    VersionDetails(positionTicks = 50_000L, chapters = alt1ChaptersV1),
+                    VersionDetails(positionTicks = 60_000L, chapters = alt1ChaptersV2),
+                )
+            coEvery { harness.versionDetailsLoader.fetch(alt2Id) } returns null
+            coEvery { harness.userDataRepository.getUserDataBatch(any()) } returns
+                mapOf(alt2Id to mockUserItemDataDto(playbackPositionTicks = 75_000L))
+
+            val viewModel = harness.createViewModel()
+            advanceUntilIdle()
+
+            assertEquals(50_000L, viewModel.uiState.value.versionPositions[alt1Id.toString()])
+            assertEquals(75_000L, viewModel.uiState.value.versionPositions[alt2Id.toString()])
+            assertEquals(alt1ChaptersV1, viewModel.uiState.value.versionChapters[alt1Id.toString()])
+            coVerify(exactly = 1) { harness.versionDetailsLoader.fetch(alt1Id) }
+            coVerify(exactly = 1) {
+                harness.userDataRepository.getUserDataBatch(listOf(alt2Id))
+            }
+
+            // Non-content change keeps cached chapters for alt1 without re-fetching it.
+            harness.mediaChangesFlow.emit(
+                MediaChangeEvent(
+                    itemId = primaryId,
+                    source = MediaChangeSource.PLAYBACK,
+                    isContentChange = false,
+                ),
+            )
+            advanceUntilIdle()
+            coVerify(exactly = 1) { harness.versionDetailsLoader.fetch(alt1Id) }
+            assertEquals(alt1ChaptersV1, viewModel.uiState.value.versionChapters[alt1Id.toString()])
+
+            // Content change marks versionDetailsOutdated and re-fetches alt1.
+            harness.mediaChangesFlow.emit(
+                MediaChangeEvent(
+                    itemId = alt1Id,
+                    source = MediaChangeSource.MANUAL,
+                    isContentChange = true,
+                ),
+            )
+            advanceUntilIdle()
+            coVerify(exactly = 2) { harness.versionDetailsLoader.fetch(alt1Id) }
+            assertEquals(60_000L, viewModel.uiState.value.versionPositions[alt1Id.toString()])
+            assertEquals(alt1ChaptersV2, viewModel.uiState.value.versionChapters[alt1Id.toString()])
         }
 }

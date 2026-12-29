@@ -11,6 +11,11 @@ import com.makd.afinity.testutil.TestMediaFixtures.testSource
 import com.makd.afinity.testutil.TestMediaFixtures.testStream
 import com.makd.afinity.testutil.TestMediaFixtures.testTrack
 import com.makd.afinity.testutil.TestMediaFixtures.testUuid
+import io.mockk.every
+import io.mockk.mockk
+import java.time.LocalDateTime
+import org.jellyfin.sdk.model.api.BaseItemDto
+import org.jellyfin.sdk.model.api.ChapterInfo
 import org.jellyfin.sdk.model.api.MediaStreamType
 import org.jellyfin.sdk.model.api.VideoRangeType
 import org.junit.Assert.assertEquals
@@ -176,5 +181,90 @@ class MediaModelsTest {
         assertEquals(MusicQuality.ORIGINAL_BITRATE, MusicQuality.ORIGINAL.streamingBitrate)
         assertEquals(134_400, MusicQuality.fromBitrate(128_000).streamingBitrate)
         assertEquals(7, MusicQuality.options().size)
+    }
+
+    @Test
+    fun versionChaptersAndImageItemIdOverrideDefaultItemId() {
+        val itemId = testUuid(1)
+        val versionId = testUuid(2)
+        val dto: BaseItemDto =
+            mockk(relaxed = true) {
+                every { id } returns versionId
+                every { chapters } returns
+                    listOf(
+                        ChapterInfo(
+                            startPositionTicks = 30_000_000L,
+                            name = "Intro",
+                            imagePath = "/chapters/0.jpg",
+                            imageDateModified = LocalDateTime.of(2026, 1, 1, 0, 0),
+                            imageTag = "vtag",
+                        ),
+                    )
+            }
+
+        val versionChapters = dto.toVersionChapters()
+        assertEquals(1, versionChapters.size)
+        assertEquals(versionId.toString(), versionChapters.first().imageItemId)
+        assertEquals(
+            "https://jf/Items/$versionId/Images/Chapter/0?tag=vtag",
+            versionChapters.first().getChapterImageUrl("https://jf", itemId),
+        )
+    }
+
+    @Test
+    fun runtimeTicksForPrefersMatchingSourceAndIgnoresNonPositiveValues() {
+        val source1 = testSource(id = "src-1").copy(runtimeTicks = 120_000_000L)
+        val sourceZero = testSource(id = "src-zero").copy(runtimeTicks = 0L)
+        val sources = listOf(source1, sourceZero)
+        val movie = testMovie(id = testUuid(1)).copy(sources = sources, runtimeTicks = 90_000_000L)
+
+        assertEquals(120_000_000L, sources.runtimeTicksFor("src-1"))
+        assertEquals(120_000_000L, sources.runtimeTicksFor("src-1_local"))
+        assertNull(sources.runtimeTicksFor("src-zero"))
+        assertNull(sources.runtimeTicksFor("missing"))
+
+        assertEquals(120_000_000L, movie.runtimeTicksFor("src-1"))
+        assertEquals(120_000_000L, movie.runtimeTicksFor("src-1_local"))
+        assertEquals(90_000_000L, movie.runtimeTicksFor("src-zero"))
+        assertEquals(90_000_000L, movie.runtimeTicksFor("missing"))
+    }
+
+    @Test
+    fun missingChaptersVersionIdDetectsAlternateVersionsAndLocalSuffix() {
+        val primaryId = testUuid(10)
+        val altId = testUuid(11)
+        val singleSource =
+            testMovie(id = primaryId).copy(sources = listOf(testSource(id = altId.toString())))
+        val multiSource =
+            testMovie(id = primaryId)
+                .copy(
+                    sources =
+                        listOf(
+                            testSource(id = primaryId.toString()),
+                            testSource(id = altId.toString()),
+                        ),
+                )
+        val multiSourceWithAltChapters =
+            multiSource.copy(
+                chapters =
+                    listOf(
+                        AfinityChapter(
+                            startPosition = 0L,
+                            name = "Alt",
+                            imageItemId = altId.toString(),
+                        ),
+                    ),
+            )
+
+        assertNull(singleSource.missingChaptersVersionId(altId.toString()))
+        assertNull(multiSource.missingChaptersVersionId(primaryId.toString()))
+        assertEquals(altId, multiSource.missingChaptersVersionId(altId.toString()))
+        assertEquals(altId, multiSource.missingChaptersVersionId("${altId}_local"))
+        assertNull(multiSource.missingChaptersVersionId("not-a-uuid"))
+        assertNull(multiSourceWithAltChapters.missingChaptersVersionId(altId.toString()))
+        assertEquals(
+            primaryId,
+            multiSourceWithAltChapters.missingChaptersVersionId(primaryId.toString()),
+        )
     }
 }

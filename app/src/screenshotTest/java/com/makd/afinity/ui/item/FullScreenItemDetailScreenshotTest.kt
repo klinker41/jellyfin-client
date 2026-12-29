@@ -63,6 +63,7 @@ fun MovieDetailFullScreenScreenshotTest() {
             detailItems = { horizontalPadding ->
                 movieDetailItems(
                     item = movie,
+                    chapters = movie.chapters,
                     imageBase = "https://jellyfin.example.com",
                     specialFeatures = emptyList(),
                     containingBoxSets = listOf(PreviewData.boxSet()),

@@ -72,6 +72,8 @@ import com.makd.afinity.data.models.media.AfinitySources
 import com.makd.afinity.data.models.media.AfinityTrickplayInfo
 import com.makd.afinity.data.models.media.closestTo
 import com.makd.afinity.data.models.media.forSource
+import com.makd.afinity.data.models.media.missingChaptersVersionId
+import com.makd.afinity.data.models.media.runtimeTicksFor
 import com.makd.afinity.data.models.media.toAfinityTrickplayInfoMap
 import com.makd.afinity.data.models.player.GestureConfig
 import com.makd.afinity.data.models.player.PlaybackStats
@@ -89,6 +91,7 @@ import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.admin.AdminRepository
 import com.makd.afinity.data.repository.download.JellyfinDownloadRepository
 import com.makd.afinity.data.repository.media.MediaRepository
+import com.makd.afinity.data.repository.media.VersionDetailsLoader
 import com.makd.afinity.data.repository.playback.PlaybackCompletion
 import com.makd.afinity.data.repository.playback.PlaybackRepository
 import com.makd.afinity.data.repository.playback.TranscodingUrl
@@ -179,6 +182,7 @@ constructor(
     private val playbackStateManager: PlaybackStateManager,
     val castManager: CastManager,
     private val mediaRepository: MediaRepository,
+    private val versionDetailsLoader: VersionDetailsLoader,
     private val segmentsRepository: SegmentsRepository,
     private val preferencesRepository: PreferencesRepository,
     private val playlistManager: PlaylistManager,
@@ -229,6 +233,7 @@ constructor(
     private var retryResumesCurrentItem = false
     private var autoRetryJob: Job? = null
     private var playbackErrorJob: Job? = null
+    private var versionChaptersJob: Job? = null
     private var connectionErrorShown = false
     private val networkChangedAtMs = MutableStateFlow<Long?>(null)
     private var retriedNetworkChangeMs: Long? = null
@@ -2163,6 +2168,19 @@ constructor(
             else -> "srt"
         }
 
+    private fun showChaptersFor(item: AfinityItem, sourceId: String) {
+        versionChaptersJob?.cancel()
+        val versionId = item.missingChaptersVersionId(sourceId)
+        val known =
+            if (versionId == null) item.chapters else versionDetailsLoader.cachedChapters(versionId)
+        updateUiState { it.copy(chapters = known.orEmpty()) }
+        if (versionId == null || known != null) return
+        versionChaptersJob = viewModelScope.launch {
+            val chapters = versionDetailsLoader.chapters(versionId) ?: return@launch
+            if (currentItem?.id == item.id) updateUiState { it.copy(chapters = chapters) }
+        }
+    }
+
     private suspend fun loadMedia(
         item: AfinityItem,
         mediaSourceId: String,
@@ -2191,10 +2209,8 @@ constructor(
             }
             currentItem = fullItem
 
-            val chapters = fullItem.chapters
             updateUiState {
                 it.copy(
-                    chapters = chapters,
                     imageBase = sessionManager.currentSession.value?.imageBase ?: it.imageBase,
                 )
             }
@@ -2218,6 +2234,8 @@ constructor(
                 showPlaybackError(context.getString(R.string.error_no_media_sources))
                 return
             }
+
+            showChaptersFor(fullItem, actualMediaSourceId)
 
             val videoStream =
                 mediaSource.mediaStreams.firstOrNull { it.type == MediaStreamType.VIDEO }
@@ -3939,7 +3957,8 @@ constructor(
     private fun currentItemRuntimeTicks(item: AfinityItem): Long {
         if (_uiState.value.isLiveChannel) return 0L
         val playerDuration = if (::player.isInitialized) player.duration else 0L
-        return if (playerDuration > 0) playerDuration * 10000 else item.runtimeTicks
+        return if (playerDuration > 0) playerDuration * 10000
+        else item.runtimeTicksFor(_uiState.value.currentMediaSourceId)
     }
 
     private fun sleepTimerEndOfItemRemainingMs(): Long {
