@@ -147,11 +147,22 @@
     <issue
         id="ComposeViewModelForwarding"
         message="Forwarding a ViewModel through multiple @Composable functions should be avoided. Consider using state hoisting.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#hoist-all-the-things for more information."
+        errorLine1="                TracksList("
+        errorLine2="                ^">
+        <location
+            file="src/main/java/com/makd/afinity/ui/downloads/DownloadedCategoryScreen.kt"
+            line="659"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="ComposeViewModelForwarding"
+        message="Forwarding a ViewModel through multiple @Composable functions should be avoided. Consider using state hoisting.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#hoist-all-the-things for more information."
         errorLine1="            FavoritesCategoryGrid("
         errorLine2="            ^">
         <location
             file="src/main/java/com/makd/afinity/ui/favorites/FavoritesCategoryScreen.kt"
-            line="124"
+            line="113"
             column="13"/>
     </issue>
 
@@ -162,7 +173,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/home/HomeScreen.kt"
-            line="203"
+            line="202"
             column="5"/>
     </issue>
 
@@ -173,7 +184,7 @@
         errorLine2="        ^">
         <location
             file="src/main/java/com/makd/afinity/ui/home/HomeScreen.kt"
-            line="339"
+            line="338"
             column="9"/>
     </issue>
 
@@ -184,7 +195,7 @@
         errorLine2="                    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/item/ItemDetailScreen.kt"
-            line="271"
+            line="263"
             column="21"/>
     </issue>
 
@@ -195,7 +206,7 @@
         errorLine2="                ^">
         <location
             file="src/main/java/com/makd/afinity/ui/item/ItemDetailScreen.kt"
-            line="413"
+            line="406"
             column="17"/>
     </issue>
 
@@ -206,7 +217,7 @@
         errorLine2="            ^">
         <location
             file="src/main/java/com/makd/afinity/ui/item/ItemDetailScreen.kt"
-            line="576"
+            line="570"
             column="13"/>
     </issue>
 
@@ -217,7 +228,7 @@
         errorLine2="            ^">
         <location
             file="src/main/java/com/makd/afinity/ui/item/ItemDetailScreen.kt"
-            line="627"
+            line="622"
             column="13"/>
     </issue>
 
@@ -228,7 +239,7 @@
         errorLine2="                            ^">
         <location
             file="src/main/java/com/makd/afinity/ui/item/ItemDetailScreen.kt"
-            line="911"
+            line="908"
             column="29"/>
     </issue>
 
@@ -239,7 +250,7 @@
         errorLine2="                ^">
         <location
             file="src/main/java/com/makd/afinity/ui/item/ItemDetailScreen.kt"
-            line="1200"
+            line="1199"
             column="17"/>
     </issue>
 
@@ -250,7 +261,7 @@
         errorLine2="                ^">
         <location
             file="src/main/java/com/makd/afinity/ui/item/ItemDetailScreen.kt"
-            line="1830"
+            line="1824"
             column="17"/>
     </issue>
 
@@ -294,7 +305,7 @@
         errorLine2="    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/livetv/recordings/LiveTvRecordingsScreen.kt"
-            line="121"
+            line="120"
             column="5"/>
     </issue>
 
@@ -316,7 +327,7 @@
         errorLine2="                                        ^">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="566"
+            line="565"
             column="41"/>
     </issue>
 
@@ -327,7 +338,7 @@
         errorLine2="                                        ^">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="576"
+            line="575"
             column="41"/>
     </issue>
 
@@ -349,19 +360,30 @@
         errorLine2="    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/music/album/MusicAlbumScreen.kt"
-            line="179"
+            line="187"
             column="5"/>
     </issue>
 
     <issue
         id="ComposeViewModelForwarding"
         message="Forwarding a ViewModel through multiple @Composable functions should be avoided. Consider using state hoisting.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#hoist-all-the-things for more information."
-        errorLine1="        AddToPlaylistDialog("
-        errorLine2="        ^">
+        errorLine1="                MusicTrackRow("
+        errorLine2="                ^">
         <location
             file="src/main/java/com/makd/afinity/ui/music/album/MusicAlbumScreen.kt"
-            line="641"
-            column="9"/>
+            line="526"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="ComposeViewModelForwarding"
+        message="Forwarding a ViewModel through multiple @Composable functions should be avoided. Consider using state hoisting.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#hoist-all-the-things for more information."
+        errorLine1="    TrackSheetsHost("
+        errorLine2="    ^">
+        <location
+            file="src/main/java/com/makd/afinity/ui/music/album/MusicAlbumScreen.kt"
+            line="590"
+            column="5"/>
     </issue>
 
     <issue
@@ -371,19 +393,41 @@
         errorLine2="    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/music/artist/MusicArtistScreen.kt"
-            line="159"
+            line="160"
             column="5"/>
     </issue>
 
     <issue
         id="ComposeViewModelForwarding"
         message="Forwarding a ViewModel through multiple @Composable functions should be avoided. Consider using state hoisting.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#hoist-all-the-things for more information."
-        errorLine1="        AddToPlaylistDialog("
-        errorLine2="        ^">
+        errorLine1="                    MusicTrackRow("
+        errorLine2="                    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/music/artist/MusicArtistScreen.kt"
-            line="707"
-            column="9"/>
+            line="384"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="ComposeViewModelForwarding"
+        message="Forwarding a ViewModel through multiple @Composable functions should be avoided. Consider using state hoisting.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#hoist-all-the-things for more information."
+        errorLine1="                                MusicTrackRow("
+        errorLine2="                                ^">
+        <location
+            file="src/main/java/com/makd/afinity/ui/music/artist/MusicArtistScreen.kt"
+            line="408"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="ComposeViewModelForwarding"
+        message="Forwarding a ViewModel through multiple @Composable functions should be avoided. Consider using state hoisting.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#hoist-all-the-things for more information."
+        errorLine1="    TrackSheetsHost("
+        errorLine2="    ^">
+        <location
+            file="src/main/java/com/makd/afinity/ui/music/artist/MusicArtistScreen.kt"
+            line="563"
+            column="5"/>
     </issue>
 
     <issue
@@ -393,7 +437,7 @@
         errorLine2="    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/music/library/MusicBrowseScreen.kt"
-            line="119"
+            line="130"
             column="5"/>
     </issue>
 
@@ -404,19 +448,19 @@
         errorLine2="                ^">
         <location
             file="src/main/java/com/makd/afinity/ui/music/library/MusicBrowseScreen.kt"
-            line="250"
+            line="259"
             column="17"/>
     </issue>
 
     <issue
         id="ComposeViewModelForwarding"
         message="Forwarding a ViewModel through multiple @Composable functions should be avoided. Consider using state hoisting.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#hoist-all-the-things for more information."
-        errorLine1="        AddToPlaylistDialog("
-        errorLine2="        ^">
+        errorLine1="    TrackSheetsHost("
+        errorLine2="    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/music/library/MusicBrowseScreen.kt"
-            line="477"
-            column="9"/>
+            line="426"
+            column="5"/>
     </issue>
 
     <issue
@@ -426,7 +470,7 @@
         errorLine2="    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/music/genre/MusicGenreScreen.kt"
-            line="124"
+            line="140"
             column="5"/>
     </issue>
 
@@ -437,7 +481,7 @@
         errorLine2="                    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/music/genre/MusicGenreScreen.kt"
-            line="368"
+            line="326"
             column="21"/>
     </issue>
 
@@ -448,8 +492,19 @@
         errorLine2="                        ^">
         <location
             file="src/main/java/com/makd/afinity/ui/music/genre/MusicGenreScreen.kt"
-            line="415"
+            line="345"
             column="25"/>
+    </issue>
+
+    <issue
+        id="ComposeViewModelForwarding"
+        message="Forwarding a ViewModel through multiple @Composable functions should be avoided. Consider using state hoisting.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#hoist-all-the-things for more information."
+        errorLine1="    TrackSheetsHost("
+        errorLine2="    ^">
+        <location
+            file="src/main/java/com/makd/afinity/ui/music/genre/MusicGenreScreen.kt"
+            line="412"
+            column="5"/>
     </issue>
 
     <issue
@@ -470,7 +525,7 @@
         errorLine2="        ^">
         <location
             file="src/main/java/com/makd/afinity/ui/music/player/MusicPlayerPanels.kt"
-            line="135"
+            line="133"
             column="9"/>
     </issue>
 
@@ -525,7 +580,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/photo/PhotoViewerScreen.kt"
-            line="137"
+            line="136"
             column="5"/>
     </issue>
 
@@ -536,7 +591,7 @@
         errorLine2="                ^">
         <location
             file="src/main/java/com/makd/afinity/ui/photo/PhotoViewerScreen.kt"
-            line="149"
+            line="148"
             column="17"/>
     </issue>
 
@@ -547,7 +602,7 @@
         errorLine2="            ^">
         <location
             file="src/main/java/com/makd/afinity/ui/player/PlayerScreen.kt"
-            line="204"
+            line="199"
             column="13"/>
     </issue>
 
@@ -558,7 +613,7 @@
         errorLine2="    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/playlist/PlaylistScreen.kt"
-            line="152"
+            line="160"
             column="5"/>
     </issue>
 
@@ -569,19 +624,19 @@
         errorLine2="                        ^">
         <location
             file="src/main/java/com/makd/afinity/ui/playlist/PlaylistScreen.kt"
-            line="431"
+            line="434"
             column="25"/>
     </issue>
 
     <issue
         id="ComposeViewModelForwarding"
         message="Forwarding a ViewModel through multiple @Composable functions should be avoided. Consider using state hoisting.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#hoist-all-the-things for more information."
-        errorLine1="        AddToPlaylistDialog("
-        errorLine2="        ^">
+        errorLine1="    TrackSheetsHost("
+        errorLine2="    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/playlist/PlaylistScreen.kt"
-            line="549"
-            column="9"/>
+            line="504"
+            column="5"/>
     </issue>
 
     <issue
@@ -591,7 +646,7 @@
         errorLine2="    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/search/SearchScreen.kt"
-            line="163"
+            line="155"
             column="5"/>
     </issue>
 
@@ -602,7 +657,7 @@
         errorLine2="                    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/search/SearchScreen.kt"
-            line="277"
+            line="269"
             column="21"/>
     </issue>
 
@@ -613,7 +668,7 @@
         errorLine2="                    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/search/SearchScreen.kt"
-            line="302"
+            line="294"
             column="21"/>
     </issue>
 
@@ -624,7 +679,7 @@
         errorLine2="                    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/search/SearchScreen.kt"
-            line="322"
+            line="311"
             column="21"/>
     </issue>
 
@@ -635,7 +690,7 @@
         errorLine2="    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/servers/ServerManagementScreen.kt"
-            line="124"
+            line="123"
             column="5"/>
     </issue>
 
@@ -646,7 +701,7 @@
         errorLine2="        ^">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/SessionSwitcherBottomSheet.kt"
-            line="174"
+            line="173"
             column="9"/>
     </issue>
 
@@ -712,7 +767,7 @@
         errorLine2="    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/tv/livetv/TvGuideScreen.kt"
-            line="81"
+            line="80"
             column="5"/>
     </issue>
 
@@ -723,7 +778,7 @@
         errorLine2="            ^">
         <location
             file="src/main/java/com/makd/afinity/ui/tv/livetv/TvGuideScreen.kt"
-            line="106"
+            line="105"
             column="13"/>
     </issue>
 
@@ -734,7 +789,7 @@
         errorLine2="            ^">
         <location
             file="src/main/java/com/makd/afinity/ui/tv/livetv/TvGuideScreen.kt"
-            line="192"
+            line="191"
             column="13"/>
     </issue>
 
@@ -778,7 +833,7 @@
         errorLine2="    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/tv/item/TvItemDetailScreen.kt"
-            line="101"
+            line="102"
             column="5"/>
     </issue>
 
@@ -789,7 +844,7 @@
         errorLine2="                        ^">
         <location
             file="src/main/java/com/makd/afinity/ui/tv/item/TvItemDetailScreen.kt"
-            line="137"
+            line="138"
             column="25"/>
     </issue>
 
@@ -800,7 +855,7 @@
         errorLine2="                        ^">
         <location
             file="src/main/java/com/makd/afinity/ui/tv/item/TvItemDetailScreen.kt"
-            line="238"
+            line="239"
             column="25"/>
     </issue>
 
@@ -811,7 +866,7 @@
         errorLine2="        ^">
         <location
             file="src/main/java/com/makd/afinity/ui/tv/item/TvItemDetailScreen.kt"
-            line="424"
+            line="425"
             column="9"/>
     </issue>
 
@@ -855,7 +910,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/tv/photo/TvPhotoViewerScreen.kt"
-            line="100"
+            line="93"
             column="5"/>
     </issue>
 
@@ -921,7 +976,7 @@
         errorLine2="                                ^">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="591"
+            line="590"
             column="33"/>
     </issue>
 
@@ -932,7 +987,7 @@
         errorLine2="                                ^">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="630"
+            line="629"
             column="33"/>
     </issue>
 
@@ -943,7 +998,7 @@
         errorLine2="                                ^">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="667"
+            line="666"
             column="33"/>
     </issue>
 
@@ -954,7 +1009,7 @@
         errorLine2="                                ^">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="682"
+            line="681"
             column="33"/>
     </issue>
 
@@ -965,7 +1020,7 @@
         errorLine2="                                ^">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="789"
+            line="788"
             column="33"/>
     </issue>
 
@@ -976,7 +1031,7 @@
         errorLine2="                                ^">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="927"
+            line="926"
             column="33"/>
     </issue>
 
@@ -987,7 +1042,7 @@
         errorLine2="                                ^">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="952"
+            line="951"
             column="33"/>
     </issue>
 
@@ -998,7 +1053,7 @@
         errorLine2="                                ^">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="1182"
+            line="1181"
             column="33"/>
     </issue>
 
@@ -1009,7 +1064,7 @@
         errorLine2="                                ^">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="1211"
+            line="1210"
             column="33"/>
     </issue>
 
@@ -1020,7 +1075,7 @@
         errorLine2="                                ^">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="1252"
+            line="1251"
             column="33"/>
     </issue>
 
@@ -1031,7 +1086,7 @@
         errorLine2="                                ^">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="1293"
+            line="1292"
             column="33"/>
     </issue>
 
@@ -1042,7 +1097,7 @@
         errorLine2="                                ^">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="1321"
+            line="1320"
             column="33"/>
     </issue>
 
@@ -1053,7 +1108,7 @@
         errorLine2="                                ^">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="1350"
+            line="1349"
             column="33"/>
     </issue>
 
@@ -1064,7 +1119,7 @@
         errorLine2="                                ^">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="1380"
+            line="1379"
             column="33"/>
     </issue>
 
@@ -1075,7 +1130,7 @@
         errorLine2="                                ^">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="1405"
+            line="1404"
             column="33"/>
     </issue>
 
@@ -1086,7 +1141,7 @@
         errorLine2="                                ^">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="1443"
+            line="1442"
             column="33"/>
     </issue>
 
@@ -1097,7 +1152,7 @@
         errorLine2="                                ^">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="1466"
+            line="1465"
             column="33"/>
     </issue>
 
@@ -1108,7 +1163,7 @@
         errorLine2="                                ^">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="1480"
+            line="1479"
             column="33"/>
     </issue>
 
@@ -1119,7 +1174,7 @@
         errorLine2="                                ^">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="1501"
+            line="1500"
             column="33"/>
     </issue>
 
@@ -1130,7 +1185,7 @@
         errorLine2="                                ^">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="1523"
+            line="1522"
             column="33"/>
     </issue>
 
@@ -1152,7 +1207,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/SettingsScreen.kt"
-            line="452"
+            line="453"
             column="21"/>
     </issue>
 
@@ -1163,7 +1218,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/SettingsScreen.kt"
-            line="503"
+            line="504"
             column="21"/>
     </issue>
 
@@ -1207,7 +1262,7 @@
         errorLine2="                                              ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/player/components/VersionPickerSheet.kt"
-            line="146"
+            line="79"
             column="47"/>
     </issue>
 
@@ -1317,7 +1372,7 @@
         errorLine2="                          ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/music/player/MusicPlayerPanels.kt"
-            line="247"
+            line="234"
             column="27"/>
     </issue>
 
@@ -1339,7 +1394,7 @@
         errorLine2="                           ~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/photo/PhotoViewerScreen.kt"
-            line="216"
+            line="214"
             column="28"/>
     </issue>
 
@@ -1405,7 +1460,7 @@
         errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/item/ItemDetailScreen.kt"
-            line="1652"
+            line="1656"
             column="35"/>
     </issue>
 
@@ -1416,7 +1471,7 @@
         errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/item/ItemDetailScreen.kt"
-            line="1662"
+            line="1666"
             column="35"/>
     </issue>
 
@@ -1427,7 +1482,7 @@
         errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/livetv/recordings/LiveTvRecordingsScreen.kt"
-            line="530"
+            line="528"
             column="35"/>
     </issue>
 
@@ -1438,7 +1493,7 @@
         errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/livetv/recordings/LiveTvRecordingsScreen.kt"
-            line="535"
+            line="533"
             column="35"/>
     </issue>
 
@@ -1449,7 +1504,7 @@
         errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="1779"
+            line="1777"
             column="27"/>
     </issue>
 
@@ -1493,7 +1548,7 @@
         errorLine2="                                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/photo/PhotoViewerScreen.kt"
-            line="182"
+            line="180"
             column="57"/>
     </issue>
 
@@ -1845,7 +1900,7 @@
         errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/mediainfo/MediaInfoSheet.kt"
-            line="401"
+            line="398"
             column="29"/>
     </issue>
 
@@ -1896,7 +1951,7 @@
         errorLine2="            ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/item/components/QualitySelectionDialog.kt"
-            line="89"
+            line="82"
             column="13"/>
     </issue>
 
@@ -1907,7 +1962,7 @@
         errorLine2="                                                            ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/item/components/QualitySelectionDialog.kt"
-            line="267"
+            line="216"
             column="61"/>
     </issue>
 
@@ -1918,7 +1973,7 @@
         errorLine2="                                                      ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/item/components/QualitySelectionDialog.kt"
-            line="350"
+            line="262"
             column="55"/>
     </issue>
 
@@ -2441,6 +2496,17 @@
 
     <issue
         id="UnusedResources"
+        message="The resource `R.string.cd_watched_status` appears to be unused"
+        errorLine1="    &lt;string name=&quot;cd_watched_status&quot;>Watched&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="189"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
         message="The resource `R.string.hero_btn_previous_slide` appears to be unused"
         errorLine1="    &lt;string name=&quot;hero_btn_previous_slide&quot;>Previous slide&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
@@ -2458,6 +2524,17 @@
         <location
             file="src/main/res/values/strings.xml"
             line="221"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.cd_selected` appears to be unused"
+        errorLine1="    &lt;string name=&quot;cd_selected&quot;>Selected&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="305"
             column="13"/>
     </issue>
 
@@ -2601,6 +2678,28 @@
         <location
             file="src/main/res/values/strings.xml"
             line="1268"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.cd_manage_addresses` appears to be unused"
+        errorLine1="    &lt;string name=&quot;cd_manage_addresses&quot;>Manage Addresses&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="1275"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.cd_add_address` appears to be unused"
+        errorLine1="    &lt;string name=&quot;cd_add_address&quot;>Add address&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="1276"
             column="13"/>
     </issue>
 
@@ -3376,6 +3475,39 @@
 
     <issue
         id="UnusedResources"
+        message="The resource `R.string.server_active_connection` appears to be unused"
+        errorLine1="    &lt;string name=&quot;server_active_connection&quot;>Active Connection&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="1651"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.server_primary_connection` appears to be unused"
+        errorLine1="    &lt;string name=&quot;server_primary_connection&quot;>Primary Connection&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="1666"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.plurals.server_backup_routes_fmt` appears to be unused"
+        errorLine1="    &lt;plurals name=&quot;server_backup_routes_fmt&quot;>"
+        errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="1667"
+            column="14"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
         message="The resource `R.string.action_read_more` appears to be unused"
         errorLine1="    &lt;string name=&quot;action_read_more&quot;>Read more&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
@@ -3404,6 +3536,17 @@
         <location
             file="src/main/res/values/strings.xml"
             line="2007"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.reader_search_clear` appears to be unused"
+        errorLine1="    &lt;string name=&quot;reader_search_clear&quot;>Clear search&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="2163"
             column="13"/>
     </issue>
 
@@ -3443,7 +3586,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/data/workers/ImageDownloadWorker.kt"
-            line="456"
+            line="458"
             column="21"/>
     </issue>
 
@@ -3619,7 +3762,7 @@
         errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/DetailReveal.kt"
-            line="29"
+            line="26"
             column="1"/>
     </issue>
 
@@ -3630,7 +3773,7 @@
         errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/HeroCarousel.kt"
-            line="173"
+            line="174"
             column="1"/>
     </issue>
 
@@ -3641,7 +3784,7 @@
         errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/HeroCarousel.kt"
-            line="184"
+            line="185"
             column="1"/>
     </issue>
 
@@ -3652,7 +3795,7 @@
         errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/HeroCarousel.kt"
-            line="186"
+            line="187"
             column="1"/>
     </issue>
 
@@ -3674,7 +3817,7 @@
         errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="188"
+            line="187"
             column="1"/>
     </issue>
 
@@ -3685,7 +3828,7 @@
         errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="189"
+            line="188"
             column="1"/>
     </issue>
 
@@ -3696,7 +3839,7 @@
         errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/navigation/MainNavigation.kt"
-            line="190"
+            line="189"
             column="1"/>
     </issue>
 
@@ -3762,7 +3905,7 @@
         errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/SettingsScreen.kt"
-            line="99"
+            line="100"
             column="1"/>
     </issue>
 
@@ -3989,11 +4132,22 @@
     <issue
         id="ComposeModifierMissing"
         message="This @Composable function emits content but doesn&apos;t have a modifier parameter.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#when-should-i-expose-modifier-parameters for more information."
+        errorLine1="fun AfinityConfirmDialog("
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/makd/afinity/ui/components/AfinityConfirmDialog.kt"
+            line="32"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ComposeModifierMissing"
+        message="This @Composable function emits content but doesn&apos;t have a modifier parameter.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#when-should-i-expose-modifier-parameters for more information."
         errorLine1="fun AudioPlayerScaffold("
         errorLine2="    ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/player/components/AudioPlayerScaffold.kt"
-            line="123"
+            line="122"
             column="5"/>
     </issue>
 
@@ -4033,11 +4187,22 @@
     <issue
         id="ComposeModifierMissing"
         message="This @Composable function emits content but doesn&apos;t have a modifier parameter.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#when-should-i-expose-modifier-parameters for more information."
+        errorLine1="fun BoxScope.CardProgressBar(progress: Float) {"
+        errorLine2="             ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/makd/afinity/ui/components/CardProgressBar.kt"
+            line="15"
+            column="14"/>
+    </issue>
+
+    <issue
+        id="ComposeModifierMissing"
+        message="This @Composable function emits content but doesn&apos;t have a modifier parameter.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#when-should-i-expose-modifier-parameters for more information."
         errorLine1="fun CastEpisodeListSheet("
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/player/cast/CastEpisodeListSheet.kt"
-            line="66"
+            line="32"
             column="5"/>
     </issue>
 
@@ -4121,6 +4286,17 @@
     <issue
         id="ComposeModifierMissing"
         message="This @Composable function emits content but doesn&apos;t have a modifier parameter.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#when-should-i-expose-modifier-parameters for more information."
+        errorLine1="fun DeleteItemDialog("
+        errorLine2="    ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/makd/afinity/ui/components/DeleteItemDialog.kt"
+            line="11"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ComposeModifierMissing"
+        message="This @Composable function emits content but doesn&apos;t have a modifier parameter.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#when-should-i-expose-modifier-parameters for more information."
         errorLine1="fun DetailActionIcon("
         errorLine2="    ~~~~~~~~~~~~~~~~">
         <location
@@ -4147,7 +4323,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/DetailReveal.kt"
-            line="76"
+            line="73"
             column="5"/>
     </issue>
 
@@ -4169,7 +4345,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/downloads/DownloadSettingsScreen.kt"
-            line="905"
+            line="850"
             column="5"/>
     </issue>
 
@@ -4180,7 +4356,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/downloads/DownloadSettingsScreen.kt"
-            line="1195"
+            line="1140"
             column="5"/>
     </issue>
 
@@ -4191,7 +4367,7 @@
         errorLine2="    ~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/downloads/DownloadSettingsScreen.kt"
-            line="1319"
+            line="1264"
             column="5"/>
     </issue>
 
@@ -4290,7 +4466,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/home/components/HomeSections.kt"
-            line="61"
+            line="59"
             column="5"/>
     </issue>
 
@@ -4301,7 +4477,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/home/components/HomeSections.kt"
-            line="98"
+            line="96"
             column="5"/>
     </issue>
 
@@ -4312,7 +4488,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/home/components/HomeSections.kt"
-            line="205"
+            line="194"
             column="5"/>
     </issue>
 
@@ -4323,7 +4499,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/home/components/HomeSections.kt"
-            line="224"
+            line="213"
             column="5"/>
     </issue>
 
@@ -4334,7 +4510,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/home/components/HomeSections.kt"
-            line="364"
+            line="344"
             column="5"/>
     </issue>
 
@@ -4345,7 +4521,7 @@
         errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/home/components/HomeSections.kt"
-            line="421"
+            line="401"
             column="23"/>
     </issue>
 
@@ -4367,7 +4543,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/InsecureConnectionBanner.kt"
-            line="30"
+            line="19"
             column="5"/>
     </issue>
 
@@ -4444,7 +4620,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/mediainfo/MediaInfoSheet.kt"
-            line="106"
+            line="107"
             column="5"/>
     </issue>
 
@@ -4455,7 +4631,7 @@
         errorLine2="    ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/mediainfo/MediaInfoSheet.kt"
-            line="164"
+            line="165"
             column="5"/>
     </issue>
 
@@ -4477,7 +4653,7 @@
         errorLine2="    ~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/item/components/shared/MetadataRow.kt"
-            line="47"
+            line="48"
             column="5"/>
     </issue>
 
@@ -4488,7 +4664,7 @@
         errorLine2="    ~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/item/components/shared/MetadataRow.kt"
-            line="316"
+            line="318"
             column="5"/>
     </issue>
 
@@ -4499,7 +4675,7 @@
         errorLine2="    ~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/item/components/shared/MetadataRow.kt"
-            line="325"
+            line="327"
             column="5"/>
     </issue>
 
@@ -4510,7 +4686,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/item/components/shared/MetadataRow.kt"
-            line="335"
+            line="337"
             column="5"/>
     </issue>
 
@@ -4521,7 +4697,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/music/album/MusicAlbumScreen.kt"
-            line="117"
+            line="114"
             column="5"/>
     </issue>
 
@@ -4532,7 +4708,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/music/artist/MusicArtistScreen.kt"
-            line="112"
+            line="106"
             column="5"/>
     </issue>
 
@@ -4543,7 +4719,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/music/library/MusicBrowseScreen.kt"
-            line="64"
+            line="62"
             column="5"/>
     </issue>
 
@@ -4576,7 +4752,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/music/genre/MusicGenreScreen.kt"
-            line="88"
+            line="91"
             column="5"/>
     </issue>
 
@@ -4587,7 +4763,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/music/library/MusicLibraryScreen.kt"
-            line="156"
+            line="157"
             column="5"/>
     </issue>
 
@@ -4609,7 +4785,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/music/player/MusicQualitySheet.kt"
-            line="37"
+            line="24"
             column="5"/>
     </issue>
 
@@ -4686,7 +4862,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/photo/PhotoViewerScreen.kt"
-            line="129"
+            line="128"
             column="5"/>
     </issue>
 
@@ -4719,7 +4895,7 @@
         errorLine2="    ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/player/components/PlayerControls.kt"
-            line="482"
+            line="480"
             column="5"/>
     </issue>
 
@@ -4763,7 +4939,7 @@
         errorLine2="    ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/playlist/PlaylistScreen.kt"
-            line="117"
+            line="115"
             column="5"/>
     </issue>
 
@@ -4829,7 +5005,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/livetv/components/SeriesOptionsSheet.kt"
-            line="52"
+            line="48"
             column="5"/>
     </issue>
 
@@ -4851,7 +5027,7 @@
         errorLine2="             ~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/SettingsPickerItem.kt"
-            line="36"
+            line="37"
             column="14"/>
     </issue>
 
@@ -4862,7 +5038,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/SettingsPickerItem.kt"
-            line="85"
+            line="89"
             column="9"/>
     </issue>
 
@@ -4873,18 +5049,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/SettingsPickerItem.kt"
-            line="147"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="ComposeModifierMissing"
-        message="This @Composable function emits content but doesn&apos;t have a modifier parameter.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#when-should-i-expose-modifier-parameters for more information."
-        errorLine1="fun SelectedMenuCheck() {"
-        errorLine2="    ~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/makd/afinity/ui/components/SettingsPickerItem.kt"
-            line="157"
+            line="148"
             column="5"/>
     </issue>
 
@@ -4895,7 +5060,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/SharedUIStates.kt"
-            line="37"
+            line="46"
             column="5"/>
     </issue>
 
@@ -4950,7 +5115,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/tv/photo/TvPhotoViewerScreen.kt"
-            line="96"
+            line="89"
             column="5"/>
     </issue>
 
@@ -4961,7 +5126,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/item/components/VersionPickerDialog.kt"
-            line="32"
+            line="16"
             column="5"/>
     </issue>
 
@@ -4972,7 +5137,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/player/components/VersionPickerSheet.kt"
-            line="42"
+            line="23"
             column="5"/>
     </issue>
 
@@ -5038,7 +5203,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/components/MediaBadges.kt"
-            line="66"
+            line="74"
             column="5"/>
     </issue>
 
@@ -5258,7 +5423,7 @@
         errorLine2="^">
         <location
             file="src/main/java/com/makd/afinity/ui/playlist/PlaylistScreen.kt"
-            line="844"
+            line="770"
             column="1"/>
     </issue>
 
@@ -5270,6 +5435,17 @@
         <location
             file="src/main/java/com/makd/afinity/ui/components/PortraitDetailLayout.kt"
             line="264"
+            column="1"/>
+    </issue>
+
+    <issue
+        id="ComposeMultipleContentEmitters"
+        message="Composable functions should only be emitting content into the composition from one source at their top level.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#do-not-emit-multiple-pieces-of-content for more information."
+        errorLine1="@Composable"
+        errorLine2="^">
+        <location
+            file="src/main/java/com/makd/afinity/ui/item/components/QualitySelectionDialog.kt"
+            line="306"
             column="1"/>
     </issue>
 
@@ -5313,7 +5489,7 @@
         errorLine2="                       ^">
         <location
             file="src/main/java/com/makd/afinity/ui/player/components/AudioPlayerScaffold.kt"
-            line="123"
+            line="122"
             column="24"/>
     </issue>
 
@@ -5423,7 +5599,7 @@
         errorLine2="                        ^">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/downloads/DownloadSettingsScreen.kt"
-            line="905"
+            line="850"
             column="25"/>
     </issue>
 
@@ -5434,7 +5610,7 @@
         errorLine2="                   ^">
         <location
             file="src/main/java/com/makd/afinity/ui/favorites/FavoritesScreen.kt"
-            line="101"
+            line="99"
             column="20"/>
     </issue>
 
@@ -5445,7 +5621,7 @@
         errorLine2="                      ^">
         <location
             file="src/main/java/com/makd/afinity/ui/search/GenreResultsScreen.kt"
-            line="61"
+            line="59"
             column="23"/>
     </issue>
 
@@ -5467,7 +5643,7 @@
         errorLine2="                    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/item/ItemDetailScreen.kt"
-            line="132"
+            line="133"
             column="21"/>
     </issue>
 
@@ -5489,7 +5665,7 @@
         errorLine2="                       ^">
         <location
             file="src/main/java/com/makd/afinity/ui/livetv/channel/LiveTvChannelScreen.kt"
-            line="69"
+            line="68"
             column="24"/>
     </issue>
 
@@ -5500,7 +5676,7 @@
         errorLine2="                       ^">
         <location
             file="src/main/java/com/makd/afinity/ui/livetv/program/LiveTvProgramScreen.kt"
-            line="120"
+            line="119"
             column="24"/>
     </issue>
 
@@ -5511,7 +5687,7 @@
         errorLine2="               ^">
         <location
             file="src/main/java/com/makd/afinity/ui/login/LoginScreen.kt"
-            line="113"
+            line="114"
             column="16"/>
     </issue>
 
@@ -5544,7 +5720,7 @@
         errorLine2="                    ^">
         <location
             file="src/main/java/com/makd/afinity/ui/music/album/MusicAlbumScreen.kt"
-            line="117"
+            line="114"
             column="21"/>
     </issue>
 
@@ -5555,7 +5731,7 @@
         errorLine2="                           ^">
         <location
             file="src/main/java/com/makd/afinity/ui/music/album/MusicAlbumScreen.kt"
-            line="672"
+            line="608"
             column="28"/>
     </issue>
 
@@ -5566,7 +5742,7 @@
         errorLine2="                     ^">
         <location
             file="src/main/java/com/makd/afinity/ui/music/library/MusicBrowseScreen.kt"
-            line="64"
+            line="62"
             column="22"/>
     </issue>
 
@@ -5588,7 +5764,7 @@
         errorLine2="                      ^">
         <location
             file="src/main/java/com/makd/afinity/ui/music/library/MusicLibraryScreen.kt"
-            line="156"
+            line="157"
             column="23"/>
     </issue>
 
@@ -5610,7 +5786,7 @@
         errorLine2="                ^">
         <location
             file="src/main/java/com/makd/afinity/ui/person/PersonScreen.kt"
-            line="37"
+            line="35"
             column="17"/>
     </issue>
 
@@ -5632,7 +5808,7 @@
         errorLine2="                       ^">
         <location
             file="src/main/java/com/makd/afinity/ui/player/components/PlayerControls.kt"
-            line="960"
+            line="958"
             column="24"/>
     </issue>
 
@@ -5643,7 +5819,7 @@
         errorLine2="                            ^">
         <location
             file="src/main/java/com/makd/afinity/ui/player/components/PlayerControls.kt"
-            line="1087"
+            line="1085"
             column="29"/>
     </issue>
 
@@ -5654,7 +5830,7 @@
         errorLine2="                          ^">
         <location
             file="src/main/java/com/makd/afinity/ui/player/components/PlayerControls.kt"
-            line="1219"
+            line="1217"
             column="27"/>
     </issue>
 
@@ -5715,12 +5891,23 @@
 
     <issue
         id="ComposeParameterOrder"
+        message="Parameters in a composable function should be ordered following this pattern: params without defaults, modifiers, params with defaults and optionally, a trailing function that might not have a default param.&#xA;Current params are: `[title: String, imageUrl: String?, imageSize: DpSize, facts: List&lt;@Composable () -> Unit>, description: String?, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, blurHash: String? = null, imageModifier: Modifier = Modifier, subtitle: String? = null, descriptionLines: Int = 3, isFinished: Boolean = false, finishedDescription: String = stringResource(R.string.cd_watched), progress: Float = 0f, badge: (@Composable () -> Unit)? = null, action: (@Composable () -> Unit)? = null]` but should be `[title: String, imageUrl: String?, imageSize: DpSize, facts: List&lt;@Composable () -> Unit>, description: String?, modifier: Modifier = Modifier, imageModifier: Modifier = Modifier, onClick: (() -> Unit)? = null, blurHash: String? = null, subtitle: String? = null, descriptionLines: Int = 3, isFinished: Boolean = false, finishedDescription: String = stringResource(R.string.cd_watched), progress: Float = 0f, badge: (@Composable () -> Unit)? = null, action: (@Composable () -> Unit)? = null]`.&#xA;See https://slackhq.github.io/compose-lints/rules/#ordering-composable-parameters-properly for more information."
+        errorLine1="internal fun SearchResultCard("
+        errorLine2="                             ^">
+        <location
+            file="src/main/java/com/makd/afinity/ui/search/SearchResultCard.kt"
+            line="33"
+            column="30"/>
+    </issue>
+
+    <issue
+        id="ComposeParameterOrder"
         message="Parameters in a composable function should be ordered following this pattern: params without defaults, modifiers, params with defaults and optionally, a trailing function that might not have a default param.&#xA;Current params are: `[modifier: Modifier = Modifier, userName: String, serverName: String?, serverUrl: String?, serverVersion: String? = null, userProfileImageUrl: String?, connectionType: ConnectionType]` but should be `[userName: String, serverName: String?, serverUrl: String?, userProfileImageUrl: String?, connectionType: ConnectionType, modifier: Modifier = Modifier, serverVersion: String? = null]`.&#xA;See https://slackhq.github.io/compose-lints/rules/#ordering-composable-parameters-properly for more information."
         errorLine1="fun ProfileHeader("
         errorLine2="                 ^">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/SettingsScreen.kt"
-            line="524"
+            line="525"
             column="18"/>
     </issue>
 
@@ -5732,6 +5919,17 @@
         <location
             file="src/main/java/com/makd/afinity/ui/item/components/shared/ActionButtonsRow.kt"
             line="248"
+            column="1"/>
+    </issue>
+
+    <issue
+        id="ComposeReadOnlyComposable"
+        message="All composable functions and properties used by this declaration are marked @ReadOnlyComposable, so this declaration can be marked @ReadOnlyComposable too.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#remove-unnecessary-composable-annotations for more information."
+        errorLine1="@Composable"
+        errorLine2="~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/makd/afinity/ui/music/components/AddToPlaylistDialog.kt"
+            line="24"
             column="1"/>
     </issue>
 
@@ -5764,7 +5962,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/player/components/AudioPlayerScaffold.kt"
-            line="86"
+            line="85"
             column="1"/>
     </issue>
 
@@ -5775,7 +5973,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/player/components/AudioPlayerScaffold.kt"
-            line="102"
+            line="101"
             column="1"/>
     </issue>
 
@@ -6028,7 +6226,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/home/components/HomeSections.kt"
-            line="347"
+            line="327"
             column="1"/>
     </issue>
 
@@ -6039,7 +6237,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/servers/tabs/JellyfinTab.kt"
-            line="258"
+            line="256"
             column="1"/>
     </issue>
 
@@ -6050,7 +6248,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/livetv/program/LiveTvProgramScreen.kt"
-            line="748"
+            line="746"
             column="1"/>
     </issue>
 
@@ -6094,7 +6292,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/music/library/MusicLibraryScreen.kt"
-            line="1074"
+            line="1057"
             column="1"/>
     </issue>
 
@@ -6105,7 +6303,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/music/library/MusicLibraryScreen.kt"
-            line="1086"
+            line="1069"
             column="1"/>
     </issue>
 
@@ -6127,7 +6325,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/player/PlayerOptionsScreen.kt"
-            line="103"
+            line="86"
             column="1"/>
     </issue>
 
@@ -6138,7 +6336,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/player/PlayerOptionsScreen.kt"
-            line="679"
+            line="576"
             column="1"/>
     </issue>
 
@@ -6149,7 +6347,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/player/PlayerOptionsScreen.kt"
-            line="690"
+            line="587"
             column="1"/>
     </issue>
 
@@ -6226,7 +6424,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/reader/ReaderSearch.kt"
-            line="231"
+            line="201"
             column="1"/>
     </issue>
 
@@ -6270,7 +6468,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/item/components/SeriesDetailContent.kt"
-            line="173"
+            line="163"
             column="1"/>
     </issue>
 
@@ -6281,7 +6479,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/livetv/components/SeriesOptionsSheet.kt"
-            line="278"
+            line="258"
             column="1"/>
     </issue>
 
@@ -6314,7 +6512,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/settings/SettingsScreen.kt"
-            line="101"
+            line="102"
             column="1"/>
     </issue>
 
@@ -6534,7 +6732,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/tv/livetv/TvProgramWindow.kt"
-            line="199"
+            line="179"
             column="1"/>
     </issue>
 
@@ -6588,28 +6786,6 @@
         errorLine1="@Composable"
         errorLine2="~~~~~~~~~~~">
         <location
-            file="src/main/java/com/makd/afinity/ui/item/components/VersionPickerDialog.kt"
-            line="115"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="ComposeReadOnlyComposable"
-        message="All composable functions and properties used by this declaration are marked @ReadOnlyComposable, so this declaration can be marked @ReadOnlyComposable too.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#remove-unnecessary-composable-annotations for more information."
-        errorLine1="@Composable"
-        errorLine2="~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/makd/afinity/ui/player/components/VersionPickerSheet.kt"
-            line="137"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="ComposeReadOnlyComposable"
-        message="All composable functions and properties used by this declaration are marked @ReadOnlyComposable, so this declaration can be marked @ReadOnlyComposable too.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#remove-unnecessary-composable-annotations for more information."
-        errorLine1="@Composable"
-        errorLine2="~~~~~~~~~~~">
-        <location
             file="src/main/java/com/makd/afinity/ui/rewind/year/YearMusicCards.kt"
             line="69"
             column="1"/>
@@ -6644,7 +6820,7 @@
         errorLine2="~~~~~~~~~~~">
         <location
             file="src/main/java/com/makd/afinity/ui/player/components/PlayerControls.kt"
-            line="1696"
+            line="1694"
             column="1"/>
     </issue>
 

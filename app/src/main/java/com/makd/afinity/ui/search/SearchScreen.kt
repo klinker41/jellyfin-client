@@ -3,10 +3,8 @@
 package com.makd.afinity.ui.search
 
 import android.widget.Toast
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -14,33 +12,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.clearText
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,29 +39,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import com.makd.afinity.R
@@ -97,21 +79,21 @@ import com.makd.afinity.data.models.music.MusicSearchResults
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.book.seriesLine
 import com.makd.afinity.ui.components.AfinityBackButton
+import com.makd.afinity.ui.components.AfinitySearchField
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.EpisodeOverlayHandler
 import com.makd.afinity.ui.components.FullScreenEmpty
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
-import com.makd.afinity.ui.components.MetadataOverflowRow
 import com.makd.afinity.ui.components.afinityTopAppBarHeight
 import com.makd.afinity.ui.components.loadingFade
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberRatingMetadataScale
-import com.makd.afinity.ui.components.rememberSyncedTextFieldState
 import com.makd.afinity.ui.music.components.MusicAdminDialogs
 import com.makd.afinity.ui.music.components.MusicAdminRequest
 import com.makd.afinity.ui.music.components.MusicAdminViewModel
 import com.makd.afinity.ui.music.components.MusicTrackRow
+import com.makd.afinity.ui.music.components.TrackActions
 import com.makd.afinity.ui.music.components.TrackAdminActions
 import com.makd.afinity.ui.music.components.rememberTrackAdminActions
 import com.makd.afinity.ui.music.library.startMusicService
@@ -134,7 +116,6 @@ fun SearchScreen(
     adminViewModel: MusicAdminViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val lifecycleOwner = LocalLifecycleOwner.current
     var adminRequest by remember { mutableStateOf<MusicAdminRequest?>(null) }
     val trackAdminActions =
         rememberTrackAdminActions(
@@ -142,15 +123,7 @@ fun SearchScreen(
             onRequest = { adminRequest = it },
         )
 
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                viewModel.onScreenResumed()
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onScreenResumed() }
 
     val selectedEpisode by viewModel.selectedEpisode.collectAsStateWithLifecycle()
     val selectedEpisodeDownloadInfo by
@@ -159,6 +132,25 @@ fun SearchScreen(
         viewModel.isDownloadAllowedByServer.collectAsStateWithLifecycle()
     val canDownloadOnNetwork by viewModel.canDownloadOnNetwork.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val combinedTrackActions =
+        remember(context, viewModel, musicPlayerViewModel) {
+            TrackActions(
+                onFavorite = { track -> viewModel.toggleTrackFavorite(track.id) },
+                onInstantMix = { track ->
+                    startMusicService(context)
+                    musicPlayerViewModel.playInstantMix(track.id)
+                },
+            )
+        }
+    val musicTrackActions =
+        remember(combinedTrackActions, musicPlayerViewModel) {
+            TrackActions(
+                onFavorite = combinedTrackActions.onFavorite,
+                onInstantMix = combinedTrackActions.onInstantMix,
+                onAddNext = { track -> musicPlayerViewModel.addNext(listOf(track)) },
+                onAddLast = { track -> musicPlayerViewModel.addLast(listOf(track)) },
+            )
+        }
 
     MusicAdminDialogs(
         request = adminRequest,
@@ -310,10 +302,7 @@ fun SearchScreen(
                         onAlbumClick = resultActions.onMusicAlbumClick,
                         onArtistClick = resultActions.onMusicArtistClick,
                         onPlaylistClick = resultActions.onMusicPlaylistClick,
-                        onInstantMix = musicPlayerViewModel::playInstantMix,
-                        onAddNext = { track -> musicPlayerViewModel.addNext(listOf(track)) },
-                        onAddLast = { track -> musicPlayerViewModel.addLast(listOf(track)) },
-                        onFavorite = { trackId -> viewModel.toggleTrackFavorite(trackId) },
+                        trackActions = musicTrackActions,
                         trackAdminActions = trackAdminActions,
                     )
                 }
@@ -334,10 +323,7 @@ fun SearchScreen(
                         },
                         onMusicAlbumClick = resultActions.onMusicAlbumClick,
                         onMusicArtistClick = resultActions.onMusicArtistClick,
-                        onMusicInstantMix = musicPlayerViewModel::playInstantMix,
-                        onMusicTrackFavorite = { trackId ->
-                            viewModel.toggleTrackFavorite(trackId)
-                        },
+                        trackActions = combinedTrackActions,
                         trackAdminActions = trackAdminActions,
                     )
                 }
@@ -415,27 +401,6 @@ internal fun SearchTopBar(
     focusRequester: FocusRequester,
     onSearch: () -> Unit,
 ) {
-    var isFocused by remember { mutableStateOf(false) }
-    val primary = MaterialTheme.colorScheme.primary
-    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
-    val borderColor by
-        animateColorAsState(
-            targetValue = if (isFocused) primary.copy(alpha = 0.5f) else Color.Transparent,
-            animationSpec = tween(200),
-            label = "searchBorder",
-        )
-    val iconColor by
-        animateColorAsState(
-            targetValue = if (isFocused) primary else onSurfaceVariant,
-            animationSpec = tween(200),
-            label = "searchIcon",
-        )
-
-    val queryState = rememberSyncedTextFieldState(searchQuery, onSearchQueryChange)
-    val hasText = queryState.text.isNotEmpty()
-    val fieldShape = RoundedCornerShape(24.dp)
-    val textStyle = MaterialTheme.typography.bodyLarge
-
     Row(
         modifier =
             Modifier.fillMaxWidth()
@@ -447,55 +412,13 @@ internal fun SearchTopBar(
     ) {
         AfinityBackButton(onClick = onBackClick)
 
-        BasicTextField(
-            state = queryState,
-            modifier =
-                Modifier.weight(1f).fillMaxHeight().focusRequester(focusRequester).onFocusChanged {
-                    isFocused = it.isFocused
-                },
-            textStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface),
-            cursorBrush = SolidColor(primary),
-            lineLimits = TextFieldLineLimits.SingleLine,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            onKeyboardAction = { onSearch() },
-            decorator = { innerTextField ->
-                Row(
-                    modifier =
-                        Modifier.fillMaxSize()
-                            .background(MaterialTheme.colorScheme.surfaceVariant, fieldShape)
-                            .border(1.5.dp, borderColor, fieldShape)
-                            .padding(start = 16.dp, end = if (hasText) 4.dp else 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_search),
-                        contentDescription = null,
-                        tint = iconColor,
-                        modifier = Modifier.size(22.dp),
-                    )
-                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                        if (!hasText) {
-                            Text(
-                                text = stringResource(R.string.search_placeholder),
-                                style = textStyle,
-                                color = onSurfaceVariant,
-                                maxLines = 1,
-                            )
-                        }
-                        innerTextField()
-                    }
-                    if (hasText) {
-                        IconButton(onClick = { queryState.clearText() }) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_clear),
-                                contentDescription = stringResource(R.string.cd_clear),
-                                tint = onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-            },
+        AfinitySearchField(
+            query = searchQuery,
+            onQueryChange = onSearchQueryChange,
+            placeholder = stringResource(R.string.search_placeholder),
+            modifier = Modifier.weight(1f),
+            focusRequester = focusRequester,
+            onSearch = onSearch,
         )
     }
 }
@@ -549,205 +472,97 @@ internal fun SearchResultsContent(
 
 @Composable
 private fun SearchResultItem(item: AfinityItem, onClick: () -> Unit) {
-    val ratingScale = rememberRatingMetadataScale()
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            val (imgTargetW, imgTargetH) =
-                when (item) {
-                    is AfinityEpisode -> 142.dp to 80.dp
-                    is AfinityAudiobook -> 80.dp to 80.dp
-                    else -> 80.dp to 120.dp
-                }
-            val imageModifier = Modifier.width(imgTargetW).height(imgTargetH)
-            Box(modifier = imageModifier) {
-                Card(modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(8.dp)) {
-                    val imageUrl = item.images.primaryImageUrl
-                    AsyncImage(
-                        imageUrl = imageUrl,
-                        contentDescription = item.name,
-                        blurHash = item.images.primaryBlurHash,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop,
-                        targetWidth = imgTargetW,
-                        targetHeight = imgTargetH,
-                    )
-                }
-
-                if (item.played) {
-                    Box(
-                        modifier =
-                            Modifier.align(Alignment.TopEnd)
-                                .padding(4.dp)
-                                .size(24.dp)
-                                .background(MaterialTheme.colorScheme.primary, CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_check),
-                            contentDescription = stringResource(R.string.cd_watched),
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(16.dp),
+    val yearOrDate =
+        when (item) {
+            is AfinityMovie -> item.productionYear?.toString()
+            is AfinityShow -> item.productionYear?.toString()
+            is AfinityEpisode ->
+                item.premiereDate?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+            is AfinityBoxSet -> item.productionYear?.toString()
+            is AfinityBook -> item.productionYear?.toString()
+            is AfinityAudiobook -> item.productionYear?.toString()
+            else -> null
+        }
+    val leadingFact =
+        when (item) {
+            is AfinityBook -> seriesLine(item.seriesName, item.seriesIndex, item.format)
+            is AfinityAudiobook -> item.authorLine.ifEmpty { null }
+            is AfinityEpisode -> episodeDesignator(item)
+            else -> null
+        }
+    val showRatings = LocalShowRatings.current
+    val communityRating =
+        when (item) {
+            is AfinityMovie -> item.communityRating
+            is AfinityShow -> item.communityRating
+            is AfinityEpisode -> item.communityRating
+            else -> null
+        }
+    val facts =
+        buildList<@Composable () -> Unit> {
+            leadingFact?.let { fact -> add { SearchResultFact(fact) } }
+            yearOrDate?.let { date -> add { SearchResultFact(date) } }
+            if (showRatings) {
+                communityRating?.let { rating ->
+                    add {
+                        RatingFact(
+                            iconRes = R.drawable.ic_community_rating,
+                            iconDescription = stringResource(R.string.cd_imdb),
+                            text = String.format(Locale.US, "%.1f", rating),
                         )
                     }
                 }
-            }
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text =
-                        if (item is AfinityEpisode && item.seriesName.isNotEmpty()) {
-                            "${item.seriesName} - ${item.name}"
-                        } else {
-                            item.name
-                        },
-                    style =
-                        MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-
-                val elements = mutableListOf<@Composable () -> Unit>()
-                if (item is AfinityBook) {
-                    seriesLine(item.seriesName, item.seriesIndex, item.format)?.let { series ->
-                        elements.add {
-                            Text(
-                                text = series,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-                if (item is AfinityAudiobook) {
-                    val authors = item.authorLine
-                    if (authors.isNotEmpty()) {
-                        elements.add {
-                            Text(
-                                text = authors,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-                if (item is AfinityEpisode) {
-                    elements.add {
-                        Text(
-                            text = episodeDesignator(item),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                (item as? AfinityMovie)?.criticRating?.let { rating ->
+                    add {
+                        RatingFact(
+                            iconRes =
+                                if (rating > 60) R.drawable.ic_rotten_tomato_fresh
+                                else R.drawable.ic_rotten_tomato_rotten,
+                            iconDescription = stringResource(R.string.cd_rotten_tomatoes),
+                            text = "${rating.toInt()}%",
                         )
                     }
                 }
-
-                val yearOrDate =
-                    when (item) {
-                        is AfinityMovie -> item.productionYear?.toString()
-                        is AfinityShow -> item.productionYear?.toString()
-                        is AfinityEpisode ->
-                            item.premiereDate?.format(
-                                DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM),
-                            )
-                        is AfinityBoxSet -> item.productionYear?.toString()
-                        is AfinityBook -> item.productionYear?.toString()
-                        is AfinityAudiobook -> item.productionYear?.toString()
-                        else -> null
-                    }
-                yearOrDate?.let { date ->
-                    elements.add {
-                        Text(
-                            text = date,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-
-                if (LocalShowRatings.current) {
-                    val rating =
-                        when (item) {
-                            is AfinityMovie -> item.communityRating
-                            is AfinityShow -> item.communityRating
-                            is AfinityEpisode -> item.communityRating
-                            else -> null
-                        }
-                    rating?.let { r ->
-                        elements.add {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_community_rating),
-                                    contentDescription = stringResource(R.string.cd_imdb),
-                                    tint = Color.Unspecified,
-                                    modifier = Modifier.size(ratingScale.rtIconSize),
-                                )
-                                Text(
-                                    text = String.format(Locale.US, "%.1f", r),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                }
-
-                if (LocalShowRatings.current && item is AfinityMovie) {
-                    item.criticRating?.let { rtRating ->
-                        elements.add {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                            ) {
-                                Icon(
-                                    painter =
-                                        painterResource(
-                                            id =
-                                                if (rtRating > 60) R.drawable.ic_rotten_tomato_fresh
-                                                else R.drawable.ic_rotten_tomato_rotten,
-                                        ),
-                                    contentDescription =
-                                        stringResource(R.string.cd_rotten_tomatoes),
-                                    tint = Color.Unspecified,
-                                    modifier = Modifier.size(ratingScale.rtIconSize),
-                                )
-                                Text(
-                                    text = "${rtRating.toInt()}%",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                }
-
-                MetadataOverflowRow(items = elements, spacing = 6.dp)
-
-                Text(
-                    text = item.overview,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = if (item is AfinityEpisode) 2 else 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
         }
+    val imageUrl = item.images.primaryImageUrl
+
+    SearchResultCard(
+        title =
+            if (item is AfinityEpisode && item.seriesName.isNotEmpty()) {
+                "${item.seriesName} - ${item.name}"
+            } else {
+                item.name
+            },
+        imageUrl = imageUrl,
+        imageSize =
+            when (item) {
+                is AfinityEpisode -> DpSize(142.dp, 80.dp)
+                is AfinityAudiobook -> DpSize(80.dp, 80.dp)
+                else -> DpSize(80.dp, 120.dp)
+            },
+        facts = facts,
+        description = item.overview,
+        onClick = onClick,
+        blurHash = item.images.primaryBlurHash,
+        descriptionLines = if (item is AfinityEpisode) 2 else 3,
+        isFinished = item.played,
+    )
+}
+
+@Composable
+private fun RatingFact(@DrawableRes iconRes: Int, iconDescription: String, text: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Icon(
+            painter = painterResource(id = iconRes),
+            contentDescription = iconDescription,
+            tint = Color.Unspecified,
+            modifier = Modifier.size(rememberRatingMetadataScale().rtIconSize),
+        )
+        SearchResultFact(text)
     }
 }
 
@@ -781,8 +596,7 @@ private fun CombinedSearchResultsContent(
     onMusicTrackClick: (AfinityTrack, List<AfinityTrack>) -> Unit,
     onMusicAlbumClick: (String) -> Unit,
     onMusicArtistClick: (AfinityArtist) -> Unit,
-    onMusicInstantMix: (java.util.UUID) -> Unit,
-    onMusicTrackFavorite: (java.util.UUID) -> Unit,
+    trackActions: TrackActions,
     trackAdminActions: TrackAdminActions? = null,
 ) {
     val collections =
@@ -945,8 +759,7 @@ private fun CombinedSearchResultsContent(
                     track = track,
                     showAlbumArt = true,
                     onClick = { onMusicTrackClick(track, musicTracks) },
-                    onInstantMix = { onMusicInstantMix(track.id) },
-                    onFavorite = { onMusicTrackFavorite(track.id) },
+                    actions = trackActions,
                     adminActions = trackAdminActions,
                 )
             }
@@ -1045,10 +858,7 @@ private fun MusicSearchResultsContent(
     onAlbumClick: (String) -> Unit,
     onArtistClick: (AfinityArtist) -> Unit,
     onPlaylistClick: (String) -> Unit,
-    onInstantMix: (java.util.UUID) -> Unit,
-    onAddNext: (AfinityTrack) -> Unit,
-    onAddLast: (AfinityTrack) -> Unit,
-    onFavorite: (java.util.UUID) -> Unit,
+    trackActions: TrackActions,
     trackAdminActions: TrackAdminActions? = null,
 ) {
     val playerClearance = playerClearance()
@@ -1074,10 +884,7 @@ private fun MusicSearchResultsContent(
                     track = track,
                     showAlbumArt = true,
                     onClick = { onTrackClick(track, results.tracks) },
-                    onInstantMix = { onInstantMix(track.id) },
-                    onAddNext = { onAddNext(track) },
-                    onAddLast = { onAddLast(track) },
-                    onFavorite = { onFavorite(track.id) },
+                    actions = trackActions,
                     adminActions = trackAdminActions,
                 )
             }

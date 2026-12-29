@@ -63,6 +63,7 @@ import com.makd.afinity.ui.home.HomeViewModel
 import com.makd.afinity.ui.main.MainUiState
 import com.makd.afinity.ui.music.components.MusicAlbumCard
 import com.makd.afinity.ui.music.components.SortFilterHeaderActions
+import com.makd.afinity.ui.music.components.TrackActions
 import com.makd.afinity.ui.music.components.musicFiltersSummary
 import com.makd.afinity.ui.music.components.musicSortSummary
 import com.makd.afinity.ui.music.library.MusicFilterBottomSheet
@@ -639,6 +640,13 @@ fun DownloadedCategoryScreen(
                         )
                     }
                 val lazyTracks = pagingFlow.collectAsLazyPagingItems()
+                val trackActions =
+                    remember(playerViewModel) {
+                        TrackActions(
+                            onAddNext = { track -> playerViewModel.addNext(listOf(track)) },
+                            onAddLast = { track -> playerViewModel.addLast(listOf(track)) },
+                        )
+                    }
                 val durationLabel = formatRuntimeTicks(tracks.sumOf { it.runtimeTicks })
                 val headerSubtitle =
                     listOfNotNull(
@@ -680,12 +688,7 @@ fun DownloadedCategoryScreen(
                         playerViewModel.playQueue(queue, index)
                         onOpenMusicPlayer()
                     },
-                    onInstantMix = null,
-                    onStartRadio = null,
-                    onAddNext = { track -> playerViewModel.addNext(listOf(track)) },
-                    onAddLast = { track -> playerViewModel.addLast(listOf(track)) },
-                    onFavorite = null,
-                    onAddToPlaylist = null,
+                    trackActions = trackActions,
                     playFocusRequester = playFocus,
                     modifier = Modifier.fillMaxSize(),
                 )

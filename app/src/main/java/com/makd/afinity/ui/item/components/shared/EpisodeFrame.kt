@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,6 +38,7 @@ import com.makd.afinity.data.models.extensions.thumbBlurHash
 import com.makd.afinity.data.models.extensions.thumbImageUrl
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.ui.components.AsyncImage
+import com.makd.afinity.ui.components.CardProgressBar
 import com.makd.afinity.ui.components.formatClockTicks
 import com.makd.afinity.ui.utils.formatEpisodeDesignator
 
@@ -150,13 +150,6 @@ fun EpisodeFrame(
             }
         }
 
-        if (progress > 0f) {
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier.fillMaxWidth().height(4.dp).align(Alignment.BottomCenter),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = Color.Black.copy(alpha = 0.3f),
-            )
-        }
+        CardProgressBar(progress = progress)
     }
 }

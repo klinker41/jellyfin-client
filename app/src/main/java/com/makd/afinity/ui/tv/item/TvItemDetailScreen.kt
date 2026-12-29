@@ -69,6 +69,7 @@ import com.makd.afinity.ui.item.rememberMediaSourceOptions
 import com.makd.afinity.ui.item.rememberRelatedRows
 import com.makd.afinity.ui.item.shufflePlay
 import com.makd.afinity.ui.music.components.AddToPlaylistDialog
+import com.makd.afinity.ui.music.components.addToPlaylistResultHandler
 import com.makd.afinity.ui.tv.components.TvActionButton
 import com.makd.afinity.ui.tv.components.TvActionButtonSize
 import com.makd.afinity.ui.tv.components.TvActionRow
@@ -406,7 +407,7 @@ private fun TvItemActions(
             viewModel = hiltViewModel(),
             mediaType = MediaType.VIDEO,
             onDismiss = { showAddToPlaylist = false },
-            onResult = {},
+            onResult = addToPlaylistResultHandler(actions.onShowSnackbar),
         )
     }
 
