@@ -26,6 +26,7 @@ import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
+import com.makd.afinity.data.models.media.haveGroupedVersion
 import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.DetailMoreMenu
 import com.makd.afinity.ui.components.FavoriteToggleButton
@@ -150,87 +151,21 @@ fun ActionButtonsRow(
         }
 
         if (showMenu) {
-            val userActions = buildList {
-                onManageCollectionItems?.let {
-                    add(
-                        DetailMenuAction(
-                            label = stringResource(R.string.collection_action_manage),
-                            iconRes = R.drawable.ic_list_details,
-                            onClick = it,
-                        ),
-                    )
-                }
-                if (canShuffle) {
-                    add(
-                        DetailMenuAction(
-                            label = stringResource(R.string.cd_shuffle_play),
-                            iconRes = R.drawable.ic_arrows_shuffle,
-                            onClick = onShufflePlay,
-                            enabled = hasPlayableItems,
-                        ),
-                    )
-                }
-                if (hasMediaInfo) {
-                    add(
-                        DetailMenuAction(
-                            label = stringResource(R.string.media_info_title),
-                            iconRes = R.drawable.ic_info,
-                            onClick = { showMediaInfo = true },
-                        ),
-                    )
-                }
-                onAddToPlaylist?.let {
-                    add(
-                        DetailMenuAction(
-                            label = stringResource(R.string.cd_music_add_to_playlist),
-                            iconRes = R.drawable.ic_playlist_add,
-                            onClick = it,
-                        ),
-                    )
-                }
-                onAddToCollection?.let {
-                    add(
-                        DetailMenuAction(
-                            label = stringResource(R.string.collection_action_add),
-                            iconRes = R.drawable.ic_collection,
-                            onClick = it,
-                        ),
-                    )
-                }
-                onRemoveFromCollection?.let {
-                    add(
-                        DetailMenuAction(
-                            label = stringResource(R.string.collection_action_remove),
-                            iconRes = R.drawable.ic_remove,
-                            onClick = it,
-                        ),
-                    )
-                }
-            }
-            val adminActions = buildList {
-                if (isAdmin) {
-                    add(
-                        DetailMenuAction(
-                            label = stringResource(R.string.admin_action_refresh_metadata),
-                            iconRes = R.drawable.ic_refresh,
-                            onClick = { onAdminAction(AdminAction.Refresh) },
-                            dividerBefore = userActions.isNotEmpty(),
-                        ),
-                    )
-                }
-                if (canDelete) {
-                    add(
-                        DetailMenuAction(
-                            label = stringResource(R.string.admin_action_delete),
-                            iconRes = R.drawable.ic_delete,
-                            onClick = { onAdminAction(AdminAction.Delete) },
-                            destructive = true,
-                        ),
-                    )
-                }
-            }
             DetailMoreMenu(
-                actions = userActions + adminActions,
+                actions =
+                    itemMenuActions(
+                        onShufflePlay = onShufflePlay.takeIf { canShuffle },
+                        onShowMediaInfo = if (hasMediaInfo) ({ showMediaInfo = true }) else null,
+                        hasPlayableItems = hasPlayableItems,
+                        isAdmin = isAdmin,
+                        canDelete = canDelete,
+                        onAdminAction = onAdminAction,
+                        onAddToPlaylist = onAddToPlaylist,
+                        onAddToCollection = onAddToCollection,
+                        onRemoveFromCollection = onRemoveFromCollection,
+                        onManageCollectionItems = onManageCollectionItems,
+                        canSplitVersions = item.sources.haveGroupedVersion,
+                    ),
                 iconSize = 28.dp,
                 contentDescription =
                     stringResource(
@@ -246,6 +181,18 @@ internal fun supportsShuffle(item: AfinityItem, canPlayCollection: Boolean): Boo
     item is AfinityShow || item is AfinitySeason || (item is AfinityBoxSet && canPlayCollection)
 
 @Composable
+internal fun splitVersionsAction(
+    onAdminAction: (AdminAction) -> Unit,
+    dividerBefore: Boolean = false,
+): DetailMenuAction =
+    DetailMenuAction(
+        label = stringResource(R.string.versions_split),
+        iconRes = R.drawable.ic_arrows_split,
+        onClick = { onAdminAction(AdminAction.SplitVersions) },
+        dividerBefore = dividerBefore,
+    )
+
+@Composable
 internal fun itemMenuActions(
     onShufflePlay: (() -> Unit)?,
     onShowMediaInfo: (() -> Unit)?,
@@ -257,6 +204,7 @@ internal fun itemMenuActions(
     onAddToCollection: (() -> Unit)?,
     onRemoveFromCollection: (() -> Unit)?,
     onManageCollectionItems: (() -> Unit)?,
+    canSplitVersions: Boolean = false,
 ): List<DetailMenuAction> {
     val userActions = buildList {
         onManageCollectionItems?.let {
@@ -317,12 +265,15 @@ internal fun itemMenuActions(
     }
     val adminActions = buildList {
         if (isAdmin) {
+            if (canSplitVersions) {
+                add(splitVersionsAction(onAdminAction, dividerBefore = userActions.isNotEmpty()))
+            }
             add(
                 DetailMenuAction(
                     label = stringResource(R.string.admin_action_refresh_metadata),
                     iconRes = R.drawable.ic_refresh,
                     onClick = { onAdminAction(AdminAction.Refresh) },
-                    dividerBefore = userActions.isNotEmpty(),
+                    dividerBefore = userActions.isNotEmpty() && !canSplitVersions,
                 ),
             )
         }

@@ -321,6 +321,7 @@ private fun TvItemActions(
             canDelete = !isOffline && item.id in deletableItemIds,
             onAdminAction = { action ->
                 when (action) {
+                    AdminAction.SplitVersions -> Unit
                     AdminAction.Refresh -> showRefreshDialog = true
                     AdminAction.Delete -> showDeleteDialog = true
                 }

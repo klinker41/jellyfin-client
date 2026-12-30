@@ -223,5 +223,7 @@ constructor(
 
     suspend fun invalidate(key: String) = dao.delete(key)
 
+    suspend fun invalidateByPrefix(prefix: String) = dao.deleteByPrefix(prefix)
+
     suspend fun invalidateAll() = dao.deleteAll()
 }

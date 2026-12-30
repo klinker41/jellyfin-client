@@ -64,6 +64,8 @@ class LibraryContentViewModelTest {
         val itemsAddedFlow = MutableSharedFlow<List<String>>(extraBufferCapacity = 4)
         val libraryChangesFlow =
             MutableSharedFlow<LibraryContentChangeEvent>(extraBufferCapacity = 4)
+        val libraryMetadataChangesFlow =
+            MutableSharedFlow<LibraryContentChangeEvent>(extraBufferCapacity = 4)
         val mediaChangesFlow =
             MutableSharedFlow<com.makd.afinity.data.manager.MediaChangeEvent>(
                 extraBufferCapacity = 4,
@@ -111,6 +113,7 @@ class LibraryContentViewModelTest {
             every { itemsRemoved } returns itemsRemovedFlow
             every { itemsAdded } returns itemsAddedFlow
             every { libraryContentChanges } returns libraryChangesFlow
+            every { libraryMetadataChanges } returns libraryMetadataChangesFlow
             every { mediaChanges } returns mediaChangesFlow
         }
         val preferencesRepository: PreferencesRepository =
@@ -130,6 +133,14 @@ class LibraryContentViewModelTest {
             every { isAllowedOnNetwork } returns MutableStateFlow(true)
         }
 
+        val selectionController: LibrarySelectionController = mockk(relaxed = true)
+        val selectionFactory =
+            object : LibrarySelectionController.Factory {
+                override fun create(
+                    scope: kotlinx.coroutines.CoroutineScope,
+                ): LibrarySelectionController = selectionController
+            }
+
         val viewModel =
             LibraryContentViewModel(
                 context = context,
@@ -144,6 +155,7 @@ class LibraryContentViewModelTest {
                 downloadPermissions = downloadPermissions,
                 deviceFeatures = DeviceFeatures(context),
                 itemStore = itemStore,
+                selectionFactory = selectionFactory,
                 navKey = navKey,
             )
     }

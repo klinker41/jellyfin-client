@@ -3,6 +3,7 @@
 
 package com.makd.afinity.ui.library
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -63,7 +65,9 @@ import com.makd.afinity.ui.components.MediaItemGridCardPlaceholder
 import com.makd.afinity.ui.components.PaginatedMediaGrid
 import com.makd.afinity.ui.components.SortOptionsDialog
 import com.makd.afinity.ui.components.bottomClearance
+import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.loadingFade
+import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
 import com.makd.afinity.ui.components.rememberGridCellWidth
 import com.makd.afinity.ui.components.rememberMediaGridState
@@ -82,6 +86,8 @@ fun LibraryContentScreen(
     onFolderClick: (folder: AfinityItem, gallery: Boolean) -> Unit,
     onSeriesClick: (String) -> Unit,
     onPersonClick: (AfinityPerson) -> Unit,
+    onShowMessage: (String) -> Unit,
+    onCollectionCreated: (collectionId: String, message: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LibraryContentViewModel,
     onMenuClick: (() -> Unit)? = null,
@@ -142,8 +148,38 @@ fun LibraryContentScreen(
             }
         }
 
+    val selection = viewModel.selection
+    val selectionState by selection.state.collectAsStateWithLifecycle()
+    val selected = selectionState.selected
+    val isSelecting = selected != null
+    val loadedItems = if (isSelecting) lazyPagingItems.itemSnapshotList else null
+    val selectedItems =
+        remember(selected, loadedItems) {
+            val current = loadedItems?.items.orEmpty().associateBy { it.id }
+            selected?.values.orEmpty().map { current[it.id] ?: it }
+        }
+
+    BackHandler(enabled = isSelecting) { selection.end() }
+
+    LibrarySelectionPanels(
+        state = selectionState,
+        items = selectedItems,
+        controller = selection,
+        onShowMessage = onShowMessage,
+        onCollectionCreated = onCollectionCreated,
+    )
+
     AfinityScreen(
         topBar = { backgroundOpacity ->
+            if (isSelecting) {
+                LibrarySelectionTopBar(
+                    state = selectionState,
+                    items = selectedItems,
+                    controller = selection,
+                    onSelectAll = { selection.selectAll(lazyPagingItems.itemSnapshotList.items) },
+                )
+                return@AfinityScreen
+            }
             AfinityTopAppBar(
                 title = { AfinityTopAppBarTitle(uiState.libraryName) },
                 backgroundOpacity = backgroundOpacity,
@@ -337,7 +373,20 @@ fun LibraryContentScreen(
                                     if (uiState.bookComposition == BookLibraryComposition.MIXED)
                                         AudiobookCardFrame.LETTERBOX
                                     else AudiobookCardFrame.SQUARE,
-                                onClick = { onGridItemClick(item) },
+                                onClick = {
+                                    if (isSelecting) selection.toggle(item)
+                                    else onGridItemClick(item)
+                                },
+                                onLongClick =
+                                    if (selectionState.canSelect) {
+                                        {
+                                            if (isSelecting) selection.toggle(item)
+                                            else selection.start(item)
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                isSelected = selected?.containsKey(item.id),
                             )
                         }
                     }
@@ -345,7 +394,7 @@ fun LibraryContentScreen(
                 if (uiState.isLoading || isWaitingForItems) FullScreenLoading()
 
                 val activeFilterCount = uiState.currentFilters.activeCount
-                if (!uiState.booksUnsupported) {
+                if (!isSelecting && !uiState.booksUnsupported) {
                     FilterSortToolbar(
                         modifier =
                             Modifier.align(Alignment.BottomCenter)
@@ -383,9 +432,24 @@ fun LibraryContentScreen(
                             Modifier.background(
                                 MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
                             ),
+                        enabled = !isSelecting,
                     )
                 }
             }
+        }
+        if (isSelecting) {
+            LibrarySelectionBar(
+                state = selectionState,
+                items = selectedItems,
+                controller = selection,
+                modifier =
+                    Modifier.align(Alignment.BottomEnd)
+                        .padding(
+                            start = LocalPinnedDrawerStartInset.current,
+                            bottom = playerClearance(),
+                        )
+                        .fillMaxWidth(if (isLandscapeWindow()) 0.5f else 1f),
+            )
         }
     }
 

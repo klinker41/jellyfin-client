@@ -67,6 +67,7 @@ fun LandscapeDetailLayout(
     edgeToEdgeItems: Boolean = false,
     contentTop: Dp = afinityTopAppBarHeight(),
     paneVerticalArrangement: Arrangement.Vertical = Arrangement.Top,
+    splitListGutter: Dp = 0.dp,
     customBackdrop: (@Composable () -> Unit)? = null,
     pane: @Composable ColumnScope.() -> Unit = {},
 ) {
@@ -83,6 +84,7 @@ fun LandscapeDetailLayout(
             edgeToEdgeItems,
             contentTop,
             paneVerticalArrangement,
+            splitListGutter,
             customBackdrop,
             pane,
         )
@@ -100,6 +102,7 @@ fun LandscapeDetailLayout(
                 edgeToEdgeItems,
                 contentTop,
                 paneVerticalArrangement,
+                splitListGutter,
                 customBackdrop,
                 pane,
             )
@@ -120,6 +123,7 @@ private fun LandscapeDetailBody(
     edgeToEdgeItems: Boolean,
     contentTop: Dp,
     paneVerticalArrangement: Arrangement.Vertical,
+    splitListGutter: Dp,
     customBackdrop: (@Composable () -> Unit)?,
     pane: @Composable ColumnScope.() -> Unit,
 ) {
@@ -211,7 +215,13 @@ private fun LandscapeDetailBody(
                                 Modifier.weight(1f)
                                     .fillMaxHeight()
                                     .panelToEdges(panelColor, WindowInsets(0), endInsets),
-                            contentPadding = PaddingValues(top = top, bottom = bottom),
+                            contentPadding =
+                                PaddingValues(
+                                    start = splitListGutter,
+                                    top = top,
+                                    end = splitListGutter,
+                                    bottom = bottom,
+                                ),
                             verticalArrangement = listVerticalArrangement,
                             content = items,
                         )

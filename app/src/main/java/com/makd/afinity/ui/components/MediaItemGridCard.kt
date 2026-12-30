@@ -77,6 +77,8 @@ fun MediaItemGridCard(
     modifier: Modifier = Modifier,
     audiobookFrame: AudiobookCardFrame = AudiobookCardFrame.SQUARE,
     artworkWidth: Dp? = null,
+    onLongClick: (() -> Unit)? = null,
+    isSelected: Boolean? = null,
 ) {
     val imageWidth = artworkWidth ?: GridCardArtworkFallbackWidth
     val letterboxed = item is AfinityAudiobook && audiobookFrame == AudiobookCardFrame.LETTERBOX
@@ -108,6 +110,8 @@ fun MediaItemGridCard(
             shape = GridCardShape,
             containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
             modifier = Modifier.fillMaxWidth().aspectRatio(aspectRatio),
+            onLongClick = onLongClick,
+            isSelected = isSelected,
         ) {
             if (letterboxed) {
                 LetterboxedCover(
@@ -154,11 +158,18 @@ fun MediaItemGridCard(
                 )
             }
 
-            ItemCornerBadge(
-                item = item,
-                modifier = Modifier.align(Alignment.TopEnd),
-                cardWidth = artworkWidth,
-            )
+            if (isSelected != null) {
+                SelectionIndicator(
+                    selected = isSelected,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+                )
+            } else {
+                ItemCornerBadge(
+                    item = item,
+                    modifier = Modifier.align(Alignment.TopEnd),
+                    cardWidth = artworkWidth,
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(8.dp))

@@ -20,6 +20,8 @@ internal fun ItemCard(
     shape: Shape = CardDefaults.shape,
     containerColor: Color = MaterialTheme.colorScheme.surfaceVariant,
     onDetailsClick: () -> Unit = onClick,
+    onLongClick: (() -> Unit)? = null,
+    isSelected: Boolean? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val tvActions = LocalTvCardActions.current
@@ -39,6 +41,8 @@ internal fun ItemCard(
             shape = shape,
             containerColor = containerColor,
             modifier = modifier,
+            onLongClick = onLongClick,
+            isSelected = isSelected,
             content = content,
         )
     }

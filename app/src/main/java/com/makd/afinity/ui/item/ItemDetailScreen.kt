@@ -69,6 +69,8 @@ import com.makd.afinity.data.models.music.AfinityArtist
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.admin.refresh.RefreshMetadataDialog
+import com.makd.afinity.ui.components.AfinityConfirmDialog
+import com.makd.afinity.ui.components.AfinityErrorBanner
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityScreenMode
 import com.makd.afinity.ui.components.AfinityTopAppBar
@@ -166,6 +168,7 @@ fun ItemDetailScreen(
     val selectedMediaSource by viewModel.selectedMediaSource.collectAsStateWithLifecycle()
     var showEpisodeRefreshDialog by remember { mutableStateOf(false) }
     var showEpisodeDeleteDialog by remember { mutableStateOf(false) }
+    var showEpisodeSplitDialog by remember { mutableStateOf(false) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onScreenResumed() }
 
@@ -379,6 +382,7 @@ fun ItemDetailScreen(
                 showUserDataToggles = !isOffline,
                 onAdminAction = { action ->
                     when (action) {
+                        AdminAction.SplitVersions -> showEpisodeSplitDialog = true
                         AdminAction.Refresh -> showEpisodeRefreshDialog = true
                         AdminAction.Delete -> showEpisodeDeleteDialog = true
                     }
@@ -399,6 +403,17 @@ fun ItemDetailScreen(
                     itemName = episode.name,
                     onDismiss = { showEpisodeRefreshDialog = false },
                     onQueued = { onShowSnackbar(refreshQueuedMessage) },
+                )
+            }
+
+            if (showEpisodeSplitDialog) {
+                SplitVersionsDialog(
+                    targetId = episode.id,
+                    targetName = episode.name,
+                    viewModel = viewModel,
+                    onSplit = { viewModel.clearSelectedEpisode() },
+                    onMessage = onShowSnackbar,
+                    onDismiss = { showEpisodeSplitDialog = false },
                 )
             }
 
@@ -732,6 +747,7 @@ private fun LandscapeItemDetailContent(
     }
     var showRefreshDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showSplitDialog by remember { mutableStateOf(false) }
     var showAddToPlaylist by remember { mutableStateOf(false) }
     var collectionDialog by remember { mutableStateOf<CollectionDialog?>(null) }
     val collectionActions =
@@ -866,12 +882,24 @@ private fun LandscapeItemDetailContent(
                             onManageCollectionItems = collectionActions.onManage,
                             onAdminAction = { action ->
                                 when (action) {
+                                    AdminAction.SplitVersions -> showSplitDialog = true
                                     AdminAction.Refresh -> showRefreshDialog = true
                                     AdminAction.Delete -> showDeleteDialog = true
                                 }
                             },
                             modifier = Modifier.weight(2f),
                         )
+
+                        if (showSplitDialog) {
+                            SplitVersionsDialog(
+                                targetId = item.id,
+                                targetName = item.name,
+                                viewModel = viewModel,
+                                onSplit = {},
+                                onMessage = onShowSnackbar,
+                                onDismiss = { showSplitDialog = false },
+                            )
+                        }
 
                         if (showRefreshDialog) {
                             val refreshQueuedMessage = stringResource(R.string.admin_refresh_queued)
@@ -1032,6 +1060,7 @@ private fun PortraitItemDetailContent(
     }
     var showRefreshDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showSplitDialog by remember { mutableStateOf(false) }
     var showAddToPlaylist by remember { mutableStateOf(false) }
     var collectionDialog by remember { mutableStateOf<CollectionDialog?>(null) }
     val collectionActions =
@@ -1150,6 +1179,7 @@ private fun PortraitItemDetailContent(
                     onManageCollectionItems = collectionActions.onManage,
                     onAdminAction = { action ->
                         when (action) {
+                            AdminAction.SplitVersions -> showSplitDialog = true
                             AdminAction.Refresh -> showRefreshDialog = true
                             AdminAction.Delete -> showDeleteDialog = true
                         }
@@ -1162,6 +1192,17 @@ private fun PortraitItemDetailContent(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     )
                 }
+            }
+
+            if (showSplitDialog) {
+                SplitVersionsDialog(
+                    targetId = item.id,
+                    targetName = item.name,
+                    viewModel = viewModel,
+                    onSplit = {},
+                    onMessage = onShowSnackbar,
+                    onDismiss = { showSplitDialog = false },
+                )
             }
 
             if (showRefreshDialog) {
@@ -1616,6 +1657,51 @@ internal fun deleteScope(item: AfinityItem): DeleteScope =
 
         else -> DeleteScope.ITEM
     }
+
+@Composable
+private fun SplitVersionsDialog(
+    targetId: UUID,
+    targetName: String,
+    viewModel: ItemDetailViewModel,
+    onSplit: () -> Unit,
+    onMessage: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val doneMessage = stringResource(R.string.versions_split_done)
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val currentOnSplit by rememberUpdatedState(onSplit)
+    var splitting by remember(targetId) { mutableStateOf(false) }
+    var failed by remember(targetId) { mutableStateOf(false) }
+
+    AfinityConfirmDialog(
+        title = stringResource(R.string.versions_split_title),
+        subject = targetName,
+        message = stringResource(R.string.versions_split_message),
+        confirmLabel = stringResource(R.string.versions_split_confirm),
+        onConfirm = {
+            splitting = true
+            failed = false
+            viewModel.splitVersions(targetId) { isSplit ->
+                splitting = false
+                failed = !isSplit
+                if (isSplit) {
+                    onMessage(doneMessage)
+                    currentOnSplit()
+                    currentOnDismiss()
+                }
+            }
+        },
+        onDismiss = onDismiss,
+        destructive = false,
+        working = splitting,
+        extra =
+            if (failed) {
+                { AfinityErrorBanner(message = stringResource(R.string.versions_split_failed)) }
+            } else {
+                null
+            },
+    )
+}
 
 @Composable
 internal fun DeleteConfirmationDialog(
