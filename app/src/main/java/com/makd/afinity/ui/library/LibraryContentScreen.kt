@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -65,9 +64,7 @@ import com.makd.afinity.ui.components.MediaItemGridCardPlaceholder
 import com.makd.afinity.ui.components.PaginatedMediaGrid
 import com.makd.afinity.ui.components.SortOptionsDialog
 import com.makd.afinity.ui.components.bottomClearance
-import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.loadingFade
-import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
 import com.makd.afinity.ui.components.rememberGridCellWidth
 import com.makd.afinity.ui.components.rememberMediaGridState
@@ -436,20 +433,6 @@ fun LibraryContentScreen(
                     )
                 }
             }
-        }
-        if (isSelecting) {
-            LibrarySelectionBar(
-                state = selectionState,
-                items = selectedItems,
-                controller = selection,
-                modifier =
-                    Modifier.align(Alignment.BottomEnd)
-                        .padding(
-                            start = LocalPinnedDrawerStartInset.current,
-                            bottom = playerClearance(),
-                        )
-                        .fillMaxWidth(if (isLandscapeWindow()) 0.5f else 1f),
-            )
         }
     }
 

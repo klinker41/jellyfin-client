@@ -34,6 +34,7 @@ fun LibrarySelectionScreenshotTest() {
                             iconRes = R.drawable.ic_arrow_merge,
                             onClick = {},
                         ),
+                        selectionDeleteAction(enabled = true, onClick = {}),
                     ),
             )
 
@@ -56,11 +57,6 @@ fun LibrarySelectionScreenshotTest() {
                     modifier = Modifier.weight(1f),
                 )
             }
-
-            AfinitySelectionBar(
-                primary = SelectionBarAction(label = "Mark watched", onClick = {}),
-                delete = SelectionBarAction(label = "Delete (2)", onClick = {}),
-            )
         }
     }
 }

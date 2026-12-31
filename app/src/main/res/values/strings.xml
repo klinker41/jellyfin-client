@@ -1778,7 +1778,6 @@
     <string name="abs_batch_delete_running">The server is still deleting. This can take a moment.</string>
     <string name="abs_batch_delete_not_allowed">You may not delete these items.</string>
     <string name="abs_batch_delete_failed">Couldn\'t delete the items. Try again.</string>
-    <string name="abs_podcast_delete_count_fmt">Delete (%1$d)</string>
     <string name="watch_path_more_options">More options</string>
     <string name="music_admin_delete_track">Delete track</string>
     <string name="music_admin_delete_album">Delete album</string>
