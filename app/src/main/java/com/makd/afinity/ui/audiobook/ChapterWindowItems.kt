@@ -40,9 +40,9 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.audiobook.BookChapter
 import com.makd.afinity.ui.components.SeeMoreButton
 import com.makd.afinity.ui.components.formatClockSeconds
+import com.makd.afinity.ui.components.watchedColor
 import com.makd.afinity.ui.item.components.shared.DetailSectionTitle
 
-private val ListenedGreen = Color(0xFF4CAF50)
 private const val CHAPTERS_BEFORE_CURRENT = 1
 private const val CHAPTERS_AFTER_CURRENT = 4
 
@@ -90,7 +90,7 @@ fun LazyListScope.chapterWindowItems(
                     Icon(
                         painter = painterResource(id = R.drawable.ic_check),
                         contentDescription = null,
-                        tint = ListenedGreen,
+                        tint = watchedColor(),
                         modifier = Modifier.size(18.dp),
                     )
                 }
@@ -267,7 +267,7 @@ private fun ChapterItem(
                     Icon(
                         painter = painterResource(id = R.drawable.ic_check),
                         contentDescription = stringResource(R.string.cd_abs_completed),
-                        tint = ListenedGreen,
+                        tint = watchedColor(),
                         modifier = Modifier.size(18.dp),
                     )
                 }
