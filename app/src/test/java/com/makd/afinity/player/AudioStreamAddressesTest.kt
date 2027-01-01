@@ -63,6 +63,8 @@ class AudioStreamAddressesTest {
                 "https://remote.example.com/Audio/123/stream",
                 rewritten.uri.toString(),
             )
+            assertTrue("http://lan.local:8096" in addresses.jellyfinServerUrls)
+            assertTrue("https://remote.example.com" in addresses.jellyfinServerUrls)
 
             val unknown = DataSpec("https://other.example.com/Audio/123/stream".toUri())
             assertEquals(unknown.uri, addresses.resolveDataSpec(unknown).uri)

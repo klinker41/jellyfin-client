@@ -49,6 +49,7 @@ import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.GroupButton
 import com.makd.afinity.ui.components.bottomClearance
+import com.makd.afinity.ui.components.favoriteOnFocusFillColor
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.rememberDetailTopBarBlurState
 import com.makd.afinity.ui.components.rememberTogglePop
@@ -306,8 +307,9 @@ private fun ColumnScope.ChannelHeader(
                             else R.string.cd_favorite_add,
                         ),
                     onClick = onFavoriteClick,
-                    iconTint = if (channel.favorite) Color.Red else null,
+                    iconTint = if (channel.favorite) MaterialTheme.colorScheme.error else null,
                     pop = rememberTogglePop(channel.favorite),
+                    focusedIconTint = if (channel.favorite) favoriteOnFocusFillColor() else null,
                 ),
             ),
         modifier = if (isLandscape) Modifier.widthIn(max = 480.dp) else Modifier,

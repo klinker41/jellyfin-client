@@ -42,6 +42,7 @@ import com.makd.afinity.ui.components.AfinityActionMenu
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.formatClockTicks
+import com.makd.afinity.ui.components.watchedColor
 import com.makd.afinity.ui.utils.episodeDesignator
 
 @Composable
@@ -111,7 +112,7 @@ fun PlaylistVideoRow(
             Icon(
                 painter = painterResource(R.drawable.ic_check),
                 contentDescription = stringResource(R.string.cd_watched),
-                tint = MaterialTheme.colorScheme.primary,
+                tint = watchedColor(),
                 modifier = Modifier.padding(start = 6.dp).size(14.dp),
             )
         }

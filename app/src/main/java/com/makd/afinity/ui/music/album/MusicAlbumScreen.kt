@@ -316,7 +316,6 @@ fun MusicAlbumScreen(
                 FavoriteToggleButton(
                     isFavorite = uiState.album?.favorite == true,
                     onClick = { viewModel.toggleFavorite() },
-                    favoriteColor = Color.Red,
                     iconSize = 26.dp,
                 )
             }

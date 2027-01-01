@@ -23,7 +23,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.DecoderReuseEvaluation
@@ -117,6 +116,7 @@ class AudioService : MediaLibraryService() {
         const val ACTION_STOP = "com.makd.afinity.player.ACTION_STOP"
         const val ACTION_PAUSE_FOR_CAST = "com.makd.afinity.player.ACTION_PAUSE_FOR_CAST"
         private const val DEFAULT_BUFFER_SIZE_MB = 64
+        private const val NETWORK_TIMEOUT_MS = 15_000L
 
         const val COMMAND_REWIND = "action_rewind"
         const val COMMAND_FORWARD = "action_forward"
@@ -519,13 +519,14 @@ class AudioService : MediaLibraryService() {
     ) : DataSource.Factory {
         override fun createDataSource(): DataSource {
             val token = sessionManager.getCurrentApiClient()?.accessToken ?: ""
-            val headers = mapOf("Authorization" to "MediaBrowser Token=\"$token\"")
+            val authorization = "MediaBrowser Token=\"$token\""
             val httpFactory =
-                DefaultHttpDataSource.Factory()
-                    .setAllowCrossProtocolRedirects(true)
-                    .setConnectTimeoutMs(15_000)
-                    .setReadTimeoutMs(15_000)
-                    .setDefaultRequestProperties(headers)
+                ServerStreamHttp.dataSourceFactory(NETWORK_TIMEOUT_MS) {
+                    ServerStreamAuth(
+                        authorization = authorization,
+                        serverUrls = streamAddresses.jellyfinServerUrls,
+                    )
+                }
             val dataSource = DefaultDataSource.Factory(context, httpFactory).createDataSource()
             return ResolvingDataSource(dataSource, streamAddresses)
         }
